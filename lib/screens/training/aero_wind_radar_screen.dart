@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/aero_wind_radar_models.dart';
 import '../../models/race_pacing_fuel_models.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/weather/wind_vector_compass_painter.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -72,9 +73,16 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
   Timer? _tourTimer;
   bool _isTourPlaying = false;
 
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
     _presets = RaceRoutePreset.defaultPresets;
     _selectedPreset = widget.initialPreset ?? _presets.first;
 
@@ -101,6 +109,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     _tourTimer?.cancel();
     _selectedKmTick.dispose();
     _windSpeedDraft.dispose();
@@ -368,7 +379,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
 
           return ChoiceChip(
             label: Text(
-              '${p.name} (${p.distanceKm.toStringAsFixed(1)} km)',
+              '${p.name} (${UnitPreferencesService.instance.formatDistance(p.distanceKm, decimals: 1)})',
               style: TextStyle(
                 color: isSelected ? Colors.black : Colors.white70,
                 fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
@@ -466,7 +477,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'na celou trať (${analysis.preset.distanceKm.toStringAsFixed(1)} km)',
+                  'na celou trať (${UnitPreferencesService.instance.formatDistance(analysis.preset.distanceKm, decimals: 1)})',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.6),
                     fontSize: 12,
@@ -483,12 +494,18 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             children: [
               _buildMiniMetric(
                 label: 'PROTIVÍTR',
-                value: '${analysis.headwindKilometersCount} km',
+                value: UnitPreferencesService.instance.formatDistance(
+                  analysis.headwindKilometersCount.toDouble(),
+                  decimals: 0,
+                ),
                 color: _neonRed,
               ),
               _buildMiniMetric(
                 label: 'VÍTR V ZÁDECH',
-                value: '${analysis.tailwindKilometersCount} km',
+                value: UnitPreferencesService.instance.formatDistance(
+                  analysis.tailwindKilometersCount.toDouble(),
+                  decimals: 0,
+                ),
                 color: _neonGreen,
               ),
               _buildMiniMetric(
@@ -1352,7 +1369,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                         style: TextStyle(color: Colors.white70, fontSize: 11),
                       ),
                       Text(
-                        '${draftWind.toStringAsFixed(1)} m/s ($effectiveDraftKmh km/h)',
+                        '${draftWind.toStringAsFixed(1)} m/s (${UnitPreferencesService.instance.speedInPreferredUnit(effectiveDraftKmh.toDouble()).round()} ${UnitPreferencesService.instance.speedUnit})',
                         style: const TextStyle(
                           color: _neonGold,
                           fontWeight: FontWeight.bold,
@@ -1781,7 +1798,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  '${isPenalty ? '+' : ''}${s.timeDeltaSeconds.toStringAsFixed(1)}s/km',
+                                  '${isPenalty ? '+' : ''}${(UnitPreferencesService.instance.isImperial ? s.timeDeltaSeconds / UnitPreferencesService.kmToMiles : s.timeDeltaSeconds).toStringAsFixed(1)}s/${UnitPreferencesService.instance.distanceUnit}',
                                   style: TextStyle(
                                     color: color,
                                     fontSize: 12,

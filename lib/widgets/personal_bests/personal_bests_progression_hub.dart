@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../services/personal_best_level_system.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
@@ -299,13 +300,29 @@ class _PersonalBestsProgressionHubState
             ],
           ),
           const SizedBox(height: 16),
-          _buildMilestoneRow('5 km', '--:--', 'Cílové tempo ~ 4:30 /km'),
+          _buildMilestoneRow(
+            UnitPreferencesService.instance.isImperial ? '3.1 mi' : '5 km',
+            '--:--',
+            'Cílové tempo ~ ${UnitPreferencesService.instance.formatPaceSecondsPerKm(270)}',
+          ),
           const Divider(height: 20, color: Color(0xFFE5E5EA)),
-          _buildMilestoneRow('10 km', '--:--', 'Cílové tempo ~ 4:45 /km'),
+          _buildMilestoneRow(
+            UnitPreferencesService.instance.isImperial ? '6.2 mi' : '10 km',
+            '--:--',
+            'Cílové tempo ~ ${UnitPreferencesService.instance.formatPaceSecondsPerKm(285)}',
+          ),
           const Divider(height: 20, color: Color(0xFFE5E5EA)),
-          _buildMilestoneRow('Půlmaraton', '--:--', '21.1 km vytrvalost'),
+          _buildMilestoneRow(
+            'Půlmaraton',
+            '--:--',
+            '${UnitPreferencesService.instance.formatDistance(21.1, decimals: 1)} vytrvalost',
+          ),
           const Divider(height: 20, color: Color(0xFFE5E5EA)),
-          _buildMilestoneRow('Maraton', '--:--', '42.2 km královská trať'),
+          _buildMilestoneRow(
+            'Maraton',
+            '--:--',
+            '${UnitPreferencesService.instance.formatDistance(42.2, decimals: 1)} královská trať',
+          ),
         ],
       ),
     );

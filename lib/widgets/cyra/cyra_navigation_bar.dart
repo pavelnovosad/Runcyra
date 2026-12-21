@@ -97,19 +97,22 @@ class CyraSliverNavigationBar extends StatelessWidget {
               child: FlexibleSpaceBar(
                 centerTitle: true,
                 titlePadding: EdgeInsets.zero,
-                title: Opacity(
-                  opacity: inlineTitleOpacity,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        effectiveTitle,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.shellText,
-                          letterSpacing: -0.2,
+                title: ExcludeSemantics(
+                  excluding: t >= 0.5,
+                  child: Opacity(
+                    opacity: inlineTitleOpacity,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          effectiveTitle,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.shellText,
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
                     ),
@@ -121,52 +124,55 @@ class CyraSliverNavigationBar extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(20, 36, 20, 12),
                     child: Align(
                       alignment: Alignment.bottomLeft,
-                      child: Opacity(
-                        opacity: largeTitleOpacity,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.bottomLeft,
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: (constraints.maxWidth - 40).clamp(
-                                120.0,
-                                double.infinity,
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (eyebrow != null) ...[
-                                  Text(
-                                    eyebrow!.toUpperCase(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.shellMuted,
-                                      letterSpacing: 0.6,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                ],
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    largeTitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.shellText,
-                                      letterSpacing: -0.8,
-                                      height: 1.1,
-                                    ),
-                                  ),
+                      child: ExcludeSemantics(
+                        excluding: t < 0.5,
+                        child: Opacity(
+                          opacity: largeTitleOpacity,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.bottomLeft,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: (constraints.maxWidth - 40).clamp(
+                                  120.0,
+                                  double.infinity,
                                 ),
-                              ],
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (eyebrow != null) ...[
+                                    Text(
+                                      eyebrow!.toUpperCase(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.shellMuted,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                  ],
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      largeTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 34,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.shellText,
+                                        letterSpacing: -0.8,
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

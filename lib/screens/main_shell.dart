@@ -2290,15 +2290,14 @@ class _FocusableShellAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return CyraFocusableTap(
+      semanticLabel: label,
       selected: selected,
-      child: CyraFocusableTap(
-        semanticLabel: label,
-        borderRadius: BorderRadius.circular(borderRadius),
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: child,
-      ),
+      excludeSemantics: true,
+      borderRadius: BorderRadius.circular(borderRadius),
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: child,
     );
   }
 }

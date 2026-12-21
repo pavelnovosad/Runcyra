@@ -184,6 +184,7 @@ class RaceResultDialog extends StatelessWidget {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close, color: Colors.white70),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),

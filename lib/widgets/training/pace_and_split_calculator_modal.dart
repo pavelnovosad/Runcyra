@@ -140,6 +140,7 @@ class _PaceAndSplitCalculatorModalState
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Close',
                     icon: const Icon(
                       Icons.close_rounded,
                       color: _textSecondary,
@@ -648,6 +649,7 @@ class _PaceAndSplitCalculatorModalState
     return Row(
       children: [
         IconButton(
+          tooltip: 'Copy pace summary',
           onPressed: () {
             HapticFeedback.lightImpact();
             final units = UnitPreferencesService.instance;

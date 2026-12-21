@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
+import 'cyra/cyra_focusable_tap.dart';
 
 enum AppBackgroundVariant {
   profile,
@@ -87,34 +88,41 @@ class AppSectionScaffold extends StatelessWidget {
               flexibleSpace: const AppTopChromeVeil(),
               leading: Navigator.canPop(context)
                   ? Center(
-                      child: InkWell(
+                      child: CyraFocusableTap(
+                        semanticLabel: 'Back',
+                        excludeSemantics: true,
                         onTap: () {
                           HapticService.selection();
                           Navigator.of(context).pop();
                         },
-                        borderRadius: BorderRadius.circular(19),
+                        borderRadius: BorderRadius.circular(22),
                         child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.black.withValues(alpha: 0.07),
-                              width: 0.8,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.06),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.black.withValues(alpha: 0.07),
+                                width: 0.8,
                               ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: Color(0xFF1C1C1E),
-                            size: 16,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.06),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              color: Color(0xFF1C1C1E),
+                              size: 16,
+                            ),
                           ),
                         ),
                       ),

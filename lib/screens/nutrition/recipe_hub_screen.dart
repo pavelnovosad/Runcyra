@@ -1277,6 +1277,7 @@ class _RecipeImage extends StatelessWidget {
         filterQuality: FilterQuality.low,
         cacheWidth: targetCacheWidth,
         cacheHeight: targetCacheHeight,
+        excludeFromSemantics: true,
         errorBuilder: (context, error, stackTrace) {
           return Container(
             width: width,

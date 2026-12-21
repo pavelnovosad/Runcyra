@@ -347,7 +347,7 @@ class _DealBannerState extends State<DealBanner> {
         child: Container(
           // Výška roste se systémovým písmem, jinak by text vytekl.
           height:
-              146 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
+              146 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: LinearGradient(

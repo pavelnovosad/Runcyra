@@ -370,6 +370,7 @@ class _RunFinisherStoryShareModalState
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Close',
                   icon: const Icon(Icons.close_rounded, color: Colors.white70),
                   onPressed: () => Navigator.pop(context),
                 ),
@@ -1003,6 +1004,7 @@ class _RunFinisherStoryShareModalState
                 _backgroundPhotoBytes!,
                 fit: BoxFit.cover,
                 cacheWidth: 1080,
+                excludeFromSemantics: true,
               ),
               Container(
                 decoration: BoxDecoration(

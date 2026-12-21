@@ -1414,6 +1414,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                     fit: BoxFit.contain,
                     cacheWidth: 68,
                     cacheHeight: 68,
+                    excludeFromSemantics: true,
                   ),
                 ),
               ),

@@ -84,6 +84,7 @@ class _StatsScreenState extends State<StatsScreen> {
           padding: const EdgeInsets.only(left: 12),
           child: PremiumIconButton(
             icon: Icons.arrow_back_rounded,
+            tooltip: 'Back'.tr(context),
             onPressed: () {
               HapticService.selection();
               Navigator.of(context).maybePop();

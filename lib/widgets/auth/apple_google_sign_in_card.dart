@@ -567,6 +567,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Refresh diagnostics',
                     icon: const Icon(
                       Icons.refresh_rounded,
                       color: Colors.white70,
@@ -974,6 +975,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             fit: BoxFit.cover,
             cacheWidth: 156,
             cacheHeight: 156,
+            semanticLabel: displayName,
             errorBuilder: (context, error, stackTrace) =>
                 _buildMonogram(displayName),
           ),

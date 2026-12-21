@@ -13,6 +13,8 @@ class CyraTextField extends StatefulWidget {
     this.controller,
     this.hintText,
     this.labelText,
+    this.errorText,
+    this.autofillHints,
     this.prefixIcon,
     this.suffixIcon,
     this.onChanged,
@@ -28,6 +30,8 @@ class CyraTextField extends StatefulWidget {
   final TextEditingController? controller;
   final String? hintText;
   final String? labelText;
+  final String? errorText;
+  final Iterable<String>? autofillHints;
   final IconData? prefixIcon;
   final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
@@ -48,6 +52,7 @@ class _CyraTextFieldState extends State<CyraTextField> {
   late final FocusNode _focusNode;
   bool _isFocused = false;
   bool _hasText = false;
+  bool _obscureVisible = false;
 
   @override
   void initState() {
@@ -116,7 +121,8 @@ class _CyraTextFieldState extends State<CyraTextField> {
         controller: _controller,
         focusNode: _focusNode,
         keyboardType: widget.keyboardType,
-        obscureText: widget.obscureText,
+        autofillHints: widget.autofillHints,
+        obscureText: widget.obscureText && !_obscureVisible,
         autofocus: widget.autofocus,
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
@@ -129,6 +135,7 @@ class _CyraTextFieldState extends State<CyraTextField> {
         decoration: InputDecoration(
           hintText: widget.hintText,
           labelText: widget.labelText,
+          errorText: widget.errorText,
           hintStyle: TextStyle(
             color: AppTheme.shellMuted.withValues(alpha: 0.7),
             fontSize: 14,
@@ -151,7 +158,22 @@ class _CyraTextFieldState extends State<CyraTextField> {
                   color: _isFocused ? effectiveAccent : AppTheme.shellMuted,
                 )
               : null,
-          suffixIcon: widget.showClearButton && _hasText
+          suffixIcon: widget.obscureText
+              ? IconButton(
+                  tooltip: _obscureVisible ? 'Skrýt heslo' : 'Zobrazit heslo',
+                  icon: Icon(
+                    _obscureVisible
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    size: 18,
+                  ),
+                  color: AppTheme.shellMuted,
+                  onPressed: () {
+                    HapticService.selection();
+                    setState(() => _obscureVisible = !_obscureVisible);
+                  },
+                )
+              : widget.showClearButton && _hasText
               ? IconButton(
                   tooltip: 'Vymazat text',
                   icon: const Icon(Icons.close_rounded, size: 18),

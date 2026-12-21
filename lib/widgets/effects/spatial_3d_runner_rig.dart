@@ -296,6 +296,9 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
                     child: Row(
                       children: [
                         IconButton(
+                          tooltip: _isManualScrubbing
+                              ? 'Play animation'
+                              : 'Pause animation',
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           icon: Icon(

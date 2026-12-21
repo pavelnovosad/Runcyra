@@ -380,14 +380,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (isSyncing)
-          const SizedBox(
-            width: 32,
-            height: 32,
-            child: Center(
-              child: SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
+          Semantics(
+            liveRegion: true,
+            label: 'Syncing'.tr(context),
+            child: const SizedBox(
+              width: 32,
+              height: 32,
+              child: Center(
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
             ),
           )
@@ -2054,10 +2058,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? '${'Steps, Sleep, HRV & Workouts'.tr(context)} • ${_formatLastSynced(_appleHealthLastSyncedAt, context)}'
               : 'Biometrics & workout sync'.tr(context),
           trailing: (_isHealthConnecting || _isHealthDisconnecting)
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? Semantics(
+                  liveRegion: true,
+                  label: 'Updating Health connection'.tr(context),
+                  child: const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 )
               : _isAppleHealthConnected
               ? _buildConnectedWearableTrailing(
@@ -2112,10 +2120,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ? 'Paired, install Watch app'.tr(context)
                             : 'Not paired'.tr(context))),
             trailing: _isSyncingWatch
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                ? Semantics(
+                    liveRegion: true,
+                    label: 'Syncing Apple Watch'.tr(context),
+                    child: const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   )
                 : CyraButton(
                     label: 'Sync'.tr(context),
@@ -2133,10 +2145,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? '${_stravaAuthService.athleteInfo?['name'] ?? 'Connected'.tr(context)} • ${_stravaLastSyncError != null ? 'Sync error — tap sync to retry'.tr(context) : _formatLastSynced(_stravaLastSyncedAt, context)}'
               : 'Automatic run sync'.tr(context),
           trailing: (_isConnecting || _isDisconnecting)
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? Semantics(
+                  liveRegion: true,
+                  label: 'Updating Strava connection'.tr(context),
+                  child: const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 )
               : _stravaAuthService.isConnected
               ? _buildConnectedWearableTrailing(
@@ -2161,10 +2177,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? '${_garminAuthService.userInfo?['name'] ?? 'Connected'.tr(context)} • ${_formatLastSynced(_garminLastSyncedAt, context)}'
               : 'Activities, heart rate, and sleep'.tr(context),
           trailing: (_isGarminConnecting || _isGarminDisconnecting)
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? Semantics(
+                  liveRegion: true,
+                  label: 'Updating Garmin connection'.tr(context),
+                  child: const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 )
               : _garminAuthService.isConnected
               ? _buildConnectedWearableTrailing(

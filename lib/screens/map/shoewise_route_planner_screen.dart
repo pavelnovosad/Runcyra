@@ -1430,6 +1430,7 @@ class _ShoewiseRoutePlannerScreenState
                     ],
                   ),
                   IconButton(
+                    tooltip: 'Close'.tr(context),
                     icon: const Icon(
                       Icons.close_rounded,
                       color: _textMuted,

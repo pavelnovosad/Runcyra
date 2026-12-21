@@ -5712,6 +5712,7 @@ class _TrainingSessionDetailScreenState
                     height: 40,
                     cacheWidth: 120,
                     cacheHeight: 120,
+                    semanticLabel: equipment.brand!.displayName,
                     errorBuilder: (_, error, stackTrace) =>
                         const SizedBox.shrink(),
                   )

@@ -919,6 +919,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 builder: (context, value, _) {
                   if (value.text.isEmpty) return const SizedBox.shrink();
                   return IconButton(
+                    tooltip: 'Clear'.tr(context),
                     icon: const Icon(
                       Icons.clear_rounded,
                       color: AppTheme.shellMuted,

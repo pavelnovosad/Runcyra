@@ -285,6 +285,7 @@ class _ShareableCardTileState extends State<_ShareableCardTile> {
                         photoBytes,
                         fit: BoxFit.cover,
                         cacheWidth: 960,
+                        semanticLabel: 'Photo finish card image',
                       ),
                     ),
                     Center(

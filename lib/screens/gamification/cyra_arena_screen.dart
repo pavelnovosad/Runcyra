@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/gamification/streak_wager_models.dart';
 import '../../models/gamification/weekly_league_models.dart';
 import '../../models/user_profile.dart';
@@ -143,6 +144,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
       elevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.light,
       leading: IconButton(
+        tooltip: 'Back'.tr(context),
         icon: Container(
           width: 36,
           height: 36,

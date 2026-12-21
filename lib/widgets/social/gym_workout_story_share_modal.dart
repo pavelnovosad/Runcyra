@@ -449,6 +449,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Close',
                   onPressed: () => Navigator.pop(context),
                   icon: Container(
                     padding: const EdgeInsets.all(4),
@@ -834,6 +835,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                             fit: BoxFit.contain,
                                             cacheWidth: 768,
                                             filterQuality: FilterQuality.high,
+                                            excludeFromSemantics: true,
                                             errorBuilder: (ctx, err, trace) =>
                                                 const SizedBox.shrink(),
                                           ),
@@ -877,6 +879,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                                 cacheWidth: 768,
                                                 filterQuality:
                                                     FilterQuality.high,
+                                                excludeFromSemantics: true,
                                                 errorBuilder:
                                                     (ctx, err, trace) =>
                                                         const SizedBox.shrink(),

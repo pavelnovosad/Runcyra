@@ -50,7 +50,7 @@ class BundleCard extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height:
-              132 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
+              132 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             gradient: LinearGradient(

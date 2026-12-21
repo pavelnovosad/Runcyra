@@ -645,7 +645,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
 
   Widget _grid(List<EquipItem> items) {
     // Dlaždice musí povyrůst se systémovým písmem, jinak z nich text vyleze.
-    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     return SliverGrid(
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 200,

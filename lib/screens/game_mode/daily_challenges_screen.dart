@@ -136,6 +136,7 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
         padding: const EdgeInsets.only(left: 12),
         child: PremiumIconButton(
           icon: Icons.arrow_back_rounded,
+          tooltip: 'Back'.tr(context),
           onPressed: () => Navigator.of(context).maybePop(),
           accent: _cyan,
           background: const Color(0xFF09111D),

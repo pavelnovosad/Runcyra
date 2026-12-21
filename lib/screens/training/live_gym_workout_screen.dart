@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/haptic_service.dart';
@@ -682,6 +683,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
         backgroundColor: Colors.black,
         elevation: 0,
         leading: IconButton(
+          tooltip: 'Close'.tr(context),
           icon: const Icon(Icons.close_rounded, color: Colors.white),
           onPressed: () => Navigator.of(context).pop(false),
         ),
@@ -1339,8 +1341,14 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   SizedBox(
                     width: 36,
                     child: IconButton(
+                      tooltip: s.isCompleted
+                          ? 'Mark set incomplete'
+                          : 'Mark set complete',
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
                       icon: Icon(
                         s.isCompleted
                             ? Icons.check_circle_rounded

@@ -1994,8 +1994,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           ),
                         ),
                         IconButton(
+                          tooltip: 'Change start location',
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
                           icon: const Icon(
                             Icons.delete_outline_rounded,
                             color: Colors.black38,
@@ -2815,8 +2819,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Close'.tr(context),
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
                   icon: const Icon(
                     Icons.close_rounded,
                     size: 18,
@@ -3095,6 +3103,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   Row(
                     children: [
                       IconButton(
+                        tooltip: 'Back'.tr(context),
                         icon: const Icon(
                           Icons.arrow_back_ios_rounded,
                           size: 18,

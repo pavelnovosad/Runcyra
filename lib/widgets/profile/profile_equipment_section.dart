@@ -622,6 +622,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     ),
                     const Spacer(),
                     IconButton(
+                      tooltip: 'Close'.tr(context),
                       icon: const Icon(
                         Icons.close,
                         size: 18,
@@ -630,7 +631,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       onPressed: () =>
                           setState(() => _showRotationGuidelines = false),
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
                     ),
                   ],
                 ),
@@ -868,6 +872,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       builder: (context, value, _) {
                         if (value.text.isEmpty) return const SizedBox.shrink();
                         return IconButton(
+                          tooltip: 'Clear'.tr(context),
                           icon: const Icon(Icons.clear, size: 16),
                           onPressed: () {
                             _searchDebounceTimer?.cancel();
@@ -1612,6 +1617,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                 // Expand / Collapse Details Button
                 IconButton(
+                  tooltip: isExpanded ? 'Collapse' : 'Expand details',
                   icon: Icon(
                     isExpanded
                         ? Icons.keyboard_arrow_up_rounded
@@ -2168,6 +2174,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       ),
                       const Spacer(),
                       IconButton(
+                        tooltip: 'Close'.tr(sheetContext),
                         icon: const Icon(Icons.close, color: Color(0xFF1C1C1E)),
                         onPressed: () => Navigator.pop(sheetContext),
                       ),

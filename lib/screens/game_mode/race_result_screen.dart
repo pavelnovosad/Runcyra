@@ -1078,6 +1078,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                             fit: BoxFit.cover,
                             cacheWidth: 960,
                             gaplessPlayback: true,
+                            semanticLabel: 'Photo finish capture',
                           ),
                         ),
                         // Interactive laser measurement hairline & badge
@@ -1308,6 +1309,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                                   fit: BoxFit.cover,
                                   cacheWidth: 960,
                                   gaplessPlayback: true,
+                                  semanticLabel: 'Photo finish capture',
                                 ),
                               ),
                               Positioned.fill(

@@ -261,6 +261,7 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                                 _customPhoto!,
                                 fit: BoxFit.cover,
                                 cacheWidth: 1080,
+                                excludeFromSemantics: true,
                               ),
                             )
                           else

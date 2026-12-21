@@ -113,6 +113,7 @@ class CyraProgressBar extends StatelessWidget {
     return Semantics(
       label: label ?? 'Progress',
       value: trailingLabel ?? semanticValue,
+      excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

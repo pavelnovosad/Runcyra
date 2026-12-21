@@ -482,6 +482,9 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                     Row(
                       children: [
                         IconButton(
+                          tooltip: _isPlaying
+                              ? 'Pause animation'
+                              : 'Play animation',
                           iconSize: 22.0,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),

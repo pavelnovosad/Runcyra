@@ -249,6 +249,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         ),
                       ),
                       IconButton(
+                        tooltip: 'Close',
                         onPressed: () => Navigator.of(context).pop(),
                         icon: Icon(
                           Icons.close_rounded,
@@ -738,6 +739,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                               },
                             ),
                             IconButton(
+                              tooltip: 'Delete privacy zone',
                               icon: Icon(
                                 Icons.delete_outline_rounded,
                                 color: Colors.white.withValues(alpha: 0.4),

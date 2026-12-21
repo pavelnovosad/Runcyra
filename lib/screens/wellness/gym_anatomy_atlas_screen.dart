@@ -3133,6 +3133,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                         plateAsset,
                                         fit: BoxFit.contain,
                                         cacheHeight: cacheH,
+                                        excludeFromSemantics: true,
                                         errorBuilder:
                                             (context, error, stackTrace) =>
                                                 const SizedBox.shrink(),
@@ -3166,6 +3167,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                         plateAsset,
                                         fit: BoxFit.contain,
                                         cacheHeight: cacheH,
+                                        excludeFromSemantics: true,
                                         errorBuilder:
                                             (context, error, stackTrace) =>
                                                 const SizedBox.shrink(),

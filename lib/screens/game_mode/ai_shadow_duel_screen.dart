@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
@@ -42,9 +43,16 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
   static const Color _textWhite = Color(0xFFFFFFFF);
   static const Color _textMuted = Color(0xFF8E8E93);
 
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
     _hudController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
@@ -63,6 +71,9 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     _gameTimer?.cancel();
     _duelTick.dispose();
     _hudController.dispose();
@@ -367,7 +378,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                                 ),
                               ),
                               Text(
-                                '${_userSpeed.toStringAsFixed(1)} km/h',
+                                '${UnitPreferencesService.instance.speedInPreferredUnit(_userSpeed).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
                                 style: const TextStyle(
                                   color: _neonCyan,
                                   fontSize: 12,
@@ -415,7 +426,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                                 ),
                               ),
                               Text(
-                                '${_shadowSpeed.toStringAsFixed(1)} km/h',
+                                '${UnitPreferencesService.instance.speedInPreferredUnit(_shadowSpeed).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
                                 style: const TextStyle(
                                   color: _neonPink,
                                   fontSize: 12,

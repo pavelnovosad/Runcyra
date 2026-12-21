@@ -175,6 +175,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
             ],
           ),
           IconButton(
+            tooltip: 'Close',
             icon: const Icon(
               Icons.close_rounded,
               color: Colors.white70,

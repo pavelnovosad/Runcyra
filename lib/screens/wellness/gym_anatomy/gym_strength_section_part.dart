@@ -627,6 +627,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                         ],
                       ),
                       IconButton(
+                        tooltip: 'Close'.tr(ctx),
                         onPressed: () => Navigator.pop(ctx),
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -915,6 +916,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 builder: (context, value, _) {
                   if (value.text.isEmpty) return const SizedBox.shrink();
                   return IconButton(
+                    tooltip: 'Clear'.tr(context),
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 18,
@@ -1705,6 +1707,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                         ),
                       ),
                       IconButton(
+                        tooltip: 'Close'.tr(ctx),
                         icon: Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(

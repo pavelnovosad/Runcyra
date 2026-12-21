@@ -1038,6 +1038,7 @@ class _RuncyraStartupScreenState extends State<_RuncyraStartupScreen>
                                   fit: BoxFit.contain,
                                   cacheWidth: 256,
                                   cacheHeight: 256,
+                                  semanticLabel: 'Runcyra logo',
                                 ),
                               ),
                             ),
