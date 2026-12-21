@@ -37,6 +37,43 @@ class _ElevationChartState extends State<ElevationChart> {
   double? _touchX;
   double? _touchedElevation;
   DateTime? _touchedTime;
+  double _cachedDataMin = 0.0;
+  double _cachedDataMax = 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _recomputeBounds();
+  }
+
+  @override
+  void didUpdateWidget(covariant ElevationChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.elevationBySecond, widget.elevationBySecond) ||
+        oldWidget.minElevation != widget.minElevation ||
+        oldWidget.maxElevation != widget.maxElevation) {
+      _recomputeBounds();
+    }
+  }
+
+  void _recomputeBounds() {
+    final data = widget.elevationBySecond;
+    if (data == null || data.isEmpty) {
+      _cachedDataMin = widget.minElevation ?? 0.0;
+      _cachedDataMax = widget.maxElevation ?? 1.0;
+      return;
+    }
+    double dataMin = widget.minElevation ?? data.first;
+    double dataMax = widget.maxElevation ?? data.first;
+    if (widget.minElevation == null || widget.maxElevation == null) {
+      for (final value in data) {
+        if (widget.minElevation == null && value < dataMin) dataMin = value;
+        if (widget.maxElevation == null && value > dataMax) dataMax = value;
+      }
+    }
+    _cachedDataMin = dataMin;
+    _cachedDataMax = dataMax;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -170,14 +207,27 @@ class _ElevationChartState extends State<ElevationChart> {
                         size: Size(chartWidth, 120),
                         painter: _ElevationPainter(
                           elevationBySecond: widget.elevationBySecond,
-                          timestamps: widget.timestamps,
-                          minElevation: widget.minElevation,
-                          maxElevation: widget.maxElevation,
-                          touchX: effectiveTouchX,
+                          dataMin: _cachedDataMin,
+                          dataMax: _cachedDataMax,
                           isInverted: widget.isInverted,
                         ),
                       ),
                     ),
+                    if (effectiveTouchX != null &&
+                        widget.elevationBySecond != null &&
+                        widget.elevationBySecond!.isNotEmpty)
+                      IgnorePointer(
+                        child: CustomPaint(
+                          size: Size(chartWidth, 120),
+                          painter: _ElevationScrubOverlayPainter(
+                            elevationBySecond: widget.elevationBySecond!,
+                            dataMin: _cachedDataMin,
+                            dataMax: _cachedDataMax,
+                            touchX: effectiveTouchX,
+                            isInverted: widget.isInverted,
+                          ),
+                        ),
+                      ),
                     if (displayElevation != null)
                       Positioned(
                         left: ((effectiveTouchX ?? 0) - 45).clamp(
@@ -302,18 +352,14 @@ class _ElevationChartState extends State<ElevationChart> {
 
 class _ElevationPainter extends CustomPainter {
   final List<double>? elevationBySecond;
-  final List<DateTime>? timestamps;
-  final double? minElevation;
-  final double? maxElevation;
-  final double? touchX;
+  final double dataMin;
+  final double dataMax;
   final bool isInverted;
 
   _ElevationPainter({
     this.elevationBySecond,
-    this.timestamps,
-    this.minElevation,
-    this.maxElevation,
-    this.touchX,
+    required this.dataMin,
+    required this.dataMax,
     this.isInverted = false,
   });
 
@@ -325,8 +371,6 @@ class _ElevationPainter extends CustomPainter {
     }
 
     final data = elevationBySecond!;
-    final dataMin = minElevation ?? data.reduce(math.min);
-    final dataMax = maxElevation ?? data.reduce(math.max);
     final dataRange = dataMax - dataMin;
     final yScale = dataRange > 0 ? size.height / dataRange : 1.0;
 
@@ -400,37 +444,6 @@ class _ElevationPainter extends CustomPainter {
 
     canvas.drawPath(fillPath, fillPaint);
     canvas.drawPath(path, paint);
-
-    // Draw touch indicator
-    if (touchX != null) {
-      final touchPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.5)
-        ..strokeWidth = 1;
-      canvas.drawLine(
-        Offset(touchX!, 0),
-        Offset(touchX!, size.height),
-        touchPaint,
-      );
-
-      // Find elevation at touch point
-      if (data.isNotEmpty) {
-        final index = ((touchX! / size.width) * (data.length - 1))
-            .round()
-            .clamp(0, data.length - 1);
-        final elevation = data[index];
-        final y = size.height - (elevation - dataMin) * yScale;
-
-        final dotPaint = Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.fill;
-        canvas.drawCircle(Offset(touchX!, y), 7, dotPaint);
-
-        final innerPaint = Paint()
-          ..color = Colors.green[700]!
-          ..style = PaintingStyle.fill;
-        canvas.drawCircle(Offset(touchX!, y), 5, innerPaint);
-      }
-    }
   }
 
   void _drawEmptyState(Canvas canvas, Size size) {
@@ -455,10 +468,69 @@ class _ElevationPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ElevationPainter oldDelegate) {
-    return oldDelegate.elevationBySecond != elevationBySecond ||
-        oldDelegate.touchX != touchX ||
-        oldDelegate.minElevation != minElevation ||
-        oldDelegate.maxElevation != maxElevation ||
+    return !identical(oldDelegate.elevationBySecond, elevationBySecond) ||
+        oldDelegate.dataMin != dataMin ||
+        oldDelegate.dataMax != dataMax ||
+        oldDelegate.isInverted != isInverted;
+  }
+}
+
+class _ElevationScrubOverlayPainter extends CustomPainter {
+  final List<double> elevationBySecond;
+  final double dataMin;
+  final double dataMax;
+  final double touchX;
+  final bool isInverted;
+
+  const _ElevationScrubOverlayPainter({
+    required this.elevationBySecond,
+    required this.dataMin,
+    required this.dataMax,
+    required this.touchX,
+    required this.isInverted,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (elevationBySecond.isEmpty || size.width <= 0) return;
+    final dataRange = dataMax - dataMin;
+    final yScale = dataRange > 0 ? size.height / dataRange : 1.0;
+
+    final touchPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.5)
+      ..strokeWidth = 1;
+    canvas.drawLine(Offset(touchX, 0), Offset(touchX, size.height), touchPaint);
+
+    final index = ((touchX / size.width) * (elevationBySecond.length - 1))
+        .round()
+        .clamp(0, elevationBySecond.length - 1);
+    final elevation = elevationBySecond[index];
+    final y = isInverted
+        ? (elevation - dataMin) * yScale
+        : size.height - (elevation - dataMin) * yScale;
+
+    canvas.drawCircle(
+      Offset(touchX, y),
+      7,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      Offset(touchX, y),
+      5,
+      Paint()
+        ..color = (isInverted ? Colors.blue[700]! : Colors.green[700]!)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ElevationScrubOverlayPainter oldDelegate) {
+    return oldDelegate.touchX != touchX ||
+        !identical(oldDelegate.elevationBySecond, elevationBySecond) ||
+        oldDelegate.dataMin != dataMin ||
+        oldDelegate.dataMax != dataMax ||
         oldDelegate.isInverted != isInverted;
   }
 }

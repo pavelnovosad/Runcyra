@@ -184,8 +184,16 @@ class TalentGlyphPainter extends CustomPainter {
       canvas.drawPath(
         plate,
         Paint()
-          ..color = palette.glow.withValues(alpha: 0.22 + 0.12 * pulse)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 + 3 * pulse),
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7 + 3 * pulse
+          ..color = palette.glow.withValues(alpha: 0.14 + 0.08 * pulse),
+      );
+      canvas.drawPath(
+        plate,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3 + 1.5 * pulse
+          ..color = palette.glow.withValues(alpha: 0.22 + 0.10 * pulse),
       );
     }
 

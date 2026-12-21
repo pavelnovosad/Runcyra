@@ -499,6 +499,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             inactiveColor: Colors.white.withValues(alpha: 0.05),
                             min: 10.0,
                             max: 40.0,
+                            divisions: 30,
                             value: _airTemperatureC,
                             onChanged: (val) {
                               _airTemperatureC = val;
@@ -531,6 +532,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             inactiveColor: Colors.white.withValues(alpha: 0.05),
                             min: 10.0,
                             max: 100.0,
+                            divisions: 90,
                             value: _relativeHumidity,
                             onChanged: (val) {
                               _relativeHumidity = val;
@@ -563,6 +565,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             inactiveColor: Colors.white.withValues(alpha: 0.05),
                             min: 3.5,
                             max: 7.0,
+                            divisions: 70,
                             value: _runningPaceMinKm,
                             onChanged: (val) {
                               _runningPaceMinKm = val;
@@ -653,6 +656,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           value: _footStrikeGForce,
                           min: 1.0,
                           max: 10.0,
+                          divisions: 90,
                           onChanged: (val) {
                             _footStrikeGForce = val;
                             _recalculateHydrationMetrics(notifyRoot: false);

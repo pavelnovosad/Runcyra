@@ -487,23 +487,27 @@ class _NodeFramePainter extends CustomPainter {
         state == TalentNodeState.available ||
         state == TalentNodeState.upgradable;
 
-    // Outer bloom.
+    // Outer bloom (layered soft strokes — avoids per-frame MaskFilter.blur).
     if (lit || ready || selected) {
       final Color bloom = selected ? Colors.white : palette.glow;
+      final double baseAlpha = selected
+          ? 0.28
+          : lit
+          ? 0.20
+          : 0.10 + 0.12 * pulse;
       canvas.drawPath(
         frame,
         Paint()
-          ..color = bloom.withValues(
-            alpha: (selected
-                ? 0.30
-                : lit
-                ? 0.22
-                : 0.10 + 0.14 * pulse),
-          )
-          ..maskFilter = MaskFilter.blur(
-            BlurStyle.normal,
-            lit ? 12 : 8 + 6 * pulse,
-          ),
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = lit ? 14 : 10 + 4 * pulse
+          ..color = bloom.withValues(alpha: baseAlpha * 0.38),
+      );
+      canvas.drawPath(
+        frame,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = lit ? 6 : 4.5 + 2 * pulse
+          ..color = bloom.withValues(alpha: baseAlpha * 0.72),
       );
     }
 
@@ -640,14 +644,21 @@ class _OrbPainter extends CustomPainter {
     final double r = size.shortestSide / 2 - 13;
 
     if (lit || ready || selected) {
+      final double haloR = r + 14 + 6 * pulse;
+      final Color bloom = selected ? Colors.white : palette.glow;
+      final double baseAlpha = lit ? 0.30 : 0.12 + 0.16 * pulse;
       canvas.drawCircle(
         c,
-        r + 8 + 4 * pulse,
+        haloR,
         Paint()
-          ..color = (selected ? Colors.white : palette.glow).withValues(
-            alpha: lit ? 0.28 : 0.10 + 0.16 * pulse,
-          )
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 10 + 6 * pulse),
+          ..shader = RadialGradient(
+            colors: <Color>[
+              bloom.withValues(alpha: baseAlpha),
+              bloom.withValues(alpha: baseAlpha * 0.32),
+              Colors.transparent,
+            ],
+            stops: const <double>[0.45, 0.76, 1.0],
+          ).createShader(Rect.fromCircle(center: c, radius: haloR)),
       );
     }
 

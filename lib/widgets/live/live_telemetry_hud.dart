@@ -19,53 +19,47 @@ class LiveTelemetryHud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: const Color(0xFFE5E5EA), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.97),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: const Color(0xFFE5E5EA), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 1. Structured Workout Step Progress Bar
-              if (state.planSteps.isNotEmpty) ...[
-                _buildPlanStepsProgress(context),
-                const SizedBox(height: 14),
-              ],
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 1. Structured Workout Step Progress Bar
+          if (state.planSteps.isNotEmpty) ...[
+            _buildPlanStepsProgress(context),
+            const SizedBox(height: 14),
+          ],
 
-              // 2. Three Prominent Metrics (Pace, Heart Rate, Distance)
-              _buildMetricsRow(context),
+          // 2. Three Prominent Metrics (Pace, Heart Rate, Distance)
+          _buildMetricsRow(context),
 
-              const SizedBox(height: 14),
+          const SizedBox(height: 14),
 
-              // 3. Quick Cheer Bar (👏 Tlesknout, 🔥 Plyn!, ⚡ Finišuj!)
-              LiveCheerBar(
-                runnerId: state.userId,
-                runnerName: state.userName,
-                onCheerSent: onCheerSent,
-              ),
-
-              const SizedBox(height: 8),
-
-              // Secondary Telemetry Bar (Cadence, Battery, Speed)
-              _buildSecondaryStatusBar(context),
-            ],
+          // 3. Quick Cheer Bar (👏 Tlesknout, 🔥 Plyn!, ⚡ Finišuj!)
+          LiveCheerBar(
+            runnerId: state.userId,
+            runnerName: state.userName,
+            onCheerSent: onCheerSent,
           ),
-        ),
+
+          const SizedBox(height: 8),
+
+          // Secondary Telemetry Bar (Cadence, Battery, Speed)
+          _buildSecondaryStatusBar(context),
+        ],
       ),
     );
   }

@@ -363,6 +363,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         value: _benchmark5kMinutes,
                         min: 15.0,
                         max: 40.0,
+                        divisions: 100,
                         activeColor: _accentBlue,
                         onChanged: (val) {
                           _benchmark5kMinutes = val;
@@ -431,6 +432,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         value: _temperatureC,
                         min: 10.0,
                         max: 40.0,
+                        divisions: 30,
                         activeColor: _accentCoral,
                         onChanged: (val) {
                           _temperatureC = val;
@@ -465,6 +467,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         value: _altitudeMeters,
                         min: 0.0,
                         max: 3000.0,
+                        divisions: 60,
                         activeColor: _accentAmber,
                         onChanged: (val) {
                           _altitudeMeters = val;
@@ -744,6 +747,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
     required double value,
     required double min,
     required double max,
+    int? divisions,
     required Color activeColor,
     required ValueChanged<double> onChanged,
   }) {
@@ -757,7 +761,13 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
       ),
-      child: Slider(min: min, max: max, value: value, onChanged: onChanged),
+      child: Slider(
+        min: min,
+        max: max,
+        divisions: divisions,
+        value: value,
+        onChanged: onChanged,
+      ),
     );
   }
 

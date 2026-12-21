@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'talent_tree_theme.dart';
@@ -14,7 +15,8 @@ class TalentBackdrop extends StatelessWidget {
     super.key,
     required this.palette,
     required this.animation,
-    required this.parallax,
+    this.parallax = Offset.zero,
+    this.parallaxListenable,
     this.resonance = 0,
     this.reducedMotion = false,
   });
@@ -24,6 +26,7 @@ class TalentBackdrop extends StatelessWidget {
 
   /// Viewport translation of the constellation, used to shift the star layers.
   final Offset parallax;
+  final ValueListenable<Offset>? parallaxListenable;
 
   /// 0..1 share of the branch's resonance ladder that is active. Drives the
   /// halo rings, so a resonating branch visibly changes the sky it lives in.
@@ -32,16 +35,19 @@ class TalentBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Listenable listenable = parallaxListenable == null
+        ? animation
+        : Listenable.merge(<Listenable>[animation, parallaxListenable!]);
     return RepaintBoundary(
       child: AnimatedBuilder(
-        animation: animation,
+        animation: listenable,
         builder: (BuildContext context, Widget? child) {
           return CustomPaint(
             size: Size.infinite,
             painter: _TalentBackdropPainter(
               palette: palette,
               t: reducedMotion ? 0.2 : animation.value,
-              parallax: parallax,
+              parallax: parallaxListenable?.value ?? parallax,
               resonance: resonance,
             ),
           );
@@ -185,10 +191,13 @@ class _TalentBackdropPainter extends CustomPainter {
       if (star.layer == 2) {
         canvas.drawCircle(
           Offset(x, y),
-          star.radius * 3.2,
-          Paint()
-            ..color = color.withValues(alpha: 0.10 * twinkle)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+          star.radius * 3.0,
+          Paint()..color = color.withValues(alpha: 0.09 * twinkle),
+        );
+        canvas.drawCircle(
+          Offset(x, y),
+          star.radius * 1.9,
+          Paint()..color = color.withValues(alpha: 0.14 * twinkle),
         );
       }
     }
@@ -204,20 +213,24 @@ class _TalentBackdropPainter extends CustomPainter {
       canvas.save();
       canvas.translate(centre.dx, centre.dy);
       canvas.rotate(t * 2 * math.pi * 0.25 * dir + i);
+      final Paint arcHalo = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.6
+        ..strokeCap = StrokeCap.round
+        ..color = palette.spark.withValues(alpha: 0.04 + 0.02 * resonance);
       final Paint arc = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4
         ..strokeCap = StrokeCap.round
-        ..color = palette.spark.withValues(alpha: 0.10 + 0.05 * resonance)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+        ..color = palette.spark.withValues(alpha: 0.10 + 0.05 * resonance);
       for (int seg = 0; seg < 5; seg++) {
-        canvas.drawArc(
-          Rect.fromCircle(center: Offset.zero, radius: radius),
-          seg * 2 * math.pi / 5,
-          0.62,
-          false,
-          arc,
+        final Rect arcRect = Rect.fromCircle(
+          center: Offset.zero,
+          radius: radius,
         );
+        final double start = seg * 2 * math.pi / 5;
+        canvas.drawArc(arcRect, start, 0.62, false, arcHalo);
+        canvas.drawArc(arcRect, start, 0.62, false, arc);
       }
       canvas.restore();
     }

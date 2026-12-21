@@ -22,6 +22,13 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
   double _pronationLeft = 0.05; // -1.0 (supination) to 1.0 (pronation)
   double _pronationRight = -0.02;
   double _footstrikeAngle = 12.0; // degrees pitch angle
+  final ValueNotifier<double> _pronationLeftDraft = ValueNotifier<double>(0.05);
+  final ValueNotifier<double> _pronationRightDraft = ValueNotifier<double>(
+    -0.02,
+  );
+  final ValueNotifier<double> _footstrikeAngleDraft = ValueNotifier<double>(
+    12.0,
+  );
 
   // Simulated stats
   int _groundContactTime = 224; // ms
@@ -155,6 +162,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
     _zeroingTimer?.cancel();
     _zeroingProgressNotifier.dispose();
     _telemetryTickNotifier.dispose();
+    _pronationLeftDraft.dispose();
+    _pronationRightDraft.dispose();
+    _footstrikeAngleDraft.dispose();
     super.dispose();
   }
 
@@ -580,14 +590,14 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
               const SizedBox(height: 12),
               _buildPronationBar(
                 label: 'Levá noha (Gait Angle)',
-                val: _pronationLeft,
-                onChanged: (v) => setState(() => _pronationLeft = v),
+                draft: _pronationLeftDraft,
+                onCommit: (v) => setState(() => _pronationLeft = v),
               ),
               const SizedBox(height: 12),
               _buildPronationBar(
                 label: 'Pravá noha (Gait Angle)',
-                val: _pronationRight,
-                onChanged: (v) => setState(() => _pronationRight = v),
+                draft: _pronationRightDraft,
+                onCommit: (v) => setState(() => _pronationRight = v),
               ),
             ],
           ),
@@ -871,14 +881,17 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                   color: _neonCyan.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
-                  '{angle}° pitch'.trWith({
-                    'angle': _footstrikeAngle.toStringAsFixed(1),
-                  }),
-                  style: const TextStyle(
-                    color: _neonCyan,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _footstrikeAngleDraft,
+                  builder: (context, angle, _) => Text(
+                    '{angle}° pitch'.trWith({
+                      'angle': angle.toStringAsFixed(1),
+                    }),
+                    style: const TextStyle(
+                      color: _neonCyan,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),
@@ -937,25 +950,32 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
             ],
           ),
           const SizedBox(height: 8),
-          Slider.adaptive(
-            activeColor: _neonCyan,
-            inactiveColor: Colors.white10,
-            min: -10.0,
-            max: 35.0,
-            value: _footstrikeAngle,
-            onChanged: (val) {
-              setState(() {
-                _footstrikeAngle = val;
-                // Automatically adapt pattern trigger for simulation matching
-                if (_footstrikeAngle > 15.0) {
-                  _strikePattern = 'HEEL';
-                } else if (_footstrikeAngle < 4.0) {
-                  _strikePattern = 'FOREFOOT';
-                } else {
-                  _strikePattern = 'MIDFOOT';
-                }
-              });
-            },
+          ValueListenableBuilder<double>(
+            valueListenable: _footstrikeAngleDraft,
+            builder: (context, angle, _) => Slider.adaptive(
+              activeColor: _neonCyan,
+              inactiveColor: Colors.white10,
+              min: -10.0,
+              max: 35.0,
+              divisions: 90,
+              value: angle,
+              onChanged: (val) {
+                _footstrikeAngleDraft.value = val;
+              },
+              onChangeEnd: (val) {
+                setState(() {
+                  _footstrikeAngle = val;
+                  // Automatically adapt pattern trigger for simulation matching
+                  if (_footstrikeAngle > 15.0) {
+                    _strikePattern = 'HEEL';
+                  } else if (_footstrikeAngle < 4.0) {
+                    _strikePattern = 'FOREFOOT';
+                  } else {
+                    _strikePattern = 'MIDFOOT';
+                  }
+                });
+              },
+            ),
           ),
         ],
       ),
@@ -1319,6 +1339,7 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
           } else {
             _footstrikeAngle = 10.0;
           }
+          _footstrikeAngleDraft.value = _footstrikeAngle;
         });
       },
       child: Text(
@@ -1330,52 +1351,59 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
 
   Widget _buildPronationBar({
     required String label,
-    required double val,
-    required ValueChanged<double> onChanged,
+    required ValueNotifier<double> draft,
+    required ValueChanged<double> onCommit,
   }) {
-    String stateStr = 'Neutrální';
-    Color stateColor = _neonCyan;
-    if (val < -0.2) {
-      stateStr = 'Supinace';
-      stateColor = _neonPurple;
-    } else if (val > 0.2) {
-      stateStr = 'Pronace';
-      stateColor = _neonGold;
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return ValueListenableBuilder<double>(
+      valueListenable: draft,
+      builder: (context, val, _) {
+        String stateStr = 'Neutrální';
+        Color stateColor = _neonCyan;
+        if (val < -0.2) {
+          stateStr = 'Supinace';
+          stateColor = _neonPurple;
+        } else if (val > 0.2) {
+          stateStr = 'Pronace';
+          stateColor = _neonGold;
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: const TextStyle(
-                color: _textWhite,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: _textWhite,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  '$stateStr (${val >= 0 ? '+' : ''}${val.toStringAsFixed(2)})',
+                  style: TextStyle(
+                    color: stateColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
             ),
-            Text(
-              '$stateStr (${val >= 0 ? '+' : ''}${val.toStringAsFixed(2)})',
-              style: TextStyle(
-                color: stateColor,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
-              ),
+            Slider.adaptive(
+              activeColor: stateColor,
+              inactiveColor: Colors.white.withValues(alpha: 0.05),
+              min: -1.0,
+              max: 1.0,
+              divisions: 200,
+              value: val,
+              onChanged: (next) => draft.value = next,
+              onChangeEnd: onCommit,
             ),
           ],
-        ),
-        Slider.adaptive(
-          activeColor: stateColor,
-          inactiveColor: Colors.white.withValues(alpha: 0.05),
-          min: -1.0,
-          max: 1.0,
-          value: val,
-          onChanged: onChanged,
-        ),
-      ],
+        );
+      },
     );
   }
 }

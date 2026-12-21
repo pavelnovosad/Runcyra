@@ -555,6 +555,7 @@ class _NutritionCommandCenterScreenState
                                   value: tempC,
                                   min: 10.0,
                                   max: 42.0,
+                                  divisions: 32,
                                   activeColor: const Color(0xFF007AFF),
                                   onChanged: (v) =>
                                       setModalState(() => tempC = v),
@@ -584,6 +585,7 @@ class _NutritionCommandCenterScreenState
                                   value: humidityPct,
                                   min: 20.0,
                                   max: 95.0,
+                                  divisions: 75,
                                   activeColor: const Color(0xFF007AFF),
                                   onChanged: (v) =>
                                       setModalState(() => humidityPct = v),
@@ -613,6 +615,7 @@ class _NutritionCommandCenterScreenState
                                   value: durationMin,
                                   min: 20.0,
                                   max: 180.0,
+                                  divisions: 32,
                                   activeColor: const Color(0xFF007AFF),
                                   onChanged: (v) =>
                                       setModalState(() => durationMin = v),
@@ -849,6 +852,7 @@ class _NutritionCommandCenterScreenState
                                   value: weightKg,
                                   min: 45.0,
                                   max: 110.0,
+                                  divisions: 65,
                                   activeColor: const Color(0xFFB45309),
                                   onChanged: (v) =>
                                       setModalState(() => weightKg = v),

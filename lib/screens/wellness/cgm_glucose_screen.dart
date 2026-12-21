@@ -44,6 +44,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
   final ValueNotifier<int> _glucoseTick = ValueNotifier<int>(0);
   final ValueNotifier<int> _emptyTick = ValueNotifier<int>(0);
   final ValueNotifier<int> _glycogenTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _giTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _carbTick = ValueNotifier<int>(0);
   Timer? _emptyTimer;
   bool _emptyTimerRunning = true;
 
@@ -120,6 +122,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     _glucoseTick.dispose();
     _emptyTick.dispose();
     _glycogenTick.dispose();
+    _giTick.dispose();
+    _carbTick.dispose();
     _alertBlinkController.dispose();
     _graphAnimController.dispose();
     super.dispose();
@@ -157,41 +161,45 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     });
   }
 
-  void _calculateGiDistress() {
-    setState(() {
-      double mealBase = 10.0;
-      if (_lastMealSelection == 'HEAVY') {
-        mealBase = 50.0;
-      } else if (_lastMealSelection == 'LIGHT') {
-        mealBase = 25.0;
-      }
+  void _computeGiDistress() {
+    double mealBase = 10.0;
+    if (_lastMealSelection == 'HEAVY') {
+      mealBase = 50.0;
+    } else if (_lastMealSelection == 'LIGHT') {
+      mealBase = 25.0;
+    }
 
-      _giDistressIndex =
-          (mealBase + _gForceShakes * 4.0 + _dehydrationFraction * 35.0).clamp(
-            5.0,
-            100.0,
-          );
-    });
+    _giDistressIndex =
+        (mealBase + _gForceShakes * 4.0 + _dehydrationFraction * 35.0).clamp(
+          5.0,
+          100.0,
+        );
+  }
+
+  void _calculateGiDistress() {
+    setState(_computeGiDistress);
+  }
+
+  void _computeCarbAbsorption() {
+    // SGLT1 (glucose/maltodextrin) has a limit around 60g/hr
+    // GLUT5 (fructose) has a limit around 30g/hr
+    // Max absolute absorption is 90g/hr unless trained.
+    final double totalIn = _hourlyCarbIntake;
+    // Resolve ratio into proportions
+    final double maltoPortion =
+        totalIn * (_maltoFructRatio / (_maltoFructRatio + 1));
+    final double fructPortion = totalIn * (1 / (_maltoFructRatio + 1));
+
+    // Limit SGLT1 capacity (60g/hr max)
+    final double absorbedSglt = math.min(maltoPortion, 60.0);
+    // Limit GLUT5 capacity (30g/hr max)
+    final double absorbedGlut = math.min(fructPortion, 30.0);
+
+    _estimatedAbsorbed = absorbedSglt + absorbedGlut;
   }
 
   void _calculateCarbAbsorption() {
-    setState(() {
-      // SGLT1 (glucose/maltodextrin) has a limit around 60g/hr
-      // GLUT5 (fructose) has a limit around 30g/hr
-      // Max absolute absorption is 90g/hr unless trained.
-      final double totalIn = _hourlyCarbIntake;
-      // Resolve ratio into proportions
-      final double maltoPortion =
-          totalIn * (_maltoFructRatio / (_maltoFructRatio + 1));
-      final double fructPortion = totalIn * (1 / (_maltoFructRatio + 1));
-
-      // Limit SGLT1 capacity (60g/hr max)
-      final double absorbedSglt = math.min(maltoPortion, 60.0);
-      // Limit GLUT5 capacity (30g/hr max)
-      final double absorbedGlut = math.min(fructPortion, 30.0);
-
-      _estimatedAbsorbed = absorbedSglt + absorbedGlut;
-    });
+    setState(_computeCarbAbsorption);
   }
 
   void _calculateOsmolarity() {
@@ -549,340 +557,136 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
 
               // 3. GI Distress Risk Index (Point 71) & Intestinal Permeability (Point 76)
               _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'GI DISTRESS RISK INDEX (ŽALUDEČNÍ ZÁTĚŽ)',
-                      style: TextStyle(
-                        color: _textWhite,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.8,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _giTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'GI DISTRESS RISK INDEX (ŽALUDEČNÍ ZÁTĚŽ)',
+                        style: TextStyle(
+                          color: _textWhite,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Předpovídá riziko křečí a střevní permeability na základě otřesů (G-Force), dehydratace a předchozího typu jídla.',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 11,
-                        height: 1.3,
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Předpovídá riziko křečí a střevní permeability na základě otřesů (G-Force), dehydratace a předchozího typu jídla.',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 11,
+                          height: 1.3,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // Sliders for interactive calculation
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Intenzita otřesů (G-Force):',
-                          style: TextStyle(color: _textMuted, fontSize: 11),
-                        ),
-                        Text(
-                          '${_gForceShakes.toStringAsFixed(1)} G',
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SliderTheme(
-                      data: SliderThemeData(
-                        activeTrackColor: _neonCyan,
-                        thumbColor: _neonCyan,
-                        trackHeight: 2,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 5,
-                        ),
-                      ),
-                      child: Slider(
-                        value: _gForceShakes,
-                        min: 1.0,
-                        max: 10.0,
-                        onChanged: (val) {
-                          _gForceShakes = val;
-                          _calculateGiDistress();
-                        },
-                      ),
-                    ),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Dehydratace těla:',
-                          style: TextStyle(color: _textMuted, fontSize: 11),
-                        ),
-                        Text(
-                          '${(_dehydrationFraction * 100).toStringAsFixed(0)}%',
-                          style: const TextStyle(
-                            color: _neonRed,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SliderTheme(
-                      data: SliderThemeData(
-                        activeTrackColor: _neonRed,
-                        thumbColor: _neonRed,
-                        trackHeight: 2,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 5,
-                        ),
-                      ),
-                      child: Slider(
-                        value: _dehydrationFraction,
-                        min: 0.0,
-                        max: 0.8,
-                        onChanged: (val) {
-                          _dehydrationFraction = val;
-                          _calculateGiDistress();
-                        },
-                      ),
-                    ),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Typ posledního jídla:',
-                          style: TextStyle(color: _textMuted, fontSize: 11),
-                        ),
-                        Row(
-                          children: [
-                            _buildChoiceChip('SNACK', 'SNACK'),
-                            const SizedBox(width: 4),
-                            _buildChoiceChip('LIGHT', 'LIGHT'),
-                            const SizedBox(width: 4),
-                            _buildChoiceChip('HEAVY', 'HEAVY'),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const Divider(color: Colors.white10, height: 24),
-
-                    // Show GI Distress Index
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Riziko žaludečního kolapsu:',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          '${_giDistressIndex.toStringAsFixed(0)}%',
-                          style: TextStyle(
-                            color: _giDistressIndex > 60.0
-                                ? _neonRed
-                                : (_giDistressIndex > 35.0
-                                      ? _neonGold
-                                      : _neonCyan),
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Intestinal Permeability Warning (Point 76)
-                    if (_dehydrationFraction > 0.4 && _gForceShakes > 6.0)
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: _neonRed.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _neonRed.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Row(
-                          children: const [
-                            Icon(
-                              Icons.warning_amber_rounded,
-                              color: _neonRed,
-                              size: 20,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '⚠️ DETEKCE ISCHÉMIE STŘEV! Dlouhý běh v kombinaci s dehydratací a otřesy ohrožuje střevní mikroflóru. Zpomalte a okamžitě doplňte chladnou vodu s elektrolyty.',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 10,
-                                  height: 1.35,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 4. Carbohydrate Absorption & Osmolarity Calculator (Points 72 & 77)
-              _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'CARBOHYDRATE ABSORPTION & OSMOLARITA'.tr(),
-                      style: const TextStyle(
-                        color: _textWhite,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Spočítej kapacitu transportérů SGLT1 (Glukóza/Malto) a GLUT5 (Fruktóza) pro optimální vstřebávání bez žaludeční stagnace vody.',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 11,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Cílový příjem sacharidů:',
-                          style: TextStyle(color: _textWhite, fontSize: 11),
-                        ),
-                        Text(
-                          '${_hourlyCarbIntake.toStringAsFixed(0)} g/hod',
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SliderTheme(
-                      data: SliderThemeData(
-                        activeTrackColor: _neonCyan,
-                        thumbColor: _neonCyan,
-                        trackHeight: 2,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 5,
-                        ),
-                      ),
-                      child: Slider(
-                        value: _hourlyCarbIntake,
-                        min: 20.0,
-                        max: 120.0,
-                        onChanged: (val) {
-                          _hourlyCarbIntake = val;
-                          _calculateCarbAbsorption();
-                        },
-                      ),
-                    ),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Poměr Glukóza : Fruktóza:',
-                          style: TextStyle(color: _textWhite, fontSize: 11),
-                        ),
-                        Text(
-                          _maltoFructRatio == 2.0
-                              ? '2:1 (SGLT1 Saturation)'
-                              : '1:0.8 (Optimal Dual Path)',
-                          style: const TextStyle(
-                            color: _neonPurple,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _maltoFructRatio == 2.0
-                                ? _neonPurple.withValues(alpha: 0.2)
-                                : Colors.white10,
-                            foregroundColor: _maltoFructRatio == 2.0
-                                ? _neonPurple
-                                : _textMuted,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          onPressed: () {
-                            setState(() => _maltoFructRatio = 2.0);
-                            _calculateCarbAbsorption();
-                          },
-                          child: const Text(
-                            'POMĚR 2 : 1',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _maltoFructRatio == 1.25
-                                ? _neonPurple.withValues(alpha: 0.2)
-                                : Colors.white10,
-                            foregroundColor: _maltoFructRatio == 1.25
-                                ? _neonPurple
-                                : _textMuted,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          onPressed: () {
-                            setState(() => _maltoFructRatio = 1.25);
-                            _calculateCarbAbsorption();
-                          },
-                          child: const Text(
-                            'POMĚR 1 : 0.8',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Absorbed output
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
+                      // Sliders for interactive calculation
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
-                            'Vstřebatelné množství (Max):',
+                            'Intenzita otřesů (G-Force):',
+                            style: TextStyle(color: _textMuted, fontSize: 11),
+                          ),
+                          Text(
+                            '${_gForceShakes.toStringAsFixed(1)} G',
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SliderTheme(
+                        data: SliderThemeData(
+                          activeTrackColor: _neonCyan,
+                          thumbColor: _neonCyan,
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 5,
+                          ),
+                        ),
+                        child: Slider(
+                          value: _gForceShakes,
+                          min: 1.0,
+                          max: 10.0,
+                          divisions: 90,
+                          onChanged: (val) {
+                            _gForceShakes = val;
+                            _computeGiDistress();
+                            _giTick.value++;
+                          },
+                        ),
+                      ),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Dehydratace těla:',
+                            style: TextStyle(color: _textMuted, fontSize: 11),
+                          ),
+                          Text(
+                            '${(_dehydrationFraction * 100).toStringAsFixed(0)}%',
+                            style: const TextStyle(
+                              color: _neonRed,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SliderTheme(
+                        data: SliderThemeData(
+                          activeTrackColor: _neonRed,
+                          thumbColor: _neonRed,
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 5,
+                          ),
+                        ),
+                        child: Slider(
+                          value: _dehydrationFraction,
+                          min: 0.0,
+                          max: 0.8,
+                          divisions: 80,
+                          onChanged: (val) {
+                            _dehydrationFraction = val;
+                            _computeGiDistress();
+                            _giTick.value++;
+                          },
+                        ),
+                      ),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Typ posledního jídla:',
+                            style: TextStyle(color: _textMuted, fontSize: 11),
+                          ),
+                          Row(
+                            children: [
+                              _buildChoiceChip('SNACK', 'SNACK'),
+                              const SizedBox(width: 4),
+                              _buildChoiceChip('LIGHT', 'LIGHT'),
+                              const SizedBox(width: 4),
+                              _buildChoiceChip('HEAVY', 'HEAVY'),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const Divider(color: Colors.white10, height: 24),
+
+                      // Show GI Distress Index
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Riziko žaludečního kolapsu:',
                             style: TextStyle(
                               color: _textWhite,
                               fontSize: 11,
@@ -890,192 +694,412 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             ),
                           ),
                           Text(
-                            '${_estimatedAbsorbed.toStringAsFixed(0)} g/hod',
-                            style: const TextStyle(
-                              color: _neonCyan,
-                              fontSize: 15,
+                            '${_giDistressIndex.toStringAsFixed(0)}%',
+                            style: TextStyle(
+                              color: _giDistressIndex > 60.0
+                                  ? _neonRed
+                                  : (_giDistressIndex > 35.0
+                                        ? _neonGold
+                                        : _neonCyan),
+                              fontSize: 16,
                               fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    if (_hourlyCarbIntake > 90.0 &&
-                        _estimatedAbsorbed < _hourlyCarbIntake)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          '⚠️ Pozor! Překročil jsi maximální transportní kapacitu SGLT1/GLUT5. Nadbytečné sacharidy zůstanou v žaludku a způsobí křeče.',
-                          style: TextStyle(
-                            color: _neonRed.withValues(alpha: 0.95),
-                            fontSize: 10,
-                            height: 1.3,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 8),
 
-                    const Divider(color: Colors.white10, height: 24),
-
-                    // Osmolarity Calculator block (Point 77)
-                    Row(
-                      children: [
-                        const Text(
-                          'Osmolarita nápoje:',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                      // Intestinal Permeability Warning (Point 76)
+                      if (_dehydrationFraction > 0.4 && _gForceShakes > 6.0)
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: _neonRed.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _neonRed.withValues(alpha: 0.35),
+                            ),
                           ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          '${_calculatedOsmolarity.toStringAsFixed(0)} mOsmol/L',
-                          style: const TextStyle(
-                            color: _neonGold,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Gramy sacharidů:',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 9,
-                                ),
+                          child: Row(
+                            children: const [
+                              Icon(
+                                Icons.warning_amber_rounded,
+                                color: _neonRed,
+                                size: 20,
                               ),
-                              Row(
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Remove'.tr(),
-                                    icon: const Icon(
-                                      Icons.remove,
-                                      size: 14,
-                                      color: _textMuted,
-                                    ),
-                                    onPressed: () {
-                                      setState(
-                                        () => _carbGrams = math.max(
-                                          10.0,
-                                          _carbGrams - 5.0,
-                                        ),
-                                      );
-                                      _calculateOsmolarity();
-                                    },
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '⚠️ DETEKCE ISCHÉMIE STŘEV! Dlouhý běh v kombinaci s dehydratací a otřesy ohrožuje střevní mikroflóru. Zpomalte a okamžitě doplňte chladnou vodu s elektrolyty.',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 10,
+                                    height: 1.35,
                                   ),
-                                  Text(
-                                    '${_carbGrams.toStringAsFixed(0)}g',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Add'.tr(),
-                                    icon: const Icon(
-                                      Icons.add,
-                                      size: 14,
-                                      color: _textMuted,
-                                    ),
-                                    onPressed: () {
-                                      setState(
-                                        () => _carbGrams = math.min(
-                                          100.0,
-                                          _carbGrams + 5.0,
-                                        ),
-                                      );
-                                      _calculateOsmolarity();
-                                    },
-                                  ),
-                                ],
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Voda (ml):'.tr(),
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 9,
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Remove'.tr(),
-                                    icon: const Icon(
-                                      Icons.remove,
-                                      size: 14,
-                                      color: _textMuted,
-                                    ),
-                                    onPressed: () {
-                                      setState(
-                                        () => _waterMl = math.max(
-                                          100.0,
-                                          _waterMl - 50.0,
-                                        ),
-                                      );
-                                      _calculateOsmolarity();
-                                    },
-                                  ),
-                                  Text(
-                                    '${_waterMl.toStringAsFixed(0)}ml',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Add'.tr(),
-                                    icon: const Icon(
-                                      Icons.add,
-                                      size: 14,
-                                      color: _textMuted,
-                                    ),
-                                    onPressed: () {
-                                      setState(
-                                        () => _waterMl = math.min(
-                                          1000.0,
-                                          _waterMl + 50.0,
-                                        ),
-                                      );
-                                      _calculateOsmolarity();
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Carbohydrate Absorption & Osmolarity Calculator (Points 72 & 77)
+              _buildGlassmorphicCard(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _carbTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'CARBOHYDRATE ABSORPTION & OSMOLARITA'.tr(),
+                        style: const TextStyle(
+                          color: _textWhite,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Spočítej kapacitu transportérů SGLT1 (Glukóza/Malto) a GLUT5 (Fruktóza) pro optimální vstřebávání bez žaludeční stagnace vody.',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 11,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Cílový příjem sacharidů:',
+                            style: TextStyle(color: _textWhite, fontSize: 11),
+                          ),
+                          Text(
+                            '${_hourlyCarbIntake.toStringAsFixed(0)} g/hod',
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SliderTheme(
+                        data: SliderThemeData(
+                          activeTrackColor: _neonCyan,
+                          thumbColor: _neonCyan,
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 5,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Tonicita: $_tonicity',
-                      style: TextStyle(
-                        color: _calculatedOsmolarity > 330.0
-                            ? _neonRed
-                            : _neonCyan,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        child: Slider(
+                          value: _hourlyCarbIntake,
+                          min: 20.0,
+                          max: 120.0,
+                          divisions: 100,
+                          onChanged: (val) {
+                            _hourlyCarbIntake = val;
+                            _computeCarbAbsorption();
+                            _carbTick.value++;
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Poměr Glukóza : Fruktóza:',
+                            style: TextStyle(color: _textWhite, fontSize: 11),
+                          ),
+                          Text(
+                            _maltoFructRatio == 2.0
+                                ? '2:1 (SGLT1 Saturation)'
+                                : '1:0.8 (Optimal Dual Path)',
+                            style: const TextStyle(
+                              color: _neonPurple,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _maltoFructRatio == 2.0
+                                  ? _neonPurple.withValues(alpha: 0.2)
+                                  : Colors.white10,
+                              foregroundColor: _maltoFructRatio == 2.0
+                                  ? _neonPurple
+                                  : _textMuted,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () {
+                              setState(() => _maltoFructRatio = 2.0);
+                              _calculateCarbAbsorption();
+                            },
+                            child: const Text(
+                              'POMĚR 2 : 1',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _maltoFructRatio == 1.25
+                                  ? _neonPurple.withValues(alpha: 0.2)
+                                  : Colors.white10,
+                              foregroundColor: _maltoFructRatio == 1.25
+                                  ? _neonPurple
+                                  : _textMuted,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () {
+                              setState(() => _maltoFructRatio = 1.25);
+                              _calculateCarbAbsorption();
+                            },
+                            child: const Text(
+                              'POMĚR 1 : 0.8',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Absorbed output
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Vstřebatelné množství (Max):',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              '${_estimatedAbsorbed.toStringAsFixed(0)} g/hod',
+                              style: const TextStyle(
+                                color: _neonCyan,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_hourlyCarbIntake > 90.0 &&
+                          _estimatedAbsorbed < _hourlyCarbIntake)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            '⚠️ Pozor! Překročil jsi maximální transportní kapacitu SGLT1/GLUT5. Nadbytečné sacharidy zůstanou v žaludku a způsobí křeče.',
+                            style: TextStyle(
+                              color: _neonRed.withValues(alpha: 0.95),
+                              fontSize: 10,
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+
+                      const Divider(color: Colors.white10, height: 24),
+
+                      // Osmolarity Calculator block (Point 77)
+                      Row(
+                        children: [
+                          const Text(
+                            'Osmolarita nápoje:',
+                            style: TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${_calculatedOsmolarity.toStringAsFixed(0)} mOsmol/L',
+                            style: const TextStyle(
+                              color: _neonGold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Gramy sacharidů:',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Remove'.tr(),
+                                      icon: const Icon(
+                                        Icons.remove,
+                                        size: 14,
+                                        color: _textMuted,
+                                      ),
+                                      onPressed: () {
+                                        setState(
+                                          () => _carbGrams = math.max(
+                                            10.0,
+                                            _carbGrams - 5.0,
+                                          ),
+                                        );
+                                        _calculateOsmolarity();
+                                      },
+                                    ),
+                                    Text(
+                                      '${_carbGrams.toStringAsFixed(0)}g',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Add'.tr(),
+                                      icon: const Icon(
+                                        Icons.add,
+                                        size: 14,
+                                        color: _textMuted,
+                                      ),
+                                      onPressed: () {
+                                        setState(
+                                          () => _carbGrams = math.min(
+                                            100.0,
+                                            _carbGrams + 5.0,
+                                          ),
+                                        );
+                                        _calculateOsmolarity();
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Voda (ml):'.tr(),
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Remove'.tr(),
+                                      icon: const Icon(
+                                        Icons.remove,
+                                        size: 14,
+                                        color: _textMuted,
+                                      ),
+                                      onPressed: () {
+                                        setState(
+                                          () => _waterMl = math.max(
+                                            100.0,
+                                            _waterMl - 50.0,
+                                          ),
+                                        );
+                                        _calculateOsmolarity();
+                                      },
+                                    ),
+                                    Text(
+                                      '${_waterMl.toStringAsFixed(0)}ml',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Add'.tr(),
+                                      icon: const Icon(
+                                        Icons.add,
+                                        size: 14,
+                                        color: _textMuted,
+                                      ),
+                                      onPressed: () {
+                                        setState(
+                                          () => _waterMl = math.min(
+                                            1000.0,
+                                            _waterMl + 50.0,
+                                          ),
+                                        );
+                                        _calculateOsmolarity();
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Tonicita: $_tonicity',
+                        style: TextStyle(
+                          color: _calculatedOsmolarity > 330.0
+                              ? _neonRed
+                              : _neonCyan,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

@@ -41,6 +41,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
 
   // Screen Time Data
   double _screenTimeHours = 5.2; // Total screen time today
+  final ValueNotifier<double> _screenTimeDraft = ValueNotifier<double>(5.2);
   final double _socialPct = 0.45; // Socials
   final double _gamingPct = 0.20; // Gaming
   final double _streamingPct = 0.15; // Streaming
@@ -172,6 +173,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
   @override
   void dispose() {
     _focusTimer?.cancel();
+    _screenTimeDraft.dispose();
     _orbController.dispose();
     _chargeController.dispose();
     _focusTimeRemainingNotifier.dispose();
@@ -215,6 +217,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
   void _toggleFocusSession() {
     if (_isFocusActive) {
       _focusTimer?.cancel();
+      _screenTimeDraft.dispose();
       setState(() {
         _isFocusActive = false;
       });
@@ -629,10 +632,13 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  '${_screenTimeHours.toStringAsFixed(1)}h',
-                                  style: AppType.metricLarge(
-                                    color: Colors.white,
+                                ValueListenableBuilder<double>(
+                                  valueListenable: _screenTimeDraft,
+                                  builder: (context, hours, _) => Text(
+                                    '${hours.toStringAsFixed(1)}h',
+                                    style: AppType.metricLarge(
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                                 Text(
@@ -800,17 +806,24 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Slider.adaptive(
-                      value: _screenTimeHours,
-                      min: 1.0,
-                      max: 12.0,
-                      activeColor: ratioColor,
-                      inactiveColor: Colors.white10,
-                      onChanged: (val) {
-                        setState(() {
-                          _screenTimeHours = val;
-                        });
-                      },
+                    ValueListenableBuilder<double>(
+                      valueListenable: _screenTimeDraft,
+                      builder: (context, hours, _) => Slider.adaptive(
+                        value: hours,
+                        min: 1.0,
+                        max: 12.0,
+                        divisions: 22,
+                        activeColor: ratioColor,
+                        inactiveColor: Colors.white10,
+                        onChanged: (val) {
+                          _screenTimeDraft.value = val;
+                        },
+                        onChangeEnd: (val) {
+                          setState(() {
+                            _screenTimeHours = val;
+                          });
+                        },
+                      ),
                     ),
 
                     const Divider(color: Colors.white10, height: 20),
@@ -1148,78 +1161,75 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     const Divider(color: Colors.white10),
                     const SizedBox(height: 8),
 
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _notificationLog.length,
-                      itemBuilder: (context, index) {
-                        final notif = _notificationLog[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12.0),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: (notif['color'] as Color).withValues(
-                                    alpha: 0.1,
-                                  ),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
+                    Column(
+                      children: [
+                        for (final notif in _notificationLog)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12.0),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
                                     color: (notif['color'] as Color).withValues(
-                                      alpha: 0.25,
+                                      alpha: 0.1,
+                                    ),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: (notif['color'] as Color)
+                                          .withValues(alpha: 0.25),
                                     ),
                                   ),
+                                  child: Icon(
+                                    notif['icon'] as IconData,
+                                    color: notif['color'] as Color,
+                                    size: 16,
+                                  ),
                                 ),
-                                child: Icon(
-                                  notif['icon'] as IconData,
-                                  color: notif['color'] as Color,
-                                  size: 16,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          notif['title'] as String,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            notif['title'] as String,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
-                                        ),
-                                        Text(
-                                          notif['time'] as String,
-                                          style: const TextStyle(
-                                            color: _textMuted,
-                                            fontSize: 8,
+                                          Text(
+                                            notif['time'] as String,
+                                            style: const TextStyle(
+                                              color: _textMuted,
+                                              fontSize: 8,
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      notif['body'] as String,
-                                      style: const TextStyle(
-                                        color: _textMuted,
-                                        fontSize: 10,
-                                        height: 1.35,
+                                        ],
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        notif['body'] as String,
+                                        style: const TextStyle(
+                                          color: _textMuted,
+                                          fontSize: 10,
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        );
-                      },
+                      ],
                     ),
                   ],
                 ),
@@ -1318,11 +1328,13 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
             const SizedBox(height: 12),
             SizedBox(
               height: 110,
-              child: CustomPaint(
-                painter: _NeurotransmitterChartPainter(
-                  screenTime: _screenTimeHours,
-                  training: _dailyTrainingHours,
-                  resilienceActive: _talentResilience,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _NeurotransmitterChartPainter(
+                    screenTime: _screenTimeHours,
+                    training: _dailyTrainingHours,
+                    resilienceActive: _talentResilience,
+                  ),
                 ),
               ),
             ),

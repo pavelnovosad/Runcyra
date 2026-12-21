@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:math' as math;
 import '../localization/app_strings.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_theme.dart';
@@ -94,18 +93,49 @@ class _TrainingGraphState extends State<TrainingGraph> {
   final TransformationController _transformController =
       TransformationController();
   late List<GraphDataPoint> _cachedDisplayData;
+  double _cachedMinY = 0.0;
+  double _cachedMaxY = 1.0;
+  double _cachedMinX = 0.0;
+  double _cachedMaxX = 1.0;
+
+  void _recomputeDisplayData() {
+    _cachedDisplayData = downsampleGraphPoints(widget.data);
+    if (_cachedDisplayData.isEmpty) {
+      _cachedMinY = 0.0;
+      _cachedMaxY = 1.0;
+      _cachedMinX = 0.0;
+      _cachedMaxX = 1.0;
+      return;
+    }
+    double minY = _cachedDisplayData.first.y;
+    double maxY = _cachedDisplayData.first.y;
+    for (final p in _cachedDisplayData) {
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    final yRange = maxY - minY;
+    if (yRange == 0) {
+      _cachedMinY = minY * 0.9;
+      _cachedMaxY = maxY * 1.1;
+    } else {
+      _cachedMinY = minY - yRange * 0.1;
+      _cachedMaxY = maxY + yRange * 0.1;
+    }
+    _cachedMinX = _cachedDisplayData.first.x;
+    _cachedMaxX = _cachedDisplayData.last.x;
+  }
 
   @override
   void initState() {
     super.initState();
-    _cachedDisplayData = downsampleGraphPoints(widget.data);
+    _recomputeDisplayData();
   }
 
   @override
   void didUpdateWidget(covariant TrainingGraph oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.data != widget.data) {
-      _cachedDisplayData = downsampleGraphPoints(widget.data);
+    if (!identical(oldWidget.data, widget.data)) {
+      _recomputeDisplayData();
     }
   }
 
@@ -141,21 +171,10 @@ class _TrainingGraphState extends State<TrainingGraph> {
       baseColor = Colors.blue;
     }
 
-    // Calculate min/max
-    double minY = displayData.map((p) => p.y).reduce(math.min);
-    double maxY = displayData.map((p) => p.y).reduce(math.max);
-    double minX = displayData.first.x;
-    double maxX = displayData.last.x;
-
-    // Add padding to range
-    final yRange = maxY - minY;
-    if (yRange == 0) {
-      minY = minY * 0.9;
-      maxY = maxY * 1.1;
-    } else {
-      minY = minY - yRange * 0.1;
-      maxY = maxY + yRange * 0.1;
-    }
+    final minY = _cachedMinY;
+    final maxY = _cachedMaxY;
+    final minX = _cachedMinX;
+    final maxX = _cachedMaxX;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -193,23 +212,40 @@ class _TrainingGraphState extends State<TrainingGraph> {
                           : null);
                   return Stack(
                     children: [
-                      CustomPaint(
-                        size: const Size(double.infinity, 120),
-                        painter: _GraphPainter(
-                          data: displayData,
-                          minX: minX,
-                          maxX: maxX,
-                          minY: minY,
-                          maxY: maxY,
-                          color: baseColor,
-                          avgY: widget.avgValue,
-                          zones: widget.zones,
-                          touchX: effectiveTouchX,
-                          type: widget.type,
-                          isCycling: widget.isCycling,
-                          useTimeXAxis: widget.useTimeXAxis,
+                      RepaintBoundary(
+                        child: CustomPaint(
+                          size: const Size(double.infinity, 120),
+                          painter: _GraphPainter(
+                            data: displayData,
+                            minX: minX,
+                            maxX: maxX,
+                            minY: minY,
+                            maxY: maxY,
+                            color: baseColor,
+                            avgY: widget.avgValue,
+                            zones: widget.zones,
+                            type: widget.type,
+                            isCycling: widget.isCycling,
+                            useTimeXAxis: widget.useTimeXAxis,
+                          ),
                         ),
                       ),
+                      if (effectiveTouchX != null)
+                        IgnorePointer(
+                          child: CustomPaint(
+                            size: const Size(double.infinity, 120),
+                            painter: _GraphScrubOverlayPainter(
+                              data: displayData,
+                              minX: minX,
+                              maxX: maxX,
+                              minY: minY,
+                              maxY: maxY,
+                              color: baseColor,
+                              touchX: effectiveTouchX,
+                              type: widget.type,
+                            ),
+                          ),
+                        ),
                       // Tooltip overlay
                       if (effectiveTouchedPoint != null &&
                           effectiveTouchX != null)
@@ -479,7 +515,6 @@ class _GraphPainter extends CustomPainter {
   final Color color;
   final double? avgY;
   final List<ZoneThreshold>? zones;
-  final double? touchX;
   final String type;
   final bool isCycling;
   final bool useTimeXAxis;
@@ -493,7 +528,6 @@ class _GraphPainter extends CustomPainter {
     required this.color,
     this.avgY,
     this.zones,
-    this.touchX,
     required this.type,
     required this.isCycling,
     required this.useTimeXAxis,
@@ -611,60 +645,6 @@ class _GraphPainter extends CustomPainter {
     canvas.drawPath(linePath, glowPaint1);
     canvas.drawPath(linePath, glowPaint2);
     canvas.drawPath(linePath, linePaint);
-
-    // Draw touch indicator
-    if (touchX != null) {
-      final touchPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.18)
-        ..strokeWidth = 1.2;
-
-      canvas.drawLine(
-        Offset(touchX!, 0),
-        Offset(touchX!, size.height),
-        touchPaint,
-      );
-
-      // Find the closest data point
-      if (data.isNotEmpty) {
-        double minX = data.first.x;
-        double maxX = data.last.x;
-        final normalizedX = touchX! / size.width;
-        final dataX = minX + (maxX - minX) * normalizedX;
-
-        GraphDataPoint? closest;
-        double minDist = double.infinity;
-        for (final point in data) {
-          final dist = (point.x - dataX).abs();
-          if (dist < minDist) {
-            minDist = dist;
-            closest = point;
-          }
-        }
-
-        if (closest != null) {
-          final dotX = (closest.x - minX) * xScale;
-          final dotY = getCalculatedY(closest.y);
-
-          // Glowing halo
-          final haloPaint = Paint()
-            ..color = color.withValues(alpha: 0.35)
-            ..style = PaintingStyle.fill;
-          canvas.drawCircle(Offset(dotX, dotY), 12.0, haloPaint);
-
-          // Outer circle (white border)
-          final outerPaint = Paint()
-            ..color = Colors.white
-            ..style = PaintingStyle.fill;
-          canvas.drawCircle(Offset(dotX, dotY), 7.0, outerPaint);
-
-          // Inner circle (colored)
-          final innerPaint = Paint()
-            ..color = color
-            ..style = PaintingStyle.fill;
-          canvas.drawCircle(Offset(dotX, dotY), 4.0, innerPaint);
-        }
-      }
-    }
   }
 
   void _drawZones(Canvas canvas, Size size, double yScale) {
@@ -698,10 +678,113 @@ class _GraphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GraphPainter oldDelegate) {
-    return oldDelegate.data != data ||
+    return !identical(oldDelegate.data, data) ||
         oldDelegate.avgY != avgY ||
-        oldDelegate.touchX != touchX ||
-        oldDelegate.zones != zones;
+        !identical(oldDelegate.zones, zones) ||
+        oldDelegate.minX != minX ||
+        oldDelegate.maxX != maxX ||
+        oldDelegate.minY != minY ||
+        oldDelegate.maxY != maxY ||
+        oldDelegate.color != color ||
+        oldDelegate.type != type;
+  }
+}
+
+class _GraphScrubOverlayPainter extends CustomPainter {
+  final List<GraphDataPoint> data;
+  final double minX;
+  final double maxX;
+  final double minY;
+  final double maxY;
+  final Color color;
+  final double touchX;
+  final String type;
+
+  const _GraphScrubOverlayPainter({
+    required this.data,
+    required this.minX,
+    required this.maxX,
+    required this.minY,
+    required this.maxY,
+    required this.color,
+    required this.touchX,
+    required this.type,
+  });
+
+  GraphDataPoint? _findClosest(double targetX) {
+    if (data.isEmpty) return null;
+    if (data.length == 1) return data.first;
+    int low = 0;
+    int high = data.length - 1;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (data[mid].x < targetX) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    if (low == 0) return data.first;
+    final prev = data[low - 1];
+    final curr = data[low];
+    return (prev.x - targetX).abs() <= (curr.x - targetX).abs() ? prev : curr;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (data.isEmpty || size.width <= 0) return;
+    final xRange = maxX - minX;
+    final yRange = maxY - minY;
+    final xScale = xRange > 0 ? size.width / xRange : 1.0;
+    final yScale = yRange > 0 ? size.height / yRange : 1.0;
+
+    final touchPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.18)
+      ..strokeWidth = 1.2;
+    canvas.drawLine(Offset(touchX, 0), Offset(touchX, size.height), touchPaint);
+
+    final dataX = minX + xRange * (touchX / size.width);
+    final closest = _findClosest(dataX);
+    if (closest == null) return;
+
+    final dotX = (closest.x - minX) * xScale;
+    final dotY = type == 'pace'
+        ? size.height - (maxY - closest.y) * yScale
+        : size.height - (closest.y - minY) * yScale;
+
+    canvas.drawCircle(
+      Offset(dotX, dotY),
+      12.0,
+      Paint()
+        ..color = color.withValues(alpha: 0.35)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      Offset(dotX, dotY),
+      7.0,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      Offset(dotX, dotY),
+      4.0,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GraphScrubOverlayPainter oldDelegate) {
+    return oldDelegate.touchX != touchX ||
+        !identical(oldDelegate.data, data) ||
+        oldDelegate.minX != minX ||
+        oldDelegate.maxX != maxX ||
+        oldDelegate.minY != minY ||
+        oldDelegate.maxY != maxY ||
+        oldDelegate.color != color ||
+        oldDelegate.type != type;
   }
 }
 

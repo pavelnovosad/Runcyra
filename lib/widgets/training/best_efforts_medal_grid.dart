@@ -83,23 +83,39 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
             ),
           )
         else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: filtered.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.38,
-            ),
-            itemBuilder: (context, index) {
-              final effort = filtered[index];
-              final isSelected =
-                  widget.selectedEffort?.distanceCategory ==
-                  effort.distanceCategory;
-              return _buildEffortCard(effort, isSelected);
-            },
+          Column(
+            children: [
+              for (var i = 0; i < filtered.length; i += 2) ...[
+                if (i > 0) const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 1.38,
+                        child: _buildEffortCard(
+                          filtered[i],
+                          widget.selectedEffort?.distanceCategory ==
+                              filtered[i].distanceCategory,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: i + 1 < filtered.length
+                          ? AspectRatio(
+                              aspectRatio: 1.38,
+                              child: _buildEffortCard(
+                                filtered[i + 1],
+                                widget.selectedEffort?.distanceCategory ==
+                                    filtered[i + 1].distanceCategory,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ],
+            ],
           ),
       ],
     );

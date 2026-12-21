@@ -54,8 +54,10 @@ class TalentConstellationView extends StatefulWidget {
 class TalentConstellationViewState extends State<TalentConstellationView>
     with SingleTickerProviderStateMixin {
   late final AnimationController _entrance;
-  double _scale = 1;
-  Offset _translation = Offset.zero;
+  final ValueNotifier<Offset> _parallaxNotifier = ValueNotifier<Offset>(
+    Offset.zero,
+  );
+  final ValueNotifier<bool> _compactNotifier = ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -93,6 +95,8 @@ class TalentConstellationViewState extends State<TalentConstellationView>
   @override
   void dispose() {
     widget.controller.removeListener(_onTransform);
+    _parallaxNotifier.dispose();
+    _compactNotifier.dispose();
     _entrance.dispose();
     super.dispose();
   }
@@ -104,12 +108,12 @@ class TalentConstellationViewState extends State<TalentConstellationView>
       m.getTranslation().x,
       m.getTranslation().y,
     );
-    if ((scale - _scale).abs() > 0.005 ||
-        (translation - _translation).distance > 0.5) {
-      setState(() {
-        _scale = scale;
-        _translation = translation;
-      });
+    if ((translation - _parallaxNotifier.value).distance > 0.5) {
+      _parallaxNotifier.value = translation;
+    }
+    final bool compact = scale < TalentTreeMetrics.orbThreshold;
+    if (compact != _compactNotifier.value) {
+      _compactNotifier.value = compact;
     }
   }
 
@@ -143,7 +147,6 @@ class TalentConstellationViewState extends State<TalentConstellationView>
     final bool reduced = AppMotion.reduced(context);
     final TalentPalette palette = widget.constellation.palette;
     final Size canvas = TalentTreeMetrics.canvas;
-    final bool compact = _scale < TalentTreeMetrics.orbThreshold;
     final Set<String> highlighted = _pathTo(widget.selectedId);
 
     return Stack(
@@ -152,7 +155,7 @@ class TalentConstellationViewState extends State<TalentConstellationView>
         TalentBackdrop(
           palette: palette,
           animation: widget.ambient,
-          parallax: _translation,
+          parallaxListenable: _parallaxNotifier,
           resonance: widget.resonance,
           reducedMotion: reduced,
         ),
@@ -203,7 +206,7 @@ class TalentConstellationViewState extends State<TalentConstellationView>
                     ...widget.constellation.placements.map((
                       TalentNodePlacement p,
                     ) {
-                      return _positioned(p, compact, reduced, e);
+                      return _positioned(p, reduced, e);
                     }),
                   ],
                 );
@@ -217,7 +220,6 @@ class TalentConstellationViewState extends State<TalentConstellationView>
 
   Widget _positioned(
     TalentNodePlacement p,
-    bool compact,
     bool reduced,
     double entranceValue,
   ) {
@@ -234,15 +236,20 @@ class TalentConstellationViewState extends State<TalentConstellationView>
       width: card.width,
       height: card.height,
       child: RepaintBoundary(
-        child: TalentNodeCard(
-          placement: p,
-          palette: widget.constellation.palette,
-          state: _stateOf(p.node),
-          ambient: reduced ? kAlwaysDismissedAnimation : widget.ambient,
-          entrance: local,
-          compact: compact,
-          selected: widget.selectedId == p.node.id,
-          onTap: () => widget.onSelect(p),
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _compactNotifier,
+          builder: (BuildContext context, bool compact, Widget? _) {
+            return TalentNodeCard(
+              placement: p,
+              palette: widget.constellation.palette,
+              state: _stateOf(p.node),
+              ambient: reduced ? kAlwaysDismissedAnimation : widget.ambient,
+              entrance: local,
+              compact: compact,
+              selected: widget.selectedId == p.node.id,
+              onTap: () => widget.onSelect(p),
+            );
+          },
         ),
       ),
     );

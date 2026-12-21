@@ -4520,6 +4520,21 @@ class _TrainingSessionDetailScreenState
     final zoneConfig = _zoneConfig ?? UserZoneConfig.withDefaults();
     final hrZones = zoneConfig.hrZones;
     final data = _generateHRGraphData();
+    final hrSeries = widget.session.heartRateBySecond;
+    final minHr = hrSeries != null && hrSeries.isNotEmpty
+        ? hrSeries.reduce(math.min)
+        : null;
+    final zones = hrZones
+        .map(
+          (z) => ZoneThreshold(
+            zone: z.zone,
+            minValue: z.minBpm.toDouble(),
+            maxValue: z.maxBpm.toDouble(),
+            color: z.color,
+            label: z.name,
+          ),
+        )
+        .toList(growable: false);
 
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
@@ -4528,22 +4543,8 @@ class _TrainingSessionDetailScreenState
         type: 'hr',
         avgValue: widget.session.averageHeartRate,
         maxValue: widget.session.maxHeartRate,
-        minValue:
-            widget.session.heartRateBySecond != null &&
-                widget.session.heartRateBySecond!.isNotEmpty
-            ? widget.session.heartRateBySecond!.reduce(math.min)
-            : null,
-        zones: hrZones
-            .map(
-              (z) => ZoneThreshold(
-                zone: z.zone,
-                minValue: z.minBpm.toDouble(),
-                maxValue: z.maxBpm.toDouble(),
-                color: z.color,
-                label: z.name,
-              ),
-            )
-            .toList(),
+        minValue: minHr,
+        zones: zones,
         syncedScrubProgress: scrubProgress,
         onScrubProgressChanged: (v) => _syncedScrubProgress.value = v,
       ),
@@ -4558,39 +4559,43 @@ class _TrainingSessionDetailScreenState
         ? _generateSpeedGraphData()
         : _generatePaceGraphData();
     final graphType = isCycling ? 'speed' : 'pace';
+    final avgValue = isCycling
+        ? widget.session.avgSpeed
+        : widget.session.averagePaceSecondsPerKm;
+    final maxValue = isCycling
+        ? widget.session.maxSpeed
+        : (widget.session.averagePaceSecondsPerKm != null
+              ? widget.session.averagePaceSecondsPerKm! * 0.9
+              : null);
+    final speedSeries = widget.session.speedBySecond;
+    final minValue = isCycling
+        ? (speedSeries != null && speedSeries.isNotEmpty
+              ? speedSeries.reduce(math.min)
+              : null)
+        : (widget.session.averagePaceSecondsPerKm != null
+              ? widget.session.averagePaceSecondsPerKm! * 1.1
+              : null);
+    final zones = paceZones
+        .map(
+          (z) => ZoneThreshold(
+            zone: z.zone,
+            minValue: z.minPace,
+            maxValue: z.maxPace,
+            color: z.color,
+            label: z.name,
+          ),
+        )
+        .toList(growable: false);
 
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
       builder: (context, scrubProgress, _) => TrainingGraph(
         data: data,
         type: graphType,
-        avgValue: isCycling
-            ? widget.session.avgSpeed
-            : widget.session.averagePaceSecondsPerKm,
-        maxValue: isCycling
-            ? widget.session.maxSpeed
-            : (widget.session.averagePaceSecondsPerKm != null
-                  ? widget.session.averagePaceSecondsPerKm! * 0.9
-                  : null),
-        minValue: isCycling
-            ? (widget.session.speedBySecond != null &&
-                      widget.session.speedBySecond!.isNotEmpty
-                  ? widget.session.speedBySecond!.reduce(math.min)
-                  : null)
-            : (widget.session.averagePaceSecondsPerKm != null
-                  ? widget.session.averagePaceSecondsPerKm! * 1.1
-                  : null),
-        zones: paceZones
-            .map(
-              (z) => ZoneThreshold(
-                zone: z.zone,
-                minValue: z.minPace,
-                maxValue: z.maxPace,
-                color: z.color,
-                label: z.name,
-              ),
-            )
-            .toList(),
+        avgValue: avgValue,
+        maxValue: maxValue,
+        minValue: minValue,
+        zones: zones,
         isCycling: isCycling,
         useTimeXAxis: false, // Standardized to distance
         syncedScrubProgress: scrubProgress,
@@ -4605,6 +4610,17 @@ class _TrainingSessionDetailScreenState
         ? zoneConfig.cyclingPowerZones
         : zoneConfig.runningPowerZones;
     final data = _generatePowerGraphData();
+    final zones = powerZones
+        .map(
+          (z) => ZoneThreshold(
+            zone: z.zone,
+            minValue: z.minWatts.toDouble(),
+            maxValue: z.maxWatts.toDouble(),
+            color: z.color,
+            label: z.name,
+          ),
+        )
+        .toList(growable: false);
 
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
@@ -4613,17 +4629,7 @@ class _TrainingSessionDetailScreenState
         type: 'power',
         avgValue: widget.session.avgPower?.toDouble(),
         maxValue: widget.session.maxPower?.toDouble(),
-        zones: powerZones
-            .map(
-              (z) => ZoneThreshold(
-                zone: z.zone,
-                minValue: z.minWatts.toDouble(),
-                maxValue: z.maxWatts.toDouble(),
-                color: z.color,
-                label: z.name,
-              ),
-            )
-            .toList(),
+        zones: zones,
         useTimeXAxis: false,
         syncedScrubProgress: scrubProgress,
         onScrubProgressChanged: (v) => _syncedScrubProgress.value = v,
@@ -4632,17 +4638,22 @@ class _TrainingSessionDetailScreenState
   }
 
   Widget _buildTymeMinuteVolumeGraph() {
+    final series = widget.session.tymeMinuteVolumeBySecond;
+    final data = _generateGenericGraphData(
+      series,
+      fallbackDistancePerHour: 8.0,
+    );
+    final avgValue = _averageOf(series);
+    final maxValue = _maxOf(series);
+    final minValue = _minOf(series);
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
       builder: (context, scrubProgress, _) => TrainingGraph(
-        data: _generateGenericGraphData(
-          widget.session.tymeMinuteVolumeBySecond,
-          fallbackDistancePerHour: 8.0,
-        ),
+        data: data,
         type: 'tyme_minute_volume',
-        avgValue: _averageOf(widget.session.tymeMinuteVolumeBySecond),
-        maxValue: _maxOf(widget.session.tymeMinuteVolumeBySecond),
-        minValue: _minOf(widget.session.tymeMinuteVolumeBySecond),
+        avgValue: avgValue,
+        maxValue: maxValue,
+        minValue: minValue,
         metricUnit: 'L/min',
         metricDecimals: 1,
         lineColor: Colors.teal,
@@ -4654,17 +4665,22 @@ class _TrainingSessionDetailScreenState
   }
 
   Widget _buildTymeBreathRateGraph() {
+    final series = widget.session.tymeBreathRateBySecond;
+    final data = _generateGenericGraphData(
+      series,
+      fallbackDistancePerHour: 8.0,
+    );
+    final avgValue = _averageOf(series);
+    final maxValue = _maxOf(series);
+    final minValue = _minOf(series);
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
       builder: (context, scrubProgress, _) => TrainingGraph(
-        data: _generateGenericGraphData(
-          widget.session.tymeBreathRateBySecond,
-          fallbackDistancePerHour: 8.0,
-        ),
+        data: data,
         type: 'tyme_breath_rate',
-        avgValue: _averageOf(widget.session.tymeBreathRateBySecond),
-        maxValue: _maxOf(widget.session.tymeBreathRateBySecond),
-        minValue: _minOf(widget.session.tymeBreathRateBySecond),
+        avgValue: avgValue,
+        maxValue: maxValue,
+        minValue: minValue,
         metricUnit: 'br/min',
         metricDecimals: 0,
         lineColor: const Color(0xFF5AC8FA),
@@ -4676,17 +4692,22 @@ class _TrainingSessionDetailScreenState
   }
 
   Widget _buildTymeTidalVolumeGraph() {
+    final series = widget.session.tymeTidalVolumeBySecond;
+    final data = _generateGenericGraphData(
+      series,
+      fallbackDistancePerHour: 8.0,
+    );
+    final avgValue = _averageOf(series);
+    final maxValue = _maxOf(series);
+    final minValue = _minOf(series);
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
       builder: (context, scrubProgress, _) => TrainingGraph(
-        data: _generateGenericGraphData(
-          widget.session.tymeTidalVolumeBySecond,
-          fallbackDistancePerHour: 8.0,
-        ),
+        data: data,
         type: 'tyme_tidal_volume',
-        avgValue: _averageOf(widget.session.tymeTidalVolumeBySecond),
-        maxValue: _maxOf(widget.session.tymeTidalVolumeBySecond),
-        minValue: _minOf(widget.session.tymeTidalVolumeBySecond),
+        avgValue: avgValue,
+        maxValue: maxValue,
+        minValue: minValue,
         metricUnit: 'mL',
         metricDecimals: 0,
         lineColor: Colors.indigo,

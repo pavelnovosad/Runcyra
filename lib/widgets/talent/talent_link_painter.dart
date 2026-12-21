@@ -106,11 +106,18 @@ class TalentLinkPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = palette.glow.withValues(alpha: hot ? 0.42 : 0.26)
-        ..strokeWidth = hot ? 9 : 7
+        ..color = palette.glow.withValues(alpha: hot ? 0.14 : 0.09)
+        ..strokeWidth = hot ? 12 : 9
         ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = palette.glow.withValues(alpha: hot ? 0.24 : 0.15)
+        ..strokeWidth = hot ? 6.5 : 5
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round,
     );
     canvas.drawPath(
       path,
@@ -178,10 +185,13 @@ class TalentLinkPainter extends CustomPainter {
       );
       canvas.drawCircle(
         tan.position,
-        7,
-        Paint()
-          ..color = palette.spark.withValues(alpha: 0.18 * fade)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        7.5,
+        Paint()..color = palette.spark.withValues(alpha: 0.12 * fade),
+      );
+      canvas.drawCircle(
+        tan.position,
+        4.6,
+        Paint()..color = palette.spark.withValues(alpha: 0.20 * fade),
       );
     }
   }
@@ -208,12 +218,22 @@ class TalentLinkPainter extends CustomPainter {
     final ui.Tangent? tan = metric.getTangentForOffset(length * eased);
     if (tan == null) return;
     final double fade = 1 - surge;
+    final double haloRadius = 10 + 14 * surge;
     canvas.drawCircle(
       tan.position,
-      6 + 10 * surge,
+      haloRadius,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.7 * fade)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 + 8 * surge),
+        ..shader =
+            RadialGradient(
+              colors: <Color>[
+                Colors.white.withValues(alpha: 0.72 * fade),
+                Colors.white.withValues(alpha: 0.22 * fade),
+                Colors.transparent,
+              ],
+              stops: const <double>[0.0, 0.45, 1.0],
+            ).createShader(
+              Rect.fromCircle(center: tan.position, radius: haloRadius),
+            ),
     );
     canvas.drawPath(
       metric.extractPath(0, length * eased),
@@ -228,10 +248,13 @@ class TalentLinkPainter extends CustomPainter {
   void _drawPacket(Canvas canvas, Offset pos, double fade, double scale) {
     canvas.drawCircle(
       pos,
-      6.5 * scale,
-      Paint()
-        ..color = palette.glow.withValues(alpha: 0.5 * fade)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      8.0 * scale,
+      Paint()..color = palette.glow.withValues(alpha: 0.16 * fade),
+    );
+    canvas.drawCircle(
+      pos,
+      4.8 * scale,
+      Paint()..color = palette.glow.withValues(alpha: 0.34 * fade),
     );
     canvas.drawCircle(
       pos,

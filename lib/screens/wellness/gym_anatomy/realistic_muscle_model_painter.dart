@@ -261,8 +261,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
           ..color = baseAccent.withValues(
             alpha: 0.16 * pulse * relativeIntensity,
           )
-          ..blendMode = BlendMode.screen
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16.0);
+          ..blendMode = BlendMode.screen;
         canvas.drawPath(renderPath, auraPaint);
 
         // 2. Subcutaneous Arterial Scattering (warm internal red undertone)
@@ -270,8 +269,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
           ..color = deepSubsurface.withValues(
             alpha: 0.18 * pulse * relativeIntensity,
           )
-          ..blendMode = BlendMode.screen
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9.0);
+          ..blendMode = BlendMode.screen;
         canvas.drawPath(renderPath, sssPaint);
 
         // 3. Volumetric 3D Muscle Bellies (individual head definition with radial falloff)
@@ -285,8 +283,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               alpha: 0.22 * pulse * relativeIntensity,
             )
             ..blendMode = BlendMode.screen
-            ..style = PaintingStyle.fill
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.5);
+            ..style = PaintingStyle.fill;
           canvas.drawPath(head, coreFill);
 
           // Stage 3B: Volumetric bulb swelling with radial light curvature
@@ -316,8 +313,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               stops: const [0.0, 0.22, 0.52, 0.78, 1.0],
             ).createShader(headRect)
             ..blendMode = BlendMode.screen
-            ..style = PaintingStyle.fill
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5);
+            ..style = PaintingStyle.fill;
           canvas.drawPath(head, bellyPaint);
         }
 
@@ -333,8 +329,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 3.6
               ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+              ..strokeJoin = StrokeJoin.round;
 
             // Pass 4B: Razor-fine specular spine crest
             final gleamSpinePaint = Paint()
@@ -345,8 +340,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.3
               ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8);
+              ..strokeJoin = StrokeJoin.round;
 
             canvas.drawPath(apex, gleamBloomPaint);
             canvas.drawPath(apex, gleamSpinePaint);
@@ -360,8 +354,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
           ..color = planColor.withValues(
             alpha: 0.18 * pulse * relativeIntensity,
           )
-          ..blendMode = BlendMode.screen
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14.0);
+          ..blendMode = BlendMode.screen;
         canvas.drawPath(renderPath, laserAura);
 
         final List<Path> targetHeads = renderHeads ?? [renderPath];
@@ -371,8 +364,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               alpha: 0.20 * pulse * relativeIntensity,
             )
             ..blendMode = BlendMode.screen
-            ..style = PaintingStyle.fill
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5);
+            ..style = PaintingStyle.fill;
           canvas.drawPath(head, targetFill);
         }
 
@@ -386,8 +378,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.6
               ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.0);
+              ..strokeJoin = StrokeJoin.round;
             canvas.drawPath(apex, laserApex);
           }
         }
@@ -406,16 +397,14 @@ class RealisticMuscleModelPainter extends CustomPainter {
           ..color = synergistColor.withValues(
             alpha: 0.14 * weightAlpha * pulse * relativeIntensity,
           )
-          ..blendMode = BlendMode.screen
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14.0);
+          ..blendMode = BlendMode.screen;
         canvas.drawPath(renderPath, aura);
 
         final sssPaint = Paint()
           ..color = deepSubsurface.withValues(
             alpha: 0.15 * weightAlpha * pulse * relativeIntensity,
           )
-          ..blendMode = BlendMode.screen
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0);
+          ..blendMode = BlendMode.screen;
         canvas.drawPath(renderPath, sssPaint);
 
         final List<Path> targetHeads = renderHeads ?? [renderPath];
@@ -427,8 +416,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               alpha: 0.18 * weightAlpha * pulse * relativeIntensity,
             )
             ..blendMode = BlendMode.screen
-            ..style = PaintingStyle.fill
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);
+            ..style = PaintingStyle.fill;
           canvas.drawPath(head, innerFill);
 
           final double headRelX =
@@ -461,8 +449,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               stops: const [0.0, 0.24, 0.54, 0.80, 1.0],
             ).createShader(headRect)
             ..blendMode = BlendMode.screen
-            ..style = PaintingStyle.fill
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
+            ..style = PaintingStyle.fill;
           canvas.drawPath(head, bellyPaint);
         }
 
@@ -476,8 +463,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 3.2
               ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
+              ..strokeJoin = StrokeJoin.round;
 
             final gleamSpine = Paint()
               ..color = const Color(0xFFFFFFFF).withValues(
@@ -487,8 +473,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.2
               ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.7);
+              ..strokeJoin = StrokeJoin.round;
 
             canvas.drawPath(apex, gleamBloom);
             canvas.drawPath(apex, gleamSpine);
@@ -500,8 +485,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
             alpha: 0.16 * weightAlpha * pulse * relativeIntensity,
           )
           ..blendMode = BlendMode.screen
-          ..style = PaintingStyle.fill
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
+          ..style = PaintingStyle.fill;
         canvas.drawPath(renderPath, targetFill);
       }
     } else if (isStabilizer) {
@@ -517,14 +501,12 @@ class RealisticMuscleModelPainter extends CustomPainter {
           ..color = stabilizerColor.withValues(
             alpha: 0.14 * pulse * relativeIntensity,
           )
-          ..blendMode = BlendMode.screen
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14.0);
+          ..blendMode = BlendMode.screen;
         canvas.drawPath(renderPath, aura);
 
         final sssPaint = Paint()
           ..color = deepCyan.withValues(alpha: 0.14 * pulse * relativeIntensity)
-          ..blendMode = BlendMode.screen
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7.0);
+          ..blendMode = BlendMode.screen;
         canvas.drawPath(renderPath, sssPaint);
 
         final List<Path> targetHeads = renderHeads ?? [renderPath];
@@ -536,8 +518,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               alpha: 0.16 * pulse * relativeIntensity,
             )
             ..blendMode = BlendMode.screen
-            ..style = PaintingStyle.fill
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);
+            ..style = PaintingStyle.fill;
           canvas.drawPath(head, innerFill);
 
           final double headRelX =
@@ -566,8 +547,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               stops: const [0.0, 0.24, 0.54, 0.80, 1.0],
             ).createShader(headRect)
             ..blendMode = BlendMode.screen
-            ..style = PaintingStyle.fill
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.8);
+            ..style = PaintingStyle.fill;
           canvas.drawPath(head, bellyPaint);
         }
 
@@ -581,8 +561,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 3.0
               ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+              ..strokeJoin = StrokeJoin.round;
 
             final gleamSpine = Paint()
               ..color = const Color(
@@ -592,8 +571,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.2
               ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.7);
+              ..strokeJoin = StrokeJoin.round;
 
             canvas.drawPath(apex, gleamBloom);
             canvas.drawPath(apex, gleamSpine);
@@ -605,8 +583,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
             alpha: 0.14 * pulse * relativeIntensity,
           )
           ..blendMode = BlendMode.screen
-          ..style = PaintingStyle.fill
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
+          ..style = PaintingStyle.fill;
         canvas.drawPath(renderPath, targetFill);
       }
     } else if (fatigue > 5.0) {
@@ -616,8 +593,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
           : const Color(0xFFFF9F0A);
       final heatPaint = Paint()
         ..color = heatColor.withValues(alpha: 0.15 * fatigueFactor)
-        ..blendMode = BlendMode.screen
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14.0);
+        ..blendMode = BlendMode.screen;
       canvas.drawPath(renderPath, heatPaint);
     }
   }
@@ -707,8 +683,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
     // Pass 2: Subsurface oxygenated vascular warmth (soft glow inside muscle contour)
     final subsurfacePaint = Paint()
       ..color = tissueHue.withValues(alpha: (0.34 * strength).clamp(0.10, 0.48))
-      ..blendMode = BlendMode.screen
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7.0);
+      ..blendMode = BlendMode.screen;
     canvas.drawPath(renderPath, subsurfacePaint);
 
     // Pass 3: Volumetric muscle head shading + clipped myofibril striations
@@ -788,8 +763,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
           ..blendMode = BlendMode.screen
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4
-          ..strokeCap = StrokeCap.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.0);
+          ..strokeCap = StrokeCap.round;
         canvas.drawPath(apex, fascialSheen);
       }
     }
@@ -798,8 +772,7 @@ class RealisticMuscleModelPainter extends CustomPainter {
       final rimOutline = Paint()
         ..color = tissueHue.withValues(alpha: 0.65 * pulse)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.35
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8);
+        ..strokeWidth = 1.35;
       canvas.drawPath(renderPath, rimOutline);
     }
   }

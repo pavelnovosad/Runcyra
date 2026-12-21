@@ -1,5 +1,33 @@
 part of '../gym_anatomy_atlas_screen.dart';
 
+final Map<int, TextPainter> _anatomyTextPainterCache = <int, TextPainter>{};
+
+TextPainter _cachedAnatomyTextPainter(String text, TextStyle style) {
+  final key = Object.hash(
+    text,
+    style.color,
+    style.fontSize,
+    style.fontWeight?.value,
+    style.fontFamily,
+    style.letterSpacing,
+    style.shadows?.length ?? 0,
+    style.shadows != null && style.shadows!.isNotEmpty
+        ? style.shadows!.first.color
+        : null,
+  );
+  final existing = _anatomyTextPainterCache[key];
+  if (existing != null) return existing;
+  if (_anatomyTextPainterCache.length >= 128) {
+    _anatomyTextPainterCache.remove(_anatomyTextPainterCache.keys.first);
+  }
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  _anatomyTextPainterCache[key] = painter;
+  return painter;
+}
+
 class _AnatomicalBodyPainter extends CustomPainter {
   final double rotationAngle;
   final double rotationAngleX;
@@ -1052,9 +1080,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
       // specular neon glow
       if (isSelected && isFront) {
         final textPos = points[points.length ~/ 2];
-        final glowPaint = Paint()
-          ..color = color.withValues(alpha: 0.15)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0);
+        final glowPaint = Paint()..color = color.withValues(alpha: 0.15);
         canvas.drawCircle(textPos, 16, glowPaint);
       }
     }
@@ -1631,19 +1657,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
 
         // Vector magnitude badge
-        final textP = TextPainter(
-          text: TextSpan(
-            text: label,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 7.0,
-              fontWeight: FontWeight.w900,
-              fontFamily: 'monospace',
-              shadows: [Shadow(color: vColor, blurRadius: 4)],
-            ),
+        final textP = _cachedAnatomyTextPainter(
+          label,
+          TextStyle(
+            color: Colors.white,
+            fontSize: 7.0,
+            fontWeight: FontWeight.w900,
+            fontFamily: 'monospace',
+            shadows: [Shadow(color: vColor, blurRadius: 4)],
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        );
 
         final midPt = Offset(
           (from.dx + to.dx) * 0.5 + 8,
@@ -1786,18 +1809,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
       );
 
       // Floating CT level indicator badge
-      final ctBadge = TextPainter(
-        text: TextSpan(
-          text: '🔬 CT ŘEZ: ${(slicePlaneHeight * 100).toStringAsFixed(0)} cm',
-          style: const TextStyle(
-            color: Color(0xFF5AC8FA),
-            fontSize: 7.5,
-            fontWeight: FontWeight.w900,
-            fontFamily: 'monospace',
-          ),
+      final ctBadge = _cachedAnatomyTextPainter(
+        '🔬 CT ŘEZ: ${(slicePlaneHeight * 100).toStringAsFixed(0)} cm',
+        const TextStyle(
+          color: Color(0xFF5AC8FA),
+          fontSize: 7.5,
+          fontWeight: FontWeight.w900,
+          fontFamily: 'monospace',
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final badgePos = Offset(
         discCenter.dx + radX + 6,
@@ -1854,18 +1874,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
           );
 
           // Small tag badge
-          final tagPainter = TextPainter(
-            text: TextSpan(
-              text: tag,
-              style: TextStyle(
-                color: auraColor,
-                fontSize: 6.0,
-                fontWeight: FontWeight.w900,
-                fontFamily: 'monospace',
-              ),
+          final tagPainter = _cachedAnatomyTextPainter(
+            tag,
+            TextStyle(
+              color: auraColor,
+              fontSize: 6.0,
+              fontWeight: FontWeight.w900,
+              fontFamily: 'monospace',
             ),
-            textDirection: TextDirection.ltr,
-          )..layout();
+          );
 
           final tagPos = Offset(pt.dx + 7, pt.dy - 4);
           tagPainter.paint(canvas, tagPos);
@@ -1953,18 +1970,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
             ..strokeWidth = 0.8,
         );
 
-        final labelPainter = TextPainter(
-          text: TextSpan(
-            text: label,
-            style: TextStyle(
-              color: trpColor,
-              fontSize: 6.5,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'monospace',
-            ),
+        final labelPainter = _cachedAnatomyTextPainter(
+          label,
+          TextStyle(
+            color: trpColor,
+            fontSize: 6.5,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'monospace',
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        );
 
         final bgRect = Rect.fromLTWH(
           pt.dx + 10,
@@ -2143,18 +2157,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
             ..strokeWidth = 1.2,
         );
 
-        final labelPainter = TextPainter(
-          text: TextSpan(
-            text: label,
-            style: TextStyle(
-              color: color,
-              fontSize: 6.0,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'monospace',
-            ),
+        final labelPainter = _cachedAnatomyTextPainter(
+          label,
+          TextStyle(
+            color: color,
+            fontSize: 6.0,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'monospace',
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        );
 
         final labelPos = Offset(centerPt.dx + radius + 4, centerPt.dy - 4);
         labelPainter.paint(canvas, labelPos);
@@ -2214,19 +2225,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
             ..style = PaintingStyle.fill,
         );
 
-        final labelPainter = TextPainter(
-          text: TextSpan(
-            text: '$label\n${thickness.toStringAsFixed(1)} mm',
-            style: const TextStyle(
-              color: Color(0xFF5AC8FA),
-              fontSize: 6.0,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'monospace',
-              height: 1.2,
-            ),
+        final labelPainter = _cachedAnatomyTextPainter(
+          '$label\n${thickness.toStringAsFixed(1)} mm',
+          const TextStyle(
+            color: Color(0xFF5AC8FA),
+            fontSize: 6.0,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'monospace',
+            height: 1.2,
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        );
 
         final bgRect = Rect.fromLTWH(
           pt.dx + 9,
@@ -2339,18 +2347,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ..style = PaintingStyle.fill,
       );
 
-      final grfBadge = TextPainter(
-        text: const TextSpan(
-          text: 'GRF: 1.8x BW (1450 N)',
-          style: TextStyle(
-            color: Color(0xFFFFD700),
-            fontSize: 6.5,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-          ),
+      final grfBadge = _cachedAnatomyTextPainter(
+        'GRF: 1.8x BW (1450 N)',
+        const TextStyle(
+          color: Color(0xFFFFD700),
+          fontSize: 6.5,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       grfBadge.paint(canvas, Offset(grfEnd.dx + 6, grfEnd.dy - 3));
     }
 
@@ -2532,18 +2537,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
             ..style = PaintingStyle.fill,
         );
 
-        final badgePainter = TextPainter(
-          text: TextSpan(
-            text: warning,
-            style: const TextStyle(
-              color: Color(0xFFFF1744),
-              fontSize: 6.0,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'monospace',
-            ),
+        final badgePainter = _cachedAnatomyTextPainter(
+          warning,
+          const TextStyle(
+            color: Color(0xFFFF1744),
+            fontSize: 6.0,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'monospace',
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        );
 
         final bgRect = Rect.fromLTWH(
           end.dx - badgePainter.width * 0.5 - 2,
@@ -2640,18 +2642,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ..strokeWidth = 1.4,
       );
 
-      final ecgBadge = TextPainter(
-        text: const TextSpan(
-          text: 'EKG: 148 BPM (Q: 19.2 L/min)',
-          style: TextStyle(
-            color: Color(0xFFFF1744),
-            fontSize: 6.5,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-          ),
+      final ecgBadge = _cachedAnatomyTextPainter(
+        'EKG: 148 BPM (Q: 19.2 L/min)',
+        const TextStyle(
+          color: Color(0xFFFF1744),
+          fontSize: 6.5,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       ecgBadge.paint(canvas, Offset(ecgOrigin.dx, ecgOrigin.dy - 22));
     }
 
@@ -2669,19 +2668,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ..strokeWidth = 1.5,
       );
 
-      final lacBadge = TextPainter(
-        text: const TextSpan(
-          text: '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidóza)',
-          style: TextStyle(
-            color: Color(0xFFFFD700),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final lacBadge = _cachedAnatomyTextPainter(
+        '[La⁻]: 6.8 mmol/L\npH: 6.82 (Acidóza)',
+        const TextStyle(
+          color: Color(0xFFFFD700),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         legPt.dx + 12,
@@ -2763,18 +2759,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
       }
 
-      final usgBadge = TextPainter(
-        text: const TextSpan(
-          text: 'USG: 32.4 mm (θ: 14.8°)',
-          style: TextStyle(
-            color: Color(0xFF5AC8FA),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-          ),
+      final usgBadge = _cachedAnatomyTextPainter(
+        'USG: 32.4 mm (θ: 14.8°)',
+        const TextStyle(
+          color: Color(0xFF5AC8FA),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       usgBadge.paint(canvas, Offset(probeOrigin.dx - 24, probeOrigin.dy + 42));
     }
 
@@ -2807,19 +2800,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ..style = PaintingStyle.fill,
       );
 
-      final muBadge = TextPainter(
-        text: const TextSpan(
-          text: 'MOTORICKÉ JEDNOTKY (42 pps)\nType S (100%) • Type FF (65%)',
-          style: TextStyle(
-            color: Color(0xFFBD00FF),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final muBadge = _cachedAnatomyTextPainter(
+        'MOTORICKÉ JEDNOTKY (42 pps)\nType S (100%) • Type FF (65%)',
+        const TextStyle(
+          color: Color(0xFFBD00FF),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         somaPt.dx - muBadge.width * 0.5,
@@ -2878,18 +2868,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ligPaint,
         );
 
-        final aclBadge = TextPainter(
-          text: const TextSpan(
-            text: 'ACL: 420 N (Stabilní)',
-            style: TextStyle(
-              color: Color(0xFF00E676),
-              fontSize: 6.0,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'monospace',
-            ),
+        final aclBadge = _cachedAnatomyTextPainter(
+          'ACL: 420 N (Stabilní)',
+          const TextStyle(
+            color: Color(0xFF00E676),
+            fontSize: 6.0,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'monospace',
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        );
         aclBadge.paint(canvas, Offset(kPt.dx + 14, kPt.dy - 4));
       }
 
@@ -2916,19 +2903,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ..style = PaintingStyle.fill,
       );
 
-      final hydBadge = TextPainter(
-        text: const TextSpan(
-          text: 'HYDRATACE: 285 mOsm/kg\nNa⁺/K⁺: OK • Křeče: 8%',
-          style: TextStyle(
-            color: Color(0xFF00B0FF),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final hydBadge = _cachedAnatomyTextPainter(
+        'HYDRATACE: 285 mOsm/kg\nNa⁺/K⁺: OK • Křeče: 8%',
+        const TextStyle(
+          color: Color(0xFF00B0FF),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         hydPt.dx + 12,
@@ -2973,18 +2957,15 @@ class _AnatomicalBodyPainter extends CustomPainter {
       springPath.lineTo(aPt.dx + 4, aPt.dy);
       canvas.drawPath(springPath, springPaint);
 
-      final tenBadge = TextPainter(
-        text: const TextSpan(
-          text: 'SEC: 38.5 J (k: 180 N/mm)',
-          style: TextStyle(
-            color: Color(0xFFFF6D00),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-          ),
+      final tenBadge = _cachedAnatomyTextPainter(
+        'SEC: 38.5 J (k: 180 N/mm)',
+        const TextStyle(
+          color: Color(0xFFFF6D00),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       tenBadge.paint(canvas, Offset(aPt.dx - 48, aPt.dy - 12));
     }
 
@@ -3013,19 +2994,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ..style = PaintingStyle.fill,
       );
 
-      final propBadge = TextPainter(
-        text: const TextSpan(
-          text: 'VŘETÉNKO Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptický)',
-          style: TextStyle(
-            color: Color(0xFF7C4DFF),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final propBadge = _cachedAnatomyTextPainter(
+        'VŘETÉNKO Ia (dL/dt: 12 cm/s)\nREFLEX: 28 ms (Monosynaptický)',
+        const TextStyle(
+          color: Color(0xFF7C4DFF),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midThigh.dx + 12,
@@ -3061,19 +3039,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ..style = PaintingStyle.fill,
       );
 
-      final glyBadge = TextPainter(
-        text: const TextSpan(
-          text: 'GLYKOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stabilní)',
-          style: TextStyle(
-            color: Color(0xFFFFAB00),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final glyBadge = _cachedAnatomyTextPainter(
+        'GLYKOGEN: 380 mmol/kg (72%)\nPCr: 68 • ATP: 24 (Stabilní)',
+        const TextStyle(
+          color: Color(0xFFFFAB00),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         glyPt.dx - glyBadge.width * 0.5,
@@ -3121,19 +3096,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
           ..style = PaintingStyle.fill,
       );
 
-      final m1Badge = TextPainter(
-        text: const TextSpan(
-          text: 'M1 CORTEX (MEP: 3.8 mV)\nSYNCHRONIZACE: 92%',
-          style: TextStyle(
-            color: Color(0xFFE040FB),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final m1Badge = _cachedAnatomyTextPainter(
+        'M1 CORTEX (MEP: 3.8 mV)\nSYNCHRONIZACE: 92%',
+        const TextStyle(
+          color: Color(0xFFE040FB),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         headPt.dx + 12,
@@ -3178,19 +3150,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
       }
 
-      final mitoBadge = TextPainter(
-        text: const TextSpan(
-          text: 'MITOCHONDRIE: 8.4%\nVO2: 62 mL/kg/min • KREBS: 12.8',
-          style: TextStyle(
-            color: Color(0xFF00E676),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final mitoBadge = _cachedAnatomyTextPainter(
+        'MITOCHONDRIE: 8.4%\nVO2: 62 mL/kg/min • KREBS: 12.8',
+        const TextStyle(
+          color: Color(0xFF00E676),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midCalf.dx - mitoBadge.width * 0.5,
@@ -3237,19 +3206,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         discPaint,
       );
 
-      final discBadge = TextPainter(
-        text: const TextSpan(
-          text: 'L4-L5 IDP: 1.42 MPa (14 bar)\nNUCLEUS: 78% H2O • ANNULUS OK',
-          style: TextStyle(
-            color: Color(0xFF00B0FF),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final discBadge = _cachedAnatomyTextPainter(
+        'L4-L5 IDP: 1.42 MPa (14 bar)\nNUCLEUS: 78% H2O • ANNULUS OK',
+        const TextStyle(
+          color: Color(0xFF00B0FF),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         discPt.dx + 12,
@@ -3302,19 +3268,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         cylStroke,
       );
 
-      final iapBadge = TextPainter(
-        text: const TextSpan(
-          text: 'IAP: 42 mmHg (Valsalva)\nCORE: 320 N/m • -68% Smyk L4-S1',
-          style: TextStyle(
-            color: Color(0xFFFFD600),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final iapBadge = _cachedAnatomyTextPainter(
+        'IAP: 42 mmHg (Valsalva)\nCORE: 320 N/m • -68% Smyk L4-S1',
+        const TextStyle(
+          color: Color(0xFFFFD600),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         coreCenter.dx + 22,
@@ -3359,19 +3322,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
       }
 
-      final angBadge = TextPainter(
-        text: const TextSpan(
-          text: 'C:F: 2.45 • 0.85 mm/s\nVEGF-A: +48% (Hypertrofie)',
-          style: TextStyle(
-            color: Color(0xFFFF1744),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final angBadge = _cachedAnatomyTextPainter(
+        'C:F: 2.45 • 0.85 mm/s\nVEGF-A: +48% (Hypertrofie)',
+        const TextStyle(
+          color: Color(0xFFFF1744),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midThigh.dx - angBadge.width * 0.5,
@@ -3415,19 +3375,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
       }
 
-      final synBadge = TextPainter(
-        text: const TextSpan(
-          text: 'NMJ EPP: 45 mV (0.48 ms)\nAChE: 25k mol/s (Vzruch)',
-          style: TextStyle(
-            color: Color(0xFF5AC8FA),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final synBadge = _cachedAnatomyTextPainter(
+        'NMJ EPP: 45 mV (0.48 ms)\nAChE: 25k mol/s (Vzruch)',
+        const TextStyle(
+          color: Color(0xFF5AC8FA),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         elb.dx - synBadge.width - 8,
@@ -3472,19 +3429,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
       }
       canvas.drawPath(titinPath, titinPaint);
 
-      final titBadge = TextPainter(
-        text: const TextSpan(
-          text: 'TITIN: 85 N (L > L0)\nk: 4.8 pN/nm • Ig PEVK',
-          style: TextStyle(
-            color: Color(0xFFFF4081),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final titBadge = _cachedAnatomyTextPainter(
+        'TITIN: 85 N (L > L0)\nk: 4.8 pN/nm • Ig PEVK',
+        const TextStyle(
+          color: Color(0xFFFF4081),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midCalf.dx + 8,
@@ -3534,19 +3488,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         fluidStroke,
       );
 
-      final ifBadge = TextPainter(
-        text: const TextSpan(
-          text: 'P_if: -1.2 mmHg • π_if: 14.5\nDrenáž: 2.8 μL/min/g',
-          style: TextStyle(
-            color: Color(0xFF00B0FF),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final ifBadge = _cachedAnatomyTextPainter(
+        'P_if: -1.2 mmHg • π_if: 14.5\nDrenáž: 2.8 μL/min/g',
+        const TextStyle(
+          color: Color(0xFF00B0FF),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midArm.dx - ifBadge.width - 8,
@@ -3594,19 +3545,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
       }
 
-      final boneBadge = TextPainter(
-        text: const TextSpan(
-          text: 'BMD: +1.8 T • -18 mV (Piezo)\nWolff: +32% Osteogeneze',
-          style: TextStyle(
-            color: Color(0xFFFFD54F),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final boneBadge = _cachedAnatomyTextPainter(
+        'BMD: +1.8 T • -18 mV (Piezo)\nWolff: +32% Osteogeneze',
+        const TextStyle(
+          color: Color(0xFFFFD54F),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midFemur.dx - boneBadge.width * 0.5,
@@ -3656,19 +3604,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
       }
 
-      final caBadge = TextPainter(
-        text: const TextSpan(
-          text: 'Ca2+: 1.8 μM • SERCA: 38 μmol\nTroponin-C: 94% Saturace',
-          style: TextStyle(
-            color: Color(0xFFFF9100),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final caBadge = _cachedAnatomyTextPainter(
+        'Ca2+: 1.8 μM • SERCA: 38 μmol\nTroponin-C: 94% Saturace',
+        const TextStyle(
+          color: Color(0xFFFF9100),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midQuad.dx + 10,
@@ -3715,19 +3660,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         paxPaint,
       );
 
-      final mtorBadge = TextPainter(
-        text: const TextSpan(
-          text: 'Pax7+: +76% • 2200 μm³\nmTORC1: +82% Translace',
-          style: TextStyle(
-            color: Color(0xFF76FF03),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final mtorBadge = _cachedAnatomyTextPainter(
+        'Pax7+: +76% • 2200 μm³\nmTORC1: +82% Translace',
+        const TextStyle(
+          color: Color(0xFF76FF03),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midBicep.dx + 12,
@@ -3765,20 +3707,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
 
       canvas.drawLine(nPt, sPt, csfPaint);
 
-      final csfBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nKraniosakrální: 10 cyklů/min',
-          style: TextStyle(
-            color: Color(0xFF5AC8FA),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final csfBadge = _cachedAnatomyTextPainter(
+        'CSF: 0.35 mL/min • ICP: 9.5 mmHg\nKraniosakrální: 10 cyklů/min',
+        const TextStyle(
+          color: Color(0xFF5AC8FA),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final midSpine = Offset((nPt.dx + sPt.dx) * 0.5, (nPt.dy + sPt.dy) * 0.5);
       final bgRect = Rect.fromLTWH(
@@ -3829,20 +3767,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         hyalPaint,
       );
 
-      final hyalBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nKluzný posun: 4.2 mm (Epimysium)',
-          style: TextStyle(
-            color: Color(0xFFFF4081),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final hyalBadge = _cachedAnatomyTextPainter(
+        'HYALURONAN: 42 μg/g • η: 0.12 Pa·s\nKluzný posun: 4.2 mm (Epimysium)',
+        const TextStyle(
+          color: Color(0xFFFF4081),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midFascia.dx - hyalBadge.width - 8,
@@ -3880,19 +3814,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(Offset(cPt.dx - 8, cPt.dy - 6), 3.5, epiPaint);
       canvas.drawCircle(Offset(cPt.dx - 4, cPt.dy + 4), 2.5, epiPaint);
 
-      final epiBadge = TextPainter(
-        text: const TextSpan(
-          text: 'H3K9/27ac: +88% • PGC-1α: -42% 5mC\nrDNA Biogeneze: +120%',
-          style: TextStyle(
-            color: Color(0xFFE040FB),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final epiBadge = _cachedAnatomyTextPainter(
+        'H3K9/27ac: +88% • PGC-1α: -42% 5mC\nrDNA Biogeneze: +120%',
+        const TextStyle(
+          color: Color(0xFFE040FB),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         cPt.dx + 8,
@@ -3933,19 +3864,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
       }
 
-      final pnnBadge = TextPainter(
-        text: const TextSpan(
-          text: 'PNN: +64% MMP-9 • Spiny: 1.85/μm\nBDNF: +92% Konsolidace',
-          style: TextStyle(
-            color: Color(0xFF64FFDA),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final pnnBadge = _cachedAnatomyTextPainter(
+        'PNN: +64% MMP-9 • Spiny: 1.85/μm\nBDNF: +92% Konsolidace',
+        const TextStyle(
+          color: Color(0xFF64FFDA),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         sPt.dx + 14,
@@ -3988,20 +3916,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         dermPaint,
       );
 
-      final dermBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'MYOTOM L5: EHL / Tibialis ant.\nDERMATOM: Lat. lýtko • 31 ms reflex',
-          style: TextStyle(
-            color: Color(0xFFFF9100),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final dermBadge = _cachedAnatomyTextPainter(
+        'MYOTOM L5: EHL / Tibialis ant.\nDERMATOM: Lat. lýtko • 31 ms reflex',
+        const TextStyle(
+          color: Color(0xFFFF9100),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midCalf.dx - dermBadge.width - 10,
@@ -4051,19 +3975,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         nirsPaint,
       );
 
-      final nirsBadge = TextPainter(
-        text: const TextSpan(
-          text: 'SmO2: 64% • tHb: 11.8 μM\nDeoxygenace: -1.4 %/s (NIRS)',
-          style: TextStyle(
-            color: Color(0xFFFF1744),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final nirsBadge = _cachedAnatomyTextPainter(
+        'SmO2: 64% • tHb: 11.8 μM\nDeoxygenace: -1.4 %/s (NIRS)',
+        const TextStyle(
+          color: Color(0xFFFF1744),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midQuad.dx + 12,
@@ -4103,20 +4024,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(pPt, 4.5, comPaint);
       canvas.drawLine(pPt, Offset(pPt.dx, pPt.dy + 80), plumbPaint);
 
-      final comBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'CoM (S2): 56% Výšky • L: 14.2 kg·m²/s\nMarže stability: 4.8 cm uvnitř BoS',
-          style: TextStyle(
-            color: Color(0xFFFFD600),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final comBadge = _cachedAnatomyTextPainter(
+        'CoM (S2): 56% Výšky • L: 14.2 kg·m²/s\nMarže stability: 4.8 cm uvnitř BoS',
+        const TextStyle(
+          color: Color(0xFFFFD600),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         pPt.dx - comBadge.width * 0.5,
@@ -4159,19 +4076,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(midArm, 6.0, amgPaint);
       canvas.drawCircle(midArm, 12.0, amgPaint);
 
-      final amgBadge = TextPainter(
-        text: const TextSpan(
-          text: 'AMG: 24 Hz • 1.42 mV RMS\nKmity můstků: 18% posun',
-          style: TextStyle(
-            color: Color(0xFF00E676),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final amgBadge = _cachedAnatomyTextPainter(
+        'AMG: 24 Hz • 1.42 mV RMS\nKmity můstků: 18% posun',
+        const TextStyle(
+          color: Color(0xFF00E676),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midArm.dx - amgBadge.width - 10,
@@ -4218,20 +4132,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         tapePaint,
       );
 
-      final tapeBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgezie: -45% Tlak nociceptorů',
-          style: TextStyle(
-            color: Color(0xFF00B0FF),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final tapeBadge = _cachedAnatomyTextPainter(
+        'KINESIOTAPE: 25% Recoil • ΔP: -3.5 mmHg\nAnalgezie: -45% Tlak nociceptorů',
+        const TextStyle(
+          color: Color(0xFF00B0FF),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         kPt.dx + 12,
@@ -4274,20 +4184,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(Offset(midHam.dx - 4, midHam.dy - 3), 3.0, autoPaint);
       canvas.drawCircle(Offset(midHam.dx + 4, midHam.dy + 3), 2.2, autoPaint);
 
-      final autoBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitofágie',
-          style: TextStyle(
-            color: Color(0xFF76FF03),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final autoBadge = _cachedAnatomyTextPainter(
+        'LC3-II: +94% • p62: -68% Clearance\nPINK1/Parkin: 88% Mitofágie',
+        const TextStyle(
+          color: Color(0xFF76FF03),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midHam.dx - autoBadge.width - 10,
@@ -4332,20 +4238,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         ecmPaint,
       );
 
-      final ecmBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Kotvení',
-          style: TextStyle(
-            color: Color(0xFFFF4081),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final ecmBadge = _cachedAnatomyTextPainter(
+        'FAK Tyr397: +85% • Tenascin-C: +78%\nIntegrin α7β1: 92% Kotvení',
+        const TextStyle(
+          color: Color(0xFFFF4081),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         cPt.dx + 16,
@@ -4390,20 +4292,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
         );
       }
 
-      final mdfBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'MDF: 84 → 58 Hz (-31% Posun)\nMFCV: 3.1 m/s • +38% K+/H+ Únava',
-          style: TextStyle(
-            color: Color(0xFFFF5252),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final mdfBadge = _cachedAnatomyTextPainter(
+        'MDF: 84 → 58 Hz (-31% Posun)\nMFCV: 3.1 m/s • +38% K+/H+ Únava',
+        const TextStyle(
+          color: Color(0xFFFF5252),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midQuad.dx - mdfBadge.width - 10,
@@ -4442,20 +4340,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(Offset(aPt.dx + 4, aPt.dy + 12), 3.5, loxPaint);
       canvas.drawCircle(Offset(aPt.dx - 4, aPt.dy + 18), 3.0, loxPaint);
 
-      final loxBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'LOX: +82% • Pyridinolin: 0.85 mol/mol\nPevnost šlachy: 95 MPa UTS',
-          style: TextStyle(
-            color: Color(0xFFFFAB00),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final loxBadge = _cachedAnatomyTextPainter(
+        'LOX: +82% • Pyridinolin: 0.85 mol/mol\nPevnost šlachy: 95 MPa UTS',
+        const TextStyle(
+          color: Color(0xFFFFAB00),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         aPt.dx + 10,
@@ -4498,19 +4392,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(midQuad, 4.0, crtPaint);
       canvas.drawCircle(midQuad, 7.5, crtPaint);
 
-      final crtBadge = TextPainter(
-        text: const TextSpan(
-          text: 'SLC6A8: 155 mmol/kg • +64% Flux\nOsmoprotekce: +4.2% Objem',
-          style: TextStyle(
-            color: Color(0xFF5AC8FA),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final crtBadge = _cachedAnatomyTextPainter(
+        'SLC6A8: 155 mmol/kg • +64% Flux\nOsmoprotekce: +4.2% Objem',
+        const TextStyle(
+          color: Color(0xFF5AC8FA),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         midQuad.dx - crtBadge.width - 10,
@@ -4548,20 +4439,16 @@ class _AnatomicalBodyPainter extends CustomPainter {
       canvas.drawCircle(Offset(cPt.dx - 10, cPt.dy + 8), 3.0, iriPaint);
       canvas.drawCircle(Offset(cPt.dx - 4, cPt.dy + 12), 2.2, iriPaint);
 
-      final iriBadge = TextPainter(
-        text: const TextSpan(
-          text:
-              'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Inzulínová senzitivita',
-          style: TextStyle(
-            color: Color(0xFFFF6D00),
-            fontSize: 6.0,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'monospace',
-            height: 1.2,
-          ),
+      final iriBadge = _cachedAnatomyTextPainter(
+        'IRISIN: +74% • UCP-1: +110% Browning\nGLUT4: +45% Inzulínová senzitivita',
+        const TextStyle(
+          color: Color(0xFFFF6D00),
+          fontSize: 6.0,
+          fontWeight: FontWeight.bold,
+          fontFamily: 'monospace',
+          height: 1.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       final bgRect = Rect.fromLTWH(
         cPt.dx - iriBadge.width - 12,
@@ -4859,8 +4746,7 @@ class _AnatomicalBodyPainter extends CustomPainter {
 
       final double alphaScale = z2 < 0 ? 0.35 : 1.0;
       final glowPaint = Paint()
-        ..color = particleColor.withValues(alpha: 0.25 * alphaScale)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+        ..color = particleColor.withValues(alpha: 0.25 * alphaScale);
       canvas.drawCircle(Offset(px, py), size * 2.5, glowPaint);
 
       particlePaint.color = particleColor.withValues(alpha: 0.90 * alphaScale);
@@ -5084,8 +4970,7 @@ class _EmgWavePainter extends CustomPainter {
     final glowPaint = Paint()
       ..color = const Color(0xFF5AC8FA).withValues(alpha: 0.28)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.6
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.8);
+      ..strokeWidth = 3.6;
 
     canvas.drawPath(path, glowPaint);
     canvas.drawPath(path, wavePaint);
@@ -5298,9 +5183,7 @@ class _CelestialGemPainter extends CustomPainter {
 
     // Active crystal outer aura
     if (isBalanced) {
-      final auraPaint = Paint()
-        ..color = primaryColor.withValues(alpha: 0.12)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0);
+      final auraPaint = Paint()..color = primaryColor.withValues(alpha: 0.12);
       canvas.drawCircle(center, scale * 1.5, auraPaint);
     }
 
@@ -5474,9 +5357,7 @@ class _MiniBodyPainter extends CustomPainter {
       canvas.drawCircle(
         pos,
         rad,
-        Paint()
-          ..color = color.withValues(alpha: 0.18)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
+        Paint()..color = color.withValues(alpha: 0.18),
       );
       canvas.drawCircle(
         pos,
@@ -5754,9 +5635,7 @@ class _BiochemicalChartPainter extends CustomPainter {
       canvas.drawCircle(
         offset,
         4.5,
-        Paint()
-          ..color = color.withValues(alpha: 0.35)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0),
+        Paint()..color = color.withValues(alpha: 0.35),
       );
       canvas.drawCircle(
         offset,
@@ -5944,9 +5823,9 @@ class _ExerciseMovementPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     final muscleGlowPaint = Paint()
-      ..color = const Color(0xFFFFD700)
-          .withValues(alpha: 0.2) // active muscle glow
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6.0);
+      ..color = const Color(
+        0xFFFFD700,
+      ).withValues(alpha: 0.2); // active muscle glow
 
     final nodePaint = Paint()
       ..color = const Color(0xFF5AC8FA)

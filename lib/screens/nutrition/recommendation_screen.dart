@@ -33,12 +33,19 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
   String _goal = 'maintain';
 
   Map<MacroMetric, double>? _calculatedTargets;
+  final ValueNotifier<int> _draftTick = ValueNotifier<int>(0);
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _initService();
+  }
+
+  @override
+  void dispose() {
+    _draftTick.dispose();
+    super.dispose();
   }
 
   Future<void> _initService() async {
@@ -59,7 +66,7 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
     setState(() => _isLoading = false);
   }
 
-  void _recalculate() {
+  void _computeTargets() {
     final profile = UserNutritionProfile(
       gender: _gender,
       age: _age,
@@ -68,9 +75,11 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
       activityLevel: _activityLevel,
       goal: _goal,
     );
-    setState(() {
-      _calculatedTargets = _recomService.calculateTargets(profile);
-    });
+    _calculatedTargets = _recomService.calculateTargets(profile);
+  }
+
+  void _recalculate() {
+    setState(_computeTargets);
   }
 
   Future<void> _applyGoals() async {
@@ -114,30 +123,25 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
     return CyraScaffold(
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.45,
-      bottomNavigationBar: ClipRect(
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              12,
-              20,
-              12 + MediaQuery.paddingOf(context).bottom,
-            ),
-            decoration: BoxDecoration(
-              color: AppTheme.shellSurface.withValues(alpha: 0.94),
-              border: const Border(
-                top: BorderSide(color: AppTheme.shellBorder, width: 1.0),
-              ),
-            ),
-            child: CyraButton(
-              label: 'Apply as Daily Goals'.tr(),
-              icon: Icons.check_circle_rounded,
-              accent: _accent,
-              expand: true,
-              onPressed: _applyGoals,
-            ),
+      bottomNavigationBar: Container(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          12 + MediaQuery.paddingOf(context).bottom,
+        ),
+        decoration: BoxDecoration(
+          color: AppTheme.shellSurface.withValues(alpha: 0.96),
+          border: const Border(
+            top: BorderSide(color: AppTheme.shellBorder, width: 1.0),
           ),
+        ),
+        child: CyraButton(
+          label: 'Apply as Daily Goals'.tr(),
+          icon: Icons.check_circle_rounded,
+          accent: _accent,
+          expand: true,
+          onPressed: _applyGoals,
         ),
       ),
       body: CustomScrollView(
@@ -191,10 +195,8 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                         accent: _accent,
                         height: 38,
                         onChanged: (v) {
-                          setState(() {
-                            _gender = v;
-                            _recalculate();
-                          });
+                          _gender = v;
+                          _recalculate();
                         },
                         items: [
                           CyraSegmentItem(
@@ -210,40 +212,53 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      _buildSlider(
-                        'Weight'.tr(),
-                        _weight,
-                        40,
-                        150,
-                        'kg',
-                        (v) => setState(() {
-                          _weight = v;
-                          _recalculate();
-                        }),
-                      ),
-                      const SizedBox(height: 14),
-                      _buildSlider(
-                        'Height'.tr(),
-                        _height,
-                        140,
-                        220,
-                        'cm',
-                        (v) => setState(() {
-                          _height = v;
-                          _recalculate();
-                        }),
-                      ),
-                      const SizedBox(height: 14),
-                      _buildSlider(
-                        'Age'.tr(),
-                        _age.toDouble(),
-                        15,
-                        80,
-                        'years'.tr(),
-                        (v) => setState(() {
-                          _age = v.toInt();
-                          _recalculate();
-                        }),
+                      ValueListenableBuilder<int>(
+                        valueListenable: _draftTick,
+                        builder: (context, _, _) => Column(
+                          children: [
+                            _buildSlider(
+                              'Weight'.tr(),
+                              _weight,
+                              40,
+                              150,
+                              'kg',
+                              divisions: 110,
+                              onChanged: (v) {
+                                _weight = v;
+                                _computeTargets();
+                                _draftTick.value++;
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            _buildSlider(
+                              'Height'.tr(),
+                              _height,
+                              140,
+                              220,
+                              'cm',
+                              divisions: 80,
+                              onChanged: (v) {
+                                _height = v;
+                                _computeTargets();
+                                _draftTick.value++;
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            _buildSlider(
+                              'Age'.tr(),
+                              _age.toDouble(),
+                              15,
+                              80,
+                              'years'.tr(),
+                              divisions: 65,
+                              onChanged: (v) {
+                                _age = v.toInt();
+                                _computeTargets();
+                                _draftTick.value++;
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -279,10 +294,10 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                           'active': 'Active (Daily Training)'.tr(),
                           'veryActive': 'Very Active (Professional)'.tr(),
                         },
-                        (v) => setState(() {
+                        (v) {
                           _activityLevel = v!;
                           _recalculate();
-                        }),
+                        },
                       ),
                       const SizedBox(height: 16),
                       _buildDropdown(
@@ -293,17 +308,22 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                           'maintain': 'Maintenance'.tr(),
                           'bulk': 'Muscle Gain (Bulking)'.tr(),
                         },
-                        (v) => setState(() {
+                        (v) {
                           _goal = v!;
                           _recalculate();
-                        }),
+                        },
                       ),
                     ],
                   ),
                 ),
 
                 const SizedBox(height: 24),
-                if (_calculatedTargets != null) _buildResultCard(),
+                ValueListenableBuilder<int>(
+                  valueListenable: _draftTick,
+                  builder: (context, _, _) => _calculatedTargets != null
+                      ? _buildResultCard()
+                      : const SizedBox.shrink(),
+                ),
               ]),
             ),
           ),
@@ -317,9 +337,10 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
     double val,
     double min,
     double max,
-    String unit,
-    Function(double) onChanged,
-  ) {
+    String unit, {
+    required int divisions,
+    required ValueChanged<double> onChanged,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -357,10 +378,9 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
             value: val,
             min: min,
             max: max,
-            onChanged: (newVal) {
-              HapticService.selection();
-              onChanged(newVal);
-            },
+            divisions: divisions,
+            onChanged: onChanged,
+            onChangeEnd: (_) => HapticService.selection(),
           ),
         ),
       ],

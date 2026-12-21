@@ -39,6 +39,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
   int _recoveryTimeSeconds = 0;
   final ValueNotifier<int> _phTick = ValueNotifier<int>(0);
   final ValueNotifier<int> _breathingTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _estimatorTick = ValueNotifier<int>(0);
   Timer? _phTimer;
 
   // Cortisol Breathing Guide state (Point 65)
@@ -117,13 +118,14 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     _breathingTimer?.cancel();
     _phTick.dispose();
     _breathingTick.dispose();
+    _estimatorTick.dispose();
     _scannerAnimationController.dispose();
     _graphAnimationController.dispose();
     _breathingPulseController.dispose();
     super.dispose();
   }
 
-  void _recalculateMetabolicMetrics() {
+  void _computeMetabolicMetrics() {
     final double hrFraction = ((_simulatedHeartRate - 100.0) / 100.0).clamp(
       0.0,
       1.0,
@@ -133,42 +135,44 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
       1.0,
     ); // 8:00 to 3:00 min/km
 
-    setState(() {
-      // LT2 at 4.0 mmol/L. Lactate spikes exponentially with high heart rate and faster pace
-      _lactateValue =
-          1.0 +
-          8.5 * math.pow(hrFraction, 4.2) +
-          2.5 * math.pow(paceFraction, 2.5);
-      _lactateValue = _lactateValue.clamp(1.0, 15.0);
+    // LT2 at 4.0 mmol/L. Lactate spikes exponentially with high heart rate and faster pace
+    _lactateValue =
+        1.0 +
+        8.5 * math.pow(hrFraction, 4.2) +
+        2.5 * math.pow(paceFraction, 2.5);
+    _lactateValue = _lactateValue.clamp(1.0, 15.0);
 
-      // Cortisol spikes
-      _cortisolValue =
-          10.0 + 18.0 * math.pow(hrFraction, 2.5) + 3.0 * paceFraction;
-      _cortisolValue = _cortisolValue.clamp(8.0, 35.0);
+    // Cortisol spikes
+    _cortisolValue =
+        10.0 + 18.0 * math.pow(hrFraction, 2.5) + 3.0 * paceFraction;
+    _cortisolValue = _cortisolValue.clamp(8.0, 35.0);
 
-      // Risk of cortisol spikes
-      _cortisolSpikeRisk = (10.0 + 88.0 * math.pow(hrFraction, 3.2)).clamp(
-        5.0,
-        100.0,
-      );
+    // Risk of cortisol spikes
+    _cortisolSpikeRisk = (10.0 + 88.0 * math.pow(hrFraction, 3.2)).clamp(
+      5.0,
+      100.0,
+    );
 
-      // Anabolic / Catabolic ratio
-      _anabolicRatio = (85.0 - 68.0 * hrFraction).clamp(15.0, 95.0);
+    // Anabolic / Catabolic ratio
+    _anabolicRatio = (85.0 - 68.0 * hrFraction).clamp(15.0, 95.0);
 
-      // Lactate shuttle efficiency
-      _lactateShuttle = (45.0 + 38.0 * paceFraction + 12.0 * (1.0 - hrFraction))
-          .clamp(40.0, 95.0);
+    // Lactate shuttle efficiency
+    _lactateShuttle = (45.0 + 38.0 * paceFraction + 12.0 * (1.0 - hrFraction))
+        .clamp(40.0, 95.0);
 
-      if (_lactateValue < 2.0) {
-        _metabolicZone = 'AEROBNÍ ZÓNA (SPALOVÁNÍ TUKŮ - LT1)';
-      } else if (_lactateValue < 4.0) {
-        _metabolicZone = 'TEMPOVÁ VYTRVALOST (AEROBNÍ PRÁH)';
-      } else if (_lactateValue < 7.0) {
-        _metabolicZone = 'ANAEROBNÍ PRÁH (KUMULACE LAKTÁTU - LT2)';
-      } else {
-        _metabolicZone = 'MAXIMÁLNÍ ACIDOVOLUČNÍ ZÓNA (DLUP LAKTÁTU)';
-      }
-    });
+    if (_lactateValue < 2.0) {
+      _metabolicZone = 'AEROBNÍ ZÓNA (SPALOVÁNÍ TUKŮ - LT1)';
+    } else if (_lactateValue < 4.0) {
+      _metabolicZone = 'TEMPOVÁ VYTRVALOST (AEROBNÍ PRÁH)';
+    } else if (_lactateValue < 7.0) {
+      _metabolicZone = 'ANAEROBNÍ PRÁH (KUMULACE LAKTÁTU - LT2)';
+    } else {
+      _metabolicZone = 'MAXIMÁLNÍ ACIDOVOLUČNÍ ZÓNA (DLUP LAKTÁTU)';
+    }
+  }
+
+  void _recalculateMetabolicMetrics() {
+    setState(_computeMetabolicMetrics);
   }
 
   void _startScanning() {
@@ -554,421 +558,407 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                   },
                 )
               else
-                Column(
-                  children: [
-                    // 1. Real-Time Estimator Controls (Point 61)
-                    _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
-                              Text(
-                                'REAL-TIME ESTIMÁTOR HODNOT (MATEMATICKÝ KO-FAKTOR)',
-                                style: TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                              Icon(
-                                Icons.query_stats_rounded,
-                                color: _neonCyan,
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Uprav posuvníky pro simulaci intenzity zátěže. Systém okamžitě vypočítá metabolické a hormonální koncentrace.',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 11,
-                              height: 1.35,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Pace Slider
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Simulované tempo:',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                '${_formatPace(_simulatedPaceSecs)} min/km',
-                                style: const TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          SliderTheme(
-                            data: SliderThemeData(
-                              activeTrackColor: _neonCyan,
-                              inactiveTrackColor: Colors.white10,
-                              thumbColor: _neonCyan,
-                              trackHeight: 3,
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 6,
-                              ),
-                            ),
-                            child: Slider(
-                              value: _simulatedPaceSecs,
-                              min: 180.0, // 3:00 min/km
-                              max: 480.0, // 8:00 min/km
-                              onChanged: (val) {
-                                _simulatedPaceSecs = val;
-                                _recalculateMetabolicMetrics();
-                                _startAcidosisRecoveryTimer();
-                              },
-                            ),
-                          ),
-
-                          // Heart Rate Slider
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Simulovaná tepová frekvence:',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                '${_simulatedHeartRate.toStringAsFixed(0)} BPM',
-                                style: const TextStyle(
-                                  color: _neonPurple,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          SliderTheme(
-                            data: SliderThemeData(
-                              activeTrackColor: _neonPurple,
-                              inactiveTrackColor: Colors.white10,
-                              thumbColor: _neonPurple,
-                              trackHeight: 3,
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 6,
-                              ),
-                            ),
-                            child: Slider(
-                              value: _simulatedHeartRate,
-                              min: 100.0,
-                              max: 200.0,
-                              onChanged: (val) {
-                                _simulatedHeartRate = val;
-                                _recalculateMetabolicMetrics();
-                                _startAcidosisRecoveryTimer();
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Dials: Live Biochemical indicators
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildMetricCard(
-                            title: 'SVALOVÝ LAKTÁT',
-                            value: _lactateValue.toStringAsFixed(1),
-                            unit: 'mmol/L',
-                            color: _neonCyan,
-                            contextText: _lactateValue < 2.0
-                                ? 'Pod aerobním prahem.'
-                                : (_lactateValue < 4.0
-                                      ? 'Lehká kumulace (LT1).'
-                                      : (_lactateValue < 7.0
-                                            ? 'Práh LT2 překročen.'
-                                            : 'Těžká acidóza svalů.')),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildMetricCard(
-                            title: 'KORTIZOL V TĚLE',
-                            value: _cortisolValue.toStringAsFixed(1),
-                            unit: 'mcg/dL',
-                            color: _neonPurple,
-                            contextText: _cortisolValue < 15.0
-                                ? 'Normální CNS zatížení.'
-                                : (_cortisolValue < 22.0
-                                      ? 'Stresová zóna aktivní.'
-                                      : 'Hrozící katabolismus.'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Diagnostic status band
-                    _buildGlassmorphicCard(
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: _neonGold.withValues(alpha: 0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.flash_on_rounded,
-                              color: _neonGold,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'METABOLICKÝ STAV BĚŽCE',
+                ValueListenableBuilder<int>(
+                  valueListenable: _estimatorTick,
+                  builder: (context, _, _) => Column(
+                    children: [
+                      // 1. Real-Time Estimator Controls (Point 61)
+                      _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: const [
+                                Text(
+                                  'REAL-TIME ESTIMÁTOR HODNOT (MATEMATICKÝ KO-FAKTOR)',
                                   style: TextStyle(
-                                    color: _neonGold,
+                                    color: _neonCyan,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 0.8,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                Icon(
+                                  Icons.query_stats_rounded,
+                                  color: _neonCyan,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Uprav posuvníky pro simulaci intenzity zátěže. Systém okamžitě vypočítá metabolické a hormonální koncentrace.',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 11,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Pace Slider
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Simulované tempo:',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                                 Text(
-                                  _metabolicZone,
+                                  '${_formatPace(_simulatedPaceSecs)} min/km',
                                   style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
+                                    color: _neonCyan,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white.withValues(
-                                alpha: 0.05,
+                            SliderTheme(
+                              data: SliderThemeData(
+                                activeTrackColor: _neonCyan,
+                                inactiveTrackColor: Colors.white10,
+                                thumbColor: _neonCyan,
+                                trackHeight: 3,
+                                thumbShape: const RoundSliderThumbShape(
+                                  enabledThumbRadius: 6,
+                                ),
                               ),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                              child: Slider(
+                                value: _simulatedPaceSecs,
+                                min: 180.0, // 3:00 min/km
+                                max: 480.0, // 8:00 min/km
+                                divisions: 300,
+                                onChanged: (val) {
+                                  _simulatedPaceSecs = val;
+                                  _computeMetabolicMetrics();
+                                  _estimatorTick.value++;
+                                },
+                                onChangeEnd: (_) {
+                                  _startAcidosisRecoveryTimer();
+                                },
                               ),
                             ),
-                            onPressed: _startScanning,
-                            child: const Text(
-                              'SKEN NOVÝ',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
 
-                    // 2. Anabolic/Catabolic Ratio & Cortisol Spike Risk (Points 62 & 63)
-                    _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'HORMONÁLNÍ BALANC & RIZIKO CNS PŘETÍŽENÍ',
-                            style: TextStyle(
-                              color: _textWhite,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Cortisol Spike Predictor Dial (Point 62)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Riziko kortizolového spiku:',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 11,
-                                ),
-                              ),
-                              Text(
-                                '${_cortisolSpikeRisk.toStringAsFixed(0)}%',
-                                style: TextStyle(
-                                  color: _cortisolSpikeRisk > 70.0
-                                      ? _neonPink
-                                      : _neonCyan,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: Container(
-                              height: 6,
-                              width: double.infinity,
-                              color: Colors.white.withValues(alpha: 0.05),
-                              child: FractionallySizedBox(
-                                alignment: Alignment.centerLeft,
-                                widthFactor: _cortisolSpikeRisk / 100.0,
-                                child: Container(
-                                  color: _cortisolSpikeRisk > 70.0
-                                      ? _neonPink
-                                      : _neonCyan,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Anabolic vs Catabolic Balance scale (Point 63)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Anabolický proces (Regenerace): ${_anabolicRatio.toStringAsFixed(0)}%',
-                                style: const TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                'Katabolický (Rozpad): ${(100.0 - _anabolicRatio).toStringAsFixed(0)}%',
-                                style: const TextStyle(
-                                  color: _neonPink,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Expanded(
-                                flex: _anabolicRatio.round(),
-                                child: Container(
-                                  height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: _neonCyan,
-                                    borderRadius: BorderRadius.horizontal(
-                                      left: Radius.circular(3),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: (100.0 - _anabolicRatio).round(),
-                                child: Container(
-                                  height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: _neonPink,
-                                    borderRadius: BorderRadius.horizontal(
-                                      right: Radius.circular(3),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _anabolicRatio < 40.0
-                                ? '⚠️ VAROVÁNÍ: Katabolický stav dominuje. Hrozí rozpad svalových vláken a prodloužená únava.'
-                                : '✔️ STAV: Tělo je v anabolické rovnováze. Proteosyntéza a regenerace fungují optimálně.',
-                            style: TextStyle(
-                              color: _anabolicRatio < 40.0
-                                  ? _neonPink
-                                  : _textMuted,
-                              fontSize: 10,
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 3. Acidosis Recovery Timer & Lactate Shuttle (Points 64 & 68)
-                    _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'SVALOVÉ pH & EFEKTIVITA LACTATE SHUTTLE',
-                            style: TextStyle(
-                              color: _textWhite,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-
-                          ValueListenableBuilder<int>(
-                            valueListenable: _phTick,
-                            builder: (context, _, _) => Row(
+                            // Heart Rate Slider
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                // Cellular pH countdown
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Svalové pH:',
-                                      style: TextStyle(
-                                        color: _textMuted,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _currentPh.toStringAsFixed(2),
-                                      style: TextStyle(
-                                        color: _currentPh < 7.1
-                                            ? _neonPink
-                                            : _neonCyan,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ],
+                                const Text(
+                                  'Simulovaná tepová frekvence:',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
+                                Text(
+                                  '${_simulatedHeartRate.toStringAsFixed(0)} BPM',
+                                  style: const TextStyle(
+                                    color: _neonPurple,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SliderTheme(
+                              data: SliderThemeData(
+                                activeTrackColor: _neonPurple,
+                                inactiveTrackColor: Colors.white10,
+                                thumbColor: _neonPurple,
+                                trackHeight: 3,
+                                thumbShape: const RoundSliderThumbShape(
+                                  enabledThumbRadius: 6,
+                                ),
+                              ),
+                              child: Slider(
+                                value: _simulatedHeartRate,
+                                min: 100.0,
+                                max: 200.0,
+                                divisions: 100,
+                                onChanged: (val) {
+                                  _simulatedHeartRate = val;
+                                  _computeMetabolicMetrics();
+                                  _estimatorTick.value++;
+                                },
+                                onChangeEnd: (_) {
+                                  _startAcidosisRecoveryTimer();
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
 
-                                // Recovery time countdown
-                                if (_recoveryTimeSeconds > 0)
+                      // Dials: Live Biochemical indicators
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildMetricCard(
+                              title: 'SVALOVÝ LAKTÁT',
+                              value: _lactateValue.toStringAsFixed(1),
+                              unit: 'mmol/L',
+                              color: _neonCyan,
+                              contextText: _lactateValue < 2.0
+                                  ? 'Pod aerobním prahem.'
+                                  : (_lactateValue < 4.0
+                                        ? 'Lehká kumulace (LT1).'
+                                        : (_lactateValue < 7.0
+                                              ? 'Práh LT2 překročen.'
+                                              : 'Těžká acidóza svalů.')),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildMetricCard(
+                              title: 'KORTIZOL V TĚLE',
+                              value: _cortisolValue.toStringAsFixed(1),
+                              unit: 'mcg/dL',
+                              color: _neonPurple,
+                              contextText: _cortisolValue < 15.0
+                                  ? 'Normální CNS zatížení.'
+                                  : (_cortisolValue < 22.0
+                                        ? 'Stresová zóna aktivní.'
+                                        : 'Hrozící katabolismus.'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Diagnostic status band
+                      _buildGlassmorphicCard(
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: _neonGold.withValues(alpha: 0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.flash_on_rounded,
+                                color: _neonGold,
+                                size: 24,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'METABOLICKÝ STAV BĚŽCE',
+                                    style: TextStyle(
+                                      color: _neonGold,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _metabolicZone,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: 0.05,
+                                ),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: _startScanning,
+                              child: const Text(
+                                'SKEN NOVÝ',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 2. Anabolic/Catabolic Ratio & Cortisol Spike Risk (Points 62 & 63)
+                      _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'HORMONÁLNÍ BALANC & RIZIKO CNS PŘETÍŽENÍ',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Cortisol Spike Predictor Dial (Point 62)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Riziko kortizolového spiku:',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                Text(
+                                  '${_cortisolSpikeRisk.toStringAsFixed(0)}%',
+                                  style: TextStyle(
+                                    color: _cortisolSpikeRisk > 70.0
+                                        ? _neonPink
+                                        : _neonCyan,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: Container(
+                                height: 6,
+                                width: double.infinity,
+                                color: Colors.white.withValues(alpha: 0.05),
+                                child: FractionallySizedBox(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor: _cortisolSpikeRisk / 100.0,
+                                  child: Container(
+                                    color: _cortisolSpikeRisk > 70.0
+                                        ? _neonPink
+                                        : _neonCyan,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Anabolic vs Catabolic Balance scale (Point 63)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Anabolický proces (Regenerace): ${_anabolicRatio.toStringAsFixed(0)}%',
+                                  style: const TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  'Katabolický (Rozpad): ${(100.0 - _anabolicRatio).toStringAsFixed(0)}%',
+                                  style: const TextStyle(
+                                    color: _neonPink,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: _anabolicRatio.round(),
+                                  child: Container(
+                                    height: 6,
+                                    decoration: const BoxDecoration(
+                                      color: _neonCyan,
+                                      borderRadius: BorderRadius.horizontal(
+                                        left: Radius.circular(3),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  flex: (100.0 - _anabolicRatio).round(),
+                                  child: Container(
+                                    height: 6,
+                                    decoration: const BoxDecoration(
+                                      color: _neonPink,
+                                      borderRadius: BorderRadius.horizontal(
+                                        right: Radius.circular(3),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _anabolicRatio < 40.0
+                                  ? '⚠️ VAROVÁNÍ: Katabolický stav dominuje. Hrozí rozpad svalových vláken a prodloužená únava.'
+                                  : '✔️ STAV: Tělo je v anabolické rovnováze. Proteosyntéza a regenerace fungují optimálně.',
+                              style: TextStyle(
+                                color: _anabolicRatio < 40.0
+                                    ? _neonPink
+                                    : _textMuted,
+                                fontSize: 10,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 3. Acidosis Recovery Timer & Lactate Shuttle (Points 64 & 68)
+                      _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'SVALOVÉ pH & EFEKTIVITA LACTATE SHUTTLE',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+
+                            ValueListenableBuilder<int>(
+                              valueListenable: _phTick,
+                              builder: (context, _, _) => Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // Cellular pH countdown
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       const Text(
-                                        'Čas do zotavení pH:',
+                                        'Svalové pH:',
                                         style: TextStyle(
                                           color: _textMuted,
                                           fontSize: 10,
@@ -976,551 +966,579 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        '${(_recoveryTimeSeconds ~/ 60)}m ${(_recoveryTimeSeconds % 60)}s',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
+                                        _currentPh.toStringAsFixed(2),
+                                        style: TextStyle(
+                                          color: _currentPh < 7.1
+                                              ? _neonPink
+                                              : _neonCyan,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w900,
                                         ),
                                       ),
                                     ],
-                                  )
-                                else
-                                  const Text(
-                                    'pH STABILIZOVÁNO',
-                                    style: TextStyle(
-                                      color: _neonCyan,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
                                   ),
+
+                                  // Recovery time countdown
+                                  if (_recoveryTimeSeconds > 0)
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        const Text(
+                                          'Čas do zotavení pH:',
+                                          style: TextStyle(
+                                            color: _textMuted,
+                                            fontSize: 10,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${(_recoveryTimeSeconds ~/ 60)}m ${(_recoveryTimeSeconds % 60)}s',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  else
+                                    const Text(
+                                      'pH STABILIZOVÁNO',
+                                      style: TextStyle(
+                                        color: _neonCyan,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const Divider(color: Colors.white10, height: 20),
+
+                            // Lactate Shuttle efficiency
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Kapacita Lactate Shuttle (metabolické palivo):',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                Text(
+                                  '${_lactateShuttle.toStringAsFixed(0)}%',
+                                  style: const TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ],
                             ),
-                          ),
-                          const Divider(color: Colors.white10, height: 20),
-
-                          // Lactate Shuttle efficiency
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Kapacita Lactate Shuttle (metabolické palivo):',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 11,
-                                ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Udává schopnost myokardu a pomalých svalových vláken efektivně spalovat laktát vyprodukovaný rychlými glykolytickými vlákny jako sekundární palivo.',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                height: 1.3,
                               ),
-                              Text(
-                                '${_lactateShuttle.toStringAsFixed(0)}%',
-                                style: const TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Udává schopnost myokardu a pomalých svalových vláken efektivně spalovat laktát vyprodukovaný rychlými glykolytickými vlákny jako sekundární palivo.',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              height: 1.3,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // 4. Interactive Cortisol Buffer Breathing Guide (Point 65)
-                    _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                      // 4. Interactive Cortisol Buffer Breathing Guide (Point 65)
+                      _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: const [
+                                Icon(
+                                  Icons.air_rounded,
+                                  color: _neonCyan,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'KORTIZOLOVÝ DECHOVÝ BUFFER (CNS ADAPTÉR)',
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Spusťte dechové cvičení (poměr 4s nádech, 4s zádrž, 4s výdech) ihned po dokončení intervalů. Pomáhá aktivovat parasympatikus a snížit kortizol.',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 11,
+                                height: 1.3,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            if (_isBreathingActive)
+                              Center(
+                                child: AnimatedBuilder(
+                                  animation: _breathingPulseController,
+                                  builder: (context, child) {
+                                    final double scale =
+                                        1.0 +
+                                        _breathingPulseController.value * 0.35;
+                                    return Column(
+                                      children: [
+                                        Container(
+                                          width: 80,
+                                          height: 80,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: _neonCyan.withValues(
+                                              alpha: 0.08,
+                                            ),
+                                            border: Border.all(
+                                              color: _neonCyan,
+                                              width: 2,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: _neonCyan.withValues(
+                                                  alpha: 0.25,
+                                                ),
+                                                blurRadius: 16 * scale,
+                                                spreadRadius: 2 * scale,
+                                              ),
+                                            ],
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Transform.scale(
+                                            scale: scale,
+                                            child: const Icon(
+                                              Icons.bubble_chart_rounded,
+                                              color: _neonCyan,
+                                              size: 28,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        ValueListenableBuilder<int>(
+                                          valueListenable: _breathingTick,
+                                          builder: (context, _, _) => Column(
+                                            children: [
+                                              Text(
+                                                _breathingPhase,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                'Zbývá: $_breathingTimeLeft sekund',
+                                                style: const TextStyle(
+                                                  color: _textMuted,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.white10,
+                                            foregroundColor: _neonPink,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          onPressed: _stopBreathingGuide,
+                                          child: const Text(
+                                            'ZRUŠIT CVIČENÍ',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              )
+                            else
+                              Center(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _neonCyan.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    foregroundColor: _neonCyan,
+                                    side: const BorderSide(
+                                      color: _neonCyan,
+                                      width: 1.2,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  onPressed: _startBreathingGuide,
+                                  icon: const Icon(
+                                    Icons.play_circle_outline_rounded,
+                                  ),
+                                  label: const Text(
+                                    'SPUSTIT DECHOVÝ BUFFER (45s)',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Interactive Metabolic Curve graph
+                      _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'LAKTÁTOVÁ KŘIVKA A INTENZITA',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                                Text(
+                                  'Prah LT2: 4.0 mmol/L'.tr(),
+                                  style: const TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Graphic canvas for curve
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                height: 160,
+                                color: Colors.black.withValues(alpha: 0.45),
+                                child: RepaintBoundary(
+                                  child: AnimatedBuilder(
+                                    animation: _graphAnimationController,
+                                    builder: (context, child) {
+                                      return CustomPaint(
+                                        painter: _MetabolicCurvePainter(
+                                          progress:
+                                              _graphAnimationController.value,
+                                          lactatePoint: _lactateValue,
+                                          colorCyan: _neonCyan,
+                                          colorPink: _neonPink,
+                                        ),
+                                        child: Container(),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // X/Y label details
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: const [
+                                Text(
+                                  'Zóna 1 (Klid)',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                                Text(
+                                  'LT1 (Aerobní)',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                                Text(
+                                  'LT2 (Anaerobní)',
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  'Zóna 5 (Max)',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 5. Expandable Weekly Stress Test & Adrenal Fatigue (Points 66 & 67)
+                      _buildGlassmorphicCard(
+                        child: ExpansionTile(
+                          iconColor: _neonCyan,
+                          collapsedIconColor: _textMuted,
+                          tilePadding: EdgeInsets.zero,
+                          title: Row(
                             children: const [
                               Icon(
-                                Icons.air_rounded,
+                                Icons.legend_toggle_rounded,
                                 color: _neonCyan,
                                 size: 20,
                               ),
                               SizedBox(width: 8),
                               Text(
-                                'KORTIZOLOVÝ DECHOVÝ BUFFER (CNS ADAPTÉR)',
+                                'TÝDENNÍ LAKTÁTOVÝ STRESS-TEST & ADRENAL STATUS',
                                 style: TextStyle(
-                                  color: _neonCyan,
+                                  color: Colors.white,
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Spusťte dechové cvičení (poměr 4s nádech, 4s zádrž, 4s výdech) ihned po dokončení intervalů. Pomáhá aktivovat parasympatikus a snížit kortizol.',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 11,
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          if (_isBreathingActive)
-                            Center(
-                              child: AnimatedBuilder(
-                                animation: _breathingPulseController,
-                                builder: (context, child) {
-                                  final double scale =
-                                      1.0 +
-                                      _breathingPulseController.value * 0.35;
-                                  return Column(
-                                    children: [
-                                      Container(
-                                        width: 80,
-                                        height: 80,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: _neonCyan.withValues(
-                                            alpha: 0.08,
-                                          ),
-                                          border: Border.all(
-                                            color: _neonCyan,
-                                            width: 2,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: _neonCyan.withValues(
-                                                alpha: 0.25,
-                                              ),
-                                              blurRadius: 16 * scale,
-                                              spreadRadius: 2 * scale,
-                                            ),
-                                          ],
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Transform.scale(
-                                          scale: scale,
-                                          child: const Icon(
-                                            Icons.bubble_chart_rounded,
-                                            color: _neonCyan,
-                                            size: 28,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      ValueListenableBuilder<int>(
-                                        valueListenable: _breathingTick,
-                                        builder: (context, _, _) => Column(
-                                          children: [
-                                            Text(
-                                              _breathingPhase,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              'Zbývá: $_breathingTimeLeft sekund',
-                                              style: const TextStyle(
-                                                color: _textMuted,
-                                                fontSize: 11,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.white10,
-                                          foregroundColor: _neonPink,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                        ),
-                                        onPressed: _stopBreathingGuide,
-                                        child: const Text(
-                                          'ZRUŠIT CVIČENÍ',
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            )
-                          else
-                            Center(
-                              child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: _neonCyan.withValues(
-                                    alpha: 0.1,
-                                  ),
-                                  foregroundColor: _neonCyan,
-                                  side: const BorderSide(
-                                    color: _neonCyan,
-                                    width: 1.2,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 12,
-                                  ),
-                                ),
-                                onPressed: _startBreathingGuide,
-                                icon: const Icon(
-                                  Icons.play_circle_outline_rounded,
-                                ),
-                                label: const Text(
-                                  'SPUSTIT DECHOVÝ BUFFER (45s)',
+                          children: [
+                            const SizedBox(height: 12),
+                            // Weekly Lactate shift
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Týdenní posun prahu LT2 vpravo:',
                                   style: TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                    color: _textMuted,
                                     fontSize: 11,
                                   ),
                                 ),
-                              ),
+                                const Text(
+                                  '+4.2% (Zvýšení prahové rychlosti)',
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Interactive Metabolic Curve graph
-                    _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'LAKTÁTOVÁ KŘIVKA A INTENZITA',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                              Text(
-                                'Prah LT2: 4.0 mmol/L'.tr(),
-                                style: const TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Graphic canvas for curve
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              height: 160,
-                              color: Colors.black.withValues(alpha: 0.45),
-                              child: RepaintBoundary(
-                                child: AnimatedBuilder(
-                                  animation: _graphAnimationController,
-                                  builder: (context, child) {
-                                    return CustomPaint(
-                                      painter: _MetabolicCurvePainter(
-                                        progress:
-                                            _graphAnimationController.value,
-                                        lactatePoint: _lactateValue,
-                                        colorCyan: _neonCyan,
-                                        colorPink: _neonPink,
-                                      ),
-                                      child: Container(),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // X/Y label details
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
-                              Text(
-                                'Zóna 1 (Klid)',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 9,
-                                ),
-                              ),
-                              Text(
-                                'LT1 (Aerobní)',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 9,
-                                ),
-                              ),
-                              Text(
-                                'LT2 (Anaerobní)',
-                                style: TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                'Zóna 5 (Max)',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 5. Expandable Weekly Stress Test & Adrenal Fatigue (Points 66 & 67)
-                    _buildGlassmorphicCard(
-                      child: ExpansionTile(
-                        iconColor: _neonCyan,
-                        collapsedIconColor: _textMuted,
-                        tilePadding: EdgeInsets.zero,
-                        title: Row(
-                          children: const [
-                            Icon(
-                              Icons.legend_toggle_rounded,
-                              color: _neonCyan,
-                              size: 20,
-                            ),
-                            SizedBox(width: 8),
-                            Text(
-                              'TÝDENNÍ LAKTÁTOVÝ STRESS-TEST & ADRENAL STATUS',
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Tvá laktátová křivka se úspěšně posouvá doprava. To znamená, že při stejné tepové frekvenci jsi schopen produkovat vyšší mechanický výkon a běžet rychleji bez acidózy.',
                               style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                                color: _textMuted,
+                                fontSize: 10,
+                                height: 1.35,
+                              ),
+                            ),
+                            const Divider(color: Colors.white10, height: 16),
+
+                            // Adrenal status
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Únava nadledvinek (Adrenal status):',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                const Text(
+                                  'NÍZKÉ RIZIKO (HPA OK)',
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Nebyly detekovány známky vyčerpání nadledvinek. Tvoje ranní HRV a schopnost dosáhnout maximálního tepového zatížení vykazují plnou funkčnost endokrinního systému.',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 10,
+                                height: 1.35,
                               ),
                             ),
                           ],
                         ),
-                        children: [
-                          const SizedBox(height: 12),
-                          // Weekly Lactate shift
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Týdenní posun prahu LT2 vpravo:',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 11,
-                                ),
-                              ),
-                              const Text(
-                                '+4.2% (Zvýšení prahové rychlosti)',
-                                style: TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Tvá laktátová křivka se úspěšně posouvá doprava. To znamená, že při stejné tepové frekvenci jsi schopen produkovat vyšší mechanický výkon a běžet rychleji bez acidózy.',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 10,
-                              height: 1.35,
-                            ),
-                          ),
-                          const Divider(color: Colors.white10, height: 16),
-
-                          // Adrenal status
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Únava nadledvinek (Adrenal status):',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 11,
-                                ),
-                              ),
-                              const Text(
-                                'NÍZKÉ RIZIKO (HPA OK)',
-                                style: TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Nebyly detekovány známky vyčerpání nadledvinek. Tvoje ranní HRV a schopnost dosáhnout maximálního tepového zatížení vykazují plnou funkčnost endokrinního systému.',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 10,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-                    // 6. Post-Workout Dietary Cortisol Reduction Plan (Point 69)
-                    _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: const [
-                              Icon(
-                                Icons.restaurant_menu_rounded,
-                                color: _neonGold,
-                                size: 20,
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                'DIETNÍ PLÁN PRO POTLAČENÍ KORTIZOLU',
-                                style: TextStyle(
-                                  color: _neonGold,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Pro zastavení katabolismu doplňte do 30 min po doběhu sacharidy a proteiny v poměru 3:1 (např. 60g maltodextrinu + 20g syrovátkového proteinu). Rychlé zvýšení inzulínu okamžitě zablokuje produkci stresového kortizolu.',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 11,
-                              height: 1.45,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 7. RPG status "Laktátový plamen" (Point 70)
-                    if (_lactateValue >= 3.0 && _lactateValue <= 5.0)
+                      // 6. Post-Workout Dietary Cortisol Reduction Plan (Point 69)
                       _buildGlassmorphicCard(
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: _neonPink.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: _neonPink.withValues(alpha: 0.35),
-                              width: 1.5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: const [
+                                Icon(
+                                  Icons.restaurant_menu_rounded,
+                                  color: _neonGold,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'DIETNÍ PLÁN PRO POTLAČENÍ KORTIZOLU',
+                                  style: TextStyle(
+                                    color: _neonGold,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: _neonPink.withValues(alpha: 0.1),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.whatshot_rounded,
-                                  color: _neonPink,
-                                  size: 24,
-                                ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Pro zastavení katabolismu doplňte do 30 min po doběhu sacharidy a proteiny v poměru 3:1 (např. 60g maltodextrinu + 20g syrovátkového proteinu). Rychlé zvýšení inzulínu okamžitě zablokuje produkci stresového kortizolu.',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 11,
+                                height: 1.45,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: const [
-                                    Text(
-                                      'RPG STATUS "LAKTÁTOVÝ PLAMEN" AKTIVNÍ!',
-                                      style: TextStyle(
-                                        color: _neonPink,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.8,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      'Běžíš přesně na hranici laktátového prahu. Váš herní avatar v cechovním souboji získává +20% bonus k útoku ohněm!',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                    const SizedBox(height: 24),
+                      const SizedBox(height: 16),
 
-                    // Save snapshot
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _neonCyan,
-                        foregroundColor: const Color(0xFF05070B),
-                        minimumSize: const Size.fromHeight(56),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        elevation: 8,
-                        shadowColor: _neonCyan.withValues(alpha: 0.3),
-                      ),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: _neonCyan,
-                            content: Text(
-                              '🧪 Laktátový snapshot (${_lactateValue.toStringAsFixed(1)} mmol/L) úspěšně uložen do tvé zdravotní anamnézy.',
-                              style: const TextStyle(
-                                color: Color(0xFF05070B),
-                                fontWeight: FontWeight.bold,
+                      // 7. RPG status "Laktátový plamen" (Point 70)
+                      if (_lactateValue >= 3.0 && _lactateValue <= 5.0)
+                        _buildGlassmorphicCard(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: _neonPink.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: _neonPink.withValues(alpha: 0.35),
+                                width: 1.5,
                               ),
                             ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _neonPink.withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.whatshot_rounded,
+                                    color: _neonPink,
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: const [
+                                      Text(
+                                        'RPG STATUS "LAKTÁTOVÝ PLAMEN" AKTIVNÍ!',
+                                        style: TextStyle(
+                                          color: _neonPink,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2),
+                                      Text(
+                                        'Běžíš přesně na hranici laktátového prahu. Váš herní avatar v cechovním souboji získává +20% bonus k útoku ohněm!',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        );
-                        Navigator.of(context).pop();
-                      },
-                      child: const Text(
-                        'ULOŽIT DATA A AKTUALIZOVAT PLÁN',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
+                        ),
+                      const SizedBox(height: 24),
+
+                      // Save snapshot
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _neonCyan,
+                          foregroundColor: const Color(0xFF05070B),
+                          minimumSize: const Size.fromHeight(56),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          elevation: 8,
+                          shadowColor: _neonCyan.withValues(alpha: 0.3),
+                        ),
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: _neonCyan,
+                              content: Text(
+                                '🧪 Laktátový snapshot (${_lactateValue.toStringAsFixed(1)} mmol/L) úspěšně uložen do tvé zdravotní anamnézy.',
+                                style: const TextStyle(
+                                  color: Color(0xFF05070B),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          );
+                          Navigator.of(context).pop();
+                        },
+                        child: const Text(
+                          'ULOŽIT DATA A AKTUALIZOVAT PLÁN',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
+                      const SizedBox(height: 20),
+                    ],
+                  ),
                 ),
             ],
           ),
