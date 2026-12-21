@@ -447,7 +447,11 @@ class _ActivityCard extends StatelessWidget {
                         child: CircleAvatar(
                           radius: 19,
                           backgroundImage: safeAvatarUrl != null
-                              ? NetworkImage(safeAvatarUrl)
+                              ? ResizeImage(
+                                  NetworkImage(safeAvatarUrl),
+                                  width: 120,
+                                  height: 120,
+                                )
                               : null,
                           backgroundColor: const Color(
                             0xFFFF5E3A,

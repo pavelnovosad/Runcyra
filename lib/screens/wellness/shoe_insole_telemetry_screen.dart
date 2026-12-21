@@ -1559,21 +1559,19 @@ class _FootPressurePainter extends CustomPainter {
       final double r = maxRadius * (0.92 + math.sin(pulseValue * 1.8) * 0.08);
 
       final outerPaint = Paint()
-        ..color = colorPink.withValues(alpha: intensity * 0.45)
-        ..style = PaintingStyle.fill
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.5);
-
-      final midPaint = Paint()
-        ..color = colorGold.withValues(alpha: intensity * 0.75)
-        ..style = PaintingStyle.fill
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.25);
-
-      final corePaint = Paint()
-        ..color = colorCyan.withValues(alpha: intensity)
+        ..color = colorPink.withValues(alpha: intensity * 0.22)
         ..style = PaintingStyle.fill;
 
-      canvas.drawCircle(offset, r, outerPaint);
-      canvas.drawCircle(offset, r * 0.6, midPaint);
+      final midPaint = Paint()
+        ..color = colorGold.withValues(alpha: intensity * 0.42)
+        ..style = PaintingStyle.fill;
+
+      final corePaint = Paint()
+        ..color = colorCyan.withValues(alpha: intensity * 0.92)
+        ..style = PaintingStyle.fill;
+
+      canvas.drawCircle(offset, r * 1.15, outerPaint);
+      canvas.drawCircle(offset, r * 0.65, midPaint);
       canvas.drawCircle(offset, r * 0.25, corePaint);
     }
 
@@ -1760,6 +1758,20 @@ class _FootstrikeAnglePainter extends CustomPainter {
 
 // FEATURE 412: Custom Painter for Pronation/Supination dynamic waveform
 class _PronationCyclePainter extends CustomPainter {
+  static const TextStyle _axisLabelStyle = TextStyle(
+    color: Colors.white24,
+    fontSize: 8,
+    fontWeight: FontWeight.bold,
+  );
+  static final TextPainter _pronationLabel = TextPainter(
+    text: const TextSpan(text: 'PRONACE', style: _axisLabelStyle),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  static final TextPainter _supinationLabel = TextPainter(
+    text: const TextSpan(text: 'SUPINACE', style: _axisLabelStyle),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
   final double pronationLeft;
   final double pronationRight;
   final double pulseWave;
@@ -1793,20 +1805,8 @@ class _PronationCyclePainter extends CustomPainter {
     );
 
     // Labels for Y axis (Pronation/Supination)
-    const textStyle = TextStyle(
-      color: Colors.white24,
-      fontSize: 8,
-      fontWeight: FontWeight.bold,
-    );
-    final tp = TextPainter(textDirection: TextDirection.ltr);
-
-    tp.text = const TextSpan(text: 'PRONACE', style: textStyle);
-    tp.layout();
-    tp.paint(canvas, const Offset(5, 2));
-
-    tp.text = const TextSpan(text: 'SUPINACE', style: textStyle);
-    tp.layout();
-    tp.paint(canvas, Offset(5, height - 12));
+    _pronationLabel.paint(canvas, const Offset(5, 2));
+    _supinationLabel.paint(canvas, Offset(5, height - 12));
 
     // Dynamic wave curves matching the contact phase
     final double step = width / 40.0;

@@ -1426,11 +1426,11 @@ class _LegSpringPainter extends CustomPainter {
       ..color = Colors.white
       ..style = PaintingStyle.fill;
 
-    final Paint hipGlow = Paint()
-      ..color = accentColor.withValues(alpha: 0.5)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    final Paint hipGlow = Paint()..color = accentColor.withValues(alpha: 0.22);
 
-    canvas.drawCircle(Offset(centerX, hipY), 12.0, hipGlow);
+    canvas.drawCircle(Offset(centerX, hipY), 15.0, hipGlow);
+    hipGlow.color = accentColor.withValues(alpha: 0.40);
+    canvas.drawCircle(Offset(centerX, hipY), 10.0, hipGlow);
     canvas.drawCircle(Offset(centerX, hipY), 6.0, hipPaint);
 
     // 4. Draw spring helical coils (zigzag line)
@@ -1461,11 +1461,11 @@ class _LegSpringPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     final Paint springGlow = Paint()
-      ..color = isStance ? accentColor.withValues(alpha: 0.6) : Colors.white24
-      ..strokeWidth = 8.0
+      ..color = isStance ? accentColor.withValues(alpha: 0.22) : Colors.white12
+      ..strokeWidth = 9.0
       ..style = PaintingStyle.stroke
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
     canvas.drawPath(springPath, springGlow);
     canvas.drawPath(springPath, springLine);
@@ -1508,9 +1508,8 @@ class _MuscleEmgPainter extends CustomPainter {
 
   static final Paint _waveLinePaint = Paint()..style = PaintingStyle.stroke;
   static final Paint _waveGlowPaint = Paint()
-    ..strokeWidth = 4.0
-    ..style = PaintingStyle.stroke
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+    ..strokeWidth = 4.5
+    ..style = PaintingStyle.stroke;
 
   static final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
 

@@ -1,6 +1,5 @@
 // ignore_for_file: unnecessary_brace_in_string_interps, unnecessary_string_interpolations, unused_local_variable
 
-import 'dart:ui' as ui;
 import '../../services/crash_reporting_service.dart';
 import 'dart:async';
 import 'dart:math' as math;

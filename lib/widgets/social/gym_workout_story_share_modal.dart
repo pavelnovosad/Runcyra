@@ -832,6 +832,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                           child: Image.asset(
                                             plateAsset,
                                             fit: BoxFit.contain,
+                                            cacheWidth: 768,
                                             filterQuality: FilterQuality.high,
                                             errorBuilder: (ctx, err, trace) =>
                                                 const SizedBox.shrink(),
@@ -873,6 +874,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                               child: Image.asset(
                                                 plateAsset,
                                                 fit: BoxFit.contain,
+                                                cacheWidth: 768,
                                                 filterQuality:
                                                     FilterQuality.high,
                                                 errorBuilder:

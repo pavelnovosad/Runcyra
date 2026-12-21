@@ -512,8 +512,7 @@ class _StartBlockRig3DPainter extends CustomPainter {
     ..strokeCap = StrokeCap.round;
 
   static final Paint _glowPaint = Paint()
-    ..color = const Color(0xFF00D1FA).withValues(alpha: 0.6)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
+    ..color = const Color(0xFF00D1FA).withValues(alpha: 0.6);
 
   @override
   void paint(Canvas canvas, Size size) {

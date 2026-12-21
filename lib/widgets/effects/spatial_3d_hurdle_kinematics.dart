@@ -659,8 +659,7 @@ class _HurdleKinematics3DPainter extends CustomPainter {
     ..strokeCap = StrokeCap.round;
   static final Paint _ribbonGlowPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 8.0
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    ..strokeWidth = 8.0;
   static final Paint _skeletonBonePaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;

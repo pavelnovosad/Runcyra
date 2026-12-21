@@ -733,9 +733,7 @@ class _RunnerRig3DPainter extends CustomPainter {
 
   static final Paint _jointPaint = Paint()..isAntiAlias = true;
 
-  static final Paint _haloPaint = Paint()
-    ..isAntiAlias = true
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);
+  static final Paint _haloPaint = Paint()..isAntiAlias = true;
 
   static final Paint _grfPaint = Paint()
     ..strokeWidth = 3.0

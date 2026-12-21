@@ -475,6 +475,32 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
 
 /// 3D Pure Canvas Trigonometric Perspective Painter for Discus Throw & Vortex.
 class _DiscusVortex3DPainter extends CustomPainter {
+  static const int _maxTextCacheEntries = 64;
+  static final Map<String, TextPainter> _textCache = <String, TextPainter>{};
+
+  static TextPainter _cachedTelemetry(String text) {
+    final cached = _textCache[text];
+    if (cached != null) return cached;
+    if (_textCache.length >= _maxTextCacheEntries) {
+      _textCache.remove(_textCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          backgroundColor: Color(0xCC000000),
+          height: 1.3,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _textCache[text] = tp;
+    return tp;
+  }
+
   _DiscusVortex3DPainter({
     required this.phase,
     required this.distanceMeters,
@@ -885,23 +911,11 @@ class _DiscusVortex3DPainter extends CustomPainter {
     // Landing marker pin
     canvas.drawCircle(pImpact, 6.0, markPaint);
 
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text:
-            'VÝKON: ${distanceMeters.toStringAsFixed(2)} m\n'
-            'v₀ = ${releaseSpeed.toStringAsFixed(1)} m/s | Úhel: ${releaseAngle.toStringAsFixed(1)}°\n'
-            'Torze: ${hipShoulderSep.toInt()}° | Rotace: ${spinRpm.toInt()} RPM',
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          backgroundColor: Color(0xCC000000),
-          height: 1.3,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
+    final textPainter = _cachedTelemetry(
+      'VÝKON: ${distanceMeters.toStringAsFixed(2)} m\n'
+      'v₀ = ${releaseSpeed.toStringAsFixed(1)} m/s | Úhel: ${releaseAngle.toStringAsFixed(1)}°\n'
+      'Torze: ${hipShoulderSep.toInt()}° | Rotace: ${spinRpm.toInt()} RPM',
     );
-    textPainter.layout();
     textPainter.paint(canvas, Offset(pImpact.dx + 8, pImpact.dy - 20));
   }
 

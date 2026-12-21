@@ -281,7 +281,11 @@ class _ShareableCardTileState extends State<_ShareableCardTile> {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: Image.memory(photoBytes, fit: BoxFit.cover),
+                      child: Image.memory(
+                        photoBytes,
+                        fit: BoxFit.cover,
+                        cacheWidth: 960,
+                      ),
                     ),
                     Center(
                       child: Container(

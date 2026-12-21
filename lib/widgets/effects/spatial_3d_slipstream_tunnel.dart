@@ -488,8 +488,7 @@ class _SlipstreamTunnel3DPainter extends CustomPainter {
     ..strokeWidth = 1.1;
 
   static final Paint _dotPaint = Paint()
-    ..color = Colors.white.withValues(alpha: 0.8)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+    ..color = Colors.white.withValues(alpha: 0.8);
 
   static final Paint _eddyPaint = Paint()
     ..color = const Color(0xFFF59E0B).withValues(alpha: 0.4)

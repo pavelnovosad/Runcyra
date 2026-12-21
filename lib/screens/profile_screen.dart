@@ -933,9 +933,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       radius: 28,
                       backgroundColor: const Color(0xFFF2F2F7),
                       backgroundImage: _profile?.localPhotoPath != null
-                          ? FileImage(File(_profile!.localPhotoPath!))
+                          ? ResizeImage(
+                              FileImage(File(_profile!.localPhotoPath!)),
+                              width: 168,
+                              height: 168,
+                            )
                           : (_profile?.photoUrl != null
-                                ? NetworkImage(_profile!.photoUrl!)
+                                ? ResizeImage(
+                                    NetworkImage(_profile!.photoUrl!),
+                                    width: 168,
+                                    height: 168,
+                                  )
                                 : null),
                       child:
                           (_profile?.photoUrl == null &&
@@ -1577,7 +1585,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (source != null) {
-      final image = await picker.pickImage(source: source, imageQuality: 70);
+      final image = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
       if (image != null) {
         final updated = _profile!.copyWith(localPhotoPath: image.path);
         await _profileService.saveProfile(updated);

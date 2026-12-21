@@ -827,13 +827,7 @@ class _Spatial3DPainter extends CustomPainter {
 
   static final Paint _nodePaint = Paint()..isAntiAlias = true;
 
-  static final MaskFilter _haloFilter = const MaskFilter.blur(
-    BlurStyle.normal,
-    4.0,
-  );
-  static final Paint _haloPaint = Paint()
-    ..isAntiAlias = true
-    ..maskFilter = _haloFilter;
+  static final Paint _haloPaint = Paint()..isAntiAlias = true;
 
   static final Paint _gridPaint = Paint()
     ..strokeWidth = 0.8
@@ -841,13 +835,7 @@ class _Spatial3DPainter extends CustomPainter {
 
   static final Paint _pPaint = Paint()..isAntiAlias = true;
 
-  static final MaskFilter _vortexGlowFilter = const MaskFilter.blur(
-    BlurStyle.normal,
-    3.5,
-  );
-  static final Paint _vortexGlowPaint = Paint()
-    ..isAntiAlias = true
-    ..maskFilter = _vortexGlowFilter;
+  static final Paint _vortexGlowPaint = Paint()..isAntiAlias = true;
 
   static final List<Vector3D> _transformed = [];
   static final List<Offset> _projected = [];

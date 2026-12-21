@@ -161,16 +161,13 @@ class _AuraRingPainter extends CustomPainter {
   final List<Color> colors;
   final double strokeWidth;
 
-  static final Paint _glowPaint = Paint()
-    ..style = PaintingStyle.stroke
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+  static final Paint _glowPaint = Paint()..style = PaintingStyle.stroke;
   static final Paint _corePaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
   static final Paint _nodePaint = Paint()
     ..color = Colors.white
-    ..style = PaintingStyle.fill
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+    ..style = PaintingStyle.fill;
 
   _AuraRingPainter({
     required this.rotation,

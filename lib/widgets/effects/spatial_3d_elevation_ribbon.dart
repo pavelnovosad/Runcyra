@@ -326,6 +326,32 @@ class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
 /// Custom 3D painter projecting the extruded route elevation ribbon,
 /// color-coded gradient slope, 3D milestone markers, and runner beacon.
 class _ElevationRibbon3DPainter extends CustomPainter {
+  static const int _maxTextCacheEntries = 64;
+  static final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
+
+  static TextPainter _cachedText(String text, {double fontWeightBold = 800}) {
+    final key = '$text|$fontWeightBold';
+    final cached = _labelCache[key];
+    if (cached != null) return cached;
+    if (_labelCache.length >= _maxTextCacheEntries) {
+      _labelCache.remove(_labelCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 9,
+          fontWeight: fontWeightBold >= 800 ? FontWeight.w800 : FontWeight.w700,
+          letterSpacing: 0.4,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _labelCache[key] = tp;
+    return tp;
+  }
+
   _ElevationRibbon3DPainter({
     required this.pitch,
     required this.yaw,
@@ -369,10 +395,8 @@ class _ElevationRibbon3DPainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 0.8;
 
-  static const MaskFilter _waveFilter = MaskFilter.blur(BlurStyle.normal, 8);
   static final Paint _wavePaint = Paint()
-    ..color = const Color(0xFF00D1FA).withValues(alpha: 0.35)
-    ..maskFilter = _waveFilter;
+    ..color = const Color(0xFF00D1FA).withValues(alpha: 0.25);
 
   static final Paint _beaconPaint = Paint()..color = const Color(0xFF00D1FA);
   static final Paint _corePaint = Paint()..color = Colors.white;
@@ -579,18 +603,7 @@ class _ElevationRibbon3DPainter extends CustomPainter {
       canvas.drawCircle(pBase, 3.0, _dotPaint);
 
       // Label Badge
-      final tp = TextPainter(
-        text: TextSpan(
-          text: s.point.label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 9,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.4,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = _cachedText(s.point.label ?? '');
 
       final badgeRect = Rect.fromCenter(
         center: Offset(pTop.dx + tp.width / 2 + 4, pTop.dy),
@@ -658,17 +671,7 @@ class _ElevationRibbon3DPainter extends CustomPainter {
     final pPill = Offset(pRunner.dx, pRunner.dy - 24 * zoom);
     final text =
         '${curDist.toStringAsFixed(1)}km • ${runnerElev.toStringAsFixed(0)}m (${s2.slopePct > 0 ? "+" : ""}${s2.slopePct.toStringAsFixed(1)}%)';
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 9,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final tp = _cachedText(text);
 
     final pillRect = Rect.fromCenter(
       center: pPill,

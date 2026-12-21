@@ -545,9 +545,6 @@ class _MuscleAnatomy3DPainter extends CustomPainter {
   static final Paint _musclePaint = Paint();
   static final Paint _borderPaint = Paint()..style = PaintingStyle.stroke;
 
-  static const MaskFilter _blurSelected = MaskFilter.blur(BlurStyle.normal, 12);
-  static const MaskFilter _blurDefault = MaskFilter.blur(BlurStyle.normal, 8);
-
   @override
   void paint(Canvas canvas, Size size) {
     final cx = size.width / 2;
@@ -740,11 +737,9 @@ class _MuscleAnatomy3DPainter extends CustomPainter {
       final pCenter = project(center3D);
 
       // Glow halo
-      _glowPaint
-        ..color = fatigueColor.withValues(
-          alpha: isSelected ? 0.6 : 0.3 * data.fatiguePct + 0.1,
-        )
-        ..maskFilter = isSelected ? _blurSelected : _blurDefault;
+      _glowPaint.color = fatigueColor.withValues(
+        alpha: isSelected ? 0.34 : 0.18 * data.fatiguePct + 0.06,
+      );
 
       canvas.drawOval(
         Rect.fromCenter(

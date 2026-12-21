@@ -5710,6 +5710,8 @@ class _TrainingSessionDetailScreenState
                     equipment.brand!.logoUrl!,
                     width: 40,
                     height: 40,
+                    cacheWidth: 120,
+                    cacheHeight: 120,
                     errorBuilder: (_, error, stackTrace) =>
                         const SizedBox.shrink(),
                   )

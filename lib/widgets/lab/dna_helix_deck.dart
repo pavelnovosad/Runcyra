@@ -312,10 +312,9 @@ class HelixPainter extends CustomPainter {
         path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 5
+          ..strokeWidth = 6.5
           ..strokeCap = StrokeCap.round
-          ..color = color.withValues(alpha: 0.25 * heat)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+          ..color = color.withValues(alpha: 0.16 * heat),
       );
       canvas.drawPath(
         path,
@@ -350,10 +349,13 @@ class HelixPainter extends CustomPainter {
       final double headY = (animation % 1.0) * size.height;
       canvas.drawCircle(
         Offset(centreX, headY),
-        14,
-        Paint()
-          ..color = c3.withValues(alpha: 0.45)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        18,
+        Paint()..color = c3.withValues(alpha: 0.16),
+      );
+      canvas.drawCircle(
+        Offset(centreX, headY),
+        11,
+        Paint()..color = c3.withValues(alpha: 0.30),
       );
       canvas.drawCircle(
         Offset(centreX, headY),

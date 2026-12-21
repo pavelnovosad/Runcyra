@@ -492,8 +492,7 @@ class _Trophy3DPainter extends CustomPainter {
   static final Paint _edgeStrokePaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 0.8;
-  static final Paint _sparkPaint = Paint()
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+  static final Paint _sparkPaint = Paint();
   static final Paint _sparkCorePaint = Paint()..color = Colors.white;
 
   @override

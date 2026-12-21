@@ -76,13 +76,16 @@ class GeneGlyphPainter extends CustomPainter {
       Radius.circular(r * 0.36),
     );
 
+    final RRect glowCapsule = RRect.fromRectAndRadius(
+      box.inflate(2.0 + 2.0 * _expression),
+      Radius.circular(r * 0.42),
+    );
     canvas.drawRRect(
-      capsule,
+      glowCapsule,
       Paint()
         ..color = locus.color.withValues(
-          alpha: 0.10 + 0.22 * _expression * pulse,
-        )
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 + 4 * _expression),
+          alpha: 0.08 + 0.14 * _expression * pulse,
+        ),
     );
     canvas.drawRRect(
       capsule,

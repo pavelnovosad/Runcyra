@@ -485,6 +485,32 @@ class _Spatial3DPoleVaultMechanicsState
 
 /// 3D Pure Canvas Trigonometric Perspective Painter for Pole Vault Mechanics.
 class _PoleVault3DPainter extends CustomPainter {
+  static const int _maxTextCacheEntries = 64;
+  static final Map<String, TextPainter> _textCache = <String, TextPainter>{};
+
+  static TextPainter _cachedTelemetry(String text) {
+    final cached = _textCache[text];
+    if (cached != null) return cached;
+    if (_textCache.length >= _maxTextCacheEntries) {
+      _textCache.remove(_textCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          backgroundColor: Color(0xCC000000),
+          height: 1.3,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _textCache[text] = tp;
+    return tp;
+  }
+
   _PoleVault3DPainter({
     required this.phase,
     required this.barHeight,
@@ -949,22 +975,10 @@ class _PoleVault3DPainter extends CustomPainter {
     canvas.drawCircle(pBarApex, 5.0, badgePaint);
 
     // Telemetry text
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text:
-            'CLEARANCE: +${(clearanceMargin * 100).toStringAsFixed(1)} cm\n'
-            'v₀ = ${approachSpeed.toStringAsFixed(1)} m/s | Flex: ${poleRatingLbs.toInt()} lbs',
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          backgroundColor: Color(0xCC000000),
-          height: 1.3,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
+    final textPainter = _cachedTelemetry(
+      'CLEARANCE: +${(clearanceMargin * 100).toStringAsFixed(1)} cm\n'
+      'v₀ = ${approachSpeed.toStringAsFixed(1)} m/s | Flex: ${poleRatingLbs.toInt()} lbs',
     );
-    textPainter.layout();
     textPainter.paint(canvas, Offset(pBarApex.dx + 8, pBarApex.dy - 12));
   }
 

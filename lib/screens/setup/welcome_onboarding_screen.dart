@@ -779,8 +779,10 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                 if (user.userMetadata['avatar_url']?.toString().isNotEmpty ==
                     true) ...[
                   CircleAvatar(
-                    backgroundImage: NetworkImage(
-                      user.userMetadata['avatar_url']!.toString(),
+                    backgroundImage: ResizeImage(
+                      NetworkImage(user.userMetadata['avatar_url']!.toString()),
+                      width: 120,
+                      height: 120,
                     ),
                     radius: 20,
                   ),

@@ -1499,6 +1499,25 @@ class _CircadianTimelinePainter extends CustomPainter {
 }
 
 class _SleepSpectrogramPainter extends CustomPainter {
+  static final Map<String, TextPainter> _stageLabels = <String, TextPainter>{};
+
+  static TextPainter _getStageLabel(String text) {
+    return _stageLabels.putIfAbsent(
+      text,
+      () => TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.35),
+            fontSize: 6,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(),
+    );
+  }
+
   final double progress;
   final Color colorPurple;
   final Color colorCyan;
@@ -1568,34 +1587,18 @@ class _SleepSpectrogramPainter extends CustomPainter {
       ..strokeWidth = 2.0;
 
     final glowPaint = Paint()
-      ..color = colorPurple.withValues(alpha: 0.15)
+      ..color = colorPurple.withValues(alpha: 0.14)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+      ..strokeWidth = 6.0;
 
     canvas.drawPath(path, glowPaint);
     canvas.drawPath(path, linePaint);
 
     // Draw labels for sleep stages
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
-
-    void drawLabel(String text, double yFraction) {
-      textPainter.text = TextSpan(
-        text: text,
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.35),
-          fontSize: 6,
-          fontWeight: FontWeight.bold,
-        ),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(4, height * yFraction - 8));
-    }
-
-    drawLabel('WAKE', 0.1);
-    drawLabel('REM', 0.35);
-    drawLabel('LIGHT', 0.6);
-    drawLabel('DEEP', 0.85);
+    _getStageLabel('WAKE').paint(canvas, Offset(4, height * 0.1 - 8));
+    _getStageLabel('REM').paint(canvas, Offset(4, height * 0.35 - 8));
+    _getStageLabel('LIGHT').paint(canvas, Offset(4, height * 0.6 - 8));
+    _getStageLabel('DEEP').paint(canvas, Offset(4, height * 0.85 - 8));
   }
 
   @override
@@ -1640,10 +1643,9 @@ class _PulseWavePainter extends CustomPainter {
       ..strokeWidth = 2.0;
 
     final glow = Paint()
-      ..color = color.withValues(alpha: 0.15)
+      ..color = color.withValues(alpha: 0.14)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+      ..strokeWidth = 6.0;
 
     canvas.drawPath(path, glow);
     canvas.drawPath(path, paint);

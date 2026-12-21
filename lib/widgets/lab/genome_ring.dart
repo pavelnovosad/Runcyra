@@ -152,6 +152,32 @@ class GenomeRing extends StatelessWidget {
 }
 
 class _GenomeRingPainter extends CustomPainter {
+  static const int _maxSymbolCacheEntries = 32;
+  static final Map<String, TextPainter> _symbolCache = <String, TextPainter>{};
+
+  static TextPainter _getCachedSymbol(String symbol, Color color) {
+    final key = '$symbol|${color.toARGB32()}';
+    final cached = _symbolCache[key];
+    if (cached != null) return cached;
+    if (_symbolCache.length >= _maxSymbolCacheEntries) {
+      _symbolCache.remove(_symbolCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: symbol,
+        style: TextStyle(
+          color: color,
+          fontSize: 8.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.6,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _symbolCache[key] = tp;
+    return tp;
+  }
+
   _GenomeRingPainter({
     required this.loci,
     required this.levels,
@@ -220,18 +246,10 @@ class _GenomeRingPainter extends CustomPainter {
 
       // Symbol label riding just outside its arc.
       final double mid = start + sweep / 2;
-      final TextPainter tp = TextPainter(
-        text: TextSpan(
-          text: locus.symbol,
-          style: TextStyle(
-            color: selected ? Colors.white : locus.color.withValues(alpha: 0.8),
-            fontSize: 8.5,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.6,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final Color labelColor = selected
+          ? Colors.white
+          : locus.color.withValues(alpha: 0.8);
+      final TextPainter tp = _getCachedSymbol(locus.symbol, labelColor);
       final Offset anchor = Offset(
         c.dx + (outer + 12) * math.cos(mid),
         c.dy + (outer + 12) * math.sin(mid),
@@ -294,9 +312,18 @@ class _GenomeRingPainter extends CustomPainter {
         false,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = width + 4
-          ..color = glow
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+          ..strokeWidth = width + 6
+          ..color = glow.withValues(alpha: glow.a * 0.45),
+      );
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: radius),
+        start,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width + 2.5
+          ..color = glow.withValues(alpha: glow.a * 0.65),
       );
     }
     canvas.drawArc(

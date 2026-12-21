@@ -691,8 +691,7 @@ class _Spatial3DJavelinAeroPainter extends CustomPainter {
     ..strokeWidth = 1.2
     ..style = PaintingStyle.stroke;
 
-  static final Paint _particlePaint = Paint()
-    ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 2.5);
+  static final Paint _particlePaint = Paint();
 
   static final Path _streamPath = Path();
 

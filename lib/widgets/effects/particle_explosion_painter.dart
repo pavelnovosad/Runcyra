@@ -320,10 +320,8 @@ class ParticleExplosionPainter extends CustomPainter {
   static final Paint _ribbonPaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
-  static final Paint _sparkleGlowPaint = Paint()
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
-  static final Paint _circleGlowPaint = Paint()
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+  static final Paint _sparkleGlowPaint = Paint();
+  static final Paint _circleGlowPaint = Paint();
 
   static final Path _starPath = Path();
   static final Path _sparklePath = Path();

@@ -692,8 +692,7 @@ class _RelayExchange3DPainter extends CustomPainter {
     ..strokeCap = StrokeCap.round;
   static final Paint _batonGlowPaint = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 12.0
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    ..strokeWidth = 12.0;
   static final Paint _skeletonPaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;

@@ -1076,6 +1076,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                           child: Image.memory(
                             photoBytes,
                             fit: BoxFit.cover,
+                            cacheWidth: 960,
                             gaplessPlayback: true,
                           ),
                         ),
@@ -1305,6 +1306,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                                 child: Image.memory(
                                   photoBytes,
                                   fit: BoxFit.cover,
+                                  cacheWidth: 960,
                                   gaplessPlayback: true,
                                 ),
                               ),

@@ -437,6 +437,32 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
 
 /// 3D Geometry and Shader Painter for the Exploded Sprint Shoe.
 class _ExplodedShoePainter extends CustomPainter {
+  static const int _maxLabelCacheEntries = 64;
+  static final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
+
+  static TextPainter _cachedLabel(String text, Color color) {
+    final key = '$text|${color.toARGB32()}';
+    final cached = _labelCache[key];
+    if (cached != null) return cached;
+    if (_labelCache.length >= _maxLabelCacheEntries) {
+      _labelCache.remove(_labelCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: color,
+          fontSize: 8.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.4,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _labelCache[key] = tp;
+    return tp;
+  }
+
   _ExplodedShoePainter({
     required this.pitch,
     required this.yaw,
@@ -893,18 +919,7 @@ class _ExplodedShoePainter extends CustomPainter {
     canvas.drawLine(start, end, _calloutLinePaint);
     canvas.drawCircle(start, 2.5, _calloutDotPaint);
 
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: 8.5,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.4,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final textPainter = _cachedLabel(text, color);
 
     textPainter.paint(canvas, Offset(end.dx + 4, end.dy - 5));
   }

@@ -999,7 +999,11 @@ class _RunFinisherStoryShareModalState
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.memory(_backgroundPhotoBytes!, fit: BoxFit.cover),
+              Image.memory(
+                _backgroundPhotoBytes!,
+                fit: BoxFit.cover,
+                cacheWidth: 1080,
+              ),
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(

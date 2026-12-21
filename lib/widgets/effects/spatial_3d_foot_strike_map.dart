@@ -490,11 +490,7 @@ class _FootStrikeMap3DPainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.8;
 
-  static const MaskFilter _podGlowFilter = MaskFilter.blur(
-    BlurStyle.normal,
-    14,
-  );
-  static final Paint _podGlowPaint = Paint()..maskFilter = _podGlowFilter;
+  static final Paint _podGlowPaint = Paint();
 
   static final Paint _podPaint = Paint();
   static final Paint _podBorder = Paint()
@@ -505,14 +501,6 @@ class _FootStrikeMap3DPainter extends CustomPainter {
     ..color = const Color(0xFF1E293B).withValues(alpha: 0.3)
     ..strokeWidth = 0.8;
 
-  static const MaskFilter _shadowFilterStance = MaskFilter.blur(
-    BlurStyle.normal,
-    10.0,
-  );
-  static const MaskFilter _shadowFilterSwing = MaskFilter.blur(
-    BlurStyle.normal,
-    20.0,
-  );
   static final Paint _shadowPaint = Paint();
 
   static final Paint _copLinePaint = Paint()
@@ -520,10 +508,8 @@ class _FootStrikeMap3DPainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.4;
 
-  static const MaskFilter _copDotFilter = MaskFilter.blur(BlurStyle.normal, 5);
   static final Paint _copDotPaint = Paint()
-    ..color = const Color(0xFFFF0055)
-    ..maskFilter = _copDotFilter;
+    ..color = const Color(0xFFFF0055).withValues(alpha: 0.72);
 
   static final Paint _copCorePaint = Paint()..color = Colors.white;
 
@@ -669,9 +655,7 @@ class _FootStrikeMap3DPainter extends CustomPainter {
     }
 
     // Ground contact shadow under foot
-    _shadowPaint
-      ..color = Colors.black.withValues(alpha: isStance ? 0.65 : 0.25)
-      ..maskFilter = isStance ? _shadowFilterStance : _shadowFilterSwing;
+    _shadowPaint.color = Colors.black.withValues(alpha: isStance ? 0.42 : 0.16);
 
     final pShadowCenter = project(const Vector3D(0, 0, -10));
     canvas.drawOval(

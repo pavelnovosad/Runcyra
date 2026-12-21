@@ -972,6 +972,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           child: Image.network(
             avatarUrl,
             fit: BoxFit.cover,
+            cacheWidth: 156,
+            cacheHeight: 156,
             errorBuilder: (context, error, stackTrace) =>
                 _buildMonogram(displayName),
           ),

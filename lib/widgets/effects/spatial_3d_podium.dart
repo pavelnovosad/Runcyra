@@ -239,6 +239,28 @@ class _ConfettiParticle3D {
 }
 
 class _Podium3DPainter extends CustomPainter {
+  static const int _maxTextCacheEntries = 64;
+  static final Map<String, TextPainter> _textCache = <String, TextPainter>{};
+
+  static TextPainter _cachedText(
+    String key,
+    TextSpan span, {
+    TextAlign align = TextAlign.start,
+  }) {
+    final cached = _textCache[key];
+    if (cached != null) return cached;
+    if (_textCache.length >= _maxTextCacheEntries) {
+      _textCache.remove(_textCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: span,
+      textAlign: align,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _textCache[key] = tp;
+    return tp;
+  }
+
   final PodiumPlace first;
   final PodiumPlace second;
   final PodiumPlace third;
@@ -263,8 +285,7 @@ class _Podium3DPainter extends CustomPainter {
     ..color = Colors.white.withValues(alpha: 0.4)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.2;
-  static final Paint _medalGlow = Paint()
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10.0);
+  static final Paint _medalGlow = Paint();
   static final Paint _medalCore = Paint();
   static final Paint _confettiPaint = Paint()..isAntiAlias = true;
   static final List<Offset> _proj = List.filled(8, Offset.zero);
@@ -439,8 +460,9 @@ class _Podium3DPainter extends CustomPainter {
       (_proj[3].dy + _proj[6].dy) / 2 - 4.0,
     );
 
-    final TextPainter textPainter = TextPainter(
-      text: TextSpan(
+    final TextPainter textPainter = _cachedText(
+      'rank|$rank|${accentColor.toARGB32()}',
+      TextSpan(
         text: '$rank',
         style: TextStyle(
           color: Colors.white,
@@ -449,8 +471,7 @@ class _Podium3DPainter extends CustomPainter {
           shadows: [Shadow(color: accentColor, blurRadius: 12.0)],
         ),
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     textPainter.paint(
       canvas,
       frontCenter - Offset(textPainter.width / 2, textPainter.height / 2),
@@ -481,9 +502,11 @@ class _Podium3DPainter extends CustomPainter {
       _proj[7].dy + 8.0,
     );
 
-    final TextPainter namePainter = TextPainter(
-      text: TextSpan(
-        text: '${place.athleteName}\n${place.performanceTime}',
+    final labelText = '${place.athleteName}\n${place.performanceTime}';
+    final TextPainter namePainter = _cachedText(
+      'name|$labelText',
+      TextSpan(
+        text: labelText,
         style: const TextStyle(
           color: Colors.white70,
           fontSize: 9.0,
@@ -491,9 +514,8 @@ class _Podium3DPainter extends CustomPainter {
           height: 1.2,
         ),
       ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-    )..layout();
+      align: TextAlign.center,
+    );
     namePainter.paint(canvas, labelPt - Offset(namePainter.width / 2, 0));
   }
 

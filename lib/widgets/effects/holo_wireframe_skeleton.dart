@@ -94,9 +94,7 @@ class _HoloSkeletonPainter extends CustomPainter {
     ..color = Colors.white.withValues(alpha: 0.035)
     ..strokeWidth = 1.0;
   static final Paint _laserPaint = Paint();
-  static final Paint _linePaint = Paint()
-    ..strokeWidth = 1.8
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+  static final Paint _linePaint = Paint()..strokeWidth = 1.8;
 
   _HoloSkeletonPainter({
     required this.scanPhase,

@@ -140,9 +140,7 @@ class _AudioOrb3DPainter extends CustomPainter {
 
   static final Paint _corePaint = Paint();
   static final Paint _nodePaint = Paint()..isAntiAlias = true;
-  static final Paint _haloPaint = Paint()
-    ..isAntiAlias = true
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
+  static final Paint _haloPaint = Paint()..isAntiAlias = true;
   static final Paint _ringPaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.5
