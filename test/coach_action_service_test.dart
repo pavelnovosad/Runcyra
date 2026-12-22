@@ -224,7 +224,10 @@ class _FakeTrainingPlanService extends TrainingPlanService {
   }
 
   @override
-  Future<void> markCoachDataChanged(String reason) async {
+  Future<void> markCoachDataChanged(
+    String reason, {
+    bool scheduleBackup = true,
+  }) async {
     lastCoachReason = reason;
   }
 }
