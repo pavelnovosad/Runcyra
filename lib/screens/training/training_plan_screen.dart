@@ -5306,7 +5306,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         content: Text(
           mode == PlanLifeMode.normal
               ? 'Standard training plan restored.'.tr(context)
-              : 'Mode "{mode}" activated.'.trWith({'mode': mode.czechLabel}),
+              : 'Mode "{mode}" activated.'.trWith({
+                  'mode': mode.localizedLabel,
+                }),
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -5398,7 +5400,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   ),
                   const Spacer(),
                   Text(
-                    _lifeModeState.mode.czechLabel,
+                    _lifeModeState.mode.localizedLabel,
                     style: const TextStyle(
                       color: Color(0xFFFF5E3A),
                       fontSize: 12,
@@ -5416,7 +5418,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: Text(mode.czechLabel),
+                        label: Text(mode.localizedLabel),
                         selected: selected,
                         showCheckmark: false,
                         selectedColor: const Color(0xFF111111),
@@ -5443,7 +5445,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               if (_lifeModeState.mode != PlanLifeMode.normal) ...[
                 const SizedBox(height: 8),
                 Text(
-                  _lifeModeState.mode.czechDescription,
+                  _lifeModeState.mode.localizedDescription,
                   style: const TextStyle(
                     color: Color(0xFF6C6C70),
                     fontSize: 12,
@@ -5479,7 +5481,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        insight.headlineCzech,
+                        insight.localizedHeadline,
                         style: const TextStyle(
                           color: Color(0xFF111111),
                           fontSize: 13.5,
@@ -5488,7 +5490,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        insight.reasonCzech,
+                        insight.localizedReason,
                         style: const TextStyle(
                           color: Color(0xFF6C6C70),
                           fontSize: 12,
@@ -5550,7 +5552,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final trimmed = raw.trim();
     switch (trimmed.toLowerCase()) {
       case 'cadence support spin':
-        return 'Kadence na kole';
+        return 'Cycling cadence'.tr();
       case 'easy run':
         return 'Easy run'.tr();
       case 'recovery run':
@@ -5589,7 +5591,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       case 'high intensity':
         return 'High intensity'.tr();
       case 'recovery':
-        return 'Regenerace';
+        return 'Recovery'.tr();
       default:
         return trimmed.tr();
     }
@@ -5619,7 +5621,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       case CoachDiscipline.running:
         return 'Running'.tr();
       case CoachDiscipline.cycling:
-        return 'Cyklistika';
+        return 'Cycling'.tr();
       case CoachDiscipline.hybrid:
         return 'Run + Bike'.tr();
     }
@@ -5646,7 +5648,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       case CoachGoal.halfMarathon:
         return 'Half marathon'.tr();
       case CoachGoal.marathon:
-        return 'Maraton';
+        return 'Marathon'.tr();
       case CoachGoal.ultra:
         return 'Ultra distance'.tr();
       case CoachGoal.bikeBase:
@@ -5656,7 +5658,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       case CoachGoal.climbingBlock:
         return 'Climbing block'.tr();
       case CoachGoal.duathlon:
-        return 'Duatlon';
+        return 'Duathlon'.tr();
       case CoachGoal.returnToSport:
         return 'Return to sport'.tr();
     }

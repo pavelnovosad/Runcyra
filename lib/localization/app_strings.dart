@@ -82,6 +82,49 @@ class AppStrings {
   static const Map<String, Map<String, String>>
   _translations = <String, Map<String, String>>{
     'cs': <String, String>{
+      'Quick add': 'Rychle přidat',
+      'Verification failed. Please try again.':
+          'Ověření selhalo. Zkus to prosím znovu.',
+      'Browse popular meals, filter them, save 1 serving to Library and log them fast.':
+          'Procházej oblíbená jídla, filtruj je, ulož si 1 porci do Knihovny a zapisuj je rychle.',
+      'Build a complete item from ingredients and exact amounts':
+          'Sestav kompletní položku z ingrediencí a přesného množství',
+      'No recent {category}s yet.': 'Zatím žádné nedávné položky ({category}).',
+      'Searching food': 'Hledám jídlo',
+      'Normal': 'Normální',
+      'Illness': 'Nemoc',
+      'Injury': 'Zranění',
+      'Vacation': 'Dovolená',
+      'Taper': 'Ladění (Taper)',
+      'Standard progression toward your goal race.':
+          'Standardní progrese podle cílového závodu.',
+      'Disables intensity, prioritizes rest and safe return.':
+          'Vypne intenzitu, nastaví klid a bezpečný návrat.',
+      'Replaces impact runs with gentle recovery and mobility.':
+          'Nahradí dopadové běhy šetrnou regenerací a mobilitou.',
+      'Reduces volume by 30% to maintain fitness while traveling.':
+          'Zkrátí objem o 30 % pro udržení kondice na cestách.',
+      'Reduces volume by 25% while keeping short strides.':
+          'Sníží objem o 25 % při zachování krátkých rovinek.',
+      'Collecting data for pace calibration':
+          'Sbíráme data pro kalibraci tempa',
+      'You need at least 6 runs over 3 km to evaluate the trend.':
+          'Potřebuješ alespoň 6 běhů nad 3 km pro vyhodnocení trendu.',
+      'Fitness rising: speed up plan by {sec} s/km':
+          'Forma roste: zrychli plán o {sec} s/km',
+      'Last 3 runs were on average {delta} s/km faster without heart rate drift.':
+          'Poslední 3 běhy byly v průměru o {delta} s/km rychlejší bez nárůstu tepu.',
+      'Fatigue signal: slow paces by 8 s/km':
+          'Signál únavy: zpomal tempa o 8 s/km',
+      'Pace slowed while heart rate rose — we recommend easing zones.':
+          'Tempo zpomalilo a tepová frekvence vzrostla — doporučujeme odlehčit zóny.',
+      'Target paces are balanced': 'Cílová tempa jsou v rovnováze',
+      'Your current pace and heart rate response match the plan.':
+          'Tvé aktuální tempo i tepová odezva přesně odpovídají plánu.',
+      'Cycling cadence': 'Kadence na kole',
+      'Cycling': 'Cyklistika',
+      'Marathon': 'Maraton',
+      'Duathlon': 'Duatlon',
       'Units': 'Jednotky',
       'Metric (km)': 'Metrické (km)',
       'Imperial (mi)': 'Imperiální (mi)',
@@ -5372,6 +5415,50 @@ class AppStrings {
       '{count} days': '{count} dní',
     },
     'de': <String, String>{
+      'Quick add': 'Schnell hinzufügen',
+      'Verification failed. Please try again.':
+          'Überprüfung fehlgeschlagen. Bitte versuche es erneut.',
+      'Browse popular meals, filter them, save 1 serving to Library and log them fast.':
+          'Beliebte Mahlzeiten durchsuchen, filtern, 1 Portion in der Bibliothek speichern und schnell erfassen.',
+      'Build a complete item from ingredients and exact amounts':
+          'Erstelle einen kompletten Eintrag aus Zutaten und genauen Mengen',
+      'No recent {category}s yet.':
+          'Noch keine aktuellen Einträge ({category}).',
+      'Searching food': 'Suche Lebensmittel',
+      'Normal': 'Normal',
+      'Illness': 'Krankheit',
+      'Injury': 'Verletzung',
+      'Vacation': 'Urlaub',
+      'Taper': 'Taper',
+      'Standard progression toward your goal race.':
+          'Standard-Progression bis zu deinem Zielrennen.',
+      'Disables intensity, prioritizes rest and safe return.':
+          'Deaktiviert Intensität und priorisiert Ruhe sowie eine sichere Rückkehr.',
+      'Replaces impact runs with gentle recovery and mobility.':
+          'Ersetzt belastende Läufe durch sanfte Erholung und Mobilität.',
+      'Reduces volume by 30% to maintain fitness while traveling.':
+          'Reduziert den Umfang um 30 %, um die Form auf Reisen zu halten.',
+      'Reduces volume by 25% while keeping short strides.':
+          'Reduziert den Umfang um 25 % bei kurzen Steigerungen.',
+      'Collecting data for pace calibration':
+          'Daten für die Tempo-Kalibrierung werden gesammelt',
+      'You need at least 6 runs over 3 km to evaluate the trend.':
+          'Du benötigst mindestens 6 Läufe über 3 km, um den Trend auszuwerten.',
+      'Fitness rising: speed up plan by {sec} s/km':
+          'Form steigt: Plan um {sec} s/km beschleunigen',
+      'Last 3 runs were on average {delta} s/km faster without heart rate drift.':
+          'Die letzten 3 Läufe waren im Schnitt {delta} s/km schneller ohne Pulsanstieg.',
+      'Fatigue signal: slow paces by 8 s/km':
+          'Ermüdungssignal: Tempo um 8 s/km verlangsamen',
+      'Pace slowed while heart rate rose — we recommend easing zones.':
+          'Tempo verlangsamt, Puls gestiegen — wir empfehlen, die Zonen zu lockern.',
+      'Target paces are balanced': 'Zieltempi sind im Gleichgewicht',
+      'Your current pace and heart rate response match the plan.':
+          'Dein aktuelles Tempo und deine Pulsreaktion entsprechen dem Plan.',
+      'Cycling cadence': 'Trittfrequenz',
+      'Cycling': 'Radfahren',
+      'Marathon': 'Marathon',
+      'Duathlon': 'Duathlon',
       'Units': 'Einheiten',
       'Metric (km)': 'Metrisch (km)',
       'Imperial (mi)': 'Imperial (mi)',
@@ -10728,6 +10815,50 @@ class AppStrings {
       '{count} days': '{count} Tage',
     },
     'es': <String, String>{
+      'Quick add': 'Añadir rápido',
+      'Verification failed. Please try again.':
+          'La verificación falló. Inténtalo de nuevo.',
+      'Browse popular meals, filter them, save 1 serving to Library and log them fast.':
+          'Explora comidas populares, fíltralas, guarda 1 ración en la Biblioteca y regístralas rápido.',
+      'Build a complete item from ingredients and exact amounts':
+          'Crea un elemento completo con ingredientes y cantidades exactas',
+      'No recent {category}s yet.':
+          'Aún no hay elementos recientes ({category}).',
+      'Searching food': 'Buscando alimento',
+      'Normal': 'Normal',
+      'Illness': 'Enfermedad',
+      'Injury': 'Lesión',
+      'Vacation': 'Vacaciones',
+      'Taper': 'Puesta a punto (Taper)',
+      'Standard progression toward your goal race.':
+          'Progresión estándar hacia tu carrera objetivo.',
+      'Disables intensity, prioritizes rest and safe return.':
+          'Desactiva la intensidad y prioriza el descanso y el regreso seguro.',
+      'Replaces impact runs with gentle recovery and mobility.':
+          'Reemplaza las carreras de impacto por recuperación suave y movilidad.',
+      'Reduces volume by 30% to maintain fitness while traveling.':
+          'Reduce el volumen un 30 % para mantener la forma en viaje.',
+      'Reduces volume by 25% while keeping short strides.':
+          'Reduce el volumen un 25 % manteniendo rectas cortas.',
+      'Collecting data for pace calibration':
+          'Recopilando datos para calibrar el ritmo',
+      'You need at least 6 runs over 3 km to evaluate the trend.':
+          'Necesitas al menos 6 carreras de más de 3 km para evaluar la tendencia.',
+      'Fitness rising: speed up plan by {sec} s/km':
+          'Forma en alza: acelera el plan {sec} s/km',
+      'Last 3 runs were on average {delta} s/km faster without heart rate drift.':
+          'Las últimas 3 carreras fueron {delta} s/km más rápidas sin subir el pulso.',
+      'Fatigue signal: slow paces by 8 s/km':
+          'Señal de fatiga: reduce el ritmo 8 s/km',
+      'Pace slowed while heart rate rose — we recommend easing zones.':
+          'El ritmo bajó y el pulso subió — recomendamos suavizar las zonas.',
+      'Target paces are balanced': 'Los ritmos objetivo están equilibrados',
+      'Your current pace and heart rate response match the plan.':
+          'Tu ritmo actual y respuesta de pulso coinciden con el plan.',
+      'Cycling cadence': 'Cadencia en bici',
+      'Cycling': 'Ciclismo',
+      'Marathon': 'Maratón',
+      'Duathlon': 'Duatlón',
       'Units': 'Unidades',
       'Metric (km)': 'Métrico (km)',
       'Imperial (mi)': 'Imperial (mi)',

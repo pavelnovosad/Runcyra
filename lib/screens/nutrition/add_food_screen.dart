@@ -555,6 +555,19 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     );
   }
 
+  Future<void> _quickLogFood(Food food) async {
+    HapticService.medium();
+    final parentNavigator = Navigator.of(context);
+    await _logFood(
+      food,
+      amount: food.defaultAmount,
+      mealType: _selectedMealType,
+      supplementTiming: 'Anytime',
+    );
+    if (!mounted) return;
+    parentNavigator.pop(true);
+  }
+
   Future<void> _logFood(
     Food food, {
     required double amount,
@@ -731,9 +744,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 _buildSearchTab(),
                 _buildCollectionTab(
                   _recentItems,
-                  emptyLabel:
-                      'No recent ${widget.category.displayName.toLowerCase()}s yet.'
-                          .tr(),
+                  emptyLabel: 'No recent {category}s yet.'.trWith({
+                    'category': widget.category.displayName.toLowerCase(),
+                  }),
                 ),
                 _buildCollectionTab(
                   _favoriteItems,
@@ -1274,6 +1287,21 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      IconButton(
+                        tooltip: 'Quick add'.tr(),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        icon: Icon(
+                          Icons.add_circle_rounded,
+                          color: accent,
+                          size: 22,
+                        ),
+                        onPressed: () => _quickLogFood(food),
+                      ),
                       IconButton(
                         tooltip: 'Favourite'.tr(),
                         visualDensity: VisualDensity.compact,

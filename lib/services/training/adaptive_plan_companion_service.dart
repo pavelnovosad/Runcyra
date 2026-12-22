@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/training_plan.dart';
 import '../../models/training_session.dart';
 
@@ -42,6 +43,37 @@ enum PlanLifeMode {
         return 'Zkrátí objem o 30 % pro udržení kondice na cestách.';
       case PlanLifeMode.taperBoost:
         return 'Sníží objem o 25 % při zachování krátkých rovinek.';
+    }
+  }
+
+  String get localizedLabel {
+    switch (this) {
+      case PlanLifeMode.normal:
+        return 'Normal'.tr();
+      case PlanLifeMode.illness:
+        return 'Illness'.tr();
+      case PlanLifeMode.injury:
+        return 'Injury'.tr();
+      case PlanLifeMode.vacation:
+        return 'Vacation'.tr();
+      case PlanLifeMode.taperBoost:
+        return 'Taper'.tr();
+    }
+  }
+
+  String get localizedDescription {
+    switch (this) {
+      case PlanLifeMode.normal:
+        return 'Standard progression toward your goal race.'.tr();
+      case PlanLifeMode.illness:
+        return 'Disables intensity, prioritizes rest and safe return.'.tr();
+      case PlanLifeMode.injury:
+        return 'Replaces impact runs with gentle recovery and mobility.'.tr();
+      case PlanLifeMode.vacation:
+        return 'Reduces volume by 30% to maintain fitness while traveling.'
+            .tr();
+      case PlanLifeMode.taperBoost:
+        return 'Reduces volume by 25% while keeping short strides.'.tr();
     }
   }
 }
@@ -93,6 +125,8 @@ class PaceInsightRecommendation {
   final int suggestedDeltaSecPerKm;
   final String headlineCzech;
   final String reasonCzech;
+  final String? _localizedHeadlineOverride;
+  final String? _localizedReasonOverride;
   final double confidence;
 
   const PaceInsightRecommendation({
@@ -101,7 +135,13 @@ class PaceInsightRecommendation {
     required this.headlineCzech,
     required this.reasonCzech,
     required this.confidence,
-  });
+    String? localizedHeadlineOverride,
+    String? localizedReasonOverride,
+  }) : _localizedHeadlineOverride = localizedHeadlineOverride,
+       _localizedReasonOverride = localizedReasonOverride;
+
+  String get localizedHeadline => _localizedHeadlineOverride ?? headlineCzech;
+  String get localizedReason => _localizedReasonOverride ?? reasonCzech;
 }
 
 @immutable
@@ -592,12 +632,15 @@ class AdaptivePlanCompanionService {
           ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
 
     if (runs.length < 6) {
-      return const PaceInsightRecommendation(
+      return PaceInsightRecommendation(
         shouldAdjust: false,
         suggestedDeltaSecPerKm: 0,
         headlineCzech: 'Sbíráme data pro kalibraci tempa',
         reasonCzech:
             'Potřebuješ alespoň 6 běhů nad 3 km pro vyhodnocení trendu.',
+        localizedHeadlineOverride: 'Collecting data for pace calibration'.tr(),
+        localizedReasonOverride:
+            'You need at least 6 runs over 3 km to evaluate the trend.'.tr(),
         confidence: 0.2,
       );
     }
@@ -641,6 +684,11 @@ class AdaptivePlanCompanionService {
         headlineCzech: 'Forma roste: zrychli plán o $speedUpSec s/km',
         reasonCzech:
             'Poslední 3 běhy byly v průměru o ${(-paceDelta).round()} s/km rychlejší bez nárůstu tepu.',
+        localizedHeadlineOverride: 'Fitness rising: speed up plan by {sec} s/km'
+            .trWith({'sec': speedUpSec.toString()}),
+        localizedReasonOverride:
+            'Last 3 runs were on average {delta} s/km faster without heart rate drift.'
+                .trWith({'delta': (-paceDelta).round().toString()}),
         confidence: 0.85,
       );
     }
@@ -649,22 +697,29 @@ class AdaptivePlanCompanionService {
         recentHr != null &&
         baseHr != null &&
         recentHr >= baseHr + 4.0) {
-      return const PaceInsightRecommendation(
+      return PaceInsightRecommendation(
         shouldAdjust: true,
         suggestedDeltaSecPerKm: 8,
         headlineCzech: 'Signál únavy: zpomal tempa o 8 s/km',
         reasonCzech:
             'Tempo zpomalilo a tepová frekvence vzrostla — doporučujeme odlehčit zóny.',
+        localizedHeadlineOverride: 'Fatigue signal: slow paces by 8 s/km'.tr(),
+        localizedReasonOverride:
+            'Pace slowed while heart rate rose — we recommend easing zones.'
+                .tr(),
         confidence: 0.8,
       );
     }
 
-    return const PaceInsightRecommendation(
+    return PaceInsightRecommendation(
       shouldAdjust: false,
       suggestedDeltaSecPerKm: 0,
       headlineCzech: 'Cílová tempa jsou v rovnováze',
       reasonCzech:
           'Tvé aktuální tempo i tepová odezva přesně odpovídají plánu.',
+      localizedHeadlineOverride: 'Target paces are balanced'.tr(),
+      localizedReasonOverride:
+          'Your current pace and heart rate response match the plan.'.tr(),
       confidence: 0.75,
     );
   }
