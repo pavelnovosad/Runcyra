@@ -37,6 +37,15 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
     vsync: this,
     duration: const Duration(milliseconds: 1500),
   )..forward().whenComplete(widget.onFinished);
+  late final Animation<double> _fadeAnimation = _ctrl.drive(
+    TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(tween: ConstantTween<double>(1.0), weight: 75),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.0, end: 0.0),
+        weight: 25,
+      ),
+    ]),
+  );
 
   @override
   void dispose() {
@@ -47,23 +56,58 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
   @override
   Widget build(BuildContext context) {
     final rarity = kRarityColour[widget.item.rarity] ?? ShopTokens.cyan;
+    final staticLabelFooter = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 6),
+        RarityBadge(rarity: widget.item.rarity),
+        const SizedBox(height: 10),
+        Text(
+          widget.title ?? widget.item.name,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: ShopTokens.text,
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'PŘIDÁNO DO VÝBAVY',
+          style: TextStyle(
+            color: ShopTokens.sub,
+            fontSize: 11,
+            letterSpacing: 1.6,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+    final staticMannequin = widget.mannequinIds == null
+        ? null
+        : AthleteMannequin(equippedIds: widget.mannequinIds!);
+
     return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _ctrl,
-        builder: (context, _) {
-          final t = _ctrl.value;
-          final fade = t < 0.75 ? 1.0 : (1 - (t - 0.75) / 0.25);
-          final pop = Curves.easeOutBack.transform((t / 0.45).clamp(0.0, 1.0));
-          return Opacity(
-            opacity: fade.clamp(0.0, 1.0),
-            child: Container(
-              color: Colors.black.withValues(alpha: 0.55 * fade),
-              child: Stack(
+      child: FadeTransition(
+        opacity: _fadeAnimation,
+        child: ColoredBox(
+          color: Colors.black.withValues(alpha: 0.55),
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            child: staticLabelFooter,
+            builder: (context, footer) {
+              final t = _ctrl.value;
+              final pop = Curves.easeOutBack.transform(
+                (t / 0.45).clamp(0.0, 1.0),
+              );
+              return Stack(
                 alignment: Alignment.center,
                 children: [
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: _SparkPainter(progress: t, colour: rarity),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _SparkPainter(progress: t, colour: rarity),
+                      ),
                     ),
                   ),
                   Transform.scale(
@@ -74,42 +118,19 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
                         SizedBox(
                           width: 190,
                           height: 190,
-                          child: widget.mannequinIds == null
-                              ? EquipmentItemArt(item: widget.item, sheen: t)
-                              : AthleteMannequin(
-                                  equippedIds: widget.mannequinIds!,
-                                ),
+                          child:
+                              staticMannequin ??
+                              EquipmentItemArt(item: widget.item, sheen: t),
                         ),
-                        const SizedBox(height: 6),
-                        RarityBadge(rarity: widget.item.rarity),
-                        const SizedBox(height: 10),
-                        Text(
-                          widget.title ?? widget.item.name,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: ShopTokens.text,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'PŘIDÁNO DO VÝBAVY',
-                          style: TextStyle(
-                            color: ShopTokens.sub,
-                            fontSize: 11,
-                            letterSpacing: 1.6,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+                        footer!,
                       ],
                     ),
                   ),
                 ],
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ),
       ),
     );
   }

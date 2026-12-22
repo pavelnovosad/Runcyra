@@ -193,29 +193,31 @@ class _RatingRing extends StatelessWidget {
     return SizedBox(
       width: 44,
       height: 44,
-      child: AnimatedBuilder(
-        animation: ambient,
-        builder: (BuildContext context, Widget? child) {
-          return CustomPaint(
-            painter: _RatingRingPainter(
-              value: overall / 99,
-              palette: palette,
-              sweep: ambient.value,
-            ),
-            child: child,
-          );
-        },
-        child: Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(end: overall.toDouble()),
-            duration: const Duration(milliseconds: 700),
-            curve: Curves.easeOutCubic,
-            builder: (BuildContext context, double v, Widget? _) => Text(
-              v.round().toString(),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: ambient,
+          builder: (BuildContext context, Widget? child) {
+            return CustomPaint(
+              painter: _RatingRingPainter(
+                value: overall / 99,
+                palette: palette,
+                sweep: ambient.value,
+              ),
+              child: child,
+            );
+          },
+          child: Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: overall.toDouble()),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (BuildContext context, double v, Widget? _) => Text(
+                v.round().toString(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           ),
@@ -650,19 +652,21 @@ class _BranchTab extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: <Widget>[
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(end: constellation.completion),
-                  duration: const Duration(milliseconds: 620),
-                  curve: Curves.easeOutCubic,
-                  builder: (BuildContext context, double v, Widget? _) =>
-                      CustomPaint(
-                        size: const Size(30, 30),
-                        painter: _CompletionRingPainter(
-                          value: v,
-                          color: p.core,
-                          dim: !selected,
+                RepaintBoundary(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: constellation.completion),
+                    duration: const Duration(milliseconds: 620),
+                    curve: Curves.easeOutCubic,
+                    builder: (BuildContext context, double v, Widget? _) =>
+                        CustomPaint(
+                          size: const Size(30, 30),
+                          painter: _CompletionRingPainter(
+                            value: v,
+                            color: p.core,
+                            dim: !selected,
+                          ),
                         ),
-                      ),
+                  ),
                 ),
                 Text(p.sigil, style: const TextStyle(fontSize: 12)),
               ],

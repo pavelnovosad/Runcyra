@@ -73,18 +73,20 @@ class _MacroRingState extends State<MacroRing>
       child: Stack(
         alignment: Alignment.center,
         children: [
-          AnimatedBuilder(
-            animation: _animation,
-            builder: (context, child) {
-              return CustomPaint(
-                size: Size(widget.size, widget.size),
-                painter: _RingPainter(
-                  progress: _animation.value,
-                  color: widget.color,
-                  strokeWidth: widget.strokeWidth,
-                ),
-              );
-            },
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _animation,
+              builder: (context, child) {
+                return CustomPaint(
+                  size: Size(widget.size, widget.size),
+                  painter: _RingPainter(
+                    progress: _animation.value,
+                    color: widget.color,
+                    strokeWidth: widget.strokeWidth,
+                  ),
+                );
+              },
+            ),
           ),
           Column(
             mainAxisSize: MainAxisSize.min,

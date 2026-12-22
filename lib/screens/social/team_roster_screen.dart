@@ -1021,7 +1021,8 @@ class _EKGWavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _EKGWavePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _EKGWavePainter oldDelegate) =>
+      oldDelegate.cycle != cycle;
 }
 
 class _KudosParticlePainter extends CustomPainter {

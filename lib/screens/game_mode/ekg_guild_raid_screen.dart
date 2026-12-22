@@ -37,6 +37,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
 
   Timer? _raidTimer;
   late AnimationController _bossGlowController;
+  late final Animation<double> _dragonOpacityAnimation;
   late AnimationController _ekgWaveController;
 
   // Floating damage indicators list
@@ -59,6 +60,9 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
     _bossGlowController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
+    );
+    _dragonOpacityAnimation = _bossGlowController.drive(
+      Tween<double>(begin: 0.35, end: 0.50),
     );
 
     _ekgWaveController = AnimationController(
@@ -317,190 +321,192 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
   }
 
   Widget _buildBossCard(double hpPercent) {
-    return AnimatedBuilder(
-      animation: _bossGlowController,
-      builder: (context, child) {
-        final double glowVal = _bossGlowController.value;
-        return CyraCard(
-          radius: 28,
-          glow: _neonPink.withValues(alpha: 0.25 + glowVal * 0.2),
-          padding: EdgeInsets.zero,
-          child: SizedBox(
-            height: 190,
-            child: Stack(
-              children: [
-                // Matrix space background
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.03,
-                    child: GridView.builder(
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 8,
-                          ),
-                      itemCount: 32,
-                      itemBuilder: (context, index) => Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.white),
-                        ),
-                      ),
+    final bossContent = SizedBox(
+      height: 190,
+      child: Stack(
+        children: [
+          // Matrix space background
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: GridView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 8,
+                ),
+                itemCount: 32,
+                itemBuilder: (context, index) => Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.03),
                     ),
                   ),
                 ),
+              ),
+            ),
+          ),
 
-                // Dragon character art silhouette (styled container representation)
-                Positioned(
-                  bottom: 10,
-                  right: 20,
-                  child: Opacity(
-                    opacity: 0.35 + glowVal * 0.15,
-                    child: const Text('🐉', style: TextStyle(fontSize: 96)),
-                  ),
+          // Dragon character art silhouette (styled container representation)
+          Positioned(
+            bottom: 10,
+            right: 20,
+            child: FadeTransition(
+              opacity: _dragonOpacityAnimation,
+              child: const Text('🐉', style: TextStyle(fontSize: 96)),
+            ),
+          ),
+
+          // Boss status details
+          Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _neonPink.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'WEEKEND GUILD RAID'.tr(),
+                        style: const TextStyle(
+                          color: _neonPink,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _bossNameKey.tr(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Remaining HP: {curr} / {max}'.trWith({
+                        'curr': _bossCurrentHp.round().toString(),
+                        'max': _bossMaxHp.round().toString(),
+                      }),
+                      style: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 11,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
 
-                // Boss status details
-                Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                // Neon HP Bar
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'BOSS HEALTH POOL:'.tr(),
+                          style: const TextStyle(
+                            color: _textMuted,
+                            fontSize: 8,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '${(hpPercent * 100).toStringAsFixed(1)}%',
+                          style: const TextStyle(
+                            color: _neonPink,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Stack(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
+                            height: 12,
+                            color: Colors.white.withValues(alpha: 0.05),
+                          ),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            height: 12,
+                            width: 330 * hpPercent, // scale appropriately
                             decoration: BoxDecoration(
-                              color: _neonPink.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'WEEKEND GUILD RAID'.tr(),
-                              style: const TextStyle(
-                                color: _neonPink,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.0,
+                              gradient: const LinearGradient(
+                                colors: [_neonPurple, _neonPink],
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _bossNameKey.tr(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Remaining HP: {curr} / {max}'.trWith({
-                              'curr': _bossCurrentHp.round().toString(),
-                              'max': _bossMaxHp.round().toString(),
-                            }),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 11,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      // Neon HP Bar
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'BOSS HEALTH POOL:'.tr(),
-                                style: const TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                '${(hpPercent * 100).toStringAsFixed(1)}%',
-                                style: const TextStyle(
-                                  color: _neonPink,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Stack(
-                              children: [
-                                Container(
-                                  height: 12,
-                                  color: Colors.white.withValues(alpha: 0.05),
-                                ),
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 250),
-                                  height: 12,
-                                  width: 330 * hpPercent, // scale appropriately
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [_neonPurple, _neonPink],
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: _neonPink.withValues(alpha: 0.5),
-                                        blurRadius: 8,
-                                      ),
-                                    ],
-                                  ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _neonPink.withValues(alpha: 0.5),
+                                  blurRadius: 8,
                                 ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-
-                // Floating damage hits representation
-                ..._floatingHits.map((hit) {
-                  return Positioned(
-                    left: hit['x'] as double,
-                    top: hit['y'] as double,
-                    child: Text(
-                      hit['text'] as String,
-                      style: TextStyle(
-                        color: hit['color'] as Color,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        shadows: const [
-                          Shadow(
-                            color: Colors.black,
-                            blurRadius: 4,
-                            offset: Offset(1, 1),
-                          ),
-                        ],
-                      ),
                     ),
-                  );
-                }),
+                  ],
+                ),
               ],
             ),
           ),
-        );
-      },
+
+          // Floating damage hits representation
+          ..._floatingHits.map((hit) {
+            return Positioned(
+              left: hit['x'] as double,
+              top: hit['y'] as double,
+              child: Text(
+                hit['text'] as String,
+                style: TextStyle(
+                  color: hit['color'] as Color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  shadows: const [
+                    Shadow(
+                      color: Colors.black,
+                      blurRadius: 4,
+                      offset: Offset(1, 1),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _bossGlowController,
+        child: bossContent,
+        builder: (context, child) {
+          final double glowVal = _bossGlowController.value;
+          return CyraCard(
+            radius: 28,
+            glow: _neonPink.withValues(alpha: 0.25 + glowVal * 0.2),
+            padding: EdgeInsets.zero,
+            child: child!,
+          );
+        },
+      ),
     );
   }
 

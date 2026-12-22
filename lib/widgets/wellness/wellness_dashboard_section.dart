@@ -518,6 +518,7 @@ class WellnessDashboardSection extends StatefulWidget {
 class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  final Map<int, CurvedAnimation> _revealAnimations = <int, CurvedAnimation>{};
 
   @override
   void initState() {
@@ -539,6 +540,10 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
 
   @override
   void dispose() {
+    for (final animation in _revealAnimations.values) {
+      animation.dispose();
+    }
+    _revealAnimations.clear();
     _controller.dispose();
     super.dispose();
   }
@@ -648,26 +653,31 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
         point.respiratoryRate != null;
   }
 
+  CurvedAnimation _revealAnimationFor(int index) {
+    return _revealAnimations.putIfAbsent(index, () {
+      final start = (index * 0.03).clamp(0.0, 0.7);
+      final end = (start + 0.30).clamp(0.0, 1.0);
+      return CurvedAnimation(
+        parent: _controller,
+        curve: Interval(start, end, curve: Curves.easeOutCubic),
+      );
+    });
+  }
+
   Widget _reveal(int index, Widget child) {
-    final start = (index * 0.03).clamp(0.0, 0.7);
-    final end = (start + 0.30).clamp(0.0, 1.0);
-    final animation = CurvedAnimation(
-      parent: _controller,
-      curve: Interval(start, end, curve: Curves.easeOutCubic),
-    );
-    return AnimatedBuilder(
-      animation: animation,
-      child: child,
-      builder: (context, builtChild) {
-        final t = animation.value;
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(0, 12 * (1 - t)),
+    final animation = _revealAnimationFor(index);
+    return FadeTransition(
+      opacity: animation,
+      child: AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (context, builtChild) {
+          return Transform.translate(
+            offset: Offset(0, 12 * (1 - animation.value)),
             child: builtChild,
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
