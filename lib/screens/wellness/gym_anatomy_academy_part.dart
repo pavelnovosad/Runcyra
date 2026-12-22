@@ -1485,194 +1485,209 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
             ],
           ),
           const SizedBox(height: 12),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _exercises.length,
-            separatorBuilder: (context, index) =>
-                const Divider(color: Colors.white10, height: 16),
-            itemBuilder: (context, index) {
-              final ex = _exercises[index];
-              final targetMuscleKey = ex['target'] as String;
-              final targetMuscleCz = _muscleDatabase[targetMuscleKey]!['name']!
-                  .split(' (')
-                  .first;
+          Column(
+            children: [
+              for (int index = 0; index < _exercises.length; index++) ...[
+                if (index > 0) const Divider(color: Colors.white10, height: 16),
+                Builder(
+                  builder: (context) {
+                    final ex = _exercises[index];
+                    final targetMuscleKey = ex['target'] as String;
+                    final targetMuscleCz =
+                        _muscleDatabase[targetMuscleKey]!['name']!
+                            .split(' (')
+                            .first;
 
-              return ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                iconColor: _neonGold,
-                collapsedIconColor: _textMuted,
-                title: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
+                    return ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      iconColor: _neonGold,
+                      collapsedIconColor: _textMuted,
+                      title: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _neonPurple.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              ex['category'] as String,
+                              style: const TextStyle(
+                                color: _neonPurple,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              ex['name'] as String,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: _neonPurple.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        ex['category'] as String,
-                        style: const TextStyle(
-                          color: _neonPurple,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4.0),
+                        child: Text(
+                          'Primární cíl: $targetMuscleCz',
+                          style: const TextStyle(color: _neonCyan, fontSize: 9),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        ex['name'] as String,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 4.0),
-                  child: Text(
-                    'Primární cíl: $targetMuscleCz',
-                    style: const TextStyle(color: _neonCyan, fontSize: 9),
-                  ),
-                ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Influence badges
-                        const Text(
-                          'Zapojené svaly (heatmap):',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        _buildInfluenceRow(
-                          ex['influence'] as Map<String, double>,
-                        ),
-                        const SizedBox(height: 10),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Influence badges
+                              const Text(
+                                'Zapojené svaly (heatmap):',
+                                style: TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              _buildInfluenceRow(
+                                ex['influence'] as Map<String, double>,
+                              ),
+                              const SizedBox(height: 10),
 
-                        // Dynamic Ortopedický Mini-Animátor
-                        const Text(
-                          'BIOMECHANICKÁ ANATOMIE CVIKU (ANIMACE):',
-                          style: TextStyle(
-                            color: _neonCyan,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        ExerciseAnimatorWidget(exercise: ex),
-                        const SizedBox(height: 8),
+                              // Dynamic Ortopedický Mini-Animátor
+                              const Text(
+                                'BIOMECHANICKÁ ANATOMIE CVIKU (ANIMACE):',
+                                style: TextStyle(
+                                  color: _neonCyan,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              ExerciseAnimatorWidget(exercise: ex),
+                              const SizedBox(height: 8),
 
-                        // Button to launch Fullscreen clinical simulator
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _neonCyan.withValues(alpha: 0.12),
-                            foregroundColor: _neonCyan,
-                            side: const BorderSide(
-                              color: _neonCyan,
-                              width: 0.8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            minimumSize: const Size.fromHeight(30),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          onPressed: () => _showExerciseSimulatorModal(ex),
-                          icon: const Icon(Icons.psychology_rounded, size: 13),
-                          label: const Text(
-                            'SPUSTIT 3D ANATOMICKÝ SCANNER CVIKU',
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
+                              // Button to launch Fullscreen clinical simulator
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _neonCyan.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                  foregroundColor: _neonCyan,
+                                  side: const BorderSide(
+                                    color: _neonCyan,
+                                    width: 0.8,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  minimumSize: const Size.fromHeight(30),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () =>
+                                    _showExerciseSimulatorModal(ex),
+                                icon: const Icon(
+                                  Icons.psychology_rounded,
+                                  size: 13,
+                                ),
+                                label: const Text(
+                                  'SPUSTIT 3D ANATOMICKÝ SCANNER CVIKU',
+                                  style: TextStyle(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
 
-                        // Guide text
-                        const Text(
-                          'Správné provedení cviku:',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          ex['guide'] as String,
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 10,
-                            height: 1.45,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
+                              // Guide text
+                              const Text(
+                                'Správné provedení cviku:',
+                                style: TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                ex['guide'] as String,
+                                style: const TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 10,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
 
-                        // Running benefit
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: _neonGold.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: _neonGold.withValues(alpha: 0.15),
-                            ),
-                          ),
-                          child: Text(
-                            '🏃‍♂️ Běžecký benefit: ${ex['runningBenefit']}',
-                            style: const TextStyle(
-                              color: _textWhite,
-                              fontSize: 9.5,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
+                              // Running benefit
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: _neonGold.withValues(alpha: 0.05),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: _neonGold.withValues(alpha: 0.15),
+                                  ),
+                                ),
+                                child: Text(
+                                  '🏃‍♂️ Běžecký benefit: ${ex['runningBenefit']}',
+                                  style: const TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9.5,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
 
-                        // Button to add to planner
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _neonGreen.withValues(alpha: 0.12),
-                            foregroundColor: _neonGreen,
-                            side: const BorderSide(color: _neonGreen, width: 1),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            minimumSize: const Size.fromHeight(36),
-                          ),
-                          onPressed: () => _addExerciseToSession(ex),
-                          icon: const Icon(Icons.add_rounded, size: 14),
-                          label: const Text(
-                            'Přidat do dnešního tréninku',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
+                              // Button to add to planner
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _neonGreen.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                  foregroundColor: _neonGreen,
+                                  side: const BorderSide(
+                                    color: _neonGreen,
+                                    width: 1,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  minimumSize: const Size.fromHeight(36),
+                                ),
+                                onPressed: () => _addExerciseToSession(ex),
+                                icon: const Icon(Icons.add_rounded, size: 14),
+                                label: const Text(
+                                  'Přidat do dnešního tréninku',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ],
-              );
-            },
+                    );
+                  },
+                ),
+              ],
+            ],
           ),
         ],
       ),

@@ -438,62 +438,71 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
               ),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _featurePopularity.length > 5
-                  ? 5
-                  : _featurePopularity.length,
-              separatorBuilder: (_, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final feat = _featurePopularity[index];
-                final String name = feat['name'] ?? 'Unknown';
-                final int count = (feat['count'] as num?)?.toInt() ?? 0;
-                final int maxCount =
-                    (_featurePopularity[0]['count'] as num?)?.toInt() ?? 1;
-                final double percent = maxCount > 0
-                    ? (count / maxCount).clamp(0.0, 1.0)
-                    : 0.0;
+            Column(
+              children: [
+                for (
+                  int index = 0;
+                  index <
+                      (_featurePopularity.length > 5
+                          ? 5
+                          : _featurePopularity.length);
+                  index++
+                ) ...[
+                  if (index > 0) const SizedBox(height: 10),
+                  Builder(
+                    builder: (context) {
+                      final feat = _featurePopularity[index];
+                      final String name = feat['name'] ?? 'Unknown';
+                      final int count = (feat['count'] as num?)?.toInt() ?? 0;
+                      final int maxCount =
+                          (_featurePopularity[0]['count'] as num?)?.toInt() ??
+                          1;
+                      final double percent = maxCount > 0
+                          ? (count / maxCount).clamp(0.0, 1.0)
+                          : 0.0;
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          name.toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                name.toUpperCase(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                '{n} call|{n} calls|{n} calls'.trPlural(count),
+                                style: const TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 9,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          '{n} call|{n} calls|{n} calls'.trPlural(count),
-                          style: const TextStyle(
-                            color: _textMuted,
-                            fontSize: 9,
-                            fontFamily: 'monospace',
+                          const SizedBox(height: 4),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: percent,
+                              minHeight: 6,
+                              backgroundColor: Colors.white10,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                _neonGreen,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: percent,
-                        minHeight: 6,
-                        backgroundColor: Colors.white10,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          _neonGreen,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ],
             ),
         ],
       ),

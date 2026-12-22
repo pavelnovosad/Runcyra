@@ -1755,59 +1755,59 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: projections.length,
-                separatorBuilder: (_, _) =>
-                    const Divider(color: Colors.white10, height: 1),
-                itemBuilder: (context, index) {
-                  final prediction = projections[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            prediction.distanceLabel.tr(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
+              Column(
+                children: [
+                  for (int index = 0; index < projections.length; index++) ...[
+                    if (index > 0)
+                      const Divider(color: Colors.white10, height: 1),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              projections[index].distanceLabel.tr(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
                             ),
                           ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              _formatDuration(prediction.predictedTime),
-                              style: const TextStyle(
-                                color: Color(0xFF38BDF8),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13.5,
-                                fontFeatures: <ui.FontFeature>[
-                                  ui.FontFeature.tabularFigures(),
-                                ],
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                _formatDuration(
+                                  projections[index].predictedTime,
+                                ),
+                                style: const TextStyle(
+                                  color: Color(0xFF38BDF8),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13.5,
+                                  fontFeatures: <ui.FontFeature>[
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${_formatDuration(prediction.averagePace)} /km',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.5),
-                                fontSize: 11,
-                                fontFeatures: const <ui.FontFeature>[
-                                  ui.FontFeature.tabularFigures(),
-                                ],
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_formatDuration(projections[index].averagePace)} /km',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.5),
+                                  fontSize: 11,
+                                  fontFeatures: const <ui.FontFeature>[
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  );
-                },
+                  ],
+                ],
               ),
             ],
           ),

@@ -601,92 +601,95 @@ class _AthleteHolographicTrophyScreenState
           ),
         ),
         const SizedBox(height: 10),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: identity.trophies.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, i) {
-            final t = identity.trophies[i];
-            final isSelected = _selectedTrophy?.id == t.id;
+        Column(
+          children: [
+            for (int i = 0; i < identity.trophies.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              Builder(
+                builder: (context) {
+                  final t = identity.trophies[i];
+                  final isSelected = _selectedTrophy?.id == t.id;
 
-            return InkWell(
-              onTap: () {
-                HapticService.selection();
-                setState(() {
-                  _selectedTrophy = t;
-                  _activeMaterial = t.material;
-                });
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? _neonGold.withValues(alpha: 0.1)
-                      : _cardBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected ? _neonGold : Colors.white10,
-                    width: isSelected ? 1.5 : 1.0,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
+                  return InkWell(
+                    onTap: () {
+                      HapticService.selection();
+                      setState(() {
+                        _selectedTrophy = t;
+                        _activeMaterial = t.material;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: _neonGold.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
+                        color: isSelected
+                            ? _neonGold.withValues(alpha: 0.1)
+                            : _cardBg,
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: _neonGold.withValues(alpha: 0.5),
+                          color: isSelected ? _neonGold : Colors.white10,
+                          width: isSelected ? 1.5 : 1.0,
                         ),
                       ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.emoji_events_rounded,
-                          color: _neonGold,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            t.title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: _neonGold.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _neonGold.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.emoji_events_rounded,
+                                color: _neonGold,
+                                size: 24,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t.title,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  '${t.eventCategory} • +${t.xpReward} XP',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.55),
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           Text(
-                            '${t.eventCategory} • +${t.xpReward} XP',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.55),
-                              fontSize: 11,
+                            t.achievementValue,
+                            style: const TextStyle(
+                              color: _neonGold,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    Text(
-                      t.achievementValue,
-                      style: const TextStyle(
-                        color: _neonGold,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
-            );
-          },
+            ],
+          ],
         ),
       ],
     );

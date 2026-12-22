@@ -1565,45 +1565,47 @@ class _MapScreenState extends State<MapScreen> {
                         margin: const EdgeInsets.only(top: 6),
                         constraints: const BoxConstraints(maxHeight: 220),
                         borderRadius: BorderRadius.circular(14),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          itemCount: _searchResults.length,
-                          separatorBuilder: (_, _) =>
-                              Divider(color: _chromeDivider, height: 1),
-                          itemBuilder: (context, index) {
-                            final place = _searchResults[index];
-                            return ListTile(
-                              dense: true,
-                              leading: const Icon(
-                                Icons.place_outlined,
-                                color: AppTheme.blueAccent,
-                                size: 18,
-                              ),
-                              title: Text(
-                                place.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: _chromeText,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
+                        child: SizedBox(
+                          height: math.min(220.0, _searchResults.length * 56.0),
+                          child: ListView.separated(
+                            padding: EdgeInsets.zero,
+                            itemCount: _searchResults.length,
+                            separatorBuilder: (_, _) =>
+                                Divider(color: _chromeDivider, height: 1),
+                            itemBuilder: (context, index) {
+                              final place = _searchResults[index];
+                              return ListTile(
+                                dense: true,
+                                leading: const Icon(
+                                  Icons.place_outlined,
+                                  color: AppTheme.blueAccent,
+                                  size: 18,
                                 ),
-                              ),
-                              subtitle: place.subtitle.isEmpty
-                                  ? null
-                                  : Text(
-                                      place.subtitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: _chromeMuted,
-                                        fontSize: 11.5,
+                                title: Text(
+                                  place.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: _chromeText,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: place.subtitle.isEmpty
+                                    ? null
+                                    : Text(
+                                        place.subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: _chromeMuted,
+                                          fontSize: 11.5,
+                                        ),
                                       ),
-                                    ),
-                              onTap: () => _selectPlace(place),
-                            );
-                          },
+                                onTap: () => _selectPlace(place),
+                              );
+                            },
+                          ),
                         ),
                       ),
                   ],

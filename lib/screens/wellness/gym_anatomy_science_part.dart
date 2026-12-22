@@ -1251,46 +1251,71 @@ extension _GymAnatomySciencePart on _GymAnatomyAtlasScreenState {
             ),
             const SizedBox(height: 10),
 
-            // Ligament Stress cards grid
-            GridView.count(
-              shrinkWrap: true,
-              crossAxisCount: 2,
-              childAspectRatio: 1.6,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              physics: const NeverScrollableScrollPhysics(),
+            // Ligament Stress cards grid (2x2 non-shrinkWrap)
+            Column(
               children: [
-                _buildLigamentStressCard(
-                  'Achillova šlacha',
-                  'Tendo Calcaneus',
-                  '${achillesStress.toStringAsFixed(1)}x BW',
-                  calfFatigue,
-                  _neonGold,
-                  'Akumuluje odrazovou energii',
+                Row(
+                  children: [
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 1.6,
+                        child: _buildLigamentStressCard(
+                          'Achillova šlacha',
+                          'Tendo Calcaneus',
+                          '${achillesStress.toStringAsFixed(1)}x BW',
+                          calfFatigue,
+                          _neonGold,
+                          'Akumuluje odrazovou energii',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 1.6,
+                        child: _buildLigamentStressCard(
+                          'Patelární vaz',
+                          'Ligamentum Patellae',
+                          '${patellarStress.toStringAsFixed(1)}x BW',
+                          quadFatigue,
+                          _neonCyan,
+                          'Tlumí otřesy čéšky kolene',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                _buildLigamentStressCard(
-                  'Patelární vaz',
-                  'Ligamentum Patellae',
-                  '${patellarStress.toStringAsFixed(1)}x BW',
-                  quadFatigue,
-                  _neonCyan,
-                  'Tlumí otřesy čéšky kolene',
-                ),
-                _buildLigamentStressCard(
-                  'IT pásmo stehna',
-                  'Tractus Iliotibialis',
-                  '${itBandStress.toStringAsFixed(1)}x BW',
-                  gluteFatigue,
-                  _neonPurple,
-                  'Zajišťuje boční stabilitu',
-                ),
-                _buildLigamentStressCard(
-                  'Plantární fascia',
-                  'Aponeurosis Plantaris',
-                  '${plantarStress.toStringAsFixed(1)}x BW',
-                  calfFatigue * 0.8,
-                  _neonGreen,
-                  'Klenba a elasticita došlapu',
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 1.6,
+                        child: _buildLigamentStressCard(
+                          'IT pásmo stehna',
+                          'Tractus Iliotibialis',
+                          '${itBandStress.toStringAsFixed(1)}x BW',
+                          gluteFatigue,
+                          _neonPurple,
+                          'Zajišťuje boční stabilitu',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: AspectRatio(
+                        aspectRatio: 1.6,
+                        child: _buildLigamentStressCard(
+                          'Plantární fascia',
+                          'Aponeurosis Plantaris',
+                          '${plantarStress.toStringAsFixed(1)}x BW',
+                          calfFatigue * 0.8,
+                          _neonGreen,
+                          'Klenba a elasticita došlapu',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

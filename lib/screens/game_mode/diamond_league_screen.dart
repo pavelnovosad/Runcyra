@@ -551,237 +551,259 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Trophy Banner Card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20.0),
-              decoration: BoxDecoration(
-                color: AppTheme.shellSurface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: goldAccent.withValues(alpha: 0.35)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.emoji_events, size: 54, color: goldAccent),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  // Trophy Banner Card
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20.0),
+                    decoration: BoxDecoration(
+                      color: AppTheme.shellSurface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: goldAccent.withValues(alpha: 0.35),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
                       children: [
-                        Text(
-                          'DIAMOND TROPHY RACE'.tr(),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.shellText,
-                          ),
+                        const Icon(
+                          Icons.emoji_events,
+                          size: 54,
+                          color: goldAccent,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _isQualified
-                              ? 'QUALIFIED FOR BRUSSELS FINAL ({pts} PTS)'
-                                    .trWith({'pts': '$_totalPoints'})
-                              : '{pts} pts needed to qualify'.trWith({
-                                  'pts': '${math.max(0, 14 - _totalPoints)}',
-                                }),
-                          style: TextStyle(
-                            color: _isQualified
-                                ? successEmerald
-                                : const Color(0xFFC2410C),
-                            fontWeight: FontWeight.bold,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'DIAMOND TROPHY RACE'.tr(),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.shellText,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _isQualified
+                                    ? 'QUALIFIED FOR BRUSSELS FINAL ({pts} PTS)'
+                                          .trWith({'pts': '$_totalPoints'})
+                                    : '{pts} pts needed to qualify'.trWith({
+                                        'pts':
+                                            '${math.max(0, 14 - _totalPoints)}',
+                                      }),
+                                style: TextStyle(
+                                  color: _isQualified
+                                      ? successEmerald
+                                      : const Color(0xFFC2410C),
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${'Prize Money'.tr()}: \$$_totalPrizeMoney',
+                                style: const TextStyle(
+                                  color: AppTheme.shellMuted,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
                             ],
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${'Prize Money'.tr()}: \$$_totalPrizeMoney',
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-            // Segmented Tabs: Meets / Standings
-            Container(
-              decoration: BoxDecoration(
-                color: AppTheme.shellSurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.shellBorder),
-              ),
-              padding: const EdgeInsets.all(4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: CyraFocusableTap(
-                      onTap: () {
-                        HapticService.selection();
-                        setState(() => _selectedTab = 0);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: _selectedTab == 0
-                              ? primaryCyan.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: _selectedTab == 0
-                                ? primaryCyan.withValues(alpha: 0.5)
-                                : Colors.transparent,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Meets'.tr(),
-                            style: TextStyle(
-                              color: _selectedTab == 0
-                                  ? primaryCyan
-                                  : AppTheme.shellMuted,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                  // Segmented Tabs: Meets / Standings
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.shellSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.shellBorder),
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: CyraFocusableTap(
+                            onTap: () {
+                              HapticService.selection();
+                              setState(() => _selectedTab = 0);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: _selectedTab == 0
+                                    ? primaryCyan.withValues(alpha: 0.12)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: _selectedTab == 0
+                                      ? primaryCyan.withValues(alpha: 0.5)
+                                      : Colors.transparent,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  'Meets'.tr(),
+                                  style: TextStyle(
+                                    color: _selectedTab == 0
+                                        ? primaryCyan
+                                        : AppTheme.shellMuted,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: CyraFocusableTap(
-                      onTap: () {
-                        HapticService.selection();
-                        setState(() => _selectedTab = 1);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: _selectedTab == 1
-                              ? primaryCyan.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: _selectedTab == 1
-                                ? primaryCyan.withValues(alpha: 0.5)
-                                : Colors.transparent,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Standings'.tr(),
-                            style: TextStyle(
-                              color: _selectedTab == 1
-                                  ? primaryCyan
-                                  : AppTheme.shellMuted,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: CyraFocusableTap(
+                            onTap: () {
+                              HapticService.selection();
+                              setState(() => _selectedTab = 1);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: _selectedTab == 1
+                                    ? primaryCyan.withValues(alpha: 0.12)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: _selectedTab == 1
+                                      ? primaryCyan.withValues(alpha: 0.5)
+                                      : Colors.transparent,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  'Standings'.tr(),
+                                  style: TextStyle(
+                                    color: _selectedTab == 1
+                                        ? primaryCyan
+                                        : AppTheme.shellMuted,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
+                  const SizedBox(height: 18),
 
-            if (_selectedTab == 0) ...[
-              Text(
-                'SEASON MEETS'.tr(),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.shellText,
-                ),
-              ),
-              const SizedBox(height: 12),
-              ..._meets.map((m) {
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.shellSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: m.isFinal
-                          ? goldAccent.withValues(alpha: 0.5)
-                          : AppTheme.shellBorder,
-                    ),
-                  ),
-                  child: ListTile(
-                    onTap: () => _openMeetDetails(m),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    leading: CircleAvatar(
-                      backgroundColor: m.isFinal
-                          ? goldAccent.withValues(alpha: 0.12)
-                          : primaryCyan.withValues(alpha: 0.12),
-                      child: Icon(
-                        m.isFinal ? Icons.diamond : Icons.location_on,
-                        color: m.isFinal ? goldAccent : primaryCyan,
-                      ),
-                    ),
-                    title: Text(
-                      m.city,
+                  if (_selectedTab == 0) ...[
+                    Text(
+                      'SEASON MEETS'.tr(),
                       style: const TextStyle(
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.shellText,
                       ),
                     ),
-                    subtitle: Text(
-                      '${m.stadium} • ${m.date}',
+                    const SizedBox(height: 12),
+                    ..._meets.map((m) {
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.shellSurface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: m.isFinal
+                                ? goldAccent.withValues(alpha: 0.5)
+                                : AppTheme.shellBorder,
+                          ),
+                        ),
+                        child: ListTile(
+                          onTap: () => _openMeetDetails(m),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          leading: CircleAvatar(
+                            backgroundColor: m.isFinal
+                                ? goldAccent.withValues(alpha: 0.12)
+                                : primaryCyan.withValues(alpha: 0.12),
+                            child: Icon(
+                              m.isFinal ? Icons.diamond : Icons.location_on,
+                              color: m.isFinal ? goldAccent : primaryCyan,
+                            ),
+                          ),
+                          title: Text(
+                            m.city,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.shellText,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${m.stadium} • ${m.date}',
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          trailing: Text(
+                            m.done ? '+${m.pts} PTS' : 'UPCOMING'.tr(),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: m.done
+                                  ? successEmerald
+                                  : AppTheme.shellMuted,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ] else ...[
+                    Text(
+                      'Standings'.tr(),
                       style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    trailing: Text(
-                      m.done ? '+${m.pts} PTS' : 'UPCOMING'.tr(),
-                      style: TextStyle(
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: m.done ? successEmerald : AppTheme.shellMuted,
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        color: AppTheme.shellText,
                       ),
                     ),
-                  ),
-                );
-              }),
-            ] else ...[
-              Text(
-                'Standings'.tr(),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.shellText,
-                ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
               ),
-              const SizedBox(height: 12),
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
+            ),
+          ),
+          if (_selectedTab != 0)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
+              sliver: SliverList.builder(
                 itemCount: combinedStandings.length,
                 itemBuilder: (context, index) {
                   final athlete = combinedStandings[index];
@@ -912,9 +934,8 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                   );
                 },
               ),
-            ],
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

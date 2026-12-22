@@ -674,344 +674,356 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
         ? _biometrics!.dayStrain.toStringAsFixed(1)
         : '—';
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
-        // Pinned Modules Quick Carousel (if any)
-        if (pinnedModules.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.push_pin_rounded,
-                  color: Color(0xFFFFB703),
-                  size: 14,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Připnuté laboratoře'.toUpperCase(),
-                  style: const TextStyle(
-                    color: Color(0xFFFFB703),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, _isArchiveExpanded ? 14 : 32),
+          sliver: SliverList.list(
+            children: [
+              // Pinned Modules Quick Carousel (if any)
+              if (pinnedModules.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.push_pin_rounded,
+                        color: Color(0xFFFFB703),
+                        size: 14,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Připnuté laboratoře'.toUpperCase(),
+                        style: const TextStyle(
+                          color: Color(0xFFFFB703),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                SizedBox(
+                  height: 110,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: pinnedModules.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final module = pinnedModules[index];
+                      return SizedBox(
+                        width: 160,
+                        child: _buildModuleCard(module, true),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
               ],
-            ),
-          ),
-          SizedBox(
-            height: 110,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: pinnedModules.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 10),
-              itemBuilder: (context, index) {
-                final module = pinnedModules[index];
-                return SizedBox(
-                  width: 160,
-                  child: _buildModuleCard(module, true),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
 
-        // Section Title: 4 Clinical Athletic Pillars
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              // Section Title: 4 Clinical Athletic Pillars
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    '4 KLINICKÉ PILÍŘE VÝKONU',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.5),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Specializovaná sportovní diagnostika',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E1E22),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  width: 0.6,
-                ),
-              ),
-              child: Text(
-                (hasBio || _sessions.isNotEmpty)
-                    ? 'OSOBNÍ TELEMETRIE'
-                    : 'ČEKÁ NA DATA',
-                style: TextStyle(
-                  color: (hasBio || _sessions.isNotEmpty)
-                      ? const Color(0xFF30D158)
-                      : Colors.white54,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // Pillar 1: Kardio & Metabolismus
-        _buildClinicalPillarCard(
-          title: 'Kardio & Metabolismus',
-          subtitle:
-              'VO2 Max, ventilační prahy (VT1/VT2) a energetický metabolismus',
-          icon: Icons.monitor_heart_rounded,
-          accent: const Color(0xFFFF5E3A),
-          metrics: [
-            (label: 'VO2 MAX', value: vo2Text),
-            (label: 'TRÉNINKY', value: '${_sessions.length}'),
-            (label: 'Z2 STROP', value: z2Text),
-          ],
-          actions: [
-            (
-              title: 'VO2 Max Odhadce',
-              icon: Icons.speed_rounded,
-              builder: (ctx) => const Vo2MaxEstimatorScreen(),
-            ),
-            (
-              title: 'Metabolické Zóny',
-              icon: Icons.query_stats_rounded,
-              builder: (ctx) => const MetabolicZonesScreen(),
-            ),
-            (
-              title: 'Aklimatizace na výšku',
-              icon: Icons.terrain_rounded,
-              builder: (ctx) => const AltitudeAcclimatizationScreen(),
-            ),
-          ],
-        ),
-
-        // Pillar 2: Regenerace & Autonomní NS
-        _buildClinicalPillarCard(
-          title: 'Regenerace & Autonomní NS',
-          subtitle:
-              'Parasympatická rovnováha, dechové biofeedbacky a cirkadiánní rytmus',
-          icon: Icons.spa_rounded,
-          accent: const Color(0xFF30D158),
-          metrics: [
-            (label: 'HRV rMSSD', value: hrvText),
-            (label: 'KLIDOVÝ TEP', value: rhrText),
-            (label: 'SPÁNEK', value: sleepText),
-          ],
-          actions: [
-            (
-              title: 'HRV Dechové Biofeedback',
-              icon: Icons.self_improvement_rounded,
-              builder: (ctx) => const HrvBreathingScreen(),
-            ),
-            (
-              title: 'HRV Trendy & ANS',
-              icon: Icons.insights_rounded,
-              builder: (ctx) => const HrvTrendAnalysisScreen(),
-            ),
-            (
-              title: 'Cirkadiánní Rytmus',
-              icon: Icons.bedtime_rounded,
-              builder: (ctx) => const CircadianOptimizerScreen(),
-            ),
-          ],
-        ),
-
-        // Pillar 3: Hydratace & Termoregulace
-        _buildClinicalPillarCard(
-          title: 'Hydratace & Termoregulace',
-          subtitle:
-              'Sodíková ztráta, iontová rovnováha, CGM glukóza a termoregulace',
-          icon: Icons.water_drop_rounded,
-          accent: const Color(0xFF0A84FF),
-          metrics: const [
-            (label: 'SODÍK V POTU', value: '—'),
-            (label: 'ZTRÁTA POTU', value: '—'),
-            (label: 'GLYKÉMIE', value: '—'),
-          ],
-          actions: [
-            (
-              title: 'Potní Sodíkový Test',
-              icon: Icons.water_drop_rounded,
-              builder: (ctx) => const SweatSodiumScreen(),
-            ),
-            (
-              title: 'Optimalizátor Hydratace',
-              icon: Icons.opacity_rounded,
-              builder: (ctx) => const HydrationOptimizerScreen(),
-            ),
-            (
-              title: 'CGM Glukóza',
-              icon: Icons.sensors_rounded,
-              builder: (ctx) => const CgmGlucoseScreen(),
-            ),
-            (
-              title: 'Kryo & Termo Regenerace',
-              icon: Icons.ac_unit_rounded,
-              builder: (ctx) => const CryoThermalRecoveryScreen(),
-            ),
-          ],
-        ),
-
-        // Pillar 4: Biomechanika & Svalová dynamika
-        _buildClinicalPillarCard(
-          title: 'Biomechanika & Svaly',
-          subtitle:
-              'Biomechanická dynamika, doba kontaktu se zemí, výkon a denní zátěž',
-          icon: Icons.directions_run_rounded,
-          accent: const Color(0xFFBF5AF2),
-          metrics: [
-            (
-              label: 'KONTAKT SE ZEMÍ',
-              value: latestGct != null ? '$latestGct ms' : '—',
-            ),
-            (
-              label: 'VÝKON (AVG)',
-              value: latestPower != null ? '$latestPower W' : '—',
-            ),
-            (label: 'DENNÍ ZÁTĚŽ', value: strainText),
-          ],
-          actions: [
-            (
-              title: 'Tuhost nohou (Kleg)',
-              icon: Icons.fitness_center_rounded,
-              builder: (ctx) => const LegStiffnessOptimizerScreen(),
-            ),
-            (
-              title: 'Atlas svalů a posilovny',
-              icon: Icons.accessibility_new_rounded,
-              builder: (ctx) => const GymAnatomyAtlasScreen(),
-            ),
-            (
-              title: 'Senzory a telemetrie',
-              icon: Icons.leak_add_rounded,
-              builder: (ctx) => const SensorFusionScreen(),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-
-        // Archive Collapsible Header Button
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              HapticService.selection();
-              setState(() {
-                _isArchiveExpanded = !_isArchiveExpanded;
-              });
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryLightGray,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  width: 0.8,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: const Icon(
-                      Icons.science_outlined,
-                      color: Colors.white70,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _isArchiveExpanded
-                              ? 'Sbalit vědecký archiv'
-                              : 'Vědecký archiv (${allModules.length} modulů)',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 1.5),
-                        Text(
-                          _isArchiveExpanded
-                              ? 'Kliknutím skryjete rozšířenou knihovnu'
-                              : 'Experimentální, kognitivní a doplňkové laboratoře',
+                          '4 KLINICKÉ PILÍŘE VÝKONU',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.5),
                             fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Specializovaná sportovní diagnostika',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Icon(
-                    _isArchiveExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: Colors.white54,
-                    size: 22,
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E1E22),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.6,
+                      ),
+                    ),
+                    child: Text(
+                      (hasBio || _sessions.isNotEmpty)
+                          ? 'OSOBNÍ TELEMETRIE'
+                          : 'ČEKÁ NA DATA',
+                      style: TextStyle(
+                        color: (hasBio || _sessions.isNotEmpty)
+                            ? const Color(0xFF30D158)
+                            : Colors.white54,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 12),
+
+              // Pillar 1: Kardio & Metabolismus
+              _buildClinicalPillarCard(
+                title: 'Kardio & Metabolismus',
+                subtitle:
+                    'VO2 Max, ventilační prahy (VT1/VT2) a energetický metabolismus',
+                icon: Icons.monitor_heart_rounded,
+                accent: const Color(0xFFFF5E3A),
+                metrics: [
+                  (label: 'VO2 MAX', value: vo2Text),
+                  (label: 'TRÉNINKY', value: '${_sessions.length}'),
+                  (label: 'Z2 STROP', value: z2Text),
+                ],
+                actions: [
+                  (
+                    title: 'VO2 Max Odhadce',
+                    icon: Icons.speed_rounded,
+                    builder: (ctx) => const Vo2MaxEstimatorScreen(),
+                  ),
+                  (
+                    title: 'Metabolické Zóny',
+                    icon: Icons.query_stats_rounded,
+                    builder: (ctx) => const MetabolicZonesScreen(),
+                  ),
+                  (
+                    title: 'Aklimatizace na výšku',
+                    icon: Icons.terrain_rounded,
+                    builder: (ctx) => const AltitudeAcclimatizationScreen(),
+                  ),
+                ],
+              ),
+
+              // Pillar 2: Regenerace & Autonomní NS
+              _buildClinicalPillarCard(
+                title: 'Regenerace & Autonomní NS',
+                subtitle:
+                    'Parasympatická rovnováha, dechové biofeedbacky a cirkadiánní rytmus',
+                icon: Icons.spa_rounded,
+                accent: const Color(0xFF30D158),
+                metrics: [
+                  (label: 'HRV rMSSD', value: hrvText),
+                  (label: 'KLIDOVÝ TEP', value: rhrText),
+                  (label: 'SPÁNEK', value: sleepText),
+                ],
+                actions: [
+                  (
+                    title: 'HRV Dechové Biofeedback',
+                    icon: Icons.self_improvement_rounded,
+                    builder: (ctx) => const HrvBreathingScreen(),
+                  ),
+                  (
+                    title: 'HRV Trendy & ANS',
+                    icon: Icons.insights_rounded,
+                    builder: (ctx) => const HrvTrendAnalysisScreen(),
+                  ),
+                  (
+                    title: 'Cirkadiánní Rytmus',
+                    icon: Icons.bedtime_rounded,
+                    builder: (ctx) => const CircadianOptimizerScreen(),
+                  ),
+                ],
+              ),
+
+              // Pillar 3: Hydratace & Termoregulace
+              _buildClinicalPillarCard(
+                title: 'Hydratace & Termoregulace',
+                subtitle:
+                    'Sodíková ztráta, iontová rovnováha, CGM glukóza a termoregulace',
+                icon: Icons.water_drop_rounded,
+                accent: const Color(0xFF0A84FF),
+                metrics: const [
+                  (label: 'SODÍK V POTU', value: '—'),
+                  (label: 'ZTRÁTA POTU', value: '—'),
+                  (label: 'GLYKÉMIE', value: '—'),
+                ],
+                actions: [
+                  (
+                    title: 'Potní Sodíkový Test',
+                    icon: Icons.water_drop_rounded,
+                    builder: (ctx) => const SweatSodiumScreen(),
+                  ),
+                  (
+                    title: 'Optimalizátor Hydratace',
+                    icon: Icons.opacity_rounded,
+                    builder: (ctx) => const HydrationOptimizerScreen(),
+                  ),
+                  (
+                    title: 'CGM Glukóza',
+                    icon: Icons.sensors_rounded,
+                    builder: (ctx) => const CgmGlucoseScreen(),
+                  ),
+                  (
+                    title: 'Kryo & Termo Regenerace',
+                    icon: Icons.ac_unit_rounded,
+                    builder: (ctx) => const CryoThermalRecoveryScreen(),
+                  ),
+                ],
+              ),
+
+              // Pillar 4: Biomechanika & Svalová dynamika
+              _buildClinicalPillarCard(
+                title: 'Biomechanika & Svaly',
+                subtitle:
+                    'Biomechanická dynamika, doba kontaktu se zemí, výkon a denní zátěž',
+                icon: Icons.directions_run_rounded,
+                accent: const Color(0xFFBF5AF2),
+                metrics: [
+                  (
+                    label: 'KONTAKT SE ZEMÍ',
+                    value: latestGct != null ? '$latestGct ms' : '—',
+                  ),
+                  (
+                    label: 'VÝKON (AVG)',
+                    value: latestPower != null ? '$latestPower W' : '—',
+                  ),
+                  (label: 'DENNÍ ZÁTĚŽ', value: strainText),
+                ],
+                actions: [
+                  (
+                    title: 'Tuhost nohou (Kleg)',
+                    icon: Icons.fitness_center_rounded,
+                    builder: (ctx) => const LegStiffnessOptimizerScreen(),
+                  ),
+                  (
+                    title: 'Atlas svalů a posilovny',
+                    icon: Icons.accessibility_new_rounded,
+                    builder: (ctx) => const GymAnatomyAtlasScreen(),
+                  ),
+                  (
+                    title: 'Senzory a telemetrie',
+                    icon: Icons.leak_add_rounded,
+                    builder: (ctx) => const SensorFusionScreen(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+
+              // Archive Collapsible Header Button
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    HapticService.selection();
+                    setState(() {
+                      _isArchiveExpanded = !_isArchiveExpanded;
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryLightGray,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: const Icon(
+                            Icons.science_outlined,
+                            color: Colors.white70,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _isArchiveExpanded
+                                    ? 'Sbalit vědecký archiv'
+                                    : 'Vědecký archiv (${allModules.length} modulů)',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              const SizedBox(height: 1.5),
+                              Text(
+                                _isArchiveExpanded
+                                    ? 'Kliknutím skryjete rozšířenou knihovnu'
+                                    : 'Experimentální, kognitivní a doplňkové laboratoře',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.5),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          _isArchiveExpanded
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          color: Colors.white54,
+                          size: 22,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // Expanded Archive Modules Grid
+            ],
           ),
         ),
-
-        // Expanded Archive Modules Grid
-        if (_isArchiveExpanded) ...[
-          const SizedBox(height: 14),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.90,
+        if (_isArchiveExpanded)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.90,
+              ),
+              itemCount: allModules.length,
+              itemBuilder: (context, index) {
+                final module = allModules[index];
+                final isPinned = _pinnedModuleTitles.contains(module.title);
+                return _buildModuleCard(module, isPinned);
+              },
             ),
-            itemCount: allModules.length,
-            itemBuilder: (context, index) {
-              final module = allModules[index];
-              final isPinned = _pinnedModuleTitles.contains(module.title);
-              return _buildModuleCard(module, isPinned);
-            },
           ),
-        ],
       ],
     );
   }

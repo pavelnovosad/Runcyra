@@ -1219,24 +1219,17 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
         LayoutBuilder(
           builder: (context, constraints) {
             final crossAxisCount = constraints.maxWidth < 420 ? 1 : 2;
-            return GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: modules.length,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: crossAxisCount,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: crossAxisCount == 1 ? 2.7 : 1.75,
-              ),
-              itemBuilder: (context, index) {
-                final module = modules[index];
-                final icon = _educationIcon(module['id'] as String?);
-                final keyPoints =
-                    (module['keyPoints'] as List?)?.cast<String>() ??
-                    const <String>[];
+            final aspectRatio = crossAxisCount == 1 ? 2.7 : 1.75;
+            Widget buildModuleCard(int index) {
+              final module = modules[index];
+              final icon = _educationIcon(module['id'] as String?);
+              final keyPoints =
+                  (module['keyPoints'] as List?)?.cast<String>() ??
+                  const <String>[];
 
-                return InkWell(
+              return AspectRatio(
+                aspectRatio: aspectRatio,
+                child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => _showEducationModule(module),
                   child: Container(
@@ -1315,8 +1308,38 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                       ],
                     ),
                   ),
-                );
-              },
+                ),
+              );
+            }
+
+            if (crossAxisCount == 1) {
+              return Column(
+                children: [
+                  for (int index = 0; index < modules.length; index++) ...[
+                    if (index > 0) const SizedBox(height: 12),
+                    buildModuleCard(index),
+                  ],
+                ],
+              );
+            }
+
+            return Column(
+              children: [
+                for (int row = 0; row < modules.length; row += 2) ...[
+                  if (row > 0) const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: buildModuleCard(row)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: (row + 1 < modules.length)
+                            ? buildModuleCard(row + 1)
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             );
           },
         ),

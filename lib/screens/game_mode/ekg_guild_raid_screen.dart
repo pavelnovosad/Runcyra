@@ -224,97 +224,100 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
         ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header brief
-              Text(
-                'CARDIO GUILD RAID ARENA'.tr(),
-                style: const TextStyle(
-                  color: _neonCyan,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Defeat cybernetic bosses with cooperative training. Zone 5 running (anaerobic threshold) triggers Critical Strikes. Monitor live ECG telemetry from guild runners.'
-                    .tr(),
-                style: const TextStyle(
-                  color: _textMuted,
-                  fontSize: 12,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 16),
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Header brief
+                    Text(
+                      'CARDIO GUILD RAID ARENA'.tr(),
+                      style: const TextStyle(
+                        color: _neonCyan,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Defeat cybernetic bosses with cooperative training. Zone 5 running (anaerobic threshold) triggers Critical Strikes. Monitor live ECG telemetry from guild runners.'
+                          .tr(),
+                      style: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 12,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
 
-              // 1. Boss graphics card
-              ValueListenableBuilder<int>(
-                valueListenable: _raidTickNotifier,
-                builder: (context, _, _) {
-                  final liveHpPercent = (_bossCurrentHp / _bossMaxHp).clamp(
-                    0.0,
-                    1.0,
+                    // 1. Boss graphics card
+                    ValueListenableBuilder<int>(
+                      valueListenable: _raidTickNotifier,
+                      builder: (context, _, _) {
+                        final liveHpPercent = (_bossCurrentHp / _bossMaxHp)
+                            .clamp(0.0, 1.0);
+                        return _buildBossCard(liveHpPercent);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Quick action to trigger manual runner attack (mock)
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _neonCyan,
+                        foregroundColor: _darkBg,
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 8,
+                      ),
+                      onPressed: _performManualStrike,
+                      icon: const Icon(Icons.fitness_center_rounded),
+                      label: Text(
+                        'EXECUTE MANUAL RUNNER STRIKE'.tr(),
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // 2. Guild members live telemetry section
+                    Text(
+                      'GUILD LIVE TELEMETRY (ECG PULSES)'.tr(),
+                      style: const TextStyle(
+                        color: _textWhite,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 8.0),
+              sliver: SliverList.builder(
+                itemCount: _guildMembers.length,
+                itemBuilder: (context, index) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12.0),
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _raidTickNotifier,
+                      builder: (context, _, _) {
+                        return _buildMemberTelemetryCard(_guildMembers[index]);
+                      },
+                    ),
                   );
-                  return _buildBossCard(liveHpPercent);
                 },
               ),
-              const SizedBox(height: 16),
-
-              // Quick action to trigger manual runner attack (mock)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _neonCyan,
-                  foregroundColor: _darkBg,
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 8,
-                ),
-                onPressed: _performManualStrike,
-                icon: const Icon(Icons.fitness_center_rounded),
-                label: Text(
-                  'EXECUTE MANUAL RUNNER STRIKE'.tr(),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // 2. Guild members live telemetry section
-              Text(
-                'GUILD LIVE TELEMETRY (ECG PULSES)'.tr(),
-                style: const TextStyle(
-                  color: _textWhite,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              ValueListenableBuilder<int>(
-                valueListenable: _raidTickNotifier,
-                builder: (context, _, _) {
-                  return ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _guildMembers.length,
-                    itemBuilder: (context, index) {
-                      final member = _guildMembers[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12.0),
-                        child: _buildMemberTelemetryCard(member),
-                      );
-                    },
-                  );
-                },
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

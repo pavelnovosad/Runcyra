@@ -707,43 +707,80 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
             ),
           ),
           const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.25,
+          Column(
             children: [
-              _buildMetricTile(
-                'USERS',
-                _tableCounts['users']!,
-                Icons.people_outline,
+              Row(
+                children: [
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1.25,
+                      child: _buildMetricTile(
+                        'USERS',
+                        _tableCounts['users']!,
+                        Icons.people_outline,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1.25,
+                      child: _buildMetricTile(
+                        'ACTIVITIES',
+                        _tableCounts['activities']!,
+                        Icons.directions_run_outlined,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1.25,
+                      child: _buildMetricTile(
+                        'SYNC JOBS',
+                        _tableCounts['syncJobs']!,
+                        Icons.sync_problem_outlined,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              _buildMetricTile(
-                'ACTIVITIES',
-                _tableCounts['activities']!,
-                Icons.directions_run_outlined,
-              ),
-              _buildMetricTile(
-                'SYNC JOBS',
-                _tableCounts['syncJobs']!,
-                Icons.sync_problem_outlined,
-              ),
-              _buildMetricTile(
-                'FEATURE USE',
-                _tableCounts['featureUsage']!,
-                Icons.insights_outlined,
-              ),
-              _buildMetricTile(
-                'MEALS LOG',
-                _tableCounts['nutritionLogs']!,
-                Icons.restaurant_menu_outlined,
-              ),
-              _buildMetricTile(
-                'RANKINGS',
-                _tableCounts['leaderboard']!,
-                Icons.emoji_events_outlined,
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1.25,
+                      child: _buildMetricTile(
+                        'FEATURE USE',
+                        _tableCounts['featureUsage']!,
+                        Icons.insights_outlined,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1.25,
+                      child: _buildMetricTile(
+                        'MEALS LOG',
+                        _tableCounts['nutritionLogs']!,
+                        Icons.restaurant_menu_outlined,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1.25,
+                      child: _buildMetricTile(
+                        'RANKINGS',
+                        _tableCounts['leaderboard']!,
+                        Icons.emoji_events_outlined,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -934,86 +971,96 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
               ),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _requestHistory.length > 10
-                  ? 10
-                  : _requestHistory.length, // Show up to 10 latest trace lines
-              separatorBuilder: (_, index) =>
-                  const Divider(color: AppTheme.hairline, height: 16),
-              itemBuilder: (context, index) {
-                final req = _requestHistory[index];
-                final String method = req['method'] ?? 'POST';
-                final String path = req['path'] ?? '/';
-                final String timestamp = req['timestamp'] ?? '';
-                final String formattedTime =
-                    timestamp.isNotEmpty && timestamp.contains('T')
-                    ? timestamp.split('T')[1].substring(0, 8)
-                    : '';
+            Column(
+              children: [
+                for (
+                  int index = 0;
+                  index <
+                      (_requestHistory.length > 10
+                          ? 10
+                          : _requestHistory.length);
+                  index++
+                ) ...[
+                  if (index > 0)
+                    const Divider(color: AppTheme.hairline, height: 16),
+                  Builder(
+                    builder: (context) {
+                      final req = _requestHistory[index];
+                      final String method = req['method'] ?? 'POST';
+                      final String path = req['path'] ?? '/';
+                      final String timestamp = req['timestamp'] ?? '';
+                      final String formattedTime =
+                          timestamp.isNotEmpty && timestamp.contains('T')
+                          ? timestamp.split('T')[1].substring(0, 8)
+                          : '';
 
-                return Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _neonCyan.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: _neonCyan.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Text(
-                        method,
-                        style: const TextStyle(
-                          color: _neonCyan,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      return Row(
                         children: [
-                          Text(
-                            path,
-                            style: const TextStyle(
-                              color: AppTheme.shellText,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'monospace',
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
                             ),
-                            overflow: TextOverflow.ellipsis,
+                            decoration: BoxDecoration(
+                              color: _neonCyan.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _neonCyan.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Text(
+                              method,
+                              style: const TextStyle(
+                                color: _neonCyan,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Time: {time}'.trWith({'time': formattedTime}),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 8,
-                              fontFamily: 'monospace',
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  path,
+                                  style: const TextStyle(
+                                    color: AppTheme.shellText,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'monospace',
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Time: {time}'.trWith({
+                                    'time': formattedTime,
+                                  }),
+                                  style: const TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 8,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                              ],
                             ),
+                          ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.play_circle_outline_rounded,
+                              color: _neonGreen,
+                              size: 20,
+                            ),
+                            onPressed: () => _replayRequest(req['id']),
+                            tooltip: 'Replay request',
                           ),
                         ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.play_circle_outline_rounded,
-                        color: _neonGreen,
-                        size: 20,
-                      ),
-                      onPressed: () => _replayRequest(req['id']),
-                      tooltip: 'Replay request',
-                    ),
-                  ],
-                );
-              },
+                      );
+                    },
+                  ),
+                ],
+              ],
             ),
         ],
       ),

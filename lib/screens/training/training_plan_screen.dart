@@ -2274,54 +2274,63 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             ),
           ),
         ),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: coachPlan.insights.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.2,
-          ),
-          itemBuilder: (context, index) {
-            final insight = coachPlan.insights[index];
-            return _surface(
-              color: Colors.white,
-              child: Column(
+        Column(
+          children: [
+            for (int row = 0; row < coachPlan.insights.length; row += 2) ...[
+              if (row > 0) const SizedBox(height: 12),
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    insight.label.toUpperCase(),
-                    style: const TextStyle(
-                      color: Color(0xFF7B776C),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.7,
+                  for (int col = 0; col < 2; col++) ...[
+                    if (col > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: (row + col < coachPlan.insights.length)
+                          ? AspectRatio(
+                              aspectRatio: 1.2,
+                              child: _surface(
+                                color: Colors.white,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      coachPlan.insights[row + col].label
+                                          .toUpperCase(),
+                                      style: const TextStyle(
+                                        color: Color(0xFF7B776C),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.7,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      coachPlan.insights[row + col].value,
+                                      style: const TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.8,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      coachPlan.insights[row + col].detail,
+                                      style: const TextStyle(
+                                        color: Color(0xFF42626C),
+                                        fontSize: 12.5,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    insight.value,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.8,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    insight.detail,
-                    style: const TextStyle(
-                      color: Color(0xFF42626C),
-                      fontSize: 12.5,
-                      height: 1.35,
-                    ),
-                  ),
+                  ],
                 ],
               ),
-            );
-          },
+            ],
+          ],
         ),
       ],
     );
