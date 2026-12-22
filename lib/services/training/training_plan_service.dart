@@ -20,6 +20,39 @@ List<String> _encodeWeeklyPlansIsolate(List<Map<String, dynamic>> payloads) =>
 String _encodeSingleWeeklyPlanIsolate(Map<String, dynamic> payload) =>
     jsonEncode(payload);
 
+({List<WeeklyPlan> plans, Map<String, String> encodedById})
+_decodeAndSortPlansIsolate(List<String> rawPlans) {
+  final plans = <WeeklyPlan>[];
+  final byId = <String, String>{};
+  for (final raw in rawPlans) {
+    final plan = TrainingPlanService._decodeWeeklyPlanSafe(raw);
+    if (plan != null) {
+      plans.add(plan);
+      byId[plan.id] = raw;
+    }
+  }
+  plans.sort((a, b) => b.weekStartDate.compareTo(a.weekStartDate));
+  return (plans: plans, encodedById: byId);
+}
+
+CoachPlanBlueprint _buildCoachPlanIsolate(
+  ({
+    CoachAthleteProfile profile,
+    List<TrainingSession> recentSessions,
+    CoachConnectedSnapshot snapshot,
+    DateTime weekStart,
+  })
+  args,
+) {
+  return TrainingPlanService().buildCoachPlan(
+    profile: args.profile,
+    recentSessions: args.recentSessions,
+    weeklyPlans: const [],
+    snapshot: args.snapshot,
+    weekStart: args.weekStart,
+  );
+}
+
 dynamic _decodeRawPlanJson(String encoded) => encoded.startsWith('{')
     ? jsonDecode(encoded)
     : jsonDecode(Uri.decodeFull(encoded));
@@ -107,6 +140,30 @@ class TrainingPlanService {
     return _cachedDecodedPlans!;
   }
 
+  static Future<List<WeeklyPlan>> _decodeAndSortPlansAsync(
+    List<String> rawPlans,
+  ) async {
+    if (_cachedDecodedPlans != null &&
+        _stringListsEqual(_cachedRawPlans, rawPlans)) {
+      return _cachedDecodedPlans!;
+    }
+    var totalChars = 0;
+    for (final s in rawPlans) {
+      totalChars += s.length;
+    }
+    if (rawPlans.length < 6 && totalChars < 16384) {
+      return _decodeAndSortPlans(rawPlans);
+    }
+    final epoch = _cacheEpoch;
+    final decoded = await compute(_decodeAndSortPlansIsolate, rawPlans);
+    if (epoch == _cacheEpoch) {
+      _cachedRawPlans = List<String>.of(rawPlans, growable: false);
+      _cachedDecodedPlans = List<WeeklyPlan>.unmodifiable(decoded.plans);
+      _cachedEncodedById = decoded.encodedById;
+    }
+    return decoded.plans;
+  }
+
   Future<String?> _readValue(String key) async {
     await SecureStorageService.instance.init();
     return SecureStorageService.instance.getString(key);
@@ -117,10 +174,16 @@ class TrainingPlanService {
     return SecureStorageService.instance.getStringList(key);
   }
 
-  Future<void> _writeValue(String key, dynamic value) async {
+  Future<void> _writeValue(
+    String key,
+    dynamic value, {
+    bool scheduleBackup = true,
+  }) async {
     await SecureStorageService.instance.init();
     await SecureStorageService.instance.put(key, value);
-    AwsBackupService.instance.scheduleSync();
+    if (scheduleBackup) {
+      AwsBackupService.instance.scheduleSync();
+    }
   }
 
   /// Save a weekly plan
@@ -130,7 +193,7 @@ class TrainingPlanService {
       await _readValueList(_weeklyPlansKey) ?? const [],
     );
 
-    final cachedDecoded = _decodeAndSortPlans(plansJson);
+    final cachedDecoded = await _decodeAndSortPlansAsync(plansJson);
     final prevEncoded = _cachedEncodedById?[plan.id];
     final existingIndex = prevEncoded != null
         ? plansJson.indexOf(prevEncoded)
@@ -140,7 +203,7 @@ class TrainingPlanService {
           });
 
     final payload = plan.toJson();
-    final planJson = payload.length >= 20
+    final planJson = plan.workouts.length >= 4
         ? await compute(_encodeSingleWeeklyPlanIsolate, payload)
         : jsonEncode(payload);
     if (existingIndex >= 0) {
@@ -171,7 +234,7 @@ class TrainingPlanService {
     final plansJson = List<String>.from(
       await _readValueList(_weeklyPlansKey) ?? const [],
     );
-    final cachedDecoded = _decodeAndSortPlans(plansJson);
+    final cachedDecoded = await _decodeAndSortPlansAsync(plansJson);
     final idToIndex = <String, int>{};
     final knownById = _cachedEncodedById ?? const <String, String>{};
     if (knownById.length == plansJson.length) {
@@ -235,7 +298,7 @@ class TrainingPlanService {
   /// Get all weekly plans
   Future<List<WeeklyPlan>> getAllWeeklyPlans() async {
     final plansJson = await _readValueList(_weeklyPlansKey) ?? const [];
-    return List<WeeklyPlan>.from(_decodeAndSortPlans(plansJson));
+    return List<WeeklyPlan>.from(await _decodeAndSortPlansAsync(plansJson));
   }
 
   /// Get weekly plan for a specific date
@@ -382,11 +445,21 @@ class TrainingPlanService {
     }
   }
 
-  Future<void> markCoachDataChanged(String reason) async {
+  Future<void> markCoachDataChanged(
+    String reason, {
+    bool scheduleBackup = true,
+  }) async {
     await Future.wait([
-      _writeValue(_coachDataChangedAtKey, DateTime.now().toIso8601String()),
-      _writeValue(_coachReplanReasonKey, reason),
+      _writeValue(
+        _coachDataChangedAtKey,
+        DateTime.now().toIso8601String(),
+        scheduleBackup: false,
+      ),
+      _writeValue(_coachReplanReasonKey, reason, scheduleBackup: false),
     ]);
+    if (scheduleBackup) {
+      AwsBackupService.instance.scheduleSync();
+    }
   }
 
   Future<CoachDailyCheckIn?> getCoachCheckIn(DateTime date) async {
@@ -7133,7 +7206,7 @@ class TrainingPlanService {
       Duration(days: DateTime.now().weekday - 1),
     );
     final initialResults = await Future.wait<dynamic>([
-      markCoachDataChanged(reason),
+      markCoachDataChanged(reason, scheduleBackup: false),
       getWeekPlan(currentWeekStart),
     ]);
     if (_cacheEpoch != epoch) return null;
@@ -7155,13 +7228,13 @@ class TrainingPlanService {
         .toList();
     final snapshot = await buildConnectedSnapshot(filteredSessions);
     if (_cacheEpoch != epoch) return null;
-    final coachPlan = buildCoachPlan(
+    final coachPlan = await compute(_buildCoachPlanIsolate, (
       profile: profile,
       recentSessions: filteredSessions,
-      weeklyPlans: const [],
       snapshot: snapshot,
       weekStart: currentWeekStart,
-    );
+    ));
+    if (_cacheEpoch != epoch) return null;
     return exportCoachWeek(
       profile: coachPlan.profile,
       coachWeek: coachPlan.weeks.first,

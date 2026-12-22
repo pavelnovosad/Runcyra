@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 // ignore_for_file: constant_identifier_names
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'training_session.dart';
 import 'user_zones.dart';
@@ -10,6 +11,15 @@ import 'user_context.dart';
 import '../services/aws/aws_backup_service.dart';
 import '../services/effects/celebration_service.dart';
 import '../services/security/secure_storage_service.dart';
+
+UserProfile _decodeUserProfileIsolate(String raw) {
+  final decoded = jsonDecode(raw) as Map<String, dynamic>;
+  decoded['pinnedChallenges'] ??= <String>[];
+  decoded['unlockedChallenges'] ??= <String>[];
+  return UserProfile.fromJson(decoded);
+}
+
+String _encodeUserProfileIsolate(Map<String, dynamic> map) => jsonEncode(map);
 
 enum UserRank { bronze, silver, gold, diamond, legendary }
 
@@ -2159,11 +2169,9 @@ class UserProfileService {
         if (_cacheEpoch == epoch) _profileCache = fallback;
         return fallback;
       }
-      final decoded = jsonDecode(json) as Map<String, dynamic>;
-      // Ensure new fields always have a safe default even for old stored profiles
-      decoded['pinnedChallenges'] ??= <String>[];
-      decoded['unlockedChallenges'] ??= <String>[];
-      final profile = UserProfile.fromJson(decoded);
+      final profile = json.length >= 16384
+          ? await compute(_decodeUserProfileIsolate, json)
+          : _decodeUserProfileIsolate(json);
       if (_cacheEpoch == epoch) _profileCache = profile;
       return profile;
     } catch (e) {
@@ -2176,10 +2184,16 @@ class UserProfileService {
 
   Future<void> saveProfile(UserProfile profile) async {
     await SecureStorageService.instance.init();
-    await SecureStorageService.instance.put(
-      _profileKey,
-      jsonEncode(profile.toJson()),
-    );
+    final totalItems =
+        profile.xpHistory.length +
+        profile.disciplineRecords.length +
+        profile.equipment.length +
+        profile.unlockedChallenges.length;
+    final map = profile.toJson();
+    final encoded = totalItems >= 30
+        ? await compute(_encodeUserProfileIsolate, map)
+        : _encodeUserProfileIsolate(map);
+    await SecureStorageService.instance.put(_profileKey, encoded);
     _profileCache = profile;
     AwsBackupService.instance.scheduleSync();
   }
