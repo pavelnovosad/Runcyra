@@ -5413,6 +5413,43 @@ class AppStrings {
       'Weekly overview': 'Týdenní přehled',
       'checks': 'kontrol',
       '{count} days': '{count} dní',
+      'NOTIFICATIONS & REMINDERS': 'NOTIFIKACE A PŘIPOMÍNKY',
+      'Manage permission status, reminder categories, daily training time, and quiet hours.':
+          'Spravuj oprávnění systému, kategorie připomínek, denní čas tréninku a tiché hodiny.',
+      'System Permissions': 'Systémová oprávnění',
+      'Allowed by the OS for alerts and reminders':
+          'Povoleno systémem pro upozornění a připomínky',
+      'Tap to enable notifications in system settings':
+          'Klepnutím povolíš notifikace v nastavení systému',
+      'Allowed': 'Povoleno',
+      'Not allowed': 'Nepovoleno',
+      'Notifications enabled': 'Notifikace povoleny',
+      'Notifications remain disabled in system settings.':
+          'Notifikace zůstávají v nastavení systému vypnuté.',
+      'Training Reminders': 'Tréninkové připomínky',
+      'Daily prompt for your planned workout':
+          'Denní upozornění na naplánovaný trénink',
+      'AI Plan Adaptations': 'Úpravy AI plánu',
+      'Alerts when your coach adjusts the schedule':
+          'Upozornění, když trenér upraví rozpis',
+      'Weekly Summary': 'Týdenní shrnutí',
+      'Sunday evening performance recap': 'Nedělní večerní přehled výkonu',
+      'Cycle Reminders': 'Připomínky cyklu',
+      'Phase-aware load and recovery guidance':
+          'Doporučení zátěže a regenerace podle fáze',
+      'Reminder when new daily challenges reset':
+          'Upozornění na obnovení denních výzev',
+      'Reminder Time': 'Čas připomínky',
+      'Default time for daily workout reminders':
+          'Výchozí čas denních tréninkových připomínek',
+      'Quiet Hours': 'Tiché hodiny',
+      'Defer reminders scheduled during rest hours':
+          'Odloží připomínky naplánované na dobu odpočinku',
+      'Quiet Hours Window': 'Rozsah tichých hodin',
+      'Quiet Hours Start': 'Začátek tichých hodin',
+      'Quiet Hours End': 'Konec tichých hodin',
+      'Tap to change start and end hours':
+          'Klepnutím změníš počáteční a koncovou hodinu',
     },
     'de': <String, String>{
       'Quick add': 'Schnell hinzufügen',
@@ -10813,6 +10850,44 @@ class AppStrings {
       'Weekly overview': 'Wochenübersicht',
       'checks': 'Prüfungen',
       '{count} days': '{count} Tage',
+      'NOTIFICATIONS & REMINDERS': 'BENACHRICHTIGUNGEN & ERINNERUNGEN',
+      'Manage permission status, reminder categories, daily training time, and quiet hours.':
+          'Verwalte Berechtigungsstatus, Erinnerungskategorien, tägliche Trainingszeit und Ruhezeiten.',
+      'System Permissions': 'Systemberechtigungen',
+      'Allowed by the OS for alerts and reminders':
+          'Vom System für Hinweise und Erinnerungen erlaubt',
+      'Tap to enable notifications in system settings':
+          'Tippe, um Benachrichtigungen in den Systemeinstellungen zu aktivieren',
+      'Allowed': 'Erlaubt',
+      'Not allowed': 'Nicht erlaubt',
+      'Notifications enabled': 'Benachrichtigungen aktiviert',
+      'Notifications remain disabled in system settings.':
+          'Benachrichtigungen bleiben in den Systemeinstellungen deaktiviert.',
+      'Training Reminders': 'Trainingserinnerungen',
+      'Daily prompt for your planned workout':
+          'Täglicher Hinweis auf dein geplantes Training',
+      'AI Plan Adaptations': 'KI-Plananpassungen',
+      'Alerts when your coach adjusts the schedule':
+          'Hinweise, wenn dein Coach den Plan anpasst',
+      'Weekly Summary': 'Wochenzusammenfassung',
+      'Sunday evening performance recap':
+          'Sonntagabend-Rückblick auf deine Leistung',
+      'Cycle Reminders': 'Zykluserinnerungen',
+      'Phase-aware load and recovery guidance':
+          'Phasengerechte Belastungs- und Erholungshinweise',
+      'Reminder when new daily challenges reset':
+          'Erinnerung, wenn neue tägliche Herausforderungen starten',
+      'Reminder Time': 'Erinnerungszeit',
+      'Default time for daily workout reminders':
+          'Standardzeit für tägliche Trainingserinnerungen',
+      'Quiet Hours': 'Ruhezeiten',
+      'Defer reminders scheduled during rest hours':
+          'Verschiebt Erinnerungen während der Ruhezeit',
+      'Quiet Hours Window': 'Ruhezeit-Fenster',
+      'Quiet Hours Start': 'Beginn der Ruhezeit',
+      'Quiet Hours End': 'Ende der Ruhezeit',
+      'Tap to change start and end hours':
+          'Tippe, um Start- und Endstunde zu ändern',
     },
     'es': <String, String>{
       'Quick add': 'Añadir rápido',
@@ -16246,6 +16321,44 @@ class AppStrings {
       'Weekly overview': 'Resumen semanal',
       'checks': 'controles',
       '{count} days': '{count} días',
+      'NOTIFICATIONS & REMINDERS': 'NOTIFICACIONES Y RECORDATORIOS',
+      'Manage permission status, reminder categories, daily training time, and quiet hours.':
+          'Gestiona permisos del sistema, categorías de recordatorios, hora diaria y horas de silencio.',
+      'System Permissions': 'Permisos del sistema',
+      'Allowed by the OS for alerts and reminders':
+          'Permitido por el sistema para alertas y recordatorios',
+      'Tap to enable notifications in system settings':
+          'Toca para activar las notificaciones en los ajustes del sistema',
+      'Allowed': 'Permitido',
+      'Not allowed': 'No permitido',
+      'Notifications enabled': 'Notificaciones activadas',
+      'Notifications remain disabled in system settings.':
+          'Las notificaciones siguen desactivadas en los ajustes del sistema.',
+      'Training Reminders': 'Recordatorios de entrenamiento',
+      'Daily prompt for your planned workout':
+          'Aviso diario para tu entrenamiento planificado',
+      'AI Plan Adaptations': 'Ajustes del plan con IA',
+      'Alerts when your coach adjusts the schedule':
+          'Alertas cuando tu entrenador ajusta el horario',
+      'Weekly Summary': 'Resumen semanal',
+      'Sunday evening performance recap':
+          'Resumen de rendimiento del domingo por la noche',
+      'Cycle Reminders': 'Recordatorios del ciclo',
+      'Phase-aware load and recovery guidance':
+          'Guía de carga y recuperación según la fase',
+      'Reminder when new daily challenges reset':
+          'Recordatorio cuando se reinician los retos diarios',
+      'Reminder Time': 'Hora del recordatorio',
+      'Default time for daily workout reminders':
+          'Hora predeterminada para los recordatorios diarios',
+      'Quiet Hours': 'Horas de silencio',
+      'Defer reminders scheduled during rest hours':
+          'Pospone los recordatorios programados en horas de descanso',
+      'Quiet Hours Window': 'Horario de silencio',
+      'Quiet Hours Start': 'Inicio del silencio',
+      'Quiet Hours End': 'Fin del silencio',
+      'Tap to change start and end hours':
+          'Toca para cambiar la hora de inicio y fin',
     },
   };
 

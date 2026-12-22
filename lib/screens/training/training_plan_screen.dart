@@ -21,6 +21,7 @@ import '../map/mapy_route_planner_screen.dart';
 import 'activity_recording_screen.dart';
 import '../../models/user_profile.dart';
 import '../../services/push_notification_handler.dart';
+import '../../services/notifications/notification_preferences_service.dart';
 
 part 'training_plan_insights_part.dart';
 part 'training_plan_painters_part.dart';
@@ -910,16 +911,13 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     await _loadCoachWorkspace();
     if (!mounted) return;
 
-    // Schedule training plan notifications
+    // Schedule training plan notifications using persisted user preferences
+    await NotificationPreferencesService.instance.ensureLoaded();
     final todayRec = _coachTodayRecommendation;
     var reminderOk = true;
     if (todayRec != null) {
       reminderOk = await PushNotificationHandler.instance
-          .scheduleTrainingReminder(
-            todayRec.headline,
-            7,
-            0, // default morning reminder
-          );
+          .scheduleTrainingReminder(todayRec.headline);
     }
     final summaryOk = await PushNotificationHandler.instance
         .scheduleWeeklySummary();

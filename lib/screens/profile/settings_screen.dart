@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
+import '../../services/notifications/local_notification_service.dart';
+import '../../services/notifications/notification_preferences_service.dart';
 import '../../services/strava/strava_auth_service.dart';
 import '../../services/garmin/garmin_auth_service.dart';
 import '../../services/app_refresh_service.dart';
@@ -88,6 +90,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
       AiPaceAudioCoachService.instance.splitAnnouncementsEnabled;
   bool _voiceCoachPaceCorrectionsEnabled =
       AiPaceAudioCoachService.instance.paceCorrectionsEnabled;
+  bool _notifPermissionGranted = false;
+  bool _notifTrainingEnabled =
+      NotificationPreferencesService.instance.trainingRemindersEnabled;
+  bool _notifPlanAdaptEnabled =
+      NotificationPreferencesService.instance.planAdaptationsEnabled;
+  bool _notifWeeklySummaryEnabled =
+      NotificationPreferencesService.instance.weeklySummaryEnabled;
+  bool _notifCycleEnabled =
+      NotificationPreferencesService.instance.cycleRemindersEnabled;
+  bool _notifDailyChallengesEnabled =
+      NotificationPreferencesService.instance.dailyChallengesEnabled;
+  int _notifReminderHour = NotificationPreferencesService.instance.reminderHour;
+  int _notifReminderMinute =
+      NotificationPreferencesService.instance.reminderMinute;
+  bool _notifQuietHoursEnabled =
+      NotificationPreferencesService.instance.quietHoursEnabled;
+  int _notifQuietStartHour =
+      NotificationPreferencesService.instance.quietStartHour;
+  int _notifQuietEndHour = NotificationPreferencesService.instance.quietEndHour;
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   String _searchQuery = '';
@@ -159,12 +180,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           appLocaleCode: AppLocaleController.instance.currentCode,
         ),
         _activitySyncService.loadLastSyncedAt(),
+        NotificationPreferencesService.instance.ensureLoaded(),
+        LocalNotificationService.instance.checkPermissions(),
       ]);
       final healthConnected = results[3] as bool;
       final autoWriteWorkouts = results[4] as bool;
       final watchStatus = results[5] as WatchConnectionStatus;
       final prefs = results[6] as SharedPreferences;
       final stravaLastSynced = results[8] as DateTime?;
+      final notifPermissionGranted = results[10] as bool;
+      final notifPrefs = NotificationPreferencesService.instance;
       final appleHealthLastRaw = prefs.getString('apple_health_last_synced_at');
       final garminLastRaw = prefs.getString('garmin_last_synced_at');
       if (mounted) {
@@ -179,6 +204,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               AiPaceAudioCoachService.instance.splitAnnouncementsEnabled;
           _voiceCoachPaceCorrectionsEnabled =
               AiPaceAudioCoachService.instance.paceCorrectionsEnabled;
+          _notifPermissionGranted = notifPermissionGranted;
+          _notifTrainingEnabled = notifPrefs.trainingRemindersEnabled;
+          _notifPlanAdaptEnabled = notifPrefs.planAdaptationsEnabled;
+          _notifWeeklySummaryEnabled = notifPrefs.weeklySummaryEnabled;
+          _notifCycleEnabled = notifPrefs.cycleRemindersEnabled;
+          _notifDailyChallengesEnabled = notifPrefs.dailyChallengesEnabled;
+          _notifReminderHour = notifPrefs.reminderHour;
+          _notifReminderMinute = notifPrefs.reminderMinute;
+          _notifQuietHoursEnabled = notifPrefs.quietHoursEnabled;
+          _notifQuietStartHour = notifPrefs.quietStartHour;
+          _notifQuietEndHour = notifPrefs.quietEndHour;
           _enable3DBackground = prefs.getBool('enable_3d_background') ?? true;
           _appleHealthLastSyncedAt = appleHealthLastRaw == null
               ? null
@@ -1311,6 +1347,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'mute',
       'language',
     ]);
+    final showNotifications = _matchesQuery([
+      'notification',
+      'notifikace',
+      'reminder',
+      'pripominka',
+      'quiet',
+      'tichy',
+      'alert',
+      'upozorneni',
+    ]);
     final showGraphics = _matchesQuery([
       'graphics',
       'grafika',
@@ -1366,6 +1412,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (showTutorial) _buildTutorialAndComplianceSection(),
       if (showLanguage) _buildLanguageSection(),
       if (showAudioCoach) _buildAudioCoachSection(),
+      if (showNotifications) _buildNotificationsSection(),
       if (showGraphics) _buildGraphicsAndHapticsSection(),
       if (showOffline) _buildOfflineModeSection(),
       if (showPrivacyZone)
@@ -2110,6 +2157,220 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildNotificationsSection() {
+    final reminderTimeLabel =
+        '${_notifReminderHour.toString().padLeft(2, '0')}:${_notifReminderMinute.toString().padLeft(2, '0')}';
+    final quietWindowLabel =
+        '${_notifQuietStartHour.toString().padLeft(2, '0')}:00–${_notifQuietEndHour.toString().padLeft(2, '0')}:00';
+
+    return CyraGroupedSection(
+      header: 'NOTIFICATIONS & REMINDERS'.tr(context),
+      footer:
+          'Manage permission status, reminder categories, daily training time, and quiet hours.'
+              .tr(context),
+      children: [
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.notifications_active_rounded,
+            backgroundColor: Color(0xFFFF3B30),
+          ),
+          title: 'System Permissions'.tr(context),
+          subtitle: _notifPermissionGranted
+              ? 'Allowed by the OS for alerts and reminders'.tr(context)
+              : 'Tap to enable notifications in system settings'.tr(context),
+          valueText: _notifPermissionGranted
+              ? 'Allowed'.tr(context)
+              : 'Not allowed'.tr(context),
+          onTap: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            final enabledMsg = 'Notifications enabled'.tr(context);
+            final disabledMsg =
+                'Notifications remain disabled in system settings.'.tr(context);
+            final granted = await LocalNotificationService.instance
+                .requestPermissions();
+            if (!mounted) return;
+            setState(() => _notifPermissionGranted = granted);
+            messenger.showSnackBar(
+              SnackBar(content: Text(granted ? enabledMsg : disabledMsg)),
+            );
+          },
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.directions_run_rounded,
+            backgroundColor: Color(0xFF0A84FF),
+          ),
+          title: 'Training Reminders'.tr(context),
+          subtitle: 'Daily prompt for your planned workout'.tr(context),
+          trailing: CyraSwitch(
+            value: _notifTrainingEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await NotificationPreferencesService.instance
+                  .setTrainingRemindersEnabled(value);
+              if (!mounted) return;
+              setState(() => _notifTrainingEnabled = value);
+            },
+          ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.schedule_rounded,
+            backgroundColor: Color(0xFF5856D6),
+          ),
+          title: 'Reminder Time'.tr(context),
+          subtitle: 'Default time for daily workout reminders'.tr(context),
+          valueText: reminderTimeLabel,
+          onTap: () async {
+            final picked = await showTimePicker(
+              context: context,
+              initialTime: TimeOfDay(
+                hour: _notifReminderHour,
+                minute: _notifReminderMinute,
+              ),
+            );
+            if (picked == null) return;
+            await NotificationPreferencesService.instance.setReminderTime(
+              picked.hour,
+              picked.minute,
+            );
+            if (!mounted) return;
+            setState(() {
+              _notifReminderHour = picked.hour;
+              _notifReminderMinute = picked.minute;
+            });
+          },
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.auto_awesome_rounded,
+            backgroundColor: Color(0xFF30B0C7),
+          ),
+          title: 'AI Plan Adaptations'.tr(context),
+          subtitle: 'Alerts when your coach adjusts the schedule'.tr(context),
+          trailing: CyraSwitch(
+            value: _notifPlanAdaptEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await NotificationPreferencesService.instance
+                  .setPlanAdaptationsEnabled(value);
+              if (!mounted) return;
+              setState(() => _notifPlanAdaptEnabled = value);
+            },
+          ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.bar_chart_rounded,
+            backgroundColor: Color(0xFFFF9500),
+          ),
+          title: 'Weekly Summary'.tr(context),
+          subtitle: 'Sunday evening performance recap'.tr(context),
+          trailing: CyraSwitch(
+            value: _notifWeeklySummaryEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await NotificationPreferencesService.instance
+                  .setWeeklySummaryEnabled(value);
+              if (!mounted) return;
+              setState(() => _notifWeeklySummaryEnabled = value);
+            },
+          ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.water_drop_rounded,
+            backgroundColor: Color(0xFFFF2D55),
+          ),
+          title: 'Cycle Reminders'.tr(context),
+          subtitle: 'Phase-aware load and recovery guidance'.tr(context),
+          trailing: CyraSwitch(
+            value: _notifCycleEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await NotificationPreferencesService.instance
+                  .setCycleRemindersEnabled(value);
+              if (!mounted) return;
+              setState(() => _notifCycleEnabled = value);
+            },
+          ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.emoji_events_rounded,
+            backgroundColor: Color(0xFFAF52DE),
+          ),
+          title: 'Daily Challenges'.tr(context),
+          subtitle: 'Reminder when new daily challenges reset'.tr(context),
+          trailing: CyraSwitch(
+            value: _notifDailyChallengesEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await NotificationPreferencesService.instance
+                  .setDailyChallengesEnabled(value);
+              if (!mounted) return;
+              setState(() => _notifDailyChallengesEnabled = value);
+            },
+          ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.bedtime_rounded,
+            backgroundColor: Color(0xFF5E5CE6),
+          ),
+          title: 'Quiet Hours'.tr(context),
+          subtitle: 'Defer reminders scheduled during rest hours'.tr(context),
+          trailing: CyraSwitch(
+            value: _notifQuietHoursEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await NotificationPreferencesService.instance.setQuietHours(
+                enabled: value,
+              );
+              if (!mounted) return;
+              setState(() => _notifQuietHoursEnabled = value);
+            },
+          ),
+        ),
+        if (_notifQuietHoursEnabled)
+          CyraGroupedTile(
+            leading: const CyraGroupedIcon(
+              icon: Icons.nightlight_round,
+              backgroundColor: Color(0xFF636366),
+            ),
+            title: 'Quiet Hours Window'.tr(context),
+            subtitle: 'Tap to change start and end hours'.tr(context),
+            valueText: quietWindowLabel,
+            onTap: () async {
+              final startHelp = 'Quiet Hours Start'.tr(context);
+              final endHelp = 'Quiet Hours End'.tr(context);
+              final start = await showTimePicker(
+                context: context,
+                helpText: startHelp,
+                initialTime: TimeOfDay(hour: _notifQuietStartHour, minute: 0),
+              );
+              if (start == null || !mounted) return;
+              final end = await showTimePicker(
+                context: context,
+                helpText: endHelp,
+                initialTime: TimeOfDay(hour: _notifQuietEndHour, minute: 0),
+              );
+              if (end == null) return;
+              await NotificationPreferencesService.instance.setQuietHours(
+                startHour: start.hour,
+                endHour: end.hour,
+              );
+              if (!mounted) return;
+              setState(() {
+                _notifQuietStartHour = start.hour;
+                _notifQuietEndHour = end.hour;
+              });
+            },
+          ),
       ],
     );
   }

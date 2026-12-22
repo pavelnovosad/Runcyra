@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../app_routes.dart';
 import 'crash_reporting_service.dart';
 import 'notifications/local_notification_service.dart';
+import 'notifications/notification_preferences_service.dart';
 
 /// Flutter-side push notification handler.
 ///
@@ -161,7 +162,12 @@ class PushNotificationHandler {
     final intId = _idMap[id] ?? id.hashCode.abs() % 10000;
 
     try {
-      final scheduledAt = DateTime.now().add(Duration(seconds: delaySeconds));
+      await NotificationPreferencesService.instance.ensureLoaded();
+      final rawScheduledAt = DateTime.now().add(
+        Duration(seconds: delaySeconds),
+      );
+      final scheduledAt = NotificationPreferencesService.instance
+          .adjustForQuietHours(rawScheduledAt);
       final ok = await LocalNotificationService.instance.scheduleReminder(
         id: intId,
         title: title,
@@ -220,7 +226,11 @@ class PushNotificationHandler {
   // ── Schedule helpers — callable directly from Dart ─────────────────────────────
 
   /// Schedule the daily challenge reminder for next midnight UTC.
-  Future<void> scheduleDailyChallenge() async {
+  Future<bool> scheduleDailyChallenge() async {
+    await NotificationPreferencesService.instance.ensureLoaded();
+    if (!NotificationPreferencesService.instance.dailyChallengesEnabled) {
+      return false;
+    }
     final now = DateTime.now().toUtc();
     final nextMidnight = DateTime.utc(
       now.year,
@@ -228,7 +238,7 @@ class PushNotificationHandler {
       now.day,
     ).add(const Duration(days: 1));
     final delay = nextMidnight.difference(now).inSeconds;
-    await _schedule({
+    return _schedule({
       'id': 'runcyra_daily_challenge',
       'title': 'Daily Challenges Reset',
       'body': 'Three new challenges are ready. Complete them for XP and coins.',
@@ -401,10 +411,14 @@ class PushNotificationHandler {
   }
 
   /// Naplánuje hormonální/biologické dechové připomenutí pro běžkyně.
-  Future<void> scheduleMenstrualPhaseReminder(
+  Future<bool> scheduleMenstrualPhaseReminder(
     String phase,
     String warningDetail,
   ) async {
+    await NotificationPreferencesService.instance.ensureLoaded();
+    if (!NotificationPreferencesService.instance.cycleRemindersEnabled) {
+      return false;
+    }
     final bool isSerzant = notificationPersonality == 'serzant';
     final title = isSerzant
         ? '🛡️ TAKTICKÝ UPDATE CYKLU'
@@ -413,7 +427,7 @@ class PushNotificationHandler {
         ? 'Aktivní fáze: $phase. $warningDetail! Uprav svalové zatížení v Rentgenovém Simulátoru!'
         : 'Tělo prochází fází: $phase. Doporučujeme $warningDetail pro zamezení orthopedického přetížení kloubů.';
 
-    await _schedule({
+    return _schedule({
       'id': 'runcyra_cycle_reminder',
       'title': title,
       'body': body,
@@ -421,21 +435,30 @@ class PushNotificationHandler {
     });
   }
 
-  /// Naplánuje denní tréninkové připomenutí v daný čas.
+  /// Naplánuje denní tréninkové připomenutí v daný čas (výchozí čas bere z nastavení).
   /// Vrací `true`, pokud OS připomenutí přijal.
   Future<bool> scheduleTrainingReminder(
-    String workoutName,
-    int reminderHour,
-    int reminderMinute,
-  ) async {
+    String workoutName, [
+    int? reminderHour,
+    int? reminderMinute,
+  ]) async {
+    await NotificationPreferencesService.instance.ensureLoaded();
+    if (!NotificationPreferencesService.instance.trainingRemindersEnabled) {
+      return false;
+    }
+    final effectiveHour =
+        reminderHour ?? NotificationPreferencesService.instance.reminderHour;
+    final effectiveMinute =
+        reminderMinute ??
+        NotificationPreferencesService.instance.reminderMinute;
     final bool isSerzant = notificationPersonality == 'serzant';
     final now = DateTime.now();
     var target = DateTime(
       now.year,
       now.month,
       now.day,
-      reminderHour,
-      reminderMinute,
+      effectiveHour,
+      effectiveMinute,
     );
     if (target.isBefore(now)) target = target.add(const Duration(days: 1));
     final delay = target.difference(now).inSeconds;
@@ -459,6 +482,10 @@ class PushNotificationHandler {
   /// Okamžitě upozorní, že AI trenér přizpůsobil plán.
   /// Vrací `true`, pokud OS připomenutí přijal.
   Future<bool> notifyPlanAdapted(String reason) async {
+    await NotificationPreferencesService.instance.ensureLoaded();
+    if (!NotificationPreferencesService.instance.planAdaptationsEnabled) {
+      return false;
+    }
     final bool isSerzant = notificationPersonality == 'serzant';
     final title = isSerzant ? '⚡ PLÁN PŘEBUDOVÁN!' : 'Plán Upraven';
     final body = isSerzant
@@ -476,6 +503,10 @@ class PushNotificationHandler {
   /// Naplánuje týdenní shrnutí na neděli 19:00.
   /// Vrací `true`, pokud OS připomenutí přijal.
   Future<bool> scheduleWeeklySummary() async {
+    await NotificationPreferencesService.instance.ensureLoaded();
+    if (!NotificationPreferencesService.instance.weeklySummaryEnabled) {
+      return false;
+    }
     final bool isSerzant = notificationPersonality == 'serzant';
     final now = DateTime.now();
     var nextSunday = now;

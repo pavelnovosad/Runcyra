@@ -105,6 +105,47 @@ class LocalNotificationService {
     }
   }
 
+  /// Checks the current OS notification permission status without prompting.
+  Future<bool> checkPermissions() async {
+    if (kIsWeb) return false;
+    try {
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      if (ios != null) {
+        final opts = await ios.checkPermissions();
+        _permissionGranted = opts?.isEnabled ?? false;
+        return _permissionGranted;
+      }
+
+      final macos = _plugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
+          >();
+      if (macos != null) {
+        final opts = await macos.checkPermissions();
+        _permissionGranted = opts?.isEnabled ?? false;
+        return _permissionGranted;
+      }
+
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (android != null) {
+        _permissionGranted = await android.areNotificationsEnabled() ?? false;
+        return _permissionGranted;
+      }
+      return false;
+    } on MissingPluginException {
+      return false;
+    } catch (e) {
+      debugPrint('[LocalNotificationService] checkPermissions failed: $e');
+      return false;
+    }
+  }
+
   Future<bool> requestPermissions() async {
     if (kIsWeb) return false;
     try {
@@ -113,12 +154,14 @@ class LocalNotificationService {
             IOSFlutterLocalNotificationsPlugin
           >();
       if (ios != null) {
-        return await ios.requestPermissions(
+        _permissionGranted =
+            await ios.requestPermissions(
               alert: true,
               badge: true,
               sound: true,
             ) ??
             false;
+        return _permissionGranted;
       }
 
       final macos = _plugin
@@ -126,12 +169,14 @@ class LocalNotificationService {
             MacOSFlutterLocalNotificationsPlugin
           >();
       if (macos != null) {
-        return await macos.requestPermissions(
+        _permissionGranted =
+            await macos.requestPermissions(
               alert: true,
               badge: true,
               sound: true,
             ) ??
             false;
+        return _permissionGranted;
       }
 
       final android = _plugin
@@ -139,7 +184,9 @@ class LocalNotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       if (android != null) {
-        return await android.requestNotificationsPermission() ?? false;
+        _permissionGranted =
+            await android.requestNotificationsPermission() ?? false;
+        return _permissionGranted;
       }
       return false;
     } on MissingPluginException {
