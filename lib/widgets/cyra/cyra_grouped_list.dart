@@ -85,7 +85,7 @@ class CyraGroupedSection extends StatelessWidget {
     Widget? headerWidget;
     if (header != null) {
       if (header is Widget) {
-        headerWidget = header as Widget;
+        headerWidget = Semantics(header: true, child: header as Widget);
       } else if (header is String) {
         headerWidget = Padding(
           padding: const EdgeInsets.only(left: 16.0, right: 16.0, bottom: 8.0),

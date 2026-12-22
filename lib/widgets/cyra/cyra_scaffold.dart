@@ -120,7 +120,11 @@ class _GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: automaticallyImplyLeading,
         leading: leading,
-        title: titleWidget ?? (title != null ? Text(title!) : null),
+        title: titleWidget != null
+            ? Semantics(header: true, child: titleWidget)
+            : (title != null
+                  ? Semantics(header: true, child: Text(title!))
+                  : null),
         actions: actions,
         bottom: bottom,
       ),

@@ -59,4 +59,25 @@ void main() {
     expect(PushNotificationHandler.resolveRouteForPayload('not-json'), isNull);
     expect(PushNotificationHandler.resolveRouteForPayload(null), isNull);
   });
+
+  test(
+    'getLaunchNotificationPayload and training schedule helpers return safely without native plugin',
+    () async {
+      await PushNotificationHandler.instance.init();
+      final launchPayload = await LocalNotificationService.instance
+          .getLaunchNotificationPayload();
+      expect(launchPayload, isNull);
+
+      final adapted = await PushNotificationHandler.instance.notifyPlanAdapted(
+        'test adaptation',
+      );
+      final reminder = await PushNotificationHandler.instance
+          .scheduleTrainingReminder('Tempo Run', 7, 0);
+      final summary = await PushNotificationHandler.instance
+          .scheduleWeeklySummary();
+      expect(adapted, isFalse);
+      expect(reminder, isFalse);
+      expect(summary, isFalse);
+    },
+  );
 }

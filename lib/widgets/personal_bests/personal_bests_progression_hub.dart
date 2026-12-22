@@ -394,12 +394,15 @@ class _PersonalBestsProgressionHubState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Osobní rekordy',
-                            style: TextStyle(
-                              color: Color(0xFF111111),
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
+                          Semantics(
+                            header: true,
+                            child: const Text(
+                              'Osobní rekordy',
+                              style: TextStyle(
+                                color: Color(0xFF111111),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),

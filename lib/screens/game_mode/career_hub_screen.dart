@@ -1651,13 +1651,16 @@ class _SectionHeader extends StatelessWidget {
         ),
         Icon(icon, color: effectiveAccent, size: 16),
         const SizedBox(width: 8),
-        Text(
-          title.tr().toUpperCase(),
-          style: const TextStyle(
-            color: AppTheme.shellText,
-            fontWeight: FontWeight.w800,
-            fontSize: 13,
-            letterSpacing: 0.8,
+        Semantics(
+          header: true,
+          child: Text(
+            title.tr().toUpperCase(),
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              letterSpacing: 0.8,
+            ),
           ),
         ),
       ],

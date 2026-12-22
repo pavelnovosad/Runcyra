@@ -422,7 +422,8 @@ class PushNotificationHandler {
   }
 
   /// Naplánuje denní tréninkové připomenutí v daný čas.
-  Future<void> scheduleTrainingReminder(
+  /// Vrací `true`, pokud OS připomenutí přijal.
+  Future<bool> scheduleTrainingReminder(
     String workoutName,
     int reminderHour,
     int reminderMinute,
@@ -446,7 +447,7 @@ class PushNotificationHandler {
         ? 'Dneska máš $workoutName! Žádné výmluvy, obuv se a vypadni na trať, vojáku!'
         : 'Dnes tě čeká $workoutName. Připrav se a užij si kvalitní trénink.';
 
-    await _schedule({
+    return _schedule({
       'id': 'runcyra_training_reminder',
       'title': title,
       'body': body,
@@ -456,14 +457,15 @@ class PushNotificationHandler {
   }
 
   /// Okamžitě upozorní, že AI trenér přizpůsobil plán.
-  Future<void> notifyPlanAdapted(String reason) async {
+  /// Vrací `true`, pokud OS připomenutí přijal.
+  Future<bool> notifyPlanAdapted(String reason) async {
     final bool isSerzant = notificationPersonality == 'serzant';
     final title = isSerzant ? '⚡ PLÁN PŘEBUDOVÁN!' : 'Plán Upraven';
     final body = isSerzant
         ? 'Trenér přepsal bitevní plán: $reason. Otevři RunCyra a přijmi nové rozkazy!'
         : 'Tvůj tréninkový plán byl přizpůsoben: $reason. Podívej se na aktualizovaný rozpis.';
 
-    await _schedule({
+    return _schedule({
       'id': 'runcyra_plan_adapt',
       'title': title,
       'body': body,
@@ -472,7 +474,8 @@ class PushNotificationHandler {
   }
 
   /// Naplánuje týdenní shrnutí na neděli 19:00.
-  Future<void> scheduleWeeklySummary() async {
+  /// Vrací `true`, pokud OS připomenutí přijal.
+  Future<bool> scheduleWeeklySummary() async {
     final bool isSerzant = notificationPersonality == 'serzant';
     final now = DateTime.now();
     var nextSunday = now;
@@ -494,7 +497,7 @@ class PushNotificationHandler {
         ? 'Týden je za námi! Otevři RunCyra a zkontroluj svůj bojový report, než naplánuješ další ofenzívu!'
         : 'Tvůj týden je u konce. Podívej se na shrnutí výkonu a připrav se na další týden.';
 
-    await _schedule({
+    return _schedule({
       'id': 'runcyra_weekly_summary',
       'title': title,
       'body': body,

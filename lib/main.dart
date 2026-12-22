@@ -450,12 +450,28 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  bool _handledInitialNotification = false;
+
   void _handleNotificationResponse(NotificationResponse response) {
-    final route = PushNotificationHandler.resolveRouteForPayload(
-      response.payload,
-    );
+    _dispatchNotificationPayload(response.payload);
+  }
+
+  void _dispatchNotificationPayload(String? payload) {
+    final route = PushNotificationHandler.resolveRouteForPayload(payload);
     if (route == null) return;
     _navigatorKey.currentState?.pushNamed(route);
+  }
+
+  Future<void> _handleInitialNotificationLaunch() async {
+    if (_handledInitialNotification) return;
+    _handledInitialNotification = true;
+    final payload = await LocalNotificationService.instance
+        .getLaunchNotificationPayload();
+    if (payload == null || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _dispatchNotificationPayload(payload);
+    });
   }
 
   void _setupGlobalDeepLinks() {
@@ -631,6 +647,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         return;
       }
       unawaited(AppSecurityService.instance.recordActivity());
+      unawaited(_handleInitialNotificationLaunch());
 
       // Initialize background Health synchronization worker asynchronously
       unawaited(

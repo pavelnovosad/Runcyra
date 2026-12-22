@@ -896,9 +896,14 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     await _loadCoachWorkspace(silent: true);
 
     // Notify that the AI coach adapted the plan
-    await PushNotificationHandler.instance.notifyPlanAdapted(
+    final notified = await PushNotificationHandler.instance.notifyPlanAdapted(
       'athlete profile updated'.tr(),
     );
+    if (!notified) {
+      debugPrint(
+        '[TrainingPlanScreen] notifyPlanAdapted skipped (permissions or plugin unavailable)',
+      );
+    }
   }
 
   Future<void> _generateCoachWeek() async {
@@ -907,14 +912,22 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
 
     // Schedule training plan notifications
     final todayRec = _coachTodayRecommendation;
+    var reminderOk = true;
     if (todayRec != null) {
-      await PushNotificationHandler.instance.scheduleTrainingReminder(
-        todayRec.headline,
-        7,
-        0, // default morning reminder
+      reminderOk = await PushNotificationHandler.instance
+          .scheduleTrainingReminder(
+            todayRec.headline,
+            7,
+            0, // default morning reminder
+          );
+    }
+    final summaryOk = await PushNotificationHandler.instance
+        .scheduleWeeklySummary();
+    if (!reminderOk || !summaryOk) {
+      debugPrint(
+        '[TrainingPlanScreen] notification schedule incomplete (reminder=$reminderOk, summary=$summaryOk)',
       );
     }
-    await PushNotificationHandler.instance.scheduleWeeklySummary();
     if (!mounted) return;
     HapticService.success();
     ScaffoldMessenger.of(context).showSnackBar(

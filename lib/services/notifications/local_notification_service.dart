@@ -224,6 +224,34 @@ class LocalNotificationService {
     }
   }
 
+  /// Returns the notification payload that launched the app on a cold start,
+  /// or `null` if the app was opened normally or no native plugin is attached.
+  Future<String?> getLaunchNotificationPayload() async {
+    if (kIsWeb) return null;
+    if (!_initialized) {
+      await initialize();
+      if (!_initialized) return null;
+    }
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details == null || !details.didNotificationLaunchApp) {
+        return null;
+      }
+      final payload = details.notificationResponse?.payload;
+      if (payload == null || payload.isEmpty) {
+        return null;
+      }
+      return payload;
+    } on MissingPluginException {
+      return null;
+    } catch (e) {
+      debugPrint(
+        '[LocalNotificationService] getLaunchNotificationPayload failed: $e',
+      );
+      return null;
+    }
+  }
+
   Future<void> cancel(int id) async {
     if (kIsWeb) return;
     try {
