@@ -1876,13 +1876,20 @@ class _GlucoseGraphPainter extends CustomPainter {
       ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round;
 
-    final glowPaint = Paint()
-      ..color = activeColor.withValues(alpha: 0.15)
+    final glowOuterPaint = Paint()
+      ..color = activeColor.withValues(alpha: 0.08)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 8.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+      ..strokeWidth = 10.0
+      ..strokeCap = StrokeCap.round;
 
-    canvas.drawPath(path, glowPaint);
+    final glowInnerPaint = Paint()
+      ..color = activeColor.withValues(alpha: 0.16)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6.0
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawPath(path, glowOuterPaint);
+    canvas.drawPath(path, glowInnerPaint);
     canvas.drawPath(path, linePaint);
 
     // Draw a pulsing dot at the last point
@@ -1894,12 +1901,16 @@ class _GlucoseGraphPainter extends CustomPainter {
         ..color = Colors.white
         ..style = PaintingStyle.fill;
 
-      final dotGlow = Paint()
-        ..color = activeColor
-        ..style = PaintingStyle.fill
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);
-
-      canvas.drawCircle(Offset(lastX, lastY), 8.0, dotGlow);
+      canvas.drawCircle(
+        Offset(lastX, lastY),
+        11.0,
+        Paint()..color = activeColor.withValues(alpha: 0.18),
+      );
+      canvas.drawCircle(
+        Offset(lastX, lastY),
+        7.5,
+        Paint()..color = activeColor.withValues(alpha: 0.38),
+      );
       canvas.drawCircle(Offset(lastX, lastY), 4.0, dotPaint);
     }
   }

@@ -1767,32 +1767,25 @@ class _ThermographyPainter extends CustomPainter {
     Color coreColor = Color.lerp(coldColor, hotColor, coreRatio) ?? mildColor;
 
     // Fill head and outer shell with peripheral color
-    fillPaint.shader = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [
-        peripheralColor.withValues(alpha: 0.15),
-        peripheralColor.withValues(alpha: 0.05),
-      ],
-    ).createShader(Rect.fromLTWH(0, 0, width, height));
+    fillPaint.shader = _shellShaderFor(width, height, peripheralColor);
     canvas.drawCircle(headCenter, headRadius - 1.5, fillPaint);
     canvas.drawPath(torsoPath, fillPaint);
     canvas.drawPath(legsPath, fillPaint);
 
-    // Core heat glow (internal thermal core)
-    final coreGlowPaint = Paint()
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
-
-    final coreGlowPath = Path()
-      ..moveTo(center - 10, height * 0.3)
-      ..lineTo(center + 10, height * 0.3)
-      ..lineTo(center + 8, height * 0.58)
-      ..lineTo(center - 8, height * 0.58)
-      ..close();
-
-    coreGlowPaint.color = coreColor.withValues(alpha: 0.45);
-    canvas.drawPath(coreGlowPath, coreGlowPaint);
+    // Core heat glow (layered translucent ovals, zero MaskFilter.blur)
+    final coreCenter = Offset(center, height * 0.44);
+    canvas.drawOval(
+      Rect.fromCenter(center: coreCenter, width: 42, height: height * 0.36),
+      Paint()..color = coreColor.withValues(alpha: 0.12),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: coreCenter, width: 30, height: height * 0.30),
+      Paint()..color = coreColor.withValues(alpha: 0.22),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: coreCenter, width: 20, height: height * 0.24),
+      Paint()..color = coreColor.withValues(alpha: 0.32),
+    );
 
     // Hemodynamic directional shunt arrows (rising lines representing vasoconstriction backflow)
     if (isColdActive && vasoconstriction > 0.4) {
@@ -1814,6 +1807,34 @@ class _ThermographyPainter extends CustomPainter {
 
       canvas.drawPath(arrowPath, arrowPaint);
     }
+  }
+
+  static Size? _cachedShellSize;
+  static int? _cachedShellColorKey;
+  static Shader? _cachedShellShader;
+
+  static Shader _shellShaderFor(
+    double width,
+    double height,
+    Color peripheralColor,
+  ) {
+    final size = Size(width, height);
+    final key = peripheralColor.toARGB32();
+    if (_cachedShellShader == null ||
+        _cachedShellSize != size ||
+        _cachedShellColorKey != key) {
+      _cachedShellSize = size;
+      _cachedShellColorKey = key;
+      _cachedShellShader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          peripheralColor.withValues(alpha: 0.15),
+          peripheralColor.withValues(alpha: 0.05),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, width, height));
+    }
+    return _cachedShellShader!;
   }
 
   @override

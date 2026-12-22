@@ -1682,25 +1682,27 @@ class _MetabolicCurvePainter extends CustomPainter {
 
     // Draw Area Gradient Fills
     final curveAreaPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          colorPink.withValues(alpha: 0.15),
-          colorCyan.withValues(alpha: 0.05),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromLTRB(0, 0, width, height))
+      ..shader = _areaShaderFor(width, height, colorPink, colorCyan)
       ..style = PaintingStyle.fill;
     canvas.drawPath(curveAreaPath, curveAreaPaint);
 
-    // Draw Neon Glow Curves
-    final glowPaint = Paint()
-      ..color = colorPink.withValues(alpha: 0.22)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
-    canvas.drawPath(curvePath, glowPaint);
+    // Draw layered translucent neon glow curves (zero MaskFilter.blur)
+    canvas.drawPath(
+      curvePath,
+      Paint()
+        ..color = colorPink.withValues(alpha: 0.10)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9.0
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawPath(
+      curvePath,
+      Paint()
+        ..color = colorPink.withValues(alpha: 0.20)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5.0
+        ..strokeCap = StrokeCap.round,
+    );
 
     // Draw Sharp Foreground Neon Curve
     final linePaint = Paint()
@@ -1721,27 +1723,24 @@ class _MetabolicCurvePainter extends CustomPainter {
           0.85 - 0.2 * (userX / width) - 0.6 * math.pow(userX / width, 3.5);
       final double userY = height * userCurveVal;
 
-      // Vertical Laser Beam
+      // Vertical Laser Beam (vertical gradient depends only on height/color)
       final beamPaint = Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.02),
-            colorCyan.withValues(alpha: 0.2),
-            Colors.white.withValues(alpha: 0.02),
-          ],
-        ).createShader(Rect.fromLTRB(userX - 1.5, 0, userX + 1.5, height))
+        ..shader = _beamShaderFor(height, colorCyan)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0;
       canvas.drawLine(Offset(userX, 0), Offset(userX, height), beamPaint);
 
-      // Target Glow Circle
-      final pointGlow = Paint()
-        ..color = colorPink.withValues(alpha: 0.4)
-        ..style = PaintingStyle.fill
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
-      canvas.drawCircle(Offset(userX, userY), 9.0, pointGlow);
+      // Layered translucent target glow circles (zero MaskFilter.blur)
+      canvas.drawCircle(
+        Offset(userX, userY),
+        11.5,
+        Paint()..color = colorPink.withValues(alpha: 0.16),
+      );
+      canvas.drawCircle(
+        Offset(userX, userY),
+        8.5,
+        Paint()..color = colorPink.withValues(alpha: 0.30),
+      );
 
       final pointBorder = Paint()
         ..color = colorPink
@@ -1754,6 +1753,59 @@ class _MetabolicCurvePainter extends CustomPainter {
         ..style = PaintingStyle.fill;
       canvas.drawCircle(Offset(userX, userY), 2.5, pointPaint);
     }
+  }
+
+  static Size? _cachedAreaSize;
+  static int? _cachedAreaColorsKey;
+  static Shader? _cachedAreaShader;
+  static double? _cachedBeamHeight;
+  static int? _cachedBeamColorKey;
+  static Shader? _cachedBeamShader;
+
+  static Shader _areaShaderFor(
+    double width,
+    double height,
+    Color colorPink,
+    Color colorCyan,
+  ) {
+    final size = Size(width, height);
+    final colorsKey = Object.hash(colorPink.toARGB32(), colorCyan.toARGB32());
+    if (_cachedAreaShader == null ||
+        _cachedAreaSize != size ||
+        _cachedAreaColorsKey != colorsKey) {
+      _cachedAreaSize = size;
+      _cachedAreaColorsKey = colorsKey;
+      _cachedAreaShader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          colorPink.withValues(alpha: 0.15),
+          colorCyan.withValues(alpha: 0.05),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromLTRB(0, 0, width, height));
+    }
+    return _cachedAreaShader!;
+  }
+
+  static Shader _beamShaderFor(double height, Color colorCyan) {
+    final colorKey = colorCyan.toARGB32();
+    if (_cachedBeamShader == null ||
+        _cachedBeamHeight != height ||
+        _cachedBeamColorKey != colorKey) {
+      _cachedBeamHeight = height;
+      _cachedBeamColorKey = colorKey;
+      _cachedBeamShader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: 0.02),
+          colorCyan.withValues(alpha: 0.2),
+          Colors.white.withValues(alpha: 0.02),
+        ],
+      ).createShader(Rect.fromLTRB(0, 0, 1, height));
+    }
+    return _cachedBeamShader!;
   }
 
   @override

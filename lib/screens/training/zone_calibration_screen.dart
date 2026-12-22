@@ -1652,18 +1652,15 @@ class _ZoneTachometerPainter extends CustomPainter {
     canvas.drawLine(center, needleEnd, needlePaint);
 
     // Draw text inside the hub
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: 'Z${animatedZoneIndex.round() + 1}',
-        style: TextStyle(
-          color: _getZoneColor(animatedZoneIndex.round()),
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          fontFamily: 'Roboto',
-        ),
+    final textPainter = _cachedTextPainter(
+      'Z${animatedZoneIndex.round() + 1}',
+      TextStyle(
+        color: _getZoneColor(animatedZoneIndex.round()),
+        fontSize: 10,
+        fontWeight: FontWeight.bold,
+        fontFamily: 'Roboto',
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     textPainter.paint(
       canvas,
       Offset(
@@ -1674,40 +1671,53 @@ class _ZoneTachometerPainter extends CustomPainter {
 
     // Draw active value in the center bottom
     final activeValue = _getActiveValue(animatedZoneIndex.round());
-    final valuePainter = TextPainter(
-      text: TextSpan(
-        text: activeValue,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 15,
-          fontWeight: FontWeight.w900,
-          fontFamily: 'Roboto',
-        ),
+    final valuePainter = _cachedTextPainter(
+      activeValue,
+      const TextStyle(
+        color: Colors.white,
+        fontSize: 15,
+        fontWeight: FontWeight.w900,
+        fontFamily: 'Roboto',
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     valuePainter.paint(
       canvas,
       Offset(center.dx - valuePainter.width / 2, center.dy + 35),
     );
 
     // Label below value
-    final labelPainter = TextPainter(
-      text: TextSpan(
-        text: metric == 'HR' ? 'bpm' : (metric == 'PACE' ? 'min/km' : 'W'),
-        style: const TextStyle(
-          color: Colors.white54,
-          fontSize: 9,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-        ),
+    final labelPainter = _cachedTextPainter(
+      metric == 'HR' ? 'bpm' : (metric == 'PACE' ? 'min/km' : 'W'),
+      const TextStyle(
+        color: Colors.white54,
+        fontSize: 9,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 0.5,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     labelPainter.paint(
       canvas,
       Offset(center.dx - labelPainter.width / 2, center.dy + 52),
     );
+  }
+
+  static final Map<String, TextPainter> _textPainterCache =
+      <String, TextPainter>{};
+
+  static TextPainter _cachedTextPainter(String text, TextStyle style) {
+    final key =
+        '$text|${style.color?.toARGB32()}|${style.fontSize}|${style.fontWeight?.value}|${style.letterSpacing}|${style.fontFamily}';
+    final existing = _textPainterCache[key];
+    if (existing != null) return existing;
+    if (_textPainterCache.length > 96) {
+      _textPainterCache.clear();
+    }
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _textPainterCache[key] = tp;
+    return tp;
   }
 
   Color _getZoneColor(int index) {

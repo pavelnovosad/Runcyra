@@ -22,23 +22,73 @@ class WindVectorCompassPainter extends CustomPainter {
     this.isGusting = false,
   });
 
+  static Size? _cachedBgSize;
+  static Shader? _cachedBgShader;
+  static double? _cachedSweepRadius;
+  static Shader? _cachedSweepShader;
+  static final Map<String, TextPainter> _textPainterCache =
+      <String, TextPainter>{};
+
+  static TextPainter _cachedTextPainter(
+    String text,
+    TextStyle style, {
+    TextAlign textAlign = TextAlign.start,
+  }) {
+    final key =
+        '$text|${style.color?.toARGB32()}|${style.fontSize}|${style.fontWeight?.value}|${style.letterSpacing}|${style.height}|${textAlign.index}';
+    final existing = _textPainterCache[key];
+    if (existing != null) return existing;
+    if (_textPainterCache.length > 96) {
+      _textPainterCache.clear();
+    }
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textAlign: textAlign,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _textPainterCache[key] = tp;
+    return tp;
+  }
+
+  static Shader _bgShaderFor(Size size, Offset center, double radius) {
+    if (_cachedBgShader == null || _cachedBgSize != size) {
+      _cachedBgSize = size;
+      _cachedBgShader = const RadialGradient(
+        center: Alignment.center,
+        radius: 0.95,
+        colors: [Color(0xFF161618), Color(0xFF0A0F1D), Color(0xFF060913)],
+        stops: [0.0, 0.7, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    }
+    return _cachedBgShader!;
+  }
+
+  static Shader _sweepShaderFor(double radius) {
+    if (_cachedSweepShader == null || _cachedSweepRadius != radius) {
+      _cachedSweepRadius = radius;
+      _cachedSweepShader = SweepGradient(
+        center: Alignment.center,
+        startAngle: -math.pi / 3,
+        endAngle: 0.0,
+        colors: [
+          Colors.transparent,
+          const Color(0xFF38BDF8).withValues(alpha: 0.02),
+          const Color(0xFF38BDF8).withValues(alpha: 0.12),
+        ],
+        stops: const [0.0, 0.6, 1.0],
+      ).createShader(Rect.fromCircle(center: Offset.zero, radius: radius));
+    }
+    return _cachedSweepShader!;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.min(size.width, size.height) / 2 - 12;
 
-    // 1. Dark Radar Background Disk with Radial Gradient
-    final bgGradient = RadialGradient(
-      center: Alignment.center,
-      radius: 0.95,
-      colors: const [Color(0xFF161618), Color(0xFF0A0F1D), Color(0xFF060913)],
-      stops: const [0.0, 0.7, 1.0],
-    );
-
+    // 1. Dark Radar Background Disk with cached Radial Gradient
     final bgPaint = Paint()
-      ..shader = bgGradient.createShader(
-        Rect.fromCircle(center: center, radius: radius),
-      )
+      ..shader = _bgShaderFor(size, center, radius)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, radius, bgPaint);
 
@@ -148,20 +198,17 @@ class WindVectorCompassPainter extends CustomPainter {
       );
 
       final isNorth = entry.key == 'N';
-      final tp = TextPainter(
-        text: TextSpan(
-          text: entry.key,
-          style: TextStyle(
-            color: isNorth
-                ? const Color(0xFFF43F5E)
-                : Colors.white.withValues(alpha: 0.45),
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.5,
-          ),
+      final tp = _cachedTextPainter(
+        entry.key,
+        TextStyle(
+          color: isNorth
+              ? const Color(0xFFF43F5E)
+              : Colors.white.withValues(alpha: 0.45),
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
 
       tp.paint(
         canvas,
@@ -207,33 +254,16 @@ class WindVectorCompassPainter extends CustomPainter {
     double radius,
     double currentSweepAngle,
   ) {
-    final sweepRect = Rect.fromCircle(center: center, radius: radius);
-
-    // Rotating sweep gradient cone
-    final sweepGradient = SweepGradient(
-      center: Alignment.center,
-      startAngle: currentSweepAngle - math.pi / 3,
-      endAngle: currentSweepAngle,
-      colors: [
-        Colors.transparent,
-        const Color(0xFF38BDF8).withValues(alpha: 0.02),
-        const Color(0xFF38BDF8).withValues(alpha: 0.12),
-      ],
-      stops: const [0.0, 0.6, 1.0],
-      transform: const GradientRotation(0.0),
-    );
-
+    final localRect = Rect.fromCircle(center: Offset.zero, radius: radius);
     final sweepPaint = Paint()
-      ..shader = sweepGradient.createShader(sweepRect)
+      ..shader = _sweepShaderFor(radius)
       ..style = PaintingStyle.fill;
 
-    canvas.drawArc(
-      sweepRect,
-      currentSweepAngle - math.pi / 3,
-      math.pi / 3,
-      true,
-      sweepPaint,
-    );
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(currentSweepAngle);
+    canvas.drawArc(localRect, -math.pi / 3, math.pi / 3, true, sweepPaint);
+    canvas.restore();
 
     // Leading edge beam line
     final beamTarget = Offset(
@@ -391,19 +421,16 @@ class WindVectorCompassPainter extends CustomPainter {
     canvas.drawCircle(center, hubRadius, hubBorderPaint);
 
     // Digital readout inside center hub
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: '${conditions.windSpeedMps.toStringAsFixed(1)}\nm/s',
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.w900,
-          height: 1.1,
-        ),
+    final textPainter = _cachedTextPainter(
+      '${conditions.windSpeedMps.toStringAsFixed(1)}\nm/s',
+      const TextStyle(
+        color: Colors.white,
+        fontSize: 10,
+        fontWeight: FontWeight.w900,
+        height: 1.1,
       ),
       textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
 
     textPainter.paint(
       canvas,

@@ -134,13 +134,15 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
                       setState(() => _isInteracting = false);
                     },
                     behavior: HitTestBehavior.opaque,
-                    child: CustomPaint(
-                      size: Size(constraints.maxWidth, double.infinity),
-                      painter: _ThresholdCurveChartPainter(
-                        profile: widget.profile,
-                        activePoint: active,
-                        scrubFraction: _scrubFraction ?? 0.5,
-                        isInteracting: _isInteracting,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size(constraints.maxWidth, double.infinity),
+                        painter: _ThresholdCurveChartPainter(
+                          profile: widget.profile,
+                          activePoint: active,
+                          scrubFraction: _scrubFraction ?? 0.5,
+                          isInteracting: _isInteracting,
+                        ),
                       ),
                     ),
                   ),
@@ -389,7 +391,11 @@ class _ThresholdCurveChartPainter extends CustomPainter {
       ..color = Colors.white.withValues(alpha: 0.04)
       ..strokeWidth = 1.0;
 
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
+    final axisLabelStyle = TextStyle(
+      color: Colors.white.withValues(alpha: 0.3),
+      fontSize: 9,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
 
     for (int step = 0; step <= 3; step++) {
       final veVal = (maxVe * (step / 3.0)).round();
@@ -400,16 +406,8 @@ class _ThresholdCurveChartPainter extends CustomPainter {
         gridPaint,
       );
 
-      // Label on left Y-axis
-      textPainter.text = TextSpan(
-        text: '$veVal',
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.3),
-          fontSize: 9,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      );
-      textPainter.layout();
+      // Label on left Y-axis (cached)
+      final textPainter = _cachedTextPainter('$veVal', axisLabelStyle);
       textPainter.paint(
         canvas,
         Offset(
@@ -445,17 +443,9 @@ class _ThresholdCurveChartPainter extends CustomPainter {
     veAreaPath.lineTo(mapX(points.last.speedKmh), topMargin + plotHeight);
     veAreaPath.close();
 
-    // Fill under VE with soft cyan/white gradient
-    final areaGradient = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [
-        _vt1Cyan.withValues(alpha: 0.16),
-        _vt1Cyan.withValues(alpha: 0.0),
-      ],
-    );
+    // Fill under VE with cached soft cyan/white gradient
     final areaPaint = Paint()
-      ..shader = areaGradient.createShader(
+      ..shader = _areaShaderFor(
         Rect.fromLTWH(leftMargin, topMargin, plotWidth, plotHeight),
       )
       ..style = PaintingStyle.fill;
@@ -510,13 +500,16 @@ class _ThresholdCurveChartPainter extends CustomPainter {
       cursorPaint,
     );
 
-    // Outer glow halo
+    // Outer glow halo (layered translucent circles, zero MaskFilter.blur)
     canvas.drawCircle(
       Offset(scrubX, scrubYVe),
-      8.0,
-      Paint()
-        ..color = _vt1Cyan.withValues(alpha: 0.25)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      10.5,
+      Paint()..color = _vt1Cyan.withValues(alpha: 0.12),
+    );
+    canvas.drawCircle(
+      Offset(scrubX, scrubYVe),
+      7.0,
+      Paint()..color = _vt1Cyan.withValues(alpha: 0.24),
     );
 
     // Inner bright cursor point
@@ -563,19 +556,51 @@ class _ThresholdCurveChartPainter extends CustomPainter {
       Paint()..color = color,
     );
 
-    final tp = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: const TextStyle(
-          color: Colors.black,
-          fontSize: 8.5,
-          fontWeight: FontWeight.w900,
-        ),
+    final tp = _cachedTextPainter(
+      label,
+      const TextStyle(
+        color: Colors.black,
+        fontSize: 8.5,
+        fontWeight: FontWeight.w900,
       ),
-      textDirection: TextDirection.ltr,
     );
-    tp.layout();
     tp.paint(canvas, Offset(x - (tp.width / 2), topY + 6 - (tp.height / 2)));
+  }
+
+  static final Map<String, TextPainter> _textPainterCache =
+      <String, TextPainter>{};
+  static Rect? _cachedAreaRect;
+  static Shader? _cachedAreaShader;
+
+  static TextPainter _cachedTextPainter(String text, TextStyle style) {
+    final key =
+        '$text|${style.color?.toARGB32()}|${style.fontSize}|${style.fontWeight?.value}';
+    final existing = _textPainterCache[key];
+    if (existing != null) return existing;
+    if (_textPainterCache.length > 96) {
+      _textPainterCache.clear();
+    }
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _textPainterCache[key] = tp;
+    return tp;
+  }
+
+  static Shader _areaShaderFor(Rect rect) {
+    if (_cachedAreaShader == null || _cachedAreaRect != rect) {
+      _cachedAreaRect = rect;
+      _cachedAreaShader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          _vt1Cyan.withValues(alpha: 0.16),
+          _vt1Cyan.withValues(alpha: 0.0),
+        ],
+      ).createShader(rect);
+    }
+    return _cachedAreaShader!;
   }
 
   @override

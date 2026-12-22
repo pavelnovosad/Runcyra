@@ -2057,11 +2057,7 @@ class _LivePhysioDualGraphPainter extends CustomPainter {
       ..lineTo(0, height)
       ..close();
     final leftAreaPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [colorCyan.withValues(alpha: 0.1), Colors.transparent],
-      ).createShader(Rect.fromLTRB(0, 0, width, height));
+      ..shader = _leftAreaShaderFor(width, height, colorCyan);
     canvas.drawPath(leftAreaPath, leftAreaPaint);
 
     final rightAreaPath = Path.from(rightPath)
@@ -2069,24 +2065,28 @@ class _LivePhysioDualGraphPainter extends CustomPainter {
       ..lineTo(0, height)
       ..close();
     final rightAreaPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [colorGreen.withValues(alpha: 0.08), Colors.transparent],
-      ).createShader(Rect.fromLTRB(0, 0, width, height));
+      ..shader = _rightAreaShaderFor(width, height, colorGreen);
     canvas.drawPath(rightAreaPath, rightAreaPaint);
 
-    // Glow lines underneath
-    final glowPaint = Paint()
+    // Layered translucent glow lines underneath (zero MaskFilter.blur)
+    final outerGlowPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+      ..strokeWidth = 7.5
+      ..strokeCap = StrokeCap.round;
+    final innerGlowPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.round;
 
-    glowPaint.color = colorCyan.withValues(alpha: 0.2);
-    canvas.drawPath(leftPath, glowPaint);
+    outerGlowPaint.color = colorCyan.withValues(alpha: 0.09);
+    innerGlowPaint.color = colorCyan.withValues(alpha: 0.18);
+    canvas.drawPath(leftPath, outerGlowPaint);
+    canvas.drawPath(leftPath, innerGlowPaint);
 
-    glowPaint.color = colorGreen.withValues(alpha: 0.15);
-    canvas.drawPath(rightPath, glowPaint);
+    outerGlowPaint.color = colorGreen.withValues(alpha: 0.07);
+    innerGlowPaint.color = colorGreen.withValues(alpha: 0.14);
+    canvas.drawPath(rightPath, outerGlowPaint);
+    canvas.drawPath(rightPath, innerGlowPaint);
 
     // Fine lines foreground
     final linePaint = Paint()
@@ -2107,6 +2107,47 @@ class _LivePhysioDualGraphPainter extends CustomPainter {
     final Offset rightPt = Offset(width, normalizeSmO2(smo2RightHistory.last));
     canvas.drawCircle(rightPt, 5, Paint()..color = colorGreen);
     canvas.drawCircle(rightPt, 2, Paint()..color = Colors.white);
+  }
+
+  static Size? _cachedLeftSize;
+  static int? _cachedLeftColorKey;
+  static Shader? _cachedLeftShader;
+  static Size? _cachedRightSize;
+  static int? _cachedRightColorKey;
+  static Shader? _cachedRightShader;
+
+  static Shader _leftAreaShaderFor(double width, double height, Color color) {
+    final size = Size(width, height);
+    final key = color.toARGB32();
+    if (_cachedLeftShader == null ||
+        _cachedLeftSize != size ||
+        _cachedLeftColorKey != key) {
+      _cachedLeftSize = size;
+      _cachedLeftColorKey = key;
+      _cachedLeftShader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [color.withValues(alpha: 0.1), Colors.transparent],
+      ).createShader(Rect.fromLTRB(0, 0, width, height));
+    }
+    return _cachedLeftShader!;
+  }
+
+  static Shader _rightAreaShaderFor(double width, double height, Color color) {
+    final size = Size(width, height);
+    final key = color.toARGB32();
+    if (_cachedRightShader == null ||
+        _cachedRightSize != size ||
+        _cachedRightColorKey != key) {
+      _cachedRightSize = size;
+      _cachedRightColorKey = key;
+      _cachedRightShader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [color.withValues(alpha: 0.08), Colors.transparent],
+      ).createShader(Rect.fromLTRB(0, 0, width, height));
+    }
+    return _cachedRightShader!;
   }
 
   @override
