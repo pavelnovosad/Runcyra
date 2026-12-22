@@ -366,6 +366,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _activityType = activityType;
     _isRecording = true;
     _isPaused = false;
+    _resetLiveTelemetryThrottle();
     _startedAt = DateTime.now();
     _lastResumeAt = _startedAt;
     _lastPosition = null;
@@ -654,6 +655,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _isRecording = false;
     _isPaused = false;
     _isAutoPaused = false;
+    _resetLiveTelemetryThrottle();
     _lowSpeedSince = null;
     _lastMovementAt = null;
     _startedAt = null;
@@ -1124,6 +1126,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _isRecording = true;
     _isPaused = startPaused;
     _isAutoPaused = false;
+    _resetLiveTelemetryThrottle();
     _lowSpeedSince = null;
     _startedAt = checkpoint.startedAt;
     _activeElapsed = Duration(seconds: checkpoint.activeElapsedSeconds);
@@ -1203,6 +1206,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _isRecording = true;
     _isPaused = false;
     _isAutoPaused = false;
+    _resetLiveTelemetryThrottle();
     _lowSpeedSince = null;
     _startedAt = customStart ?? DateTime.now();
     _lastResumeAt = _startedAt;
@@ -1289,7 +1293,16 @@ class ActivityRecordingService extends ChangeNotifier {
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
+  static const Duration _liveTelemetryMinInterval = Duration(seconds: 5);
   String? _lastLiveTelemetrySignature;
+  String? _lastUrgentTelemetrySignature;
+  DateTime? _lastLiveTelemetrySentAt;
+
+  void _resetLiveTelemetryThrottle() {
+    _lastLiveTelemetrySignature = null;
+    _lastUrgentTelemetrySignature = null;
+    _lastLiveTelemetrySentAt = null;
+  }
 
   void _syncLiveActivityTelemetry() {
     if (!_isRecording) return;
@@ -1310,7 +1323,19 @@ class ActivityRecordingService extends ChangeNotifier {
     final signature =
         '${_distanceKm.toStringAsFixed(3)}|$pace|$duration|$hr|$zone|$_isPaused|${_activeIntervalLabel ?? ''}|${latestCheer ?? ''}';
     if (signature == _lastLiveTelemetrySignature) return;
+
+    final now = DateTime.now();
+    final urgentSignature =
+        '$_isPaused|$zone|${_activeIntervalLabel ?? ''}|${latestCheer ?? ''}';
+    if (urgentSignature == _lastUrgentTelemetrySignature &&
+        _lastLiveTelemetrySentAt != null &&
+        now.difference(_lastLiveTelemetrySentAt!) < _liveTelemetryMinInterval) {
+      return;
+    }
+
     _lastLiveTelemetrySignature = signature;
+    _lastUrgentTelemetrySignature = urgentSignature;
+    _lastLiveTelemetrySentAt = now;
 
     unawaited(
       LiveActivityService.instance.updateRunningActivity(

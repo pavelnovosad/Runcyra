@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,22 @@ import '../aws/aws_backup_service.dart';
 import '../security/secure_storage_service.dart';
 import '../training/training_service.dart';
 import 'nutrition_service.dart';
+
+List<GlucoseCheckpoint> _decodeAndSortGlucoseCheckpointsIsolate(
+  List<String> raw,
+) {
+  final items =
+      raw
+          .map((item) => jsonDecode(item) as Map<String, dynamic>)
+          .map(GlucoseCheckpoint.fromJson)
+          .toList(growable: false)
+        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+  return items;
+}
+
+List<String> _encodeGlucoseCheckpointsIsolate(List<Map<String, dynamic>> maps) {
+  return maps.map(jsonEncode).toList(growable: false);
+}
 
 enum GlucoseTemplateKind { fastingCheck, steadyDay, postMealCheck }
 
@@ -26,12 +43,15 @@ class GlucoseCommandService {
   static DateTime? _cachedAt;
   static Future<GlucoseCommandSnapshot>? _inFlightBuild;
   static int _cacheEpoch = 0;
+  static List<GlucoseCheckpoint>? _cachedCheckpoints;
+  static SharedPreferences? _cachedPrefs;
 
   static void clearCache() {
     _cacheEpoch++;
     _cachedSnapshot = null;
     _cachedAt = null;
     _inFlightBuild = null;
+    _cachedCheckpoints = null;
   }
 
   final TrainingService _trainingService;
@@ -290,11 +310,16 @@ class GlucoseCommandService {
   }
 
   Future<List<GlucoseCheckpoint>> loadCheckpoints() async {
+    final cached = _cachedCheckpoints;
+    if (cached != null) {
+      return List<GlucoseCheckpoint>.from(cached);
+    }
+    final epoch = _cacheEpoch;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
     var raw = secureStorage.getStringList(_storageKey);
     if (raw == null || raw.isEmpty) {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
       final legacy = prefs.getStringList(_storageKey);
       if (legacy != null && legacy.isNotEmpty) {
         raw = legacy;
@@ -302,28 +327,40 @@ class GlucoseCommandService {
         await prefs.remove(_storageKey);
       }
     }
-    raw ??= <String>[];
-    final items =
-        raw
-            .map((item) => jsonDecode(item) as Map<String, dynamic>)
-            .map(GlucoseCheckpoint.fromJson)
-            .toList(growable: false)
-          ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    return items;
+    if (raw == null || raw.isEmpty) {
+      if (_cacheEpoch == epoch) {
+        _cachedCheckpoints = const <GlucoseCheckpoint>[];
+      }
+      return <GlucoseCheckpoint>[];
+    }
+    final items = raw.length >= 25
+        ? await compute(_decodeAndSortGlucoseCheckpointsIsolate, raw)
+        : _decodeAndSortGlucoseCheckpointsIsolate(raw);
+    if (_cacheEpoch == epoch) {
+      _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(items);
+    }
+    return List<GlucoseCheckpoint>.from(items);
   }
 
   Future<void> _saveCheckpoints(List<GlucoseCheckpoint> next) async {
+    final sorted = List<GlucoseCheckpoint>.from(next)
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    final maps = sorted.map((item) => item.toJson()).toList(growable: false);
+    final encoded = maps.length >= 25
+        ? await compute(_encodeGlucoseCheckpointsIsolate, maps)
+        : _encodeGlucoseCheckpointsIsolate(maps);
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
-    await secureStorage.put(
-      _storageKey,
-      next.map((item) => jsonEncode(item.toJson())).toList(growable: false),
-    );
-    final prefs = await SharedPreferences.getInstance();
+    await secureStorage.put(_storageKey, encoded);
+    final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
     if (prefs.containsKey(_storageKey)) {
       await prefs.remove(_storageKey);
     }
-    clearCache();
+    _cacheEpoch++;
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _inFlightBuild = null;
+    _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(sorted);
   }
 
   Future<void> addTemplateCheckpoint(GlucoseTemplateKind kind) async {

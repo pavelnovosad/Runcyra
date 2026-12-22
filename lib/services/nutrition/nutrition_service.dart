@@ -88,7 +88,12 @@ class NutritionService {
     return SecureStorageService.instance.getString(key);
   }
 
-  Future<void> _writeValue(String key, String value) async {
+  Future<void> _writeValue(
+    String key,
+    String value, {
+    bool notifyRefresh = true,
+    bool scheduleBackup = true,
+  }) async {
     _decodedCache.remove(key);
     _foodEntriesCache.remove(key);
     _hydrationCache.remove(key);
@@ -97,15 +102,24 @@ class NutritionService {
     _glucoseCache.remove(key);
     _foodsCache.remove(key);
     await SecureStorageService.instance.put(key, value);
-    AppRefreshService.instance.bump();
-    AwsBackupService.instance.scheduleSync();
+    if (notifyRefresh) {
+      AppRefreshService.instance.bump();
+    }
+    if (scheduleBackup) {
+      AwsBackupService.instance.scheduleSync();
+    }
   }
 
   Future<void> saveMealEntry(FoodEntry entry) async {
     final entries = await getMealEntries();
     entries.add(entry);
-    await _writeList(_mealsKey, entries.map((e) => e.toJson()).toList());
-    await registerRecentFood(entry.food);
+    await _writeList(
+      _mealsKey,
+      entries.map((e) => e.toJson()).toList(),
+      notifyRefresh: false,
+      scheduleBackup: false,
+    );
+    await registerRecentFood(entry.food, notifyRefresh: true);
     _scheduleCoachRefresh('Nutrition log updated');
   }
 
@@ -290,9 +304,14 @@ class NutritionService {
   }) async {
     final entries = await getSupplementEntries();
     entries.add(entry);
-    await _writeList(_supplementsKey, entries.map((e) => e.toJson()).toList());
+    await _writeList(
+      _supplementsKey,
+      entries.map((e) => e.toJson()).toList(),
+      notifyRefresh: sourceFood == null,
+      scheduleBackup: sourceFood == null,
+    );
     if (sourceFood != null) {
-      await registerRecentFood(sourceFood);
+      await registerRecentFood(sourceFood, notifyRefresh: true);
     }
     _scheduleCoachRefresh('Supplement routine updated');
   }
@@ -336,11 +355,18 @@ class NutritionService {
     );
   }
 
-  Future<void> registerRecentFood(Food food) async {
+  Future<void> registerRecentFood(
+    Food food, {
+    bool notifyRefresh = true,
+  }) async {
     final items = await getRecentFoods();
     final withoutCurrent = items.where((item) => item.id != food.id).toList();
     final updated = [food, ...withoutCurrent].take(40).toList();
-    await _writeList(_recentItemsKey, updated.map((f) => f.toJson()).toList());
+    await _writeList(
+      _recentItemsKey,
+      updated.map((f) => f.toJson()).toList(),
+      notifyRefresh: notifyRefresh,
+    );
   }
 
   Future<List<Food>> getRecentFoods({NutritionCategory? category}) async {
@@ -462,11 +488,21 @@ class NutritionService {
     await _writeList(key, foods.map((item) => item.toJson()).toList());
   }
 
-  Future<void> _writeList(String key, List<Map<String, dynamic>> value) async {
-    final encoded = value.length >= 40
+  Future<void> _writeList(
+    String key,
+    List<Map<String, dynamic>> value, {
+    bool notifyRefresh = true,
+    bool scheduleBackup = true,
+  }) async {
+    final encoded = value.length >= 30
         ? await compute(_encodeNutritionJsonIsolate, value)
         : jsonEncode(value);
-    await _writeValue(key, encoded);
+    await _writeValue(
+      key,
+      encoded,
+      notifyRefresh: notifyRefresh,
+      scheduleBackup: scheduleBackup,
+    );
   }
 
   Future<void> saveGlucoseReading(GlucoseReading reading) async {

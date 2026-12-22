@@ -1,10 +1,29 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/habit_models.dart';
 import '../aws/aws_backup_service.dart';
 import '../security/secure_storage_service.dart';
+
+List<HabitLogEntry> _decodeHabitLogsIsolate(String raw) {
+  final decoded = jsonDecode(raw) as List<dynamic>;
+  return decoded
+      .map((item) => HabitLogEntry.fromJson(item as Map<String, dynamic>))
+      .toList(growable: false);
+}
+
+List<RecoveryCheckIn> _decodeRecoveryCheckInsIsolate(String raw) {
+  final decoded = jsonDecode(raw) as List<dynamic>;
+  return decoded
+      .map((item) => RecoveryCheckIn.fromJson(item as Map<String, dynamic>))
+      .toList(growable: false)
+    ..sort((a, b) => a.date.compareTo(b.date));
+}
+
+String _encodeHabitJsonListIsolate(List<Map<String, dynamic>> items) =>
+    jsonEncode(items);
 
 class HabitService {
   static const String _habitsKey = 'habit_definitions_v1';
@@ -21,8 +40,10 @@ class HabitService {
   static String? _cachedLogsRaw;
   static List<RecoveryCheckIn>? _cachedCheckIns;
   static String? _cachedCheckInsRaw;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedDashboardSnapshot = null;
     _cachedDashboardAt = null;
     _inFlightDashboard = null;
@@ -245,12 +266,15 @@ class HabitService {
   }
 
   Future<List<HabitLogEntry>> _getHabitLogs() async {
+    final epoch = _cacheEpoch;
     final raw = await SecureStorageService.instance.getStringMigrated(
       _habitLogsKey,
     );
     if (raw == null || raw.isEmpty) {
-      _cachedLogs = const [];
-      _cachedLogsRaw = raw;
+      if (_cacheEpoch == epoch) {
+        _cachedLogs = const [];
+        _cachedLogsRaw = raw;
+      }
       return <HabitLogEntry>[];
     }
     if (_cachedLogs != null && _cachedLogsRaw == raw) {
@@ -258,12 +282,13 @@ class HabitService {
     }
 
     try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final parsed = decoded
-          .map((item) => HabitLogEntry.fromJson(item as Map<String, dynamic>))
-          .toList();
-      _cachedLogs = List<HabitLogEntry>.unmodifiable(parsed);
-      _cachedLogsRaw = raw;
+      final parsed = raw.length >= 16384
+          ? await compute(_decodeHabitLogsIsolate, raw)
+          : _decodeHabitLogsIsolate(raw);
+      if (_cacheEpoch == epoch) {
+        _cachedLogs = List<HabitLogEntry>.unmodifiable(parsed);
+        _cachedLogsRaw = raw;
+      }
       return List<HabitLogEntry>.from(parsed);
     } catch (_) {
       return <HabitLogEntry>[];
@@ -271,12 +296,15 @@ class HabitService {
   }
 
   Future<List<RecoveryCheckIn>> _getRecoveryCheckIns() async {
+    final epoch = _cacheEpoch;
     final raw = await SecureStorageService.instance.getStringMigrated(
       _checkInsKey,
     );
     if (raw == null || raw.isEmpty) {
-      _cachedCheckIns = const [];
-      _cachedCheckInsRaw = raw;
+      if (_cacheEpoch == epoch) {
+        _cachedCheckIns = const [];
+        _cachedCheckInsRaw = raw;
+      }
       return <RecoveryCheckIn>[];
     }
     if (_cachedCheckIns != null && _cachedCheckInsRaw == raw) {
@@ -284,17 +312,13 @@ class HabitService {
     }
 
     try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final parsed =
-          decoded
-              .map(
-                (item) =>
-                    RecoveryCheckIn.fromJson(item as Map<String, dynamic>),
-              )
-              .toList()
-            ..sort((a, b) => a.date.compareTo(b.date));
-      _cachedCheckIns = List<RecoveryCheckIn>.unmodifiable(parsed);
-      _cachedCheckInsRaw = raw;
+      final parsed = raw.length >= 16384
+          ? await compute(_decodeRecoveryCheckInsIsolate, raw)
+          : _decodeRecoveryCheckInsIsolate(raw);
+      if (_cacheEpoch == epoch) {
+        _cachedCheckIns = List<RecoveryCheckIn>.unmodifiable(parsed);
+        _cachedCheckInsRaw = raw;
+      }
       return List<RecoveryCheckIn>.from(parsed);
     } catch (_) {
       return <RecoveryCheckIn>[];
@@ -303,36 +327,51 @@ class HabitService {
 
   Future<void> _saveHabits(List<HabitDefinition> habits) async {
     _invalidateDashboard();
+    final epoch = _cacheEpoch;
     final encoded = jsonEncode(habits.map((habit) => habit.toJson()).toList());
     await SecureStorageService.instance.putAndPurgeLegacy(_habitsKey, encoded);
-    _cachedHabits = List<HabitDefinition>.unmodifiable(habits);
-    _cachedHabitsRaw = encoded;
+    if (_cacheEpoch == epoch) {
+      _cachedHabits = List<HabitDefinition>.unmodifiable(habits);
+      _cachedHabitsRaw = encoded;
+    }
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> _saveHabitLogs(List<HabitLogEntry> logs) async {
     _invalidateDashboard();
-    final encoded = jsonEncode(logs.map((entry) => entry.toJson()).toList());
+    final epoch = _cacheEpoch;
+    final maps = logs.map((entry) => entry.toJson()).toList(growable: false);
+    final encoded = maps.length >= 30
+        ? await compute(_encodeHabitJsonListIsolate, maps)
+        : _encodeHabitJsonListIsolate(maps);
     await SecureStorageService.instance.putAndPurgeLegacy(
       _habitLogsKey,
       encoded,
     );
-    _cachedLogs = List<HabitLogEntry>.unmodifiable(logs);
-    _cachedLogsRaw = encoded;
+    if (_cacheEpoch == epoch) {
+      _cachedLogs = List<HabitLogEntry>.unmodifiable(logs);
+      _cachedLogsRaw = encoded;
+    }
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> _saveRecoveryCheckIns(List<RecoveryCheckIn> checkIns) async {
     _invalidateDashboard();
+    final epoch = _cacheEpoch;
     final sorted = List<RecoveryCheckIn>.from(checkIns)
       ..sort((a, b) => a.date.compareTo(b.date));
-    final encoded = jsonEncode(sorted.map((entry) => entry.toJson()).toList());
+    final maps = sorted.map((entry) => entry.toJson()).toList(growable: false);
+    final encoded = maps.length >= 30
+        ? await compute(_encodeHabitJsonListIsolate, maps)
+        : _encodeHabitJsonListIsolate(maps);
     await SecureStorageService.instance.putAndPurgeLegacy(
       _checkInsKey,
       encoded,
     );
-    _cachedCheckIns = List<RecoveryCheckIn>.unmodifiable(sorted);
-    _cachedCheckInsRaw = encoded;
+    if (_cacheEpoch == epoch) {
+      _cachedCheckIns = List<RecoveryCheckIn>.unmodifiable(sorted);
+      _cachedCheckInsRaw = encoded;
+    }
     AwsBackupService.instance.scheduleSync();
   }
 

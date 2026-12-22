@@ -26,6 +26,7 @@ class LiveActivityService {
   int _lastHeartRate = 0;
   int _lastHeartRateZone = 1;
   bool _isPaused = false;
+  bool _updateChannelUnavailable = false;
 
   /// Whether a Live Activity is currently active on the Lock Screen / Dynamic Island.
   bool get isActive => _isActive;
@@ -151,6 +152,7 @@ class LiveActivityService {
     _isPaused = isPaused;
 
     if (!_isActive) return false;
+    if (_updateChannelUnavailable) return false;
     if (!_isIOS) return true;
 
     try {
@@ -174,7 +176,8 @@ class LiveActivityService {
       );
       return false;
     } on MissingPluginException {
-      return true;
+      _updateChannelUnavailable = true;
+      return false;
     } catch (e) {
       debugPrint(
         '[LiveActivityService] Unexpected error updating activity: $e',

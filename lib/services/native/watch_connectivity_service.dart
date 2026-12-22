@@ -188,6 +188,7 @@ class WatchConnectivityService {
   }
 
   bool _liveTelemetryUnavailable = false;
+  DateTime? _watchUnavailableUntil;
 
   Future<bool> sendLiveWorkoutTelemetry({
     required double distanceKm,
@@ -204,6 +205,10 @@ class WatchConnectivityService {
         _liveTelemetryUnavailable) {
       return false;
     }
+    if (_watchUnavailableUntil != null &&
+        DateTime.now().isBefore(_watchUnavailableUntil!)) {
+      return false;
+    }
     ensureListening();
     try {
       final result = await _channel
@@ -217,7 +222,12 @@ class WatchConnectivityService {
             'activityType': activityType,
             'currentIntervalLabel': ?currentIntervalLabel,
           });
-      return result ?? false;
+      if (result == true) {
+        _watchUnavailableUntil = null;
+        return true;
+      }
+      _watchUnavailableUntil = DateTime.now().add(const Duration(seconds: 60));
+      return false;
     } on MissingPluginException {
       _liveTelemetryUnavailable = true;
       return false;
