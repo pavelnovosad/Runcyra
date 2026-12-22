@@ -42,6 +42,7 @@ class TrainingPlanService {
 
   static void clearCache() {
     _cacheEpoch++;
+    _inFlightAutoRefresh = null;
     _cachedRawPlans = null;
     _cachedDecodedPlans = null;
     _cachedEncodedById = null;
@@ -7112,17 +7113,21 @@ class TrainingPlanService {
   }) {
     final existing = _inFlightAutoRefresh;
     if (existing != null) return existing;
-    final future = _runAutoRefreshCurrentCoachWeek(reason: reason).whenComplete(
-      () {
-        _inFlightAutoRefresh = null;
-      },
-    );
+    final epoch = _cacheEpoch;
+    late final Future<WeeklyPlan?> future;
+    future = _runAutoRefreshCurrentCoachWeek(reason: reason, epoch: epoch)
+        .whenComplete(() {
+          if (_cacheEpoch == epoch && identical(_inFlightAutoRefresh, future)) {
+            _inFlightAutoRefresh = null;
+          }
+        });
     _inFlightAutoRefresh = future;
     return future;
   }
 
   Future<WeeklyPlan?> _runAutoRefreshCurrentCoachWeek({
     required String reason,
+    required int epoch,
   }) async {
     final currentWeekStart = DateTime.now().subtract(
       Duration(days: DateTime.now().weekday - 1),
@@ -7131,6 +7136,7 @@ class TrainingPlanService {
       markCoachDataChanged(reason),
       getWeekPlan(currentWeekStart),
     ]);
+    if (_cacheEpoch != epoch) return null;
     final existingWeek = initialResults[1] as WeeklyPlan?;
     if (existingWeek != null && !_isCoachManagedPlan(existingWeek)) {
       return existingWeek;
@@ -7140,6 +7146,7 @@ class TrainingPlanService {
       getCoachProfile(),
       TrainingService().getAllTrainingSessions(),
     ]);
+    if (_cacheEpoch != epoch) return null;
     final profile = dataResults[0] as CoachAthleteProfile;
     final recentSessions = dataResults[1] as List<TrainingSession>;
     final recentCutoff = DateTime.now().subtract(const Duration(days: 42));
@@ -7147,6 +7154,7 @@ class TrainingPlanService {
         .where((session) => session.dateTime.isAfter(recentCutoff))
         .toList();
     final snapshot = await buildConnectedSnapshot(filteredSessions);
+    if (_cacheEpoch != epoch) return null;
     final coachPlan = buildCoachPlan(
       profile: profile,
       recentSessions: filteredSessions,

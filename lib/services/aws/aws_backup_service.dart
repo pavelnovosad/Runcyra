@@ -1245,6 +1245,7 @@ class AwsBackupService {
     // synchronously BEFORE the first await so in-flight loads cannot repopulate
     // stale state and subsequent accounts never inherit the signed-out user's data.
     _clearAllInMemoryCaches();
+    AppRefreshService.instance.resetAccountSession();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -1298,6 +1299,7 @@ class AwsBackupService {
 
     _clearAllInMemoryCaches();
     await prefs.remove(CrashReportingService.kStorageKey);
+    AppRefreshService.instance.bump();
   }
 
   Map<String, dynamic>? _buildCurrentAccountSnapshot() {

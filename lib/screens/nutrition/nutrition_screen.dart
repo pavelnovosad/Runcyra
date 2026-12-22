@@ -79,8 +79,20 @@ class _NutritionScreenState extends State<NutritionScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.refreshRevision != widget.refreshRevision &&
         _serviceInitialized) {
-      unawaited(_loadData());
+      unawaited(_refreshOnRevision());
     }
+  }
+
+  Future<void> _refreshOnRevision() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final nextPerformanceMode = prefs.getBool('isPerformanceMode') ?? false;
+    if (_isPerformanceMode != nextPerformanceMode) {
+      setState(() {
+        _isPerformanceMode = nextPerformanceMode;
+      });
+    }
+    await _loadData();
   }
 
   Future<void> _syncChallenges() async {

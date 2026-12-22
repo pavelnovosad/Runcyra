@@ -90,6 +90,7 @@ class _MainShellState extends State<MainShell> {
   late final List<int> _screenRevisions;
   late final List<Widget?> _screenCache;
   int _revision = AppRefreshService.instance.revision.value;
+  int _accountEpoch = AppRefreshService.instance.accountEpoch.value;
   bool? _isOnboardingComplete;
   StreamSubscription<CelebrationType>? _celebrationSubscription;
   CelebrationType? _activeCelebration;
@@ -207,6 +208,7 @@ class _MainShellState extends State<MainShell> {
     // onboarding and shell state are still being determined.
     _shellFocusNode.requestFocus();
     AppRefreshService.instance.revision.addListener(_handleAppRefresh);
+    AppRefreshService.instance.accountEpoch.addListener(_handleAccountReset);
     _celebrationSubscription = CelebrationService.instance.celebrationStream
         .listen((type) {
           if (mounted) {
@@ -452,6 +454,22 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  void _handleAccountReset() {
+    final nextEpoch = AppRefreshService.instance.accountEpoch.value;
+    if (!mounted || _accountEpoch == nextEpoch) {
+      return;
+    }
+    setState(() {
+      _accountEpoch = nextEpoch;
+      _profile = null;
+      _workspaceFuture = null;
+      _loadedScreens.fillRange(0, _screenCount, false);
+      _screenCache.fillRange(0, _screenCount, null);
+      _screenRevisions.fillRange(0, _screenCount, -1);
+      _loadedScreens[_currentIndex] = true;
+    });
+  }
+
   void _handleAppRefresh() {
     final nextRevision = AppRefreshService.instance.revision.value;
     if (!mounted ||
@@ -586,6 +604,7 @@ class _MainShellState extends State<MainShell> {
     _shellFocusNode.dispose();
     _todayScrollController.dispose();
     AppRefreshService.instance.revision.removeListener(_handleAppRefresh);
+    AppRefreshService.instance.accountEpoch.removeListener(_handleAccountReset);
     _celebrationSubscription?.cancel();
     _intentSubscription?.cancel();
     _watchCommandSubscription?.cancel();
@@ -673,6 +692,7 @@ class _MainShellState extends State<MainShell> {
         ShellTabTransition(
           index: _currentIndex,
           child: IndexedStack(
+            key: ValueKey<String>('shell_account_$_accountEpoch'),
             index: _currentIndex,
             children: List<Widget>.generate(
               _screenCount,

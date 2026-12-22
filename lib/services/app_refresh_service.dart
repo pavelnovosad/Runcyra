@@ -8,7 +8,13 @@ class AppRefreshService {
   static final AppRefreshService instance = AppRefreshService._();
 
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
+  final ValueNotifier<int> accountEpoch = ValueNotifier<int>(0);
   bool _invalidating = false;
+
+  void resetAccountSession() {
+    accountEpoch.value = accountEpoch.value + 1;
+    bump();
+  }
 
   void bump() {
     if (!_invalidating) {
