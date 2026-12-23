@@ -374,14 +374,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              Text(
-                _meetName(w.meetId),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFFE8EDF4),
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+              Semantics(
+                header: true,
+                child: Text(
+                  _meetName(w.meetId),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFFE8EDF4),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),

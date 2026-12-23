@@ -67,13 +67,16 @@ class TalentPresetsSheet extends StatelessWidget {
               Icon(Icons.bookmarks_rounded, size: 15, color: palette.spark),
               const SizedBox(width: 9),
               Expanded(
-                child: Text(
-                  'ULOŽENÉ BUILDY',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.88),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.6,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'ULOŽENÉ BUILDY',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.88),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.6,
+                    ),
                   ),
                 ),
               ),

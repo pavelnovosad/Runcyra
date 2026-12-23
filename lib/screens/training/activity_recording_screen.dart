@@ -1,5 +1,6 @@
 import '../../services/crash_reporting_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1943,14 +1944,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     );
   }
 
-  String _formatDuration(Duration duration) {
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-    final seconds = duration.inSeconds.remainder(60);
-    final base =
-        '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-    return hours > 0 ? '${hours.toString().padLeft(2, '0')}:$base' : base;
-  }
+  String _formatDuration(Duration duration) =>
+      RunCyraFormatters.formatDuration(duration, padHours: true);
 
   String _formatPace(double? paceSecondsPerKm) {
     if (paceSecondsPerKm == null || paceSecondsPerKm <= 0) return '--';

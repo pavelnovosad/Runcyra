@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import '../map/pace_route_colorizer.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
@@ -296,15 +297,8 @@ class _RunFinisherStoryShareModalState
     }
   }
 
-  String _formatDuration(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes % 60;
-    final s = d.inSeconds % 60;
-    if (h > 0) {
-      return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-    }
-    return '$m:${s.toString().padLeft(2, '0')}';
-  }
+  String _formatDuration(Duration d) =>
+      RunCyraFormatters.formatDuration(d, padMinutes: false);
 
   @override
   Widget build(BuildContext context) {

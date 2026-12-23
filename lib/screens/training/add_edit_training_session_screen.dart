@@ -1153,13 +1153,16 @@ class _AddEditTrainingSessionScreenState
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    'Equipment'.tr(),
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Equipment'.tr(),
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

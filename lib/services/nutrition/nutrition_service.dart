@@ -345,19 +345,24 @@ class NutritionService {
     SupplementRoutineEntry entry, {
     Food? sourceFood,
   }) async {
+    final epoch = _cacheEpoch;
     final entries = await getSupplementEntries();
+    if (_cacheEpoch != epoch) return;
     entries.add(entry);
     final wrote = await _writeList(
       _supplementsKey,
       entries.map((e) => e.toJson()).toList(),
       notifyRefresh: sourceFood == null,
       scheduleBackup: sourceFood == null,
+      expectedEpoch: epoch,
     );
     if (!wrote) return;
     if (sourceFood != null) {
       await registerRecentFood(sourceFood, notifyRefresh: true);
     }
-    _scheduleCoachRefresh('Supplement routine updated');
+    if (_cacheEpoch == epoch) {
+      _scheduleCoachRefresh('Supplement routine updated');
+    }
   }
 
   Future<List<SupplementRoutineEntry>> getSupplementEntries({

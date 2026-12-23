@@ -1571,12 +1571,15 @@ class _MuscleOxygenSimulatorScreenState
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          czechName,
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            czechName,
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],

@@ -98,12 +98,15 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Vybrat trénink B k porovnání',
-                    style: TextStyle(
-                      color: _inkPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                  Semantics(
+                    header: true,
+                    child: const Text(
+                      'Vybrat trénink B k porovnání',
+                      style: TextStyle(
+                        color: _inkPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

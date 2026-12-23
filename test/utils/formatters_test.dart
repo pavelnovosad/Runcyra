@@ -17,6 +17,27 @@ void main() {
       RunCyraFormatters.formatDuration(const Duration(seconds: -5)),
       '00:00',
     );
+    expect(
+      RunCyraFormatters.formatDuration(
+        const Duration(hours: 1, minutes: 2, seconds: 3),
+        padHours: true,
+      ),
+      '01:02:03',
+    );
+    expect(
+      RunCyraFormatters.formatDuration(
+        const Duration(minutes: 4, seconds: 7),
+        padMinutes: false,
+      ),
+      '4:07',
+    );
+    expect(
+      RunCyraFormatters.formatDuration(
+        const Duration(hours: 1, minutes: 4, seconds: 7),
+        padMinutes: false,
+      ),
+      '1:04:07',
+    );
   });
 
   test('formatCompactDuration formats hours and minutes cleanly', () {

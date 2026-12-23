@@ -367,12 +367,15 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                         size: 26,
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        meet.city,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.shellText,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          meet.city,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.shellText,
+                          ),
                         ),
                       ),
                     ],

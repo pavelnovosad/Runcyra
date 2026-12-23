@@ -106,12 +106,15 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: Text(
-                        'Karta atleta'.tr(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'Karta atleta'.tr(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
                     ),

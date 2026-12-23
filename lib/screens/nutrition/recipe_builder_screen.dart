@@ -119,13 +119,16 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                     ),
                   ),
                 ),
-                Text(
-                  food.name,
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    food.name,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),

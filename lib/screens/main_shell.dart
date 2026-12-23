@@ -1238,11 +1238,15 @@ class _MainShellState extends State<MainShell> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        _shellExperience.workspaceTitle.tr(context),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          _shellExperience.workspaceTitle.tr(context),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                              ),
                         ),
                       ),
                       const SizedBox(height: 8),

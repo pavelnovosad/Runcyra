@@ -289,9 +289,12 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    Text(
-                      'Barcode not found'.tr(),
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Barcode not found'.tr(),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(

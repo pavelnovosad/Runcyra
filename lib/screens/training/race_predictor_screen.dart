@@ -950,12 +950,15 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                distanceLabel,
-                                style: const TextStyle(
-                                  color: AppTheme.shellText,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  distanceLabel,
+                                  style: const TextStyle(
+                                    color: AppTheme.shellText,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],

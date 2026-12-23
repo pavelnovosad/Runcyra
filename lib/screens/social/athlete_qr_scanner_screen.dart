@@ -138,14 +138,17 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  'Spojeno s: ${athlete.name} ✓',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Spojeno s: ${athlete.name} ✓',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),

@@ -4,8 +4,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import '../../localization/app_locale_controller.dart';
+import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
+import '../../models/training_plan.dart';
 import '../../services/crash_reporting_service.dart';
+import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../services/streak_service.dart';
@@ -34,6 +37,7 @@ class TrainingCalendarScreen extends StatefulWidget {
 
 class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   final TrainingService _trainingService = TrainingService();
+  final TrainingPlanService _planService = TrainingPlanService();
   late final NutritionService _nutritionService;
   bool _nutritionInitialized = false;
   final StreakService _streakService = StreakService();
@@ -54,6 +58,11 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   Map<DateTime, List<FoodEntry>> _mealEntriesByDate = {};
   Map<DateTime, List<HydrationEntry>> _hydrationEntriesByDate = {};
   Map<DateTime, List<SupplementRoutineEntry>> _supplementEntriesByDate = {};
+  Map<String, List<({WeeklyPlan plan, PlannedWorkout workout})>>
+  _plannedByDateKey = const {};
+
+  static String _dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
   double _monthDistance = 0;
   Duration _monthDuration = Duration.zero;
@@ -157,6 +166,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
             _focusedMonth.year,
             _focusedMonth.month,
           );
+    final weeklyPlansFuture = _planService.getAllWeeklyPlans();
 
     await Future.wait([
       monthSessionsFuture,
@@ -164,6 +174,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       hydrationEntriesFuture,
       supplementEntriesFuture,
       allSessionsFuture,
+      weeklyPlansFuture,
     ]);
 
     final monthSessionsRaw = await monthSessionsFuture;
@@ -171,6 +182,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     final allHydrationEntries = await hydrationEntriesFuture;
     final allSupplementEntries = await supplementEntriesFuture;
     final streakSessions = await allSessionsFuture;
+    final weeklyPlans = await weeklyPlansFuture;
     final sessions = needStreaks
         ? streakSessions
               .where(
@@ -232,12 +244,31 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       longestStreakData = streakResult.longestStreak;
     }
 
+    final plannedByDateKey =
+        <String, List<({WeeklyPlan plan, PlannedWorkout workout})>>{};
+    for (final plan in weeklyPlans) {
+      final monday = DateTime(
+        plan.weekStartDate.year,
+        plan.weekStartDate.month,
+        plan.weekStartDate.day,
+      );
+      for (final workout in plan.workouts) {
+        final workoutDate = monday.add(Duration(days: workout.day.index));
+        final key = _dateKey(workoutDate);
+        plannedByDateKey.putIfAbsent(key, () => []).add((
+          plan: plan,
+          workout: workout,
+        ));
+      }
+    }
+
     if (!mounted) return;
     setState(() {
       _sessionsByDate = sessionsByDate;
       _mealEntriesByDate = mealEntriesByDate;
       _hydrationEntriesByDate = hydrationEntriesByDate;
       _supplementEntriesByDate = supplementEntriesByDate;
+      _plannedByDateKey = plannedByDateKey;
       _monthDistance = sessions.fold<double>(0, (sum, s) => sum + s.distance);
       _monthDuration = sessions.fold<Duration>(
         Duration.zero,
@@ -912,12 +943,123 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                       maxMetricValueOverride: _cachedMaxMetricValue,
                       precomputedWeeks: _cachedWeekSummaries,
                     ),
+                  _buildPlannedWorkoutsSection(),
                 ]),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPlannedWorkoutsSection() {
+    final items =
+        _plannedByDateKey[_dateKey(_selectedDate)] ??
+        const <({WeeklyPlan plan, PlannedWorkout workout})>[];
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    final dateLabel =
+        '${_selectedDate.day}. ${_selectedDate.month}. ${_selectedDate.year}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: CyraGroupedSection(
+        header: '${'Planned workouts'.tr(context)} • $dateLabel',
+        children: [
+          for (final entry in items)
+            CyraGroupedTile(
+              leading: CyraGroupedIcon(
+                icon: entry.workout.isCompleted
+                    ? Icons.check_circle_rounded
+                    : (entry.workout.type == TrainingType.rest
+                          ? Icons.hotel_rounded
+                          : Icons.event_note_rounded),
+                backgroundColor: entry.workout.isCompleted
+                    ? const Color(0xFF34C759)
+                    : (entry.workout.type == TrainingType.rest
+                          ? const Color(0xFF8E8E93)
+                          : StravaSportPalette.runOrange),
+              ),
+              title: entry.workout.title,
+              subtitle: _plannedWorkoutSubtitle(entry.workout),
+              trailing: entry.workout.type == TrainingType.rest
+                  ? null
+                  : IconButton(
+                      tooltip: 'Move'.tr(context),
+                      icon: const Icon(
+                        Icons.event_repeat_rounded,
+                        size: 20,
+                        color: AppTheme.shellText,
+                      ),
+                      onPressed: () =>
+                          _openPlannedWorkoutActions(entry.plan, entry.workout),
+                    ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _plannedWorkoutSubtitle(PlannedWorkout workout) {
+    final parts = <String>[
+      workout.isCompleted ? 'Completed'.tr(context) : 'Planned'.tr(context),
+    ];
+    final dist = workout.plannedDistance;
+    if (dist != null && dist > 0) {
+      parts.add(UnitPreferencesService.instance.formatDistance(dist));
+    }
+    final dur = workout.plannedDuration;
+    if (dur != null && dur.inMinutes > 0) {
+      parts.add(RunCyraFormatters.formatCompactDuration(dur));
+    }
+    return parts.join(' • ');
+  }
+
+  Future<void> _openPlannedWorkoutActions(
+    WeeklyPlan plan,
+    PlannedWorkout workout,
+  ) async {
+    HapticService.selection();
+    final messenger = ScaffoldMessenger.of(context);
+    final movedMsg = 'Workout moved'.tr(context);
+    final skippedMsg = 'Workout skipped'.tr(context);
+    final selection = await CyraModal.showActionSheet<String>(
+      context: context,
+      title: workout.title,
+      actions: <CyraActionSheetItem<String>>[
+        for (final day in WeekDay.values)
+          CyraActionSheetItem<String>(
+            label: day.fullName.tr(context),
+            value: 'move:${day.name}',
+          ),
+        CyraActionSheetItem<String>(
+          label: 'Skip'.tr(context),
+          value: 'skip',
+          isDestructive: true,
+        ),
+      ],
+    );
+    if (selection == null || !mounted) return;
+    final bool ok;
+    if (selection == 'skip') {
+      ok = await _planService.skipWorkout(
+        planId: plan.id,
+        workoutId: workout.id,
+      );
+    } else {
+      final dayName = selection.replaceFirst('move:', '');
+      final targetDay = WeekDay.values.firstWhere((d) => d.name == dayName);
+      ok = await _planService.moveWorkoutToDay(
+        planId: plan.id,
+        workoutId: workout.id,
+        targetDay: targetDay,
+      );
+    }
+    if (!mounted || !ok) return;
+    HapticService.success();
+    await _loadData(skipBackgroundSync: true);
+    messenger.showSnackBar(
+      SnackBar(content: Text(selection == 'skip' ? skippedMsg : movedMsg)),
     );
   }
 }

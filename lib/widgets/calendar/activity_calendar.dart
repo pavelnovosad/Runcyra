@@ -1907,13 +1907,18 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          cachedCalendarDateFormat('EEEE').format(widget.date),
-                          style: const TextStyle(
-                            color: Color(0xFF1C1C1E),
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.4,
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            cachedCalendarDateFormat(
+                              'EEEE',
+                            ).format(widget.date),
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 2),

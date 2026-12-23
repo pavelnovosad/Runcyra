@@ -33,16 +33,20 @@ class RunCyraFormatters {
   static String formatDuration(
     Duration duration, {
     bool alwaysShowHours = false,
+    bool padHours = false,
+    bool padMinutes = true,
   }) {
     final totalSeconds = duration.inSeconds < 0 ? 0 : duration.inSeconds;
     final hours = totalSeconds ~/ 3600;
     final minutes = (totalSeconds % 3600) ~/ 60;
     final seconds = totalSeconds % 60;
-    final mm = minutes.toString().padLeft(2, '0');
     final ss = seconds.toString().padLeft(2, '0');
     if (alwaysShowHours || hours > 0) {
-      return '$hours:$mm:$ss';
+      final hh = padHours ? hours.toString().padLeft(2, '0') : '$hours';
+      final mm = minutes.toString().padLeft(2, '0');
+      return '$hh:$mm:$ss';
     }
+    final mm = padMinutes ? minutes.toString().padLeft(2, '0') : '$minutes';
     return '$mm:$ss';
   }
 

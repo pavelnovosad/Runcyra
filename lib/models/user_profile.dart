@@ -2206,7 +2206,9 @@ class UserProfileService {
     String equipmentId,
     double additionalDistance,
   ) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = profile.equipment.map((e) {
       if (e.id == equipmentId) {
         return e.copyWith(totalDistance: e.totalDistance + additionalDistance);
@@ -2217,13 +2219,17 @@ class UserProfileService {
   }
 
   Future<void> addEquipment(EquipmentItem item) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = [...profile.equipment, item];
     await saveProfile(profile.copyWith(equipment: equipment));
   }
 
   Future<void> updateEquipment(EquipmentItem updatedItem) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = profile.equipment.map((e) {
       if (e.id == updatedItem.id) {
         return updatedItem;
@@ -2234,7 +2240,9 @@ class UserProfileService {
   }
 
   Future<void> retireEquipment(String equipmentId) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = profile.equipment.map((e) {
       if (e.id == equipmentId) {
         return e.copyWith(
@@ -2250,7 +2258,9 @@ class UserProfileService {
   }
 
   Future<void> reactivateEquipment(String equipmentId) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = profile.equipment.map((e) {
       if (e.id == equipmentId) {
         return e.copyWith(isRetired: false, retiredAt: null);
@@ -2261,7 +2271,9 @@ class UserProfileService {
   }
 
   Future<void> deleteEquipment(String equipmentId) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = profile.equipment
         .where((e) => e.id != equipmentId)
         .toList();
@@ -2272,7 +2284,9 @@ class UserProfileService {
     String equipmentId,
     double newDistance,
   ) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = profile.equipment.map((e) {
       if (e.id == equipmentId) {
         return e.copyWith(totalDistance: math.max(0.0, newDistance));
@@ -2283,7 +2297,9 @@ class UserProfileService {
   }
 
   Future<void> addRecordEntry(String discipline, RecordEntry entry) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final records = List<DisciplineRecord>.from(profile.disciplineRecords);
 
     final existingIndex = records.indexWhere((r) => r.discipline == discipline);
@@ -2318,6 +2334,7 @@ class UserProfileService {
     }
 
     await saveProfile(profile.copyWith(disciplineRecords: records));
+    if (_cacheEpoch != epoch) return;
 
     if (isImprovement) {
       CelebrationService.instance.trigger(CelebrationType.personalRecord);
@@ -2358,7 +2375,9 @@ class UserProfileService {
   }
 
   Future<void> addXpTransaction(XpTransaction transaction) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     // Unique check to prevent double-award during rapid clicks if for some reason IDs match
     if (profile.xpHistory.any((t) => t.id == transaction.id)) return;
 
@@ -2376,7 +2395,9 @@ class UserProfileService {
   }) async {
     if (amount <= 0) return true;
 
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return false;
     if (profile.totalXp < amount) return false;
 
     final sanitizedTitle = title.toLowerCase().replaceAll(
@@ -2405,7 +2426,9 @@ class UserProfileService {
   }
 
   Future<void> unlockChallenge(String challengeId) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     if (!profile.unlockedChallenges.contains(challengeId)) {
       final updatedChallenges = [...profile.unlockedChallenges, challengeId];
       await saveProfile(
@@ -2422,7 +2445,9 @@ class UserProfileService {
   }) async {
     if (transactions.isEmpty && unlockedChallenges.isEmpty) return;
 
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final existingTxIds = profile.xpHistory.map((t) => t.id).toSet();
     final addedTransactions = <XpTransaction>[];
     var addedXp = 0;
@@ -2457,7 +2482,9 @@ class UserProfileService {
   }
 
   Future<void> updatePinnedChallenges(List<String> pinned) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     await saveProfile(profile.copyWith(pinnedChallenges: pinned));
   }
 
@@ -2466,7 +2493,9 @@ class UserProfileService {
     RecordEntry oldEntry,
     RecordEntry newEntry,
   ) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final records = List<DisciplineRecord>.from(profile.disciplineRecords);
 
     bool isImprovement = false;
@@ -2505,6 +2534,7 @@ class UserProfileService {
     }
 
     await saveProfile(profile.copyWith(disciplineRecords: records));
+    if (_cacheEpoch != epoch) return;
 
     if (isImprovement) {
       CelebrationService.instance.trigger(CelebrationType.personalRecord);
@@ -2524,7 +2554,9 @@ class UserProfileService {
     String discipline,
     RecordEntry entryToDelete,
   ) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final records = List<DisciplineRecord>.from(profile.disciplineRecords);
 
     final existingIndex = records.indexWhere((r) => r.discipline == discipline);
@@ -2556,7 +2588,9 @@ class UserProfileService {
     String equipmentId,
     EquipmentDefaultFor defaultFor,
   ) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
 
     // First, remove default status from all equipment of same category
     final equipment = profile.equipment.map((e) {
@@ -2578,7 +2612,9 @@ class UserProfileService {
   }
 
   Future<void> removeDefaultEquipment(String equipmentId) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = profile.equipment.map((e) {
       if (e.id == equipmentId) {
         return e.copyWith(
@@ -2618,7 +2654,9 @@ class UserProfileService {
     String equipmentId,
     double distance,
   ) async {
+    final epoch = _cacheEpoch;
     final profile = await getProfile();
+    if (_cacheEpoch != epoch) return;
     final equipment = profile.equipment.map((e) {
       if (e.id == equipmentId) {
         return e.copyWith(totalDistance: e.totalDistance + distance);

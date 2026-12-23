@@ -605,13 +605,18 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '3D OLYMPIC START BLOCKS & REACTION RIG'.tr(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.8,
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          '3D OLYMPIC START BLOCKS & REACTION RIG'.tr(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
                       ),
                     ),
                     IconButton(

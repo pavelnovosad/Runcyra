@@ -300,8 +300,10 @@ class TrainingPlanService {
 
   /// Persists a scanned custom training plan by converting it into [WeeklyPlan] entities.
   Future<void> saveScannedPlan(ScannedTrainingPlan scannedPlan) async {
+    final epoch = _cacheEpoch;
     final weeklyPlans = scannedPlan.toWeeklyPlans();
     await saveWeeklyPlansBatch(weeklyPlans);
+    if (_cacheEpoch != epoch) return;
     await markCoachDataChanged('Uložen naskenovaný plán: ${scannedPlan.title}');
   }
 
@@ -367,7 +369,9 @@ class TrainingPlanService {
     required String workoutId,
     required String actualSessionId,
   }) async {
+    final epoch = _cacheEpoch;
     final plans = await getAllWeeklyPlans();
+    if (_cacheEpoch != epoch) return;
     final planIndex = plans.indexWhere((p) => p.id == planId);
 
     if (planIndex < 0) return;
@@ -418,8 +422,9 @@ class TrainingPlanService {
     required String workoutId,
     required String actualSessionId,
   }) async {
+    final epoch = _cacheEpoch;
     final match = await findPlanForWorkoutId(workoutId);
-    if (match == null) return false;
+    if (match == null || _cacheEpoch != epoch) return false;
     final workoutIndex = match.plan.workouts.indexWhere(
       (w) => w.id == match.workout.id,
     );
@@ -439,8 +444,9 @@ class TrainingPlanService {
     required String workoutId,
     required WeekDay targetDay,
   }) async {
+    final epoch = _cacheEpoch;
     final plan = await getWeeklyPlanById(planId);
-    if (plan == null) return false;
+    if (plan == null || _cacheEpoch != epoch) return false;
     final workoutIndex = plan.workouts.indexWhere((w) => w.id == workoutId);
     if (workoutIndex < 0) return false;
     final existing = plan.workouts[workoutIndex];
@@ -449,6 +455,7 @@ class TrainingPlanService {
     final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
     updatedWorkouts[workoutIndex] = existing.copyWith(day: targetDay);
     await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    if (_cacheEpoch != epoch) return false;
     await markCoachDataChanged('Workout rescheduled');
     return true;
   }
@@ -459,8 +466,9 @@ class TrainingPlanService {
     required String firstWorkoutId,
     required String secondWorkoutId,
   }) async {
+    final epoch = _cacheEpoch;
     final plan = await getWeeklyPlanById(planId);
-    if (plan == null) return false;
+    if (plan == null || _cacheEpoch != epoch) return false;
     final firstIndex = plan.workouts.indexWhere((w) => w.id == firstWorkoutId);
     final secondIndex = plan.workouts.indexWhere(
       (w) => w.id == secondWorkoutId,
@@ -474,6 +482,7 @@ class TrainingPlanService {
     updatedWorkouts[firstIndex] = first.copyWith(day: second.day);
     updatedWorkouts[secondIndex] = second.copyWith(day: first.day);
     await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    if (_cacheEpoch != epoch) return false;
     await markCoachDataChanged('Workouts swapped');
     return true;
   }
@@ -485,8 +494,9 @@ class TrainingPlanService {
     required String workoutId,
     String? reason,
   }) async {
+    final epoch = _cacheEpoch;
     final plan = await getWeeklyPlanById(planId);
-    if (plan == null) return false;
+    if (plan == null || _cacheEpoch != epoch) return false;
     final workoutIndex = plan.workouts.indexWhere((w) => w.id == workoutId);
     if (workoutIndex < 0) return false;
 
@@ -501,6 +511,7 @@ class TrainingPlanService {
       description: note,
     );
     await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    if (_cacheEpoch != epoch) return false;
     await markCoachDataChanged('Workout skipped');
     return true;
   }
@@ -511,7 +522,9 @@ class TrainingPlanService {
     required WorkoutReview review,
     bool markCompleted = true,
   }) async {
+    final epoch = _cacheEpoch;
     final plans = await getAllWeeklyPlans();
+    if (_cacheEpoch != epoch) return;
     final planIndex = plans.indexWhere((p) => p.id == planId);
     if (planIndex < 0) return;
 
@@ -528,6 +541,7 @@ class TrainingPlanService {
 
     final updatedPlan = plan.copyWith(workouts: updatedWorkouts);
     await saveWeeklyPlan(updatedPlan);
+    if (_cacheEpoch != epoch) return;
     await markCoachDataChanged('Workout review saved');
   }
 

@@ -441,14 +441,17 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                a.title.tr(),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 18,
-                  letterSpacing: 0.5,
+              Semantics(
+                header: true,
+                child: Text(
+                  a.title.tr(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

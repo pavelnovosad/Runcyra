@@ -5453,6 +5453,8 @@ class AppStrings {
       'Move': 'Přesunout',
       'Workout moved': 'Trénink přesunut',
       'Workout skipped': 'Trénink přeskočen',
+      'Planned': 'Naplánováno',
+      'Planned workouts': 'Naplánované tréninky',
     },
     'de': <String, String>{
       'Quick add': 'Schnell hinzufügen',
@@ -10894,6 +10896,8 @@ class AppStrings {
       'Move': 'Verschieben',
       'Workout moved': 'Training verschoben',
       'Workout skipped': 'Training übersprungen',
+      'Planned': 'Geplant',
+      'Planned workouts': 'Geplante Trainings',
     },
     'es': <String, String>{
       'Quick add': 'Añadir rápido',
@@ -16368,6 +16372,8 @@ class AppStrings {
       'Move': 'Mover',
       'Workout moved': 'Entrenamiento movido',
       'Workout skipped': 'Entrenamiento omitido',
+      'Planned': 'Planificado',
+      'Planned workouts': 'Entrenamientos planificados',
     },
   };
 

@@ -1,3 +1,4 @@
+import '../utils/formatters.dart';
 import '../widgets/effects/spatial_3d_trophy_showcase.dart';
 
 /// Represents a championship trophy, crown, or medal in the athlete's showcase
@@ -81,15 +82,8 @@ class AthletePersonalRecords {
     required this.totalKilometersAllTime,
   });
 
-  String formatDuration(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) {
-      return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-    }
-    return '$m:${s.toString().padLeft(2, '0')}';
-  }
+  String formatDuration(Duration d) =>
+      RunCyraFormatters.formatDuration(d, padMinutes: false);
 }
 
 /// Athlete holographic identity credentials

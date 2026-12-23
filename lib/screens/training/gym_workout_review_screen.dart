@@ -928,12 +928,15 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
-            'Katalog cviků (65+ cviků)',
-            style: TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+          Semantics(
+            header: true,
+            child: const Text(
+              'Katalog cviků (65+ cviků)',
+              style: TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           const SizedBox(height: 12),

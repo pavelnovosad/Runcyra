@@ -537,13 +537,16 @@ class _TransparentStickerExportModalState
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'TRANSPARENTNÍ SAMOLEPKA (IG / TIKTOK)',
-              style: TextStyle(
-                color: Color(0xFF38BDF8),
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
+            Semantics(
+              header: true,
+              child: const Text(
+                'TRANSPARENTNÍ SAMOLEPKA (IG / TIKTOK)',
+                style: TextStyle(
+                  color: Color(0xFF38BDF8),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
               ),
             ),
             const SizedBox(height: 4),
