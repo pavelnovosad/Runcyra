@@ -173,6 +173,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
               backgroundColor: Colors.white.withValues(alpha: 0.08),
               valueColor: const AlwaysStoppedAnimation<Color>(_cyan),
               minHeight: 4,
+              semanticsLabel: 'Season progress',
+              semanticsValue: '${(progress * 100).round()}%',
             ),
           ),
         ],

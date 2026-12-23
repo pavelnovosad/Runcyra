@@ -234,6 +234,24 @@ class LiveActivityService {
     }
   }
 
+  /// Synchronously resets cached Live Activity state on sign-out.
+  void clearCache() {
+    _isActive = false;
+    _currentActivityId = null;
+    _activityStartTime = null;
+    _lastDistanceKm = 0.0;
+    _lastPace = '--:--';
+    _lastHeartRate = 0;
+    _lastHeartRateZone = 1;
+    _isPaused = false;
+  }
+
+  /// Ends any running Live Activity and clears cached state for sign-out.
+  Future<void> resetForSignOut() async {
+    await stopRunningActivity(dismissalPolicy: 'immediate');
+    clearCache();
+  }
+
   /// Resolves an appropriate Heart Rate zone (1 to 5) given current BPM and estimated Max HR.
   static int calculateHeartRateZone(int currentBpm, {int maxHr = 190}) {
     if (currentBpm <= 0) return 1;

@@ -107,11 +107,15 @@ class TrainingService {
   static List<TrainingSession>? _sessionsCache;
   static bool _sessionsCacheSynced = false;
   static int _sessionsCacheVersion = 0;
+  static int _cacheEpoch = 0;
+
+  static int get cacheEpoch => _cacheEpoch;
 
   static const SplitDerivationService _splitDerivation =
       SplitDerivationService();
 
   static void clearCache() {
+    _cacheEpoch++;
     _sessionsCache = null;
     _sessionsCacheSynced = false;
   }
@@ -175,9 +179,19 @@ class TrainingService {
     return [];
   }
 
-  Future<void> _saveRawSessionsJson(List<String> sessionsJson) async {
+  Future<void> _saveRawSessionsJson(
+    List<String> sessionsJson, {
+    int? expectedEpoch,
+    int? expectedStorageEpoch,
+  }) async {
+    if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
     final secureStorage = SecureStorageService.instance;
-    await secureStorage.put(_trainingSessionsKey, sessionsJson);
+    await secureStorage.put(
+      _trainingSessionsKey,
+      sessionsJson,
+      expectedEpoch: expectedStorageEpoch,
+    );
+    if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
     final prefs = await _prefs();
     if (prefs.containsKey(_trainingSessionsKey)) {
       await prefs.remove(_trainingSessionsKey);
@@ -194,10 +208,14 @@ class TrainingService {
     String? replaceSessionId,
     bool awardXp = true,
   }) async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
     final sessions = _sessionsCache == null
         ? List<TrainingSession>.from(await _loadSessionsFromStorage())
         : List<TrainingSession>.from(_sessionsCache!);
+    if (epoch != _cacheEpoch) return;
     final normalizedSession = await _normalizeForPersistence(session);
+    if (epoch != _cacheEpoch) return;
 
     final existingIndex = sessions.indexWhere((existing) {
       if (replaceSessionId != null && existing.id == replaceSessionId) {
@@ -223,7 +241,13 @@ class TrainingService {
       defaultsPreloaded: true,
     );
     final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
-    await _saveRawSessionsJson(sessionsJson);
+    if (epoch != _cacheEpoch) return;
+    await _saveRawSessionsJson(
+      sessionsJson,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+    );
+    if (epoch != _cacheEpoch) return;
     AwsBackupService.instance.scheduleSync();
     _updateSessionsCache(repairedSessions, synced: false);
     await _syncEquipmentState(

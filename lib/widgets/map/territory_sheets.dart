@@ -620,6 +620,8 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                               alpha: 0.06,
                             ),
                             valueColor: AlwaysStoppedAnimation<Color>(rowColor),
+                            semanticsLabel: 'Territory area share',
+                            semanticsValue: entry.formattedArea,
                           ),
                         ),
                       ],
@@ -791,6 +793,8 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                           valueColor: AlwaysStoppedAnimation<Color>(
                             _activeColor.color,
                           ),
+                          semanticsLabel: 'Territory freshness',
+                          semanticsValue: '$freshnessPct%',
                         ),
                       ),
                     ],
@@ -1159,6 +1163,8 @@ class TerritoryDetailSheet extends StatelessWidget {
                             ? const Color(0xFFF59E0B)
                             : const Color(0xFFEF4444)),
                 ),
+                semanticsLabel: 'Territory freshness',
+                semanticsValue: '$freshnessPct%',
               ),
             ),
             const SizedBox(height: 16),

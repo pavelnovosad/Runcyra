@@ -217,13 +217,19 @@ class RecordingCheckpointStore {
     }
   }
 
-  Future<void> save(RecordingCheckpoint checkpoint) async {
+  Future<void> save(
+    RecordingCheckpoint checkpoint, {
+    bool Function()? shouldAbort,
+  }) async {
     try {
+      if (shouldAbort?.call() == true) return;
       final secureStorage = SecureStorageService.instance;
       await secureStorage.init();
+      if (shouldAbort?.call() == true) return;
       final encoded = checkpoint.route.length >= 200
           ? await compute(_encodeCheckpointInIsolate, checkpoint)
           : jsonEncode(checkpoint.toJson());
+      if (shouldAbort?.call() == true) return;
       await secureStorage.put(storageKey, encoded);
       await _removeLegacyPrefs();
     } catch (e, st) {

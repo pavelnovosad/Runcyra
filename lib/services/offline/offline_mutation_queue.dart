@@ -773,13 +773,17 @@ class OfflineMutationQueue {
 
   Future<void> _persistQueue() async {
     try {
+      final epoch = _cacheEpoch;
+      final storageEpoch = SecureStorageService.instance.clearEpoch;
       final jsonList = _queue.map((m) => m.toJson()).toList(growable: false);
       final encoded = jsonList.length >= 20
           ? await compute(_encodeJsonListIsolate, jsonList)
           : json.encode(jsonList);
+      if (epoch != _cacheEpoch) return;
       await SecureStorageService.instance.putAndPurgeLegacy(
         kQueuePrefKey,
         encoded,
+        expectedEpoch: storageEpoch,
       );
     } catch (e) {
       debugPrint('[OfflineMutationQueue] Failed to persist queue: $e');
@@ -788,23 +792,32 @@ class OfflineMutationQueue {
 
   Future<void> _persistConflicts() async {
     try {
+      final epoch = _cacheEpoch;
+      final storageEpoch = SecureStorageService.instance.clearEpoch;
       final jsonList = _conflictLog
           .map((c) => c.toJson())
           .toList(growable: false);
       final encoded = jsonList.length >= 20
           ? await compute(_encodeJsonListIsolate, jsonList)
           : json.encode(jsonList);
+      if (epoch != _cacheEpoch) return;
       await SecureStorageService.instance.putAndPurgeLegacy(
         kConflictsPrefKey,
         encoded,
+        expectedEpoch: storageEpoch,
       );
     } catch (e) {
       debugPrint('[OfflineMutationQueue] Failed to persist conflicts: $e');
     }
   }
 
+  int _cacheEpoch = 0;
+
+  int get cacheEpoch => _cacheEpoch;
+
   /// Clears all in-memory queued mutations and conflict history (used on sign-out).
   void resetInMemoryState() {
+    _cacheEpoch++;
     _queue.clear();
     _conflictLog.clear();
     _isInitialized = false;

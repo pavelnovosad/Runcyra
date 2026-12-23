@@ -74,6 +74,8 @@ class TrainingPlanService {
   static Map<String, dynamic>? _cachedCoachCheckInsMap;
   static int _cacheEpoch = 0;
 
+  static int get cacheEpoch => _cacheEpoch;
+
   static void clearCache() {
     _cacheEpoch++;
     _inFlightAutoRefresh = null;
@@ -191,8 +193,9 @@ class TrainingPlanService {
   }
 
   /// Save a weekly plan
-  Future<void> saveWeeklyPlan(WeeklyPlan plan) async {
-    final epoch = _cacheEpoch;
+  Future<void> saveWeeklyPlan(WeeklyPlan plan, {int? expectedEpoch}) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    if (epoch != _cacheEpoch) return;
     final plansJson = List<String>.from(
       await _readValueList(_weeklyPlansKey) ?? const [],
     );
@@ -304,7 +307,10 @@ class TrainingPlanService {
     final weeklyPlans = scannedPlan.toWeeklyPlans();
     await saveWeeklyPlansBatch(weeklyPlans);
     if (_cacheEpoch != epoch) return;
-    await markCoachDataChanged('Uložen naskenovaný plán: ${scannedPlan.title}');
+    await markCoachDataChanged(
+      'Uložen naskenovaný plán: ${scannedPlan.title}',
+      expectedEpoch: epoch,
+    );
   }
 
   /// Get all weekly plans
@@ -456,7 +462,7 @@ class TrainingPlanService {
     updatedWorkouts[workoutIndex] = existing.copyWith(day: targetDay);
     await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
     if (_cacheEpoch != epoch) return false;
-    await markCoachDataChanged('Workout rescheduled');
+    await markCoachDataChanged('Workout rescheduled', expectedEpoch: epoch);
     return true;
   }
 
@@ -483,7 +489,7 @@ class TrainingPlanService {
     updatedWorkouts[secondIndex] = second.copyWith(day: first.day);
     await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
     if (_cacheEpoch != epoch) return false;
-    await markCoachDataChanged('Workouts swapped');
+    await markCoachDataChanged('Workouts swapped', expectedEpoch: epoch);
     return true;
   }
 
@@ -512,7 +518,7 @@ class TrainingPlanService {
     );
     await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
     if (_cacheEpoch != epoch) return false;
-    await markCoachDataChanged('Workout skipped');
+    await markCoachDataChanged('Workout skipped', expectedEpoch: epoch);
     return true;
   }
 
@@ -542,7 +548,7 @@ class TrainingPlanService {
     final updatedPlan = plan.copyWith(workouts: updatedWorkouts);
     await saveWeeklyPlan(updatedPlan);
     if (_cacheEpoch != epoch) return;
-    await markCoachDataChanged('Workout review saved');
+    await markCoachDataChanged('Workout review saved', expectedEpoch: epoch);
   }
 
   /// Get weekly plan by ID
@@ -590,16 +596,25 @@ class TrainingPlanService {
   Future<void> markCoachDataChanged(
     String reason, {
     bool scheduleBackup = true,
+    int? expectedEpoch,
   }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    if (epoch != _cacheEpoch) return;
     await Future.wait([
       _writeValue(
         _coachDataChangedAtKey,
         DateTime.now().toIso8601String(),
         scheduleBackup: false,
+        expectedEpoch: epoch,
       ),
-      _writeValue(_coachReplanReasonKey, reason, scheduleBackup: false),
+      _writeValue(
+        _coachReplanReasonKey,
+        reason,
+        scheduleBackup: false,
+        expectedEpoch: epoch,
+      ),
     ]);
-    if (scheduleBackup) {
+    if (scheduleBackup && epoch == _cacheEpoch) {
       AwsBackupService.instance.scheduleSync();
     }
   }
@@ -7232,9 +7247,21 @@ class TrainingPlanService {
     required CoachWeek coachWeek,
     bool allowOverwriteExisting = true,
     WeeklyPlan? preloadedExistingWeek,
+    int? expectedEpoch,
   }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
     final existingWeek =
         preloadedExistingWeek ?? await getWeekPlan(coachWeek.startDate);
+    if (epoch != _cacheEpoch) {
+      return WeeklyPlan(
+        id: 'aborted_${coachWeek.startDate.millisecondsSinceEpoch}',
+        name: 'Coach Week',
+        weekStartDate: coachWeek.startDate,
+        workouts: const <PlannedWorkout>[],
+        totalPlannedDistance: 0,
+        totalPlannedDuration: Duration.zero,
+      );
+    }
     if (existingWeek != null &&
         !_isCoachManagedPlan(existingWeek) &&
         !allowOverwriteExisting) {
@@ -7340,7 +7367,7 @@ class TrainingPlanService {
       totalPlannedDistance: totalDistance,
       totalPlannedDuration: totalDuration,
     );
-    await saveWeeklyPlan(weeklyPlan);
+    await saveWeeklyPlan(weeklyPlan, expectedEpoch: epoch);
     return weeklyPlan;
   }
 
@@ -7370,12 +7397,14 @@ class TrainingPlanService {
     final currentWeekStart = DateTime.now().subtract(
       Duration(days: DateTime.now().weekday - 1),
     );
-    final initialResults = await Future.wait<dynamic>([
-      markCoachDataChanged(reason, scheduleBackup: false),
-      getWeekPlan(currentWeekStart),
-    ]);
+    final existingWeek = await getWeekPlan(currentWeekStart);
     if (_cacheEpoch != epoch) return null;
-    final existingWeek = initialResults[1] as WeeklyPlan?;
+    await markCoachDataChanged(
+      reason,
+      scheduleBackup: false,
+      expectedEpoch: epoch,
+    );
+    if (_cacheEpoch != epoch) return null;
     if (existingWeek != null && !_isCoachManagedPlan(existingWeek)) {
       return existingWeek;
     }
@@ -7405,6 +7434,7 @@ class TrainingPlanService {
       coachWeek: coachPlan.weeks.first,
       allowOverwriteExisting: true,
       preloadedExistingWeek: existingWeek,
+      expectedEpoch: epoch,
     );
   }
 

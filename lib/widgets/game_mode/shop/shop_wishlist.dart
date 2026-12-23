@@ -142,6 +142,8 @@ class _WishlistRow extends StatelessWidget {
                         valueColor: AlwaysStoppedAnimation(
                           ready ? ShopTokens.good : rarity,
                         ),
+                        semanticsLabel: item.name,
+                        semanticsValue: '${(progress * 100).round()}%',
                       ),
                     ),
                     const SizedBox(height: 4),

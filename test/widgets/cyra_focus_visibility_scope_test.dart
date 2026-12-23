@@ -60,4 +60,52 @@ void main() {
     await tester.pump();
     expect(controller.offset, lessThanOrEqualTo(10));
   });
+
+  testWidgets('dynamic reportTopObscuredHeight clears pinned sliver bar', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    final topNode = FocusNode();
+    addTearDown(() {
+      controller.dispose();
+      topNode.dispose();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 400,
+            child: CyraFocusVisibilityScope(
+              child: Builder(
+                builder: (ctx) {
+                  CyraFocusVisibilityScope.reportTopObscuredHeight(ctx, 90);
+                  return ListView(
+                    controller: controller,
+                    children: [
+                      const SizedBox(height: 120),
+                      Focus(
+                        focusNode: topNode,
+                        child: const SizedBox(height: 40, child: Text('Item')),
+                      ),
+                      const SizedBox(height: 600),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Scroll so item sits at y=40..80 (behind 90px reported pinned header).
+    controller.jumpTo(80);
+    await tester.pump();
+    topNode.requestFocus();
+    await tester.pump();
+    await tester.pump();
+    expect(controller.offset, lessThanOrEqualTo(25));
+  });
 }

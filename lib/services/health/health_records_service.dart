@@ -235,6 +235,7 @@ class HealthRecordsService {
     final rawJson = rawMaps.length >= 16
         ? await compute(_encodePanelsIsolate, rawMaps)
         : _encodePanelsIsolate(rawMaps);
+    if (epoch != _cacheEpoch) return;
     await _secureStorage.write(key: _storageKey, value: rawJson);
     if (epoch == _cacheEpoch) {
       _cachedRecords = List<HealthRecordPanel>.unmodifiable(records);

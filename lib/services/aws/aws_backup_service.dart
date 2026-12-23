@@ -52,7 +52,12 @@ import '../meet_calendar_service.dart';
 import '../monetization/athlete_wealth_service.dart';
 import '../monetization/monetization_service.dart';
 import '../native_surface_export_service.dart';
+import '../native/watch_connectivity_service.dart';
 import '../native/widgetkit_sync_service.dart';
+import '../live/live_activity_service.dart';
+import '../live/live_beacon_service.dart';
+import '../training/activity_recording_service.dart';
+import '../training/recording_checkpoint_store.dart';
 import '../news_service.dart';
 import '../notifications/notification_preferences_service.dart';
 import '../push_notification_handler.dart';
@@ -1172,6 +1177,7 @@ class AwsBackupService {
 
   void _clearAllInMemoryCaches() {
     // Clear all in-memory singleton/static caches to enforce strict account isolation on sign-out.
+    SecureStorageService.instance.bumpClearEpoch();
     AthleteWealthService.instance.resetInMemoryState();
     MonetizationService.instance.resetInMemoryState();
     WidgetKitSyncService.instance.clearCache();
@@ -1241,6 +1247,9 @@ class AwsBackupService {
     AdaptiveAlertRoutingService.clearCache();
     NotificationPreferencesService.instance.clearCache();
     PushNotificationHandler.instance.clearCache();
+    ActivityRecordingService.shared.clearCache();
+    LiveBeaconService.instance.clearCache();
+    LiveActivityService.instance.clearCache();
     CrashReportingService.instance.clearInMemoryReports();
   }
 
@@ -1289,6 +1298,11 @@ class AwsBackupService {
       }(),
       NativeSurfaceExportService().clearAll(),
       PushNotificationHandler.instance.cancelAll(),
+      ActivityRecordingService.shared.resetForSignOut(),
+      const RecordingCheckpointStore().clear(),
+      LiveBeaconService.instance.resetForSignOut(),
+      LiveActivityService.instance.resetForSignOut(),
+      WatchConnectivityService.instance.clearLiveWorkoutTelemetry(),
       clearUnityLocalSaves(),
       clearTemporaryExportFiles(),
     ]);

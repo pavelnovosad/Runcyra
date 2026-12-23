@@ -289,13 +289,16 @@ class _BiochemicalLabScreenState extends State<BiochemicalLabScreen>
 
     return AppSectionScaffold(
       variant: AppBackgroundVariant.biometric,
-      title: const Text(
-        'GENETICKÝ BIO-DOME',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 15,
-          letterSpacing: 1.4,
+      title: Semantics(
+        header: true,
+        child: const Text(
+          'GENETICKÝ BIO-DOME',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 15,
+            letterSpacing: 1.4,
+          ),
         ),
       ),
       actions: <Widget>[

@@ -192,11 +192,13 @@ class CoachActionService {
   Future<CoachActionResult> _moveWorkoutToNextWeek(
     _UpcomingWorkoutTarget target,
   ) async {
+    final epoch = TrainingPlanService.cacheEpoch;
     final workout = target.workout;
     final remaining = List<PlannedWorkout>.from(target.plan.workouts)
       ..removeAt(target.index);
     await _trainingPlanService.saveWeeklyPlan(
       _recalculatePlanTotals(target.plan, remaining),
+      expectedEpoch: epoch,
     );
 
     final nextWeekStart = target.plan.weekStartDate.add(
@@ -238,9 +240,13 @@ class CoachActionService {
     nextWorkouts.insert(0, movedWorkout);
 
     final updatedNextPlan = _recalculatePlanTotals(baseNextPlan, nextWorkouts);
-    await _trainingPlanService.saveWeeklyPlan(updatedNextPlan);
+    await _trainingPlanService.saveWeeklyPlan(
+      updatedNextPlan,
+      expectedEpoch: epoch,
+    );
     await _trainingPlanService.markCoachDataChanged(
       'Coach moved workout to next Monday',
+      expectedEpoch: epoch,
     );
     return CoachActionResult(
       type: CoachActionType.moveWorkout,
@@ -300,10 +306,15 @@ class CoachActionService {
     List<PlannedWorkout> workouts,
     String reason,
   ) async {
+    final epoch = TrainingPlanService.cacheEpoch;
     await _trainingPlanService.saveWeeklyPlan(
       _recalculatePlanTotals(plan, workouts),
+      expectedEpoch: epoch,
     );
-    await _trainingPlanService.markCoachDataChanged(reason);
+    await _trainingPlanService.markCoachDataChanged(
+      reason,
+      expectedEpoch: epoch,
+    );
   }
 
   WeeklyPlan _recalculatePlanTotals(

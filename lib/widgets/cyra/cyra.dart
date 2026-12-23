@@ -16,6 +16,7 @@ export 'cyra_button.dart';
 export 'cyra_card.dart';
 export 'cyra_context_menu.dart';
 export 'cyra_empty_state.dart';
+export 'cyra_focus_visibility_scope.dart';
 export 'cyra_focusable_tap.dart';
 export 'cyra_grouped_list.dart';
 export 'cyra_input.dart';

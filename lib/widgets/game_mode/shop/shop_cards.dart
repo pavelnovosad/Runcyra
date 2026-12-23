@@ -215,6 +215,8 @@ class StatBar extends StatelessWidget {
                 minHeight: 4,
                 backgroundColor: Colors.white.withValues(alpha: 0.06),
                 valueColor: AlwaysStoppedAnimation(line.colour),
+                semanticsLabel: line.label,
+                semanticsValue: line.value,
               ),
             ),
           ),

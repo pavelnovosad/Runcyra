@@ -491,6 +491,9 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                     minHeight: 6,
                     color: metric.accent,
                     backgroundColor: Colors.white.withValues(alpha: 0.08),
+                    semanticsLabel: metric.label,
+                    semanticsValue:
+                        '${(metric.progress.clamp(0.0, 1.0) * 100).round()}%',
                   ),
                 ),
                 const SizedBox(height: 10),

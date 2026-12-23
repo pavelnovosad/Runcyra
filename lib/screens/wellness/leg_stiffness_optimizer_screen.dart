@@ -494,13 +494,16 @@ class _LegStiffnessOptimizerScreenState
                     ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  Text(
-                    'STRIDE RECOIL & STIFFNESS'.tr(),
-                    style: TextStyle(
-                      color: _textWhite,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.2,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'STRIDE RECOIL & STIFFNESS'.tr(),
+                      style: TextStyle(
+                        color: _textWhite,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                      ),
                     ),
                   ),
                   IconButton(

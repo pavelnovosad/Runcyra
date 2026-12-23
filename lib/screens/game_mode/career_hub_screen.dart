@@ -1886,6 +1886,9 @@ class _ChallengeRow extends StatelessWidget {
                   completed ? Colors.green[400]! : const Color(0xFF00D1FA),
                 ),
                 minHeight: 3,
+                semanticsLabel: title,
+                semanticsValue:
+                    '${((completed ? 1.0 : progress) * 100).round()}%',
               ),
             ),
           ],
@@ -2137,6 +2140,8 @@ class _StatsHistorySheet extends StatelessWidget {
                 Color(0xFF00D1FA),
               ),
               minHeight: 8,
+              semanticsLabel: label,
+              semanticsValue: '$level',
             ),
           ),
         ),

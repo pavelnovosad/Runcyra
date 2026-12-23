@@ -13,8 +13,16 @@ class SecureStorageService {
   static const String _boxName = 'runcyra_secure_box';
   Box? _box;
   bool _initialized = false;
+  int _clearEpoch = 0;
   final Map<String, dynamic> _fallbackMemoryStorage = {};
   bool _usingMemoryFallback = false;
+
+  int get clearEpoch => _clearEpoch;
+
+  /// Synchronously invalidates any in-flight writes captured before sign-out.
+  void bumpClearEpoch() {
+    _clearEpoch++;
+  }
 
   bool _mockHealthy = false;
 
@@ -379,9 +387,14 @@ class SecureStorageService {
 
   final Set<String> _purgedLegacyKeys = <String>{};
 
-  Future<void> putAndPurgeLegacy(String key, dynamic value) async {
+  Future<void> putAndPurgeLegacy(
+    String key,
+    dynamic value, {
+    int? expectedEpoch,
+  }) async {
     await init();
-    await put(key, value);
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
+    await put(key, value, expectedEpoch: expectedEpoch);
     if (!isHealthy || _purgedLegacyKeys.contains(key)) return;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -440,7 +453,8 @@ class SecureStorageService {
     return null;
   }
 
-  Future<void> put(String key, dynamic value) async {
+  Future<void> put(String key, dynamic value, {int? expectedEpoch}) async {
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
     if (_box != null) {
       await _box!.put(key, value);
     } else {
@@ -449,8 +463,12 @@ class SecureStorageService {
   }
 
   /// Writes multiple key-value pairs in a single encrypted Hive batch flush.
-  Future<void> putAll(Map<String, dynamic> entries) async {
+  Future<void> putAll(
+    Map<String, dynamic> entries, {
+    int? expectedEpoch,
+  }) async {
     if (entries.isEmpty) return;
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
     if (_box != null) {
       await _box!.putAll(entries);
     } else {
@@ -560,6 +578,7 @@ class SecureStorageService {
   }
 
   Future<void> clear() async {
+    _clearEpoch++;
     _purgedLegacyKeys.clear();
     if (_box != null) {
       await _box!.clear();

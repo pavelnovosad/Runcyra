@@ -199,6 +199,8 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFF007AFF),
                         ),
+                        semanticsLabel: 'Hydration progress',
+                        semanticsValue: '${(progress * 100).round()}%',
                       ),
                     ),
                     const SizedBox(height: 6),

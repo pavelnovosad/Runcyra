@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
+import 'cyra_focus_visibility_scope.dart';
 
 /// An iOS-native Large Title Sliver Navigation Bar adhering to Apple Human
 /// Interface Guidelines (HIG).
@@ -47,6 +48,9 @@ class CyraSliverNavigationBar extends StatelessWidget {
     final double effectiveExpandedHeight =
         expandedHeight ??
         (baseExpandedHeight * (1.0 + (textScale - 1.0) * 0.85));
+    final double collapsedExtent =
+        kToolbarHeight + topPadding + (bottom?.preferredSize.height ?? 0);
+    CyraFocusVisibilityScope.reportTopObscuredHeight(context, collapsedExtent);
 
     return SliverAppBar(
       pinned: true,
@@ -70,6 +74,10 @@ class CyraSliverNavigationBar extends StatelessWidget {
               (bottom?.preferredSize.height ?? 0);
           final double minExtent =
               kToolbarHeight + topPadding + (bottom?.preferredSize.height ?? 0);
+          CyraFocusVisibilityScope.reportTopObscuredHeight(
+            context,
+            constraints.maxHeight.clamp(minExtent, maxExtent),
+          );
           final double delta = maxExtent - minExtent;
           final double t = delta > 0
               ? ((constraints.maxHeight - minExtent) / delta).clamp(0.0, 1.0)

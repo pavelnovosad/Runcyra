@@ -484,6 +484,8 @@ class _StatRail extends StatelessWidget {
                       minHeight: 5,
                       backgroundColor: Colors.white.withValues(alpha: 0.06),
                       valueColor: AlwaysStoppedAnimation<Color>(color),
+                      semanticsLabel: TalentStatPalette.label(statKey),
+                      semanticsValue: '${value.round()}',
                     ),
               ),
             ),

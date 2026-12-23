@@ -213,8 +213,12 @@ class SavedRoutesService {
 
   static List<SavedRoute>? _cachedRoutes;
   static List<String>? _cachedRawList;
+  static int _cacheEpoch = 0;
+
+  static int get cacheEpoch => _cacheEpoch;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedRoutes = null;
     _cachedRawList = null;
   }
@@ -238,17 +242,26 @@ class SavedRoutesService {
   }
 
   Future<void> _persistRoutes(List<SavedRoute> routes) async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
     final payloads = routes.map((r) => r.toJson()).toList(growable: false);
     final encoded = _shouldOffloadEncode(routes)
         ? await compute(_encodeSavedRoutesIsolate, payloads)
         : _encodeSavedRoutesIsolate(payloads);
-    await SecureStorageService.instance.putAndPurgeLegacy(storageKey, encoded);
+    if (epoch != _cacheEpoch) return;
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      storageKey,
+      encoded,
+      expectedEpoch: storageEpoch,
+    );
+    if (epoch != _cacheEpoch) return;
     _cachedRoutes = List<SavedRoute>.unmodifiable(routes);
     _cachedRawList = List<String>.unmodifiable(encoded);
   }
 
   Future<List<SavedRoute>> loadAll() async {
     try {
+      final epoch = _cacheEpoch;
       final rawList =
           await SecureStorageService.instance.getStringListMigrated(
             storageKey,
@@ -260,8 +273,10 @@ class SavedRoutesService {
       final routes = rawList.length >= 2
           ? await compute(_decodeSavedRoutesIsolate, rawList)
           : _decodeSavedRoutesIsolate(rawList);
-      _cachedRoutes = List<SavedRoute>.unmodifiable(routes);
-      _cachedRawList = List<String>.unmodifiable(rawList);
+      if (epoch == _cacheEpoch) {
+        _cachedRoutes = List<SavedRoute>.unmodifiable(routes);
+        _cachedRawList = List<String>.unmodifiable(rawList);
+      }
       return List<SavedRoute>.from(routes);
     } catch (e) {
       debugPrint('[SavedRoutesService] loadAll error: $e');

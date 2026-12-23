@@ -281,13 +281,16 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                   semanticLabel: 'Back'.tr(context),
                   onTap: () => Navigator.of(context).pop(),
                 ),
-                Text(
-                  'Skenovat kód atleta',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Skenovat kód atleta',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
                 ValueListenableBuilder<MobileScannerState>(

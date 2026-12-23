@@ -161,14 +161,19 @@ class MapService {
 
   /// Save all GPS routes
   Future<void> saveRoutes(List<GpsRoute> routes) async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
     final rawMaps = routes.map((r) => r.toJson()).toList(growable: false);
     final routesJson = routes.length >= 10
         ? await compute(_encodeGpsRoutesIsolate, rawMaps)
         : _encodeGpsRoutesIsolate(rawMaps);
+    if (epoch != _cacheEpoch) return;
     await SecureStorageService.instance.putAndPurgeLegacy(
       _gpsRoutesKey,
       routesJson,
+      expectedEpoch: storageEpoch,
     );
+    if (epoch != _cacheEpoch) return;
     _routesCache = List<GpsRoute>.from(routes, growable: false);
     AwsBackupService.instance.scheduleSync();
   }

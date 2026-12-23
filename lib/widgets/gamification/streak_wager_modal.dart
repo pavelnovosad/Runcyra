@@ -512,6 +512,9 @@ class StreakWagerActiveCard extends StatelessWidget {
                     isDone ? const Color(0xFF30D158) : const Color(0xFFFF9500),
                   ),
                   minHeight: 5,
+                  semanticsLabel: 'Streak wager progress',
+                  semanticsValue:
+                      '${wager.completedWorkouts}/${wager.targetWorkouts}',
                 ),
               ),
               const SizedBox(height: 8),

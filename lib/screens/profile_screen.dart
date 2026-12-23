@@ -357,19 +357,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             )
-          : RefreshIndicator(
-              onRefresh: () async {
-                await _loadProfile();
-              },
-              child: CustomScrollView(
-                physics: AppMotion.bouncingScroll,
-                slivers: [
-                  CyraSliverNavigationBar(
-                    largeTitle: 'Profile'.tr(context),
-                    actions: [
-                      if (_profile != null) ...[
+          : CyraFocusVisibilityScope(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await _loadProfile();
+                },
+                child: CustomScrollView(
+                  physics: AppMotion.bouncingScroll,
+                  slivers: [
+                    CyraSliverNavigationBar(
+                      largeTitle: 'Profile'.tr(context),
+                      actions: [
+                        if (_profile != null) ...[
+                          IconButton(
+                            icon: const Icon(Icons.qr_code_rounded, size: 20),
+                            color: AppTheme.shellText,
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              side: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.06),
+                              ),
+                              shape: const CircleBorder(),
+                            ),
+                            tooltip: 'My training QR code'.tr(context),
+                            onPressed: () {
+                              final myUserId =
+                                  'usr_${_profile!.name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}';
+                              AthleteQrSheet.show(
+                                context: context,
+                                userId: myUserId,
+                                name: _profile!.name,
+                                club: 'Runcyra Athletics',
+                                avatarUrl:
+                                    _profile!.photoUrl ??
+                                    _profile!.localPhotoPath,
+                              );
+                            },
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.sensors_rounded, size: 20),
+                            color: AppTheme.shellText,
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              side: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.06),
+                              ),
+                              shape: const CircleBorder(),
+                            ),
+                            tooltip: 'Telemetry & Data Unlock'.tr(context),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      SensorUnlockHubScreen(profile: _profile!),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                         IconButton(
-                          icon: const Icon(Icons.qr_code_rounded, size: 20),
+                          icon: const Icon(Icons.settings_rounded, size: 20),
                           color: AppTheme.shellText,
                           style: IconButton.styleFrom(
                             backgroundColor: Colors.white,
@@ -378,129 +426,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             shape: const CircleBorder(),
                           ),
-                          tooltip: 'My training QR code'.tr(context),
-                          onPressed: () {
-                            final myUserId =
-                                'usr_${_profile!.name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}';
-                            AthleteQrSheet.show(
-                              context: context,
-                              userId: myUserId,
-                              name: _profile!.name,
-                              club: 'Runcyra Athletics',
-                              avatarUrl:
-                                  _profile!.photoUrl ??
-                                  _profile!.localPhotoPath,
-                            );
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.sensors_rounded, size: 20),
-                          color: AppTheme.shellText,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.06),
-                            ),
-                            shape: const CircleBorder(),
-                          ),
-                          tooltip: 'Telemetry & Data Unlock'.tr(context),
+                          tooltip: 'Settings'.tr(context),
                           onPressed: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    SensorUnlockHubScreen(profile: _profile!),
+                                builder: (context) => const SettingsScreen(),
                               ),
                             );
                           },
                         ),
+                        const SizedBox(width: 8),
                       ],
-                      IconButton(
-                        icon: const Icon(Icons.settings_rounded, size: 20),
-                        color: AppTheme.shellText,
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          side: BorderSide(
-                            color: Colors.black.withValues(alpha: 0.06),
-                          ),
-                          shape: const CircleBorder(),
-                        ),
-                        tooltip: 'Settings'.tr(context),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const SettingsScreen(),
-                            ),
-                          );
-                        },
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
                       ),
-                      const SizedBox(width: 8),
-                    ],
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    sliver: SliverList(
-                      delegate: SliverChildListDelegate([
-                        _buildProfileHeader(),
-                        const SizedBox(height: 16),
-                        _buildAppleHealthOverview(),
-                        const SizedBox(height: 24),
-                        _buildSectionTitle('Personal Bests'.tr(context)),
-                        if (_isActivityDataLoading)
-                          _buildDeferredDataCard(
-                            icon: Icons.insights_rounded,
-                            title: 'Personal Bests'.tr(context),
-                            message: 'Loading history...'.tr(context),
-                          )
-                        else
-                          RepaintBoundary(
-                            child: PersonalBestsProgressionHub(
-                              profile: _profile!,
-                              sessions: _sessions,
-                              onAddRecord: _showAddRecordDialog,
-                              onImproveDiscipline: _addRecordEntry,
-                              onEditRecord: _editRecordEntry,
-                              onDeleteRecord: _deleteRecordEntry,
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          _buildProfileHeader(),
+                          const SizedBox(height: 16),
+                          _buildAppleHealthOverview(),
+                          const SizedBox(height: 24),
+                          _buildSectionTitle('Personal Bests'.tr(context)),
+                          if (_isActivityDataLoading)
+                            _buildDeferredDataCard(
+                              icon: Icons.insights_rounded,
+                              title: 'Personal Bests'.tr(context),
+                              message: 'Loading history...'.tr(context),
+                            )
+                          else
+                            RepaintBoundary(
+                              child: PersonalBestsProgressionHub(
+                                profile: _profile!,
+                                sessions: _sessions,
+                                onAddRecord: _showAddRecordDialog,
+                                onImproveDiscipline: _addRecordEntry,
+                                onEditRecord: _editRecordEntry,
+                                onDeleteRecord: _deleteRecordEntry,
+                              ),
                             ),
-                          ),
-                        const SizedBox(height: 24),
-                        _buildSectionTitle('Heart Rate Zones'.tr(context)),
-                        ProfileZonesSection(
-                          profile: _profile!,
-                          sessions: _sessions,
-                          isActivityDataLoading: _isActivityDataLoading,
-                          onReloadProfile: _loadProfile,
-                        ),
-                        const SizedBox(height: 24),
-                        _buildSectionTitle('Equipment & Shoes'.tr(context)),
-                        if (_isActivityDataLoading)
-                          _buildDeferredDataCard(
-                            icon: Icons.directions_run_rounded,
-                            title: 'Equipment & Shoes'.tr(context),
-                            message: 'Loading equipment stats...'.tr(context),
-                          )
-                        else
-                          ProfileEquipmentSection(
+                          const SizedBox(height: 24),
+                          _buildSectionTitle('Heart Rate Zones'.tr(context)),
+                          ProfileZonesSection(
                             profile: _profile!,
-                            equipmentSnapshot: _equipmentSnapshot,
-                            equipmentStats: _equipmentStats,
+                            sessions: _sessions,
+                            isActivityDataLoading: _isActivityDataLoading,
                             onReloadProfile: _loadProfile,
-                            onOpenGameShop: _openGameShop,
                           ),
-                        const SizedBox(height: 24),
-                        _buildSectionTitle(
-                          'Settings & Integrations'.tr(context),
-                        ),
-                        _buildAppleSettingsGroup(),
-                        const SizedBox(height: 124),
-                      ]),
+                          const SizedBox(height: 24),
+                          _buildSectionTitle('Equipment & Shoes'.tr(context)),
+                          if (_isActivityDataLoading)
+                            _buildDeferredDataCard(
+                              icon: Icons.directions_run_rounded,
+                              title: 'Equipment & Shoes'.tr(context),
+                              message: 'Loading equipment stats...'.tr(context),
+                            )
+                          else
+                            ProfileEquipmentSection(
+                              profile: _profile!,
+                              equipmentSnapshot: _equipmentSnapshot,
+                              equipmentStats: _equipmentStats,
+                              onReloadProfile: _loadProfile,
+                              onOpenGameShop: _openGameShop,
+                            ),
+                          const SizedBox(height: 24),
+                          _buildSectionTitle(
+                            'Settings & Integrations'.tr(context),
+                          ),
+                          _buildAppleSettingsGroup(),
+                          const SizedBox(height: 124),
+                        ]),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
     );

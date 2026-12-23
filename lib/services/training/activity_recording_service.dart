@@ -77,12 +77,81 @@ class ActivityRecordingService extends ChangeNotifier {
   // Crash-recovery checkpoints
   final RecordingCheckpointStore _checkpointStore =
       const RecordingCheckpointStore();
+  int _sessionEpoch = 0;
   int _secondsSinceLastCheckpoint = 0;
   bool _isSavingCheckpoint = false;
   int _lastCheckpointRouteLen = -1;
   double _lastCheckpointDistanceKm = -1.0;
   int _lastCheckpointSplitsLen = -1;
   int _lastCheckpointElapsedSec = -1;
+
+  int get sessionEpoch => _sessionEpoch;
+
+  void _clearRouteAndTelemetry() {
+    _route.clear();
+    _distanceBySecond.clear();
+    _speedBySecond.clear();
+    _paceBySecond.clear();
+    _elevationBySecond.clear();
+    _powerBySecond.clear();
+    _cadenceBySecond.clear();
+    _gapBySecond.clear();
+    _splits.clear();
+    _distanceKm = 0.0;
+    _elevationGain = 0;
+    _elevationLoss = 0;
+    _minElevation = null;
+    _maxElevation = null;
+    _maxSpeedKmh = 0.0;
+    _activeElapsed = Duration.zero;
+    _errorMessage = null;
+    _pendingUiNotification = false;
+  }
+
+  /// Synchronously invalidates any in-flight recording/checkpoint state on sign-out.
+  void clearCache() {
+    _sessionEpoch++;
+    _ticker?.cancel();
+    _ticker = null;
+    _notifyTimer?.cancel();
+    _notifyTimer = null;
+    _isRecording = false;
+    _isPaused = false;
+    _isAutoPaused = false;
+    _resetLiveTelemetryThrottle();
+    _lowSpeedSince = null;
+    _lastMovementAt = null;
+    _startedAt = null;
+    _lastResumeAt = null;
+    _lastPosition = null;
+    _currentSpeedKmh = 0;
+    _currentPowerWatts = 0;
+    _maxPowerWatts = 0;
+    _currentCadence = 0;
+    _currentHeartRate = 0;
+    _currentGradePercent = 0.0;
+    _currentGapSecondsPerKm = null;
+    _clearRouteAndTelemetry();
+    _lastSplitElapsed = Duration.zero;
+    _lastSplitDistance = 0.0;
+    _lastSplitElevation = 0.0;
+    _lastSplitStreamIndex = 0;
+    _nextAutoSplitKm = _autoSplitIntervalKm;
+    _manualLapCount = 0;
+    _resetCheckpointTracking();
+    _activeIntervalLabel = null;
+  }
+
+  /// Full async teardown for sign-out / account deletion.
+  Future<void> resetForSignOut() async {
+    clearCache();
+    await _positionSubscription?.cancel();
+    _positionSubscription = null;
+    await LiveActivityService.instance.resetForSignOut();
+    await WatchConnectivityService.instance.clearLiveWorkoutTelemetry();
+    await _checkpointStore.clear();
+    _notifyNow();
+  }
 
   void _resetCheckpointTracking() {
     _secondsSinceLastCheckpoint = 0;
@@ -643,6 +712,7 @@ class ActivityRecordingService extends ChangeNotifier {
   }
 
   Future<void> discard() async {
+    _sessionEpoch++;
     unawaited(
       LiveActivityService.instance.stopRunningActivity(
         dismissalPolicy: 'immediate',
@@ -651,6 +721,8 @@ class ActivityRecordingService extends ChangeNotifier {
     unawaited(WatchConnectivityService.instance.clearLiveWorkoutTelemetry());
     _ticker?.cancel();
     _ticker = null;
+    _notifyTimer?.cancel();
+    _notifyTimer = null;
     await _positionSubscription?.cancel();
     _positionSubscription = null;
     _isRecording = false;
@@ -666,10 +738,10 @@ class ActivityRecordingService extends ChangeNotifier {
     _currentPowerWatts = 0;
     _maxPowerWatts = 0;
     _currentCadence = 0;
+    _currentHeartRate = 0;
     _currentGradePercent = 0.0;
     _currentGapSecondsPerKm = null;
-    _gapBySecond.clear();
-    _splits.clear();
+    _clearRouteAndTelemetry();
     _lastSplitElapsed = Duration.zero;
     _lastSplitDistance = 0.0;
     _lastSplitElevation = 0.0;
@@ -1103,8 +1175,13 @@ class ActivityRecordingService extends ChangeNotifier {
       return;
     }
     _isSavingCheckpoint = true;
+    final epoch = _sessionEpoch;
     try {
-      await _checkpointStore.save(checkpoint);
+      await _checkpointStore.save(
+        checkpoint,
+        shouldAbort: () => epoch != _sessionEpoch,
+      );
+      if (epoch != _sessionEpoch) return;
       _lastCheckpointRouteLen = checkpoint.route.length;
       _lastCheckpointDistanceKm = checkpoint.distanceKm;
       _lastCheckpointSplitsLen = checkpoint.splits.length;

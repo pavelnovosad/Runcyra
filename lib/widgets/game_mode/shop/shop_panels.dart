@@ -455,6 +455,8 @@ class _SetProgressBlock extends StatelessWidget {
                 minHeight: 4,
                 backgroundColor: Colors.white.withValues(alpha: 0.06),
                 valueColor: AlwaysStoppedAnimation(colour),
+                semanticsLabel: set.name,
+                semanticsValue: '$wouldWear/${set.requiredPieces}',
               ),
             ),
             const SizedBox(height: 8),

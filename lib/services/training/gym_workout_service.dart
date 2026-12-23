@@ -222,12 +222,13 @@ class GymWorkoutService {
     final encoded = sorted.length >= 20
         ? await compute(_encodeGymHistoryIsolate, rawMaps)
         : _encodeGymHistoryIsolate(rawMaps);
+    if (epoch != _cacheEpoch) return;
     await prefs.setString(_historyKey, encoded);
     if (epoch == _cacheEpoch) {
       _cachedHistory = List<ScannedGymWorkout>.unmodifiable(sorted);
       _cachedHistoryRaw = encoded;
+      AwsBackupService.instance.scheduleSync();
     }
-    AwsBackupService.instance.scheduleSync();
   }
 
   /// Returns saved gym routine templates or curated runner/hybrid defaults.
@@ -277,12 +278,13 @@ class GymWorkoutService {
     final encoded = routines.length >= 20
         ? await compute(_encodeGymRoutinesIsolate, rawMaps)
         : _encodeGymRoutinesIsolate(rawMaps);
+    if (epoch != _cacheEpoch) return;
     await prefs.setString(_routinesKey, encoded);
     if (epoch == _cacheEpoch) {
       _cachedRoutines = List<GymRoutineTemplate>.unmodifiable(routines);
       _cachedRoutinesRaw = encoded;
+      AwsBackupService.instance.scheduleSync();
     }
-    AwsBackupService.instance.scheduleSync();
   }
 
   /// Returns the sets from the most recent completed session for [exerciseName]

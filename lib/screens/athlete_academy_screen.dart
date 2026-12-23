@@ -230,6 +230,9 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
                 minHeight: 9,
                 backgroundColor: Colors.white.withValues(alpha: 0.10),
                 color: const Color(0xFFF59E0B),
+                semanticsLabel: snapshot.nextMilestoneLabel,
+                semanticsValue:
+                    '${(snapshot.nextMilestoneProgress * 100).round()}%',
               ),
             ),
             const SizedBox(height: 10),

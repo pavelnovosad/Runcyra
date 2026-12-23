@@ -19,15 +19,40 @@ class CyraFocusVisibilityScope extends StatefulWidget {
   /// Height of floating chrome overlapping the bottom edge of [child].
   final double bottomObscuredHeight;
 
+  /// Reports dynamic pinned top-chrome height (e.g. from a pinned
+  /// `CyraSliverNavigationBar`) to the nearest enclosing scope without
+  /// triggering rebuilds.
+  static void reportTopObscuredHeight(BuildContext context, double height) {
+    final host = context
+        .getInheritedWidgetOfExactType<_CyraFocusVisibilityHost>();
+    host?.state._dynamicTopObscured = height < 0 ? 0 : height;
+  }
+
   @override
   State<CyraFocusVisibilityScope> createState() =>
       _CyraFocusVisibilityScopeState();
 }
 
+class _CyraFocusVisibilityHost extends InheritedWidget {
+  const _CyraFocusVisibilityHost({required this.state, required super.child});
+
+  final _CyraFocusVisibilityScopeState state;
+
+  @override
+  bool updateShouldNotify(covariant _CyraFocusVisibilityHost oldWidget) =>
+      false;
+}
+
 class _CyraFocusVisibilityScopeState extends State<CyraFocusVisibilityScope> {
   static const double _extraClearance = 8.0;
+  double _dynamicTopObscured = 0.0;
   FocusNode? _lastScheduledNode;
   bool _adjustmentScheduled = false;
+
+  double get _effectiveTopObscured =>
+      widget.topObscuredHeight > _dynamicTopObscured
+      ? widget.topObscuredHeight
+      : _dynamicTopObscured;
 
   @override
   void initState() {
@@ -42,7 +67,7 @@ class _CyraFocusVisibilityScopeState extends State<CyraFocusVisibilityScope> {
   }
 
   void _handleFocusChange() {
-    if (widget.topObscuredHeight <= 0 && widget.bottomObscuredHeight <= 0) {
+    if (_effectiveTopObscured <= 0 && widget.bottomObscuredHeight <= 0) {
       return;
     }
     final primary = FocusManager.instance.primaryFocus;
@@ -94,9 +119,8 @@ class _CyraFocusVisibilityScopeState extends State<CyraFocusVisibilityScope> {
         .globalToLocal(focusObject.localToGlobal(Offset.zero))
         .dy;
     final focusBottom = focusTop + focusObject.size.height;
-    final safeTop = widget.topObscuredHeight > 0
-        ? widget.topObscuredHeight + _extraClearance
-        : 0.0;
+    final effectiveTop = _effectiveTopObscured;
+    final safeTop = effectiveTop > 0 ? effectiveTop + _extraClearance : 0.0;
     final safeBottom =
         scopeObject.size.height -
         (widget.bottomObscuredHeight > 0
@@ -121,5 +145,6 @@ class _CyraFocusVisibilityScopeState extends State<CyraFocusVisibilityScope> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) =>
+      _CyraFocusVisibilityHost(state: this, child: widget.child);
 }

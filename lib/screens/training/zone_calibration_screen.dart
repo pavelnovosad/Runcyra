@@ -375,13 +375,16 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        title: Text(
-          'Training Zone Calibration Center'.tr(),
-          style: const TextStyle(
-            color: AppTheme.shellText,
-            fontWeight: FontWeight.w900,
-            fontSize: 16,
-            letterSpacing: 0.5,
+        title: Semantics(
+          header: true,
+          child: Text(
+            'Training Zone Calibration Center'.tr(),
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
+              letterSpacing: 0.5,
+            ),
           ),
         ),
         body: TabBarView(

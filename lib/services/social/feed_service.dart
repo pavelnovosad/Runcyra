@@ -33,10 +33,14 @@ class FeedService {
   final _feedController = StreamController<List<FeedActivityEntry>>.broadcast();
   Stream<List<FeedActivityEntry>> get feedStream => _feedController.stream;
 
+  int _cacheEpoch = 0;
   List<FeedActivityEntry> _inMemoryCache = [];
   bool _hasLoadedFromStorage = false;
 
+  int get cacheEpoch => _cacheEpoch;
+
   void clearCache() {
+    _cacheEpoch++;
     _inMemoryCache = [];
     _hasLoadedFromStorage = false;
   }
@@ -255,17 +259,21 @@ class FeedService {
 
   /// Save activities list to local shared prefs (capped and isolate-encoded for larger feeds).
   Future<void> cacheFeed(List<FeedActivityEntry> feed) async {
+    final epoch = _cacheEpoch;
     final capped = feed.length > maxCachedEntries
         ? feed.sublist(0, maxCachedEntries)
         : feed;
-    _inMemoryCache = capped;
-    _hasLoadedFromStorage = true;
     final payloads = capped.map((e) => e.toJson()).toList(growable: false);
     final raw = payloads.length >= 10
         ? await compute(_encodeFeedIsolate, payloads)
         : _encodeFeedIsolate(payloads);
+    if (epoch != _cacheEpoch) return;
     final prefs = await _prefs();
+    if (epoch != _cacheEpoch) return;
     await prefs.setString(_cacheKey, raw);
+    if (epoch != _cacheEpoch) return;
+    _inMemoryCache = capped;
+    _hasLoadedFromStorage = true;
     _feedController.add(capped);
   }
 }

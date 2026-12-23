@@ -146,6 +146,7 @@ class LiveBeaconService {
   bool get isBackendReachable =>
       ApiConfig.isBackendConfigured && !ApiConfig.isOfflineMode;
 
+  int _cacheEpoch = 0;
   double? _homeLat;
   double? _homeLng;
   double _homeRadiusMeters = 250.0;
@@ -155,6 +156,31 @@ class LiveBeaconService {
   Timer? _cheerPollTimer;
   Future<bool>? _pendingSyncFuture;
   bool _hasQueuedPositionUpdate = false;
+
+  /// Synchronously stops polling and wipes all in-memory beacon, cheer, and
+  /// home-geofence state on sign-out / account deletion.
+  void clearCache() {
+    _cacheEpoch++;
+    _cheerPollTimer?.cancel();
+    _cheerPollTimer = null;
+    _pendingSyncFuture = null;
+    _hasQueuedPositionUpdate = false;
+    _lastNetworkPushAt = null;
+    _lastCheerSeenAt = null;
+    _seenCheerIds.clear();
+    _homeLat = null;
+    _homeLng = null;
+    _homeRadiusMeters = 250.0;
+    activeBeacon.value = null;
+    syncState.value = LiveBeaconSyncState.idle;
+    lastSyncError.value = null;
+    receivedCheers.value = const [];
+    _cheerPollInFlight = false;
+  }
+
+  Future<void> resetForSignOut() async {
+    clearCache();
+  }
 
   /// Configures optional home-zone privacy masking so coordinates inside
   /// [radiusMeters] are suppressed from public backend beacon uploads.
@@ -417,6 +443,7 @@ class LiveBeaconService {
       return const [];
     }
     _cheerPollInFlight = true;
+    final epoch = _cacheEpoch;
     try {
       final queryParams = <String, String>{};
       if (_lastCheerSeenAt != null) {
@@ -427,6 +454,7 @@ class LiveBeaconService {
         queryParams: queryParams.isEmpty ? null : queryParams,
         requiresAuth: false,
       );
+      if (epoch != _cacheEpoch) return const [];
       if (resp is Map && resp['cheers'] is List) {
         return ingestCheersJson(
           resp['cheers'] as List<dynamic>,
@@ -436,7 +464,9 @@ class LiveBeaconService {
     } catch (e) {
       debugPrint('[LiveBeaconService] Cheer polling failed: $e');
     } finally {
-      _cheerPollInFlight = false;
+      if (epoch == _cacheEpoch) {
+        _cheerPollInFlight = false;
+      }
     }
     return const [];
   }
@@ -467,9 +497,11 @@ class LiveBeaconService {
   }
 
   Future<bool> _pushBeaconAsync(LiveBeaconSession session) async {
+    final epoch = _cacheEpoch;
     // Ensure saved home privacy zones are loaded from encrypted storage BEFORE
     // checking isInsideHomeGeofence, preventing cold-start coordinate leaks.
     await PrivacyGeofenceService.instance.init();
+    if (epoch != _cacheEpoch) return false;
 
     final maskCoords = isInsideHomeGeofence(
       session.lastLatitude,
@@ -517,6 +549,7 @@ class LiveBeaconService {
         'isActive': session.isActive,
       };
       final response = await _client.post('/api/social/beacon', body: payload);
+      if (epoch != _cacheEpoch) return false;
       final serverToken = response is Map
           ? (response['token'] as String?)?.trim()
           : null;

@@ -368,13 +368,16 @@ class AiChatService {
   Future<void> _cacheSessions(List<ChatSession> sessions) async {
     try {
       final epoch = _cacheEpoch;
+      final storageEpoch = SecureStorageService.instance.clearEpoch;
       final maps = sessions.map((s) => s.toJson()).toList(growable: false);
       final String rawJson = maps.length >= 20
           ? await compute(_encodeJsonIsolate, maps)
           : jsonEncode(maps);
+      if (epoch != _cacheEpoch) return;
       await SecureStorageService.instance.putAndPurgeLegacy(
         _sessionsCacheKey,
         rawJson,
+        expectedEpoch: storageEpoch,
       );
       if (epoch == _cacheEpoch) {
         _cachedSessions = List<ChatSession>.unmodifiable(sessions);
@@ -415,6 +418,7 @@ class AiChatService {
   ) async {
     try {
       final epoch = _cacheEpoch;
+      final storageEpoch = SecureStorageService.instance.clearEpoch;
       final capped = messages.length > _maxPersistedMessagesPerSession
           ? messages.sublist(messages.length - _maxPersistedMessagesPerSession)
           : messages;
@@ -422,11 +426,15 @@ class AiChatService {
       final String rawJson = maps.length >= 25
           ? await compute(_encodeJsonIsolate, maps)
           : jsonEncode(maps);
+      if (epoch != _cacheEpoch) return;
       final cacheKey = '$_messagesCacheKeyPrefix$sessionId';
-      await SecureStorageService.instance.putAndPurgeLegacy(cacheKey, rawJson);
-      if (epoch == _cacheEpoch) {
-        _storeMessagesInMemory(sessionId, capped, rawJson);
-      }
+      await SecureStorageService.instance.putAndPurgeLegacy(
+        cacheKey,
+        rawJson,
+        expectedEpoch: storageEpoch,
+      );
+      if (epoch != _cacheEpoch) return;
+      _storeMessagesInMemory(sessionId, capped, rawJson);
       final keepKeys = _cachedMessagesBySession.keys
           .map((id) => '$_messagesCacheKeyPrefix$id')
           .toList(growable: false);
