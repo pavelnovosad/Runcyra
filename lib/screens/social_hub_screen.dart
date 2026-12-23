@@ -509,6 +509,7 @@ class _ClubCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             backgroundColor: _bgGrouped,
             valueColor: const AlwaysStoppedAnimation<Color>(_accentBlue),
+            semanticsLabel: battle.title,
           ),
           const SizedBox(height: 8),
           Text(
@@ -552,6 +553,7 @@ class _MissionCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               backgroundColor: _bgGrouped,
               valueColor: AlwaysStoppedAnimation<Color>(forge!.accent),
+              semanticsLabel: forge!.title,
             ),
             const SizedBox(height: 8),
             Text(
@@ -656,6 +658,7 @@ class _TeamChallengeCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             backgroundColor: _bgGrouped,
             valueColor: const AlwaysStoppedAnimation<Color>(_accentBlue),
+            semanticsLabel: challenge.title,
           ),
           const SizedBox(height: 8),
           Text(

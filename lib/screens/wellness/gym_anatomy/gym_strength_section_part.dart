@@ -2141,6 +2141,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                   valueColor: AlwaysStoppedAnimation<Color>(
                                     readinessColor,
                                   ),
+                                  semanticsLabel: name,
                                 ),
                               ),
                             ),

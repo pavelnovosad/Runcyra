@@ -109,24 +109,55 @@ class WeatherService {
   static final http.Client _sharedClient = http.Client();
 
   static const String _weatherCacheKey = 'weather_data_cache';
+  static const Duration _fallbackBackoff = Duration(seconds: 60);
   WeatherData? _memoryCache;
+  WeatherData? _fallbackCache;
+  DateTime? _fallbackCachedAt;
+  Future<WeatherData>? _inFlightFetch;
+
+  @visibleForTesting
+  Future<Position?> Function()? positionProviderOverride;
+
+  @visibleForTesting
+  http.Client? httpClientOverride;
 
   @visibleForTesting
   void setMockWeatherData(WeatherData? data) {
     _memoryCache = data;
+    _fallbackCache = null;
+    _fallbackCachedAt = null;
+    _inFlightFetch = null;
   }
 
   /// Retrieves the current weather, checking geolocator permissions
   /// and querying the free, key-less Open-Meteo API.
-  Future<WeatherData> getCurrentWeather() async {
+  Future<WeatherData> getCurrentWeather() {
     // 1. Check memory cache first
     if (_memoryCache != null && !_memoryCache!.isExpired) {
-      return _memoryCache!;
+      return Future<WeatherData>.value(_memoryCache!);
     }
 
-    final prefs = await SharedPreferences.getInstance();
+    // 2. Coalesce concurrent cold/expired requests so GPS and HTTP run once.
+    final inFlight = _inFlightFetch;
+    if (inFlight != null) {
+      return inFlight;
+    }
 
-    // 2. Check disk cache
+    final future = _fetchCurrentWeather();
+    _inFlightFetch = future;
+    future.whenComplete(() {
+      if (identical(_inFlightFetch, future)) {
+        _inFlightFetch = null;
+      }
+    });
+    return future;
+  }
+
+  Future<WeatherData> _fetchCurrentWeather() async {
+    final prefs = await SharedPreferences.getInstance();
+    WeatherData? expiredDiskData;
+
+    // 3. Check disk cache (read and decode at most once).
     final cachedJson = prefs.getString(_weatherCacheKey);
     if (cachedJson != null) {
       try {
@@ -134,47 +165,51 @@ class WeatherService {
         final data = WeatherData.fromJson(decoded);
         if (!data.isExpired) {
           _memoryCache = data;
+          _fallbackCache = null;
+          _fallbackCachedAt = null;
           return data;
         }
-      } catch (_) {
-        // Cache corrupted, proceed to fetch
+        expiredDiskData = data;
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'weather_cache_decode_error',
+          ),
+        );
       }
     }
 
     // If offline mode is active, immediately return cached or offline stadium climate model
     if (OfflineModeService.instance.isOfflineMode) {
       if (_memoryCache != null) return _memoryCache!;
-      final prefs = await SharedPreferences.getInstance();
-      final cachedJson = prefs.getString(_weatherCacheKey);
-      if (cachedJson != null) {
-        try {
-          final decoded = jsonDecode(cachedJson) as Map<String, dynamic>;
-          final data = WeatherData.fromJson(decoded);
-          _memoryCache = data;
-          return data;
-        } catch (e, st) {
-          unawaited(
-            CrashReportingService.instance.recordError(
-              e,
-              st,
-              reason: 'weather_service_error',
-            ),
-          );
-        }
+      if (expiredDiskData != null) {
+        _memoryCache = expiredDiskData;
+        return expiredDiskData;
       }
       return _getOfflineFallback('Offline klimatický model stadionu.');
     }
 
+    // Avoid repeated sequential GPS/HTTP timeout cycles after a recent failure.
+    final fallbackCache = _fallbackCache;
+    final fallbackCachedAt = _fallbackCachedAt;
+    if (fallbackCache != null &&
+        fallbackCachedAt != null &&
+        DateTime.now().difference(fallbackCachedAt) < _fallbackBackoff) {
+      return fallbackCache;
+    }
+
     try {
-      // 3. Request location permissions and get location
+      // 4. Request location permissions and get location
       final position = await _determinePosition();
       if (position == null) {
-        return _getOfflineFallback(
+        return _recordFallback(
           'Nepodařilo se zaměřit GPS lokaci. Použit sezónní průměr.',
         );
       }
 
-      // 4. Quantize coordinates (1 decimal inside privacy zones, 2 decimals outside)
+      // 5. Quantize coordinates (1 decimal inside privacy zones, 2 decimals outside)
       //    so Open-Meteo Forecast / Air Quality APIs never receive exact home GPS.
       await PrivacyGeofenceService.instance.init();
       final isInsidePrivacyZone = PrivacyGeofenceService.instance
@@ -197,16 +232,17 @@ class WeatherService {
         '&current=european_aqi',
       );
 
+      final client = httpClientOverride ?? _sharedClient;
       final responses = await Future.wait([
-        _sharedClient.get(forecastUrl).timeout(const Duration(seconds: 4)),
-        _sharedClient.get(aqiUrl).timeout(const Duration(seconds: 4)),
+        client.get(forecastUrl).timeout(const Duration(seconds: 4)),
+        client.get(aqiUrl).timeout(const Duration(seconds: 4)),
       ]);
 
       final forecastRes = responses[0];
       final aqiRes = responses[1];
 
       if (forecastRes.statusCode != 200) {
-        return _getOfflineFallback(
+        return _recordFallback(
           'Chyba spojení se serverem počasí. Použit offline model.',
         );
       }
@@ -214,7 +250,7 @@ class WeatherService {
       final data = jsonDecode(forecastRes.body) as Map<String, dynamic>;
       final current = data['current'] as Map<String, dynamic>?;
       if (current == null) {
-        return _getOfflineFallback('Neplatná data ze serveru počasí.');
+        return _recordFallback('Neplatná data ze serveru počasí.');
       }
 
       final double temp = (current['temperature_2m'] as num).toDouble();
@@ -232,8 +268,14 @@ class WeatherService {
           if (aqiCurrent != null && aqiCurrent['european_aqi'] != null) {
             fetchedAqi = (aqiCurrent['european_aqi'] as num).toInt();
           }
-        } catch (_) {
-          // Keep default aqi
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'weather_aqi_decode_error',
+            ),
+          );
         }
       }
 
@@ -248,16 +290,36 @@ class WeatherService {
         aqi: fetchedAqi,
       );
 
-      // Save to cache
+      // Save to cache and clear any prior negative fallback cache.
       _memoryCache = weather;
+      _fallbackCache = null;
+      _fallbackCachedAt = null;
       await prefs.setString(_weatherCacheKey, jsonEncode(weather.toJson()));
       return weather;
-    } catch (e) {
-      return _getOfflineFallback('Offline režim. Použit klimatický odhad.');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'weather_fetch_error',
+        ),
+      );
+      return _recordFallback('Offline režim. Použit klimatický odhad.');
     }
   }
 
+  WeatherData _recordFallback(String debugMsg) {
+    final fallback = _getOfflineFallback(debugMsg);
+    _fallbackCache = fallback;
+    _fallbackCachedAt = DateTime.now();
+    return fallback;
+  }
+
   Future<Position?> _determinePosition() async {
+    final override = positionProviderOverride;
+    if (override != null) {
+      return override();
+    }
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) return null;

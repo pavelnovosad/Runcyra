@@ -1099,10 +1099,12 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                           ),
                           const SizedBox(height: 14),
 
-                          // Kilometer Splits List
-                          const Text(
-                            'KILOMETROVÝ ROZPIS',
-                            style: TextStyle(
+                          // Distance Splits List
+                          Text(
+                            UnitPreferencesService.instance.isImperial
+                                ? 'ROZPIS SPLITŮ (MI)'
+                                : 'KILOMETROVÝ ROZPIS',
+                            style: const TextStyle(
                               color: AppTheme.shellMuted,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
@@ -1129,7 +1131,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               child: Row(
                                 children: [
                                   Container(
-                                    width: 44,
+                                    width: 48,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 2,
                                     ),
@@ -1141,7 +1143,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                       ),
                                     ),
                                     child: Text(
-                                      'km ${split.kmNumber}',
+                                      UnitPreferencesService.instance.isImperial
+                                          ? 'mi ${UnitPreferencesService.instance.distanceInPreferredUnit(split.kmNumber.toDouble()).toStringAsFixed(1)}'
+                                          : 'km ${split.kmNumber}',
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
                                         color: AppTheme.shellText,

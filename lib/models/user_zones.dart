@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/preferences/unit_preferences_service.dart';
 import '../utils/formatters.dart';
 
 /// User's custom zone configuration
@@ -277,7 +278,7 @@ class PaceZone {
     return RunCyraFormatters.formatPaceSeconds(
       secondsPerKm,
       fallback: '0:00',
-      respectUnitPreference: false,
+      respectUnitPreference: true,
     );
   }
 
@@ -318,6 +319,10 @@ class PaceZoneConfig {
   final double unit; // 1.0 for km, 1.60934 for miles
 
   const PaceZoneConfig({this.unit = 1.0});
+
+  factory PaceZoneConfig.fromUnitPreference() => PaceZoneConfig(
+    unit: UnitPreferencesService.instance.isImperial ? 1.60934 : 1.0,
+  );
 
   Map<String, dynamic> toJson() => {'unit': unit};
 

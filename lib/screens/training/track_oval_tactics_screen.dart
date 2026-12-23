@@ -748,6 +748,7 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
                                             ? _neonAmber
                                             : _neonRed),
                                 ),
+                                semanticsLabel: 'Anaerobic battery remaining',
                               ),
                             ),
                           ),

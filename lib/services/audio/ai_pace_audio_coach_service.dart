@@ -450,8 +450,11 @@ class AiPaceAudioCoachService {
     required double targetPaceSecondsPerKm,
     String? customTargetPaceStr,
   }) async {
-    final paceStr =
-        customTargetPaceStr ?? _formatPace(targetPaceSecondsPerKm.round());
+    final imperial = UnitPreferencesService.instance.isImperial;
+    final adjustedPaceSec = imperial
+        ? (targetPaceSecondsPerKm / UnitPreferencesService.kmToMiles).round()
+        : targetPaceSecondsPerKm.round();
+    final paceStr = customTargetPaceStr ?? _formatPace(adjustedPaceSec);
 
     String cue;
     switch (_currentLanguage) {
@@ -582,7 +585,11 @@ class AiPaceAudioCoachService {
     required double targetPaceSecondsPerKm,
     int? durationSeconds,
   }) {
-    final paceStr = _formatPace(targetPaceSecondsPerKm.round());
+    final imperial = UnitPreferencesService.instance.isImperial;
+    final adjustedPaceSec = imperial
+        ? (targetPaceSecondsPerKm / UnitPreferencesService.kmToMiles).round()
+        : targetPaceSecondsPerKm.round();
+    final paceStr = _formatPace(adjustedPaceSec);
 
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
@@ -600,9 +607,11 @@ class AiPaceAudioCoachService {
           final mins = (durationSeconds / 60).round();
           return '${repPrefix}Get ready, in 3, 2, 1... let\'s go! $mins minutes at $paceStr pace.';
         }
-        final distEn = distanceMeters >= 1000
-            ? '${(distanceMeters / 1000).toStringAsFixed(1)} kilometers'
-            : '${distanceMeters.round()} meters';
+        final distEn = imperial
+            ? _formatDistanceEn(distanceMeters)
+            : (distanceMeters >= 1000
+                  ? '${(distanceMeters / 1000).toStringAsFixed(1)} kilometers'
+                  : '${distanceMeters.round()} meters');
         return '${repPrefix}Get ready, in 3, 2, 1... let\'s go! $distEn at $paceStr pace.';
 
       case AudioCoachLanguage.de:
@@ -636,7 +645,11 @@ class AiPaceAudioCoachService {
     required double currentPaceSecondsPerKm,
     required double targetPaceSecondsPerKm,
   }) {
-    final paceDiff = currentPaceSecondsPerKm - targetPaceSecondsPerKm;
+    final imperial = UnitPreferencesService.instance.isImperial;
+    final rawDiff = currentPaceSecondsPerKm - targetPaceSecondsPerKm;
+    final paceDiff = imperial
+        ? rawDiff / UnitPreferencesService.kmToMiles
+        : rawDiff;
 
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
@@ -650,10 +663,11 @@ class AiPaceAudioCoachService {
         }
 
       case AudioCoachLanguage.en:
+        final unitLabel = imperial ? 'mile' : 'kilometer';
         if (paceDiff.abs() <= 6) {
           return 'Halfway point! You have completed ${_formatDistanceEn(completedDistanceMeters)}, pacing is locked in.';
         } else if (paceDiff > 6) {
-          return 'Halfway point! Pick up the pace by ${paceDiff.round()} seconds per kilometer.';
+          return 'Halfway point! Pick up the pace by ${paceDiff.round()} seconds per $unitLabel.';
         } else {
           return 'Halfway mark! You are ${(-paceDiff).round()} seconds fast, maintain control.';
         }
@@ -916,6 +930,17 @@ class AiPaceAudioCoachService {
   }
 
   String _formatDistanceCz(double meters) {
+    if (UnitPreferencesService.instance.isImperial) {
+      final miles = (meters / 1000.0) * UnitPreferencesService.kmToMiles;
+      if (miles >= 0.25) {
+        final formatted = miles.toStringAsFixed(
+          (miles - miles.round()).abs() < 0.05 ? 0 : 1,
+        );
+        return '$formatted ${miles == 1.0 ? 'míle' : 'mílí'}';
+      }
+      final feet = (meters * UnitPreferencesService.metersToFeet).round();
+      return '$feet stop';
+    }
     if (meters >= 1000) {
       final km = meters / 1000.0;
       if (km == 1.0) return '1 kilometr';
@@ -928,6 +953,13 @@ class AiPaceAudioCoachService {
   }
 
   String _formatDistanceEn(double meters) {
+    if (UnitPreferencesService.instance.isImperial) {
+      final miles = (meters / 1000.0) * UnitPreferencesService.kmToMiles;
+      if (miles >= 0.25) {
+        return '${miles.toStringAsFixed(miles >= 0.995 ? 1 : 2)} mi';
+      }
+      return '${(meters * UnitPreferencesService.metersToFeet).round()} ft';
+    }
     if (meters >= 1000) {
       final km = meters / 1000.0;
       return '${km.toStringAsFixed(1)} km';
@@ -936,6 +968,16 @@ class AiPaceAudioCoachService {
   }
 
   String _formatDistanceDe(double meters) {
+    if (UnitPreferencesService.instance.isImperial) {
+      final miles = (meters / 1000.0) * UnitPreferencesService.kmToMiles;
+      if (miles >= 0.25) {
+        final formatted = miles.toStringAsFixed(
+          (miles - miles.round()).abs() < 0.05 ? 0 : 1,
+        );
+        return '$formatted ${miles == 1.0 ? 'Meile' : 'Meilen'}';
+      }
+      return '${(meters * UnitPreferencesService.metersToFeet).round()} Fuß';
+    }
     if (meters >= 1000) {
       final km = meters / 1000.0;
       return '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1)} Kilometer';
@@ -944,6 +986,16 @@ class AiPaceAudioCoachService {
   }
 
   String _formatDistanceEs(double meters) {
+    if (UnitPreferencesService.instance.isImperial) {
+      final miles = (meters / 1000.0) * UnitPreferencesService.kmToMiles;
+      if (miles >= 0.25) {
+        final formatted = miles.toStringAsFixed(
+          (miles - miles.round()).abs() < 0.05 ? 0 : 1,
+        );
+        return '$formatted ${miles == 1.0 ? 'milla' : 'millas'}';
+      }
+      return '${(meters * UnitPreferencesService.metersToFeet).round()} pies';
+    }
     if (meters >= 1000) {
       final km = meters / 1000.0;
       final label = km == 1.0 ? 'kilómetro' : 'kilómetros';

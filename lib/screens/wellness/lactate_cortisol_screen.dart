@@ -538,6 +538,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             ),
                             color: _neonCyan,
                             minHeight: 6,
+                            semanticsLabel: 'Spectral chromatic scan progress',
                           ),
                           const SizedBox(height: 12),
                           Text(

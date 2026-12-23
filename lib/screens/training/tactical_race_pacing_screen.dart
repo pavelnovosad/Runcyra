@@ -844,6 +844,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               valueColor: AlwaysStoppedAnimation<Color>(
                 energy.isWallRiskDetected ? _accentRed : _accentGreen,
               ),
+              semanticsLabel: 'Glycogen reserve',
             ),
           ),
           const SizedBox(height: 6),

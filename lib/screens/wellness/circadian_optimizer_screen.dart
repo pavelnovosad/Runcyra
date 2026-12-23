@@ -665,6 +665,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                                 color: _neonPink,
                                 backgroundColor: Colors.white10,
                                 minHeight: 4,
+                                semanticsLabel: 'HRV scan progress',
                               ),
                               const SizedBox(height: 16),
                               SizedBox(

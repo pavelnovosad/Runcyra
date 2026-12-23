@@ -1178,6 +1178,7 @@ class _AddEditTrainingSessionScreenState
                   minHeight: 4,
                   backgroundColor: AppTheme.shellBorder,
                   valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                  semanticsLabel: 'Equipment wear'.tr(),
                 ),
               ),
             ],

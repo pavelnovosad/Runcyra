@@ -82,29 +82,85 @@ class IntervalWorkoutPreset {
   /// structured [PlannedWorkout.intervals] and falling back to parsing `RxD`
   /// interval patterns (e.g. `8x400m`, `5×1 km`, `4x4 min`) from title/description.
   static IntervalWorkoutPreset? fromPlannedWorkout(PlannedWorkout workout) {
+    final warmupFromText = _parsePhaseDurationFromText(
+      '${workout.description ?? ''} ${workout.title}',
+      r'warm[\s-]?up|warmup|rozklus|zahřátí',
+    );
+    final cooldownFromText = _parsePhaseDurationFromText(
+      '${workout.description ?? ''} ${workout.title}',
+      r'cool[\s-]?down|cooldown|výklus|vyklus|zklidnění',
+    );
     final segments = workout.intervals;
     if (segments != null && segments.isNotEmpty) {
-      final first = segments.first;
-      final workMeters = (first.distance * 1000).round();
-      if (workMeters > 0) {
-        final paceLabel = first.paceSeconds > 0
-            ? '${RunCyraFormatters.formatPaceSeconds(first.paceSeconds.toDouble(), respectUnitPreference: false)} /km'
-            : null;
+      final workSegments = segments
+          .where((s) => (s.distance * 1000).round() > 0)
+          .toList(growable: false);
+      if (workSegments.isNotEmpty) {
+        final distinctMeters = workSegments
+            .map((s) => (s.distance * 1000).round())
+            .toSet();
+        final distinctPaces = workSegments
+            .map((s) => s.paceSeconds)
+            .where((p) => p > 0)
+            .toSet();
+        final totalMeters = workSegments.fold<int>(
+          0,
+          (sum, s) => sum + (s.distance * 1000).round(),
+        );
+        final avgMeters = (totalMeters / workSegments.length).round();
+        final rests = workSegments
+            .map((s) => s.restSeconds)
+            .where((r) => r > 0)
+            .toList(growable: false);
+        final recoverySeconds = rests.isNotEmpty
+            ? (rests.reduce((a, b) => a + b) / rests.length).round()
+            : 60;
+        final String? paceLabel;
+        if (distinctPaces.isEmpty) {
+          paceLabel = null;
+        } else if (distinctPaces.length == 1) {
+          paceLabel =
+              '${RunCyraFormatters.formatPaceSeconds(distinctPaces.first.toDouble(), respectUnitPreference: false)} /km';
+        } else {
+          final sortedPaces = distinctPaces.toList()..sort();
+          final fast = RunCyraFormatters.formatPaceSeconds(
+            sortedPaces.first.toDouble(),
+            respectUnitPreference: false,
+          );
+          final slow = RunCyraFormatters.formatPaceSeconds(
+            sortedPaces.last.toDouble(),
+            respectUnitPreference: false,
+          );
+          paceLabel = '$fast–$slow /km';
+        }
+        final String subtitle;
+        if (distinctMeters.length == 1) {
+          subtitle =
+              '${workSegments.length} × ${distinctMeters.first} m • $recoverySeconds s';
+        } else {
+          final blockList = distinctMeters.toList()..sort();
+          subtitle =
+              '${workSegments.length} blocks (${blockList.first}–${blockList.last} m) • $recoverySeconds s avg rest';
+        }
         return IntervalWorkoutPreset(
           id: 'planned_${workout.id}',
           name: workout.title,
-          subtitle:
-              '${segments.length} × $workMeters m • ${first.restSeconds} s',
-          repetitions: segments.length,
-          workDistanceMeters: workMeters,
-          recoveryDuration: Duration(
-            seconds: first.restSeconds > 0 ? first.restSeconds : 60,
-          ),
+          subtitle: subtitle,
+          repetitions: workSegments.length,
+          workDistanceMeters: distinctMeters.length == 1
+              ? distinctMeters.first
+              : avgMeters,
+          recoveryDuration: Duration(seconds: recoverySeconds),
+          warmupDuration: warmupFromText,
+          cooldownDuration: cooldownFromText,
           targetPaceLabel: paceLabel,
         );
       }
     }
-    if (workout.type != TrainingType.intervals) return null;
+    if (workout.type != TrainingType.intervals &&
+        workout.type != TrainingType.tempoRun) {
+      return null;
+    }
     return _parseFromText(
       id: 'planned_${workout.id}',
       title: workout.title,
@@ -119,7 +175,10 @@ class IntervalWorkoutPreset {
   /// structured `RxD` distance or duration expressions in [CoachWorkout.structure]
   /// or [CoachWorkout.title].
   static IntervalWorkoutPreset? fromCoachWorkout(CoachWorkout workout) {
-    if (workout.type != TrainingType.intervals) return null;
+    if (workout.type != TrainingType.intervals &&
+        workout.type != TrainingType.tempoRun) {
+      return null;
+    }
     return _parseFromText(
       id: 'coach_${workout.id}',
       title: workout.title,
@@ -128,6 +187,36 @@ class IntervalWorkoutPreset {
           ? workout.intensityLabel
           : null,
     );
+  }
+
+  static Duration _parsePhaseDurationFromText(
+    String text,
+    String phasePattern,
+  ) {
+    final before = RegExp(
+      r'(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\s*(min|m|s|sec|sek)\b[^.;,]{0,20}(?:' +
+          phasePattern +
+          r')',
+      caseSensitive: false,
+    ).firstMatch(text);
+    final after = RegExp(
+      r'(?:' +
+          phasePattern +
+          r')[^.;,\d]{0,16}(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\s*(min|m|s|sec|sek)\b',
+      caseSensitive: false,
+    ).firstMatch(text);
+    final hit = before ?? after;
+    if (hit == null) return Duration.zero;
+    final low = int.tryParse(hit.group(1) ?? '');
+    final high = int.tryParse(hit.group(2) ?? '');
+    final hitUnit = (hit.group(3) ?? '').toLowerCase();
+    if (low == null || low <= 0) return Duration.zero;
+    final amount = (high != null && high >= low)
+        ? ((low + high) / 2).round()
+        : low;
+    return hitUnit.startsWith('min') || hitUnit == 'm'
+        ? Duration(minutes: amount)
+        : Duration(seconds: amount);
   }
 
   static IntervalWorkoutPreset? _parseFromText({
@@ -154,29 +243,12 @@ class IntervalWorkoutPreset {
 
     // Parse warm-up and cool-down explicitly so cool-down durations are never
     // mistaken for per-rep recovery.
-    Duration parsePhaseDuration(String phasePattern) {
-      final before = RegExp(
-        r'(\d{1,3})\s*(min|m|s|sec|sek)\b[^.;,]{0,20}(?:' + phasePattern + r')',
-        caseSensitive: false,
-      ).firstMatch(combined);
-      final after = RegExp(
-        r'(?:' +
-            phasePattern +
-            r')[^.;,\d]{0,16}(\d{1,3})\s*(min|m|s|sec|sek)\b',
-        caseSensitive: false,
-      ).firstMatch(combined);
-      final hit = before ?? after;
-      if (hit == null) return Duration.zero;
-      final amount = int.tryParse(hit.group(1) ?? '');
-      final hitUnit = (hit.group(2) ?? '').toLowerCase();
-      if (amount == null || amount <= 0) return Duration.zero;
-      return hitUnit.startsWith('min') || hitUnit == 'm'
-          ? Duration(minutes: amount)
-          : Duration(seconds: amount);
-    }
-
-    final warmup = parsePhaseDuration(r'warm[\s-]?up|warmup|rozklus|zahřátí');
-    final cooldown = parsePhaseDuration(
+    final warmup = _parsePhaseDurationFromText(
+      combined,
+      r'warm[\s-]?up|warmup|rozklus|zahřátí',
+    );
+    final cooldown = _parsePhaseDurationFromText(
+      combined,
       r'cool[\s-]?down|cooldown|výklus|vyklus|zklidnění',
     );
 

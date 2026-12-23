@@ -898,6 +898,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                     valueColor: AlwaysStoppedAnimation<Color>(
                       StravaSportPalette.runOrange,
                     ),
+                    semanticsLabel: 'Loading training calendar',
                   ),
                 ),
               ),

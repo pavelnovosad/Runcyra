@@ -13,7 +13,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math' as math;
 import '../../models/map_area.dart';
-import '../../models/map_conquest_season_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/split_data.dart';
 import '../../utils/formatters.dart';
@@ -66,12 +65,11 @@ import '../../services/export/gpx_export_service.dart';
 import '../../services/training/workout_comparison_service.dart';
 import 'workout_comparison_screen.dart';
 
-MapConquestSeasonSnapshot _buildConquestSnapshotIsolate(
-  ({List<GpsRoute> routes, String scopeLabel, DateTime referenceDate}) args,
+MapConquestContributionSummary _buildConquestSummaryIsolate(
+  ({List<GpsRoute> routes, DateTime referenceDate}) args,
 ) {
-  return MapConquestSeasonService().build(
+  return MapConquestSeasonService().buildSummary(
     routes: args.routes,
-    scopeLabel: args.scopeLabel,
     referenceDate: args.referenceDate,
   );
 }
@@ -152,7 +150,7 @@ class _TrainingSessionDetailScreenState
   UserProfile? _profile;
   UserZoneConfig? _zoneConfig;
   List<TrainingSession> _allActivities = const [];
-  MapConquestSeasonSnapshot? _conquestSnapshot;
+  MapConquestContributionSummary? _conquestSnapshot;
   Vo2TrendRange _selectedVo2Range = Vo2TrendRange.quarter;
   Vo2TrendSummary? _vo2Summary;
   ActivityStorytellingSummary? _storytellingSummary;
@@ -171,6 +169,7 @@ class _TrainingSessionDetailScreenState
   int _sessionVisualsToken = 0;
   _CachedMetabolicComputation? _cachedMetabolic;
   String? _metabolicCacheKey;
+  _CachedTelemetrySeries? _cachedTelemetry;
   int _selectedFootstrikeType = 1; // 0 = heel, 1 = midfoot, 2 = forefoot
   bool get _useMetricPace =>
       !UnitPreferencesService.instance.isImperial; // min/km vs min/mile
@@ -199,6 +198,7 @@ class _TrainingSessionDetailScreenState
     if (oldWidget.session != widget.session) {
       _cachedMetabolic = null;
       _metabolicCacheKey = null;
+      _cachedTelemetry = null;
       _loadSessionVisualsAsync(includeStorytelling: true);
     }
   }
@@ -344,10 +344,14 @@ class _TrainingSessionDetailScreenState
   }
 
   Future<void> _loadProfile() async {
+    final supportsConquest = _supportsConquestContribution;
     final results = await Future.wait<dynamic>([
       _profileService.getProfile(),
       _trainingService.getAllTrainingSessions(),
-      _mapService.getAllRoutes(),
+      if (supportsConquest)
+        _mapService.getAllRoutes()
+      else
+        Future<List<GpsRoute>>.value(const <GpsRoute>[]),
       _safeCalculateBestEfforts(),
       _safeMatchRouteCluster(),
     ]);
@@ -411,12 +415,8 @@ class _TrainingSessionDetailScreenState
         ? storedRoutes
         : _buildInMemoryRoutes(allActivities);
     if (effectiveRoutes.isEmpty) return;
-    final scopeLabel = profile.context.seasonalGoalA.trim().isEmpty
-        ? 'Training focus'
-        : profile.context.seasonalGoalA.trim();
-    final conquestSnapshot = await compute(_buildConquestSnapshotIsolate, (
+    final conquestSnapshot = await compute(_buildConquestSummaryIsolate, (
       routes: effectiveRoutes,
-      scopeLabel: scopeLabel,
       referenceDate: widget.session.dateTime,
     ));
     if (mounted) {
@@ -2529,7 +2529,9 @@ class _TrainingSessionDetailScreenState
     );
   }
 
-  Widget _buildConquestContributionCard(MapConquestSeasonSnapshot conquest) {
+  Widget _buildConquestContributionCard(
+    MapConquestContributionSummary conquest,
+  ) {
     final route = widget.session.route;
     final isClosedLoop = route != null && _routeCloses(route);
     final routeLabel = isClosedLoop
@@ -4039,43 +4041,11 @@ class _TrainingSessionDetailScreenState
         ),
     ];
 
-    // Calculate zone distributions from time-series data if available
-    List<ZoneDistribution>? hrDistributions;
-    List<ZoneDistribution>? paceDistributions;
-
-    if (widget.session.heartRateBySecond != null &&
-        widget.session.heartRateBySecond!.isNotEmpty) {
-      hrDistributions = _zoneService.calculateHRZoneDistribution(
-        widget.session.heartRateBySecond!.map((v) => v.toInt()).toList(),
-        zoneConfig,
-      );
-    }
-
-    if (isCycling &&
-        widget.session.speedBySecond != null &&
-        widget.session.speedBySecond!.isNotEmpty) {
-      paceDistributions = _zoneService.calculateSpeedZoneDistribution(
-        widget.session.speedBySecond!,
-        zoneConfig,
-      );
-    } else if (!isCycling &&
-        widget.session.paceBySecond != null &&
-        widget.session.paceBySecond!.isNotEmpty) {
-      paceDistributions = _zoneService.calculatePaceZoneDistribution(
-        widget.session.paceBySecond!,
-        zoneConfig,
-      );
-    }
-
-    List<ZoneDistribution>? powerDistributions;
-    if (widget.session.powerBySecond != null &&
-        widget.session.powerBySecond!.isNotEmpty) {
-      powerDistributions = _zoneService.calculatePowerZoneDistribution(
-        widget.session.powerBySecond!,
-        zoneConfig,
-        isCycling: isCycling,
-      );
-    }
+    // Use cached zone distributions from time-series data
+    final telemetry = _getTelemetryCache();
+    final hrDistributions = telemetry.hrDistributions;
+    final paceDistributions = telemetry.paceDistributions;
+    final powerDistributions = telemetry.powerDistributions;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -4526,15 +4496,24 @@ class _TrainingSessionDetailScreenState
     );
   }
 
-  Widget _buildHeartRateGraph() {
+  _CachedTelemetrySeries _getTelemetryCache() {
     final zoneConfig = _zoneConfig ?? UserZoneConfig.withDefaults();
-    final hrZones = zoneConfig.hrZones;
-    final data = _generateHRGraphData();
-    final hrSeries = widget.session.heartRateBySecond;
-    final minHr = hrSeries != null && hrSeries.isNotEmpty
+    final cached = _cachedTelemetry;
+    if (cached != null &&
+        identical(cached.session, widget.session) &&
+        identical(cached.zoneConfig, zoneConfig)) {
+      return cached;
+    }
+
+    final session = widget.session;
+    final isCycling = session.activityType.isCyclingLike;
+
+    final hrData = _generateHRGraphData();
+    final hrSeries = session.heartRateBySecond;
+    final hrMin = hrSeries != null && hrSeries.isNotEmpty
         ? hrSeries.reduce(math.min)
         : null;
-    final zones = hrZones
+    final hrZones = zoneConfig.hrZones
         .map(
           (z) => ZoneThreshold(
             zone: z.zone,
@@ -4546,46 +4525,23 @@ class _TrainingSessionDetailScreenState
         )
         .toList(growable: false);
 
-    return ValueListenableBuilder<double?>(
-      valueListenable: _syncedScrubProgress,
-      builder: (context, scrubProgress, _) => TrainingGraph(
-        data: data,
-        type: 'hr',
-        avgValue: widget.session.averageHeartRate,
-        maxValue: widget.session.maxHeartRate,
-        minValue: minHr,
-        zones: zones,
-        syncedScrubProgress: scrubProgress,
-        onScrubProgressChanged: (v) => _syncedScrubProgress.value = v,
-      ),
-    );
-  }
-
-  Widget _buildPaceGraph() {
-    final isCycling = widget.session.activityType.isCyclingLike;
-    final zoneConfig = _zoneConfig ?? UserZoneConfig.withDefaults();
-    final paceZones = zoneConfig.paceZones;
-    final data = isCycling
+    final paceOrSpeedData = isCycling
         ? _generateSpeedGraphData()
         : _generatePaceGraphData();
-    final graphType = isCycling ? 'speed' : 'pace';
-    final avgValue = isCycling
-        ? widget.session.avgSpeed
-        : widget.session.averagePaceSecondsPerKm;
-    final maxValue = isCycling
-        ? widget.session.maxSpeed
-        : (widget.session.averagePaceSecondsPerKm != null
-              ? widget.session.averagePaceSecondsPerKm! * 0.9
-              : null);
-    final speedSeries = widget.session.speedBySecond;
-    final minValue = isCycling
+    final speedSeries = session.speedBySecond;
+    final paceOrSpeedMin = isCycling
         ? (speedSeries != null && speedSeries.isNotEmpty
               ? speedSeries.reduce(math.min)
               : null)
-        : (widget.session.averagePaceSecondsPerKm != null
-              ? widget.session.averagePaceSecondsPerKm! * 1.1
+        : (session.averagePaceSecondsPerKm != null
+              ? session.averagePaceSecondsPerKm! * 1.1
               : null);
-    final zones = paceZones
+    final paceOrSpeedMax = isCycling
+        ? session.maxSpeed
+        : (session.averagePaceSecondsPerKm != null
+              ? session.averagePaceSecondsPerKm! * 0.9
+              : null);
+    final paceOrSpeedZones = zoneConfig.paceZones
         .map(
           (z) => ZoneThreshold(
             zone: z.zone,
@@ -4597,30 +4553,11 @@ class _TrainingSessionDetailScreenState
         )
         .toList(growable: false);
 
-    return ValueListenableBuilder<double?>(
-      valueListenable: _syncedScrubProgress,
-      builder: (context, scrubProgress, _) => TrainingGraph(
-        data: data,
-        type: graphType,
-        avgValue: avgValue,
-        maxValue: maxValue,
-        minValue: minValue,
-        zones: zones,
-        isCycling: isCycling,
-        useTimeXAxis: false, // Standardized to distance
-        syncedScrubProgress: scrubProgress,
-        onScrubProgressChanged: (v) => _syncedScrubProgress.value = v,
-      ),
-    );
-  }
-
-  Widget _buildPowerGraph() {
-    final zoneConfig = _zoneConfig ?? UserZoneConfig.withDefaults();
-    final powerZones = widget.session.activityType.isCyclingLike
+    final powerData = _generatePowerGraphData();
+    final powerZonesSrc = isCycling
         ? zoneConfig.cyclingPowerZones
         : zoneConfig.runningPowerZones;
-    final data = _generatePowerGraphData();
-    final zones = powerZones
+    final powerZones = powerZonesSrc
         .map(
           (z) => ZoneThreshold(
             zone: z.zone,
@@ -4632,14 +4569,132 @@ class _TrainingSessionDetailScreenState
         )
         .toList(growable: false);
 
+    final mvSeries = session.tymeMinuteVolumeBySecond;
+    final mvData = _generateGenericGraphData(
+      mvSeries,
+      fallbackDistancePerHour: 8.0,
+    );
+    final brSeries = session.tymeBreathRateBySecond;
+    final brData = _generateGenericGraphData(
+      brSeries,
+      fallbackDistancePerHour: 8.0,
+    );
+    final tvSeries = session.tymeTidalVolumeBySecond;
+    final tvData = _generateGenericGraphData(
+      tvSeries,
+      fallbackDistancePerHour: 8.0,
+    );
+
+    final hrDistributions = (hrSeries != null && hrSeries.isNotEmpty)
+        ? _zoneService.calculateHRZoneDistribution(
+            hrSeries.map((v) => v.toInt()).toList(growable: false),
+            zoneConfig,
+          )
+        : null;
+    final paceDistributions =
+        isCycling && (speedSeries != null && speedSeries.isNotEmpty)
+        ? _zoneService.calculateSpeedZoneDistribution(speedSeries, zoneConfig)
+        : (!isCycling &&
+              session.paceBySecond != null &&
+              session.paceBySecond!.isNotEmpty)
+        ? _zoneService.calculatePaceZoneDistribution(
+            session.paceBySecond!,
+            zoneConfig,
+          )
+        : null;
+    final powerSeries = session.powerBySecond;
+    final powerDistributions = (powerSeries != null && powerSeries.isNotEmpty)
+        ? _zoneService.calculatePowerZoneDistribution(
+            powerSeries,
+            zoneConfig,
+            isCycling: isCycling,
+          )
+        : null;
+
+    final computed = _CachedTelemetrySeries(
+      session: session,
+      zoneConfig: zoneConfig,
+      hrData: hrData,
+      hrMin: hrMin,
+      hrZones: hrZones,
+      paceOrSpeedData: paceOrSpeedData,
+      paceOrSpeedMin: paceOrSpeedMin,
+      paceOrSpeedMax: paceOrSpeedMax,
+      paceOrSpeedZones: paceOrSpeedZones,
+      powerData: powerData,
+      powerZones: powerZones,
+      tymeMinuteVolumeData: mvData,
+      tymeMinuteVolumeAvg: _averageOf(mvSeries),
+      tymeMinuteVolumeMax: _maxOf(mvSeries),
+      tymeMinuteVolumeMin: _minOf(mvSeries),
+      tymeBreathRateData: brData,
+      tymeBreathRateAvg: _averageOf(brSeries),
+      tymeBreathRateMax: _maxOf(brSeries),
+      tymeBreathRateMin: _minOf(brSeries),
+      tymeTidalVolumeData: tvData,
+      tymeTidalVolumeAvg: _averageOf(tvSeries),
+      tymeTidalVolumeMax: _maxOf(tvSeries),
+      tymeTidalVolumeMin: _minOf(tvSeries),
+      hrDistributions: hrDistributions,
+      paceDistributions: paceDistributions,
+      powerDistributions: powerDistributions,
+    );
+    _cachedTelemetry = computed;
+    return computed;
+  }
+
+  Widget _buildHeartRateGraph() {
+    final telemetry = _getTelemetryCache();
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
       builder: (context, scrubProgress, _) => TrainingGraph(
-        data: data,
+        data: telemetry.hrData,
+        type: 'hr',
+        avgValue: widget.session.averageHeartRate,
+        maxValue: widget.session.maxHeartRate,
+        minValue: telemetry.hrMin,
+        zones: telemetry.hrZones,
+        syncedScrubProgress: scrubProgress,
+        onScrubProgressChanged: (v) => _syncedScrubProgress.value = v,
+      ),
+    );
+  }
+
+  Widget _buildPaceGraph() {
+    final isCycling = widget.session.activityType.isCyclingLike;
+    final telemetry = _getTelemetryCache();
+    final graphType = isCycling ? 'speed' : 'pace';
+    final avgValue = isCycling
+        ? widget.session.avgSpeed
+        : widget.session.averagePaceSecondsPerKm;
+
+    return ValueListenableBuilder<double?>(
+      valueListenable: _syncedScrubProgress,
+      builder: (context, scrubProgress, _) => TrainingGraph(
+        data: telemetry.paceOrSpeedData,
+        type: graphType,
+        avgValue: avgValue,
+        maxValue: telemetry.paceOrSpeedMax,
+        minValue: telemetry.paceOrSpeedMin,
+        zones: telemetry.paceOrSpeedZones,
+        isCycling: isCycling,
+        useTimeXAxis: false, // Standardized to distance
+        syncedScrubProgress: scrubProgress,
+        onScrubProgressChanged: (v) => _syncedScrubProgress.value = v,
+      ),
+    );
+  }
+
+  Widget _buildPowerGraph() {
+    final telemetry = _getTelemetryCache();
+    return ValueListenableBuilder<double?>(
+      valueListenable: _syncedScrubProgress,
+      builder: (context, scrubProgress, _) => TrainingGraph(
+        data: telemetry.powerData,
         type: 'power',
         avgValue: widget.session.avgPower?.toDouble(),
         maxValue: widget.session.maxPower?.toDouble(),
-        zones: zones,
+        zones: telemetry.powerZones,
         useTimeXAxis: false,
         syncedScrubProgress: scrubProgress,
         onScrubProgressChanged: (v) => _syncedScrubProgress.value = v,
@@ -4648,22 +4703,15 @@ class _TrainingSessionDetailScreenState
   }
 
   Widget _buildTymeMinuteVolumeGraph() {
-    final series = widget.session.tymeMinuteVolumeBySecond;
-    final data = _generateGenericGraphData(
-      series,
-      fallbackDistancePerHour: 8.0,
-    );
-    final avgValue = _averageOf(series);
-    final maxValue = _maxOf(series);
-    final minValue = _minOf(series);
+    final telemetry = _getTelemetryCache();
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
       builder: (context, scrubProgress, _) => TrainingGraph(
-        data: data,
+        data: telemetry.tymeMinuteVolumeData,
         type: 'tyme_minute_volume',
-        avgValue: avgValue,
-        maxValue: maxValue,
-        minValue: minValue,
+        avgValue: telemetry.tymeMinuteVolumeAvg,
+        maxValue: telemetry.tymeMinuteVolumeMax,
+        minValue: telemetry.tymeMinuteVolumeMin,
         metricUnit: 'L/min',
         metricDecimals: 1,
         lineColor: Colors.teal,
@@ -4675,22 +4723,15 @@ class _TrainingSessionDetailScreenState
   }
 
   Widget _buildTymeBreathRateGraph() {
-    final series = widget.session.tymeBreathRateBySecond;
-    final data = _generateGenericGraphData(
-      series,
-      fallbackDistancePerHour: 8.0,
-    );
-    final avgValue = _averageOf(series);
-    final maxValue = _maxOf(series);
-    final minValue = _minOf(series);
+    final telemetry = _getTelemetryCache();
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
       builder: (context, scrubProgress, _) => TrainingGraph(
-        data: data,
+        data: telemetry.tymeBreathRateData,
         type: 'tyme_breath_rate',
-        avgValue: avgValue,
-        maxValue: maxValue,
-        minValue: minValue,
+        avgValue: telemetry.tymeBreathRateAvg,
+        maxValue: telemetry.tymeBreathRateMax,
+        minValue: telemetry.tymeBreathRateMin,
         metricUnit: 'br/min',
         metricDecimals: 0,
         lineColor: const Color(0xFF5AC8FA),
@@ -4702,22 +4743,15 @@ class _TrainingSessionDetailScreenState
   }
 
   Widget _buildTymeTidalVolumeGraph() {
-    final series = widget.session.tymeTidalVolumeBySecond;
-    final data = _generateGenericGraphData(
-      series,
-      fallbackDistancePerHour: 8.0,
-    );
-    final avgValue = _averageOf(series);
-    final maxValue = _maxOf(series);
-    final minValue = _minOf(series);
+    final telemetry = _getTelemetryCache();
     return ValueListenableBuilder<double?>(
       valueListenable: _syncedScrubProgress,
       builder: (context, scrubProgress, _) => TrainingGraph(
-        data: data,
+        data: telemetry.tymeTidalVolumeData,
         type: 'tyme_tidal_volume',
-        avgValue: avgValue,
-        maxValue: maxValue,
-        minValue: minValue,
+        avgValue: telemetry.tymeTidalVolumeAvg,
+        maxValue: telemetry.tymeTidalVolumeMax,
+        minValue: telemetry.tymeTidalVolumeMin,
         metricUnit: 'mL',
         metricDecimals: 0,
         lineColor: Colors.indigo,
@@ -6963,5 +6997,63 @@ class _CachedMetabolicComputation {
     required this.pctBetween,
     required this.pctAboveVt2,
     required this.profile,
+  });
+}
+
+class _CachedTelemetrySeries {
+  final TrainingSession session;
+  final UserZoneConfig zoneConfig;
+  final List<GraphDataPoint> hrData;
+  final double? hrMin;
+  final List<ZoneThreshold> hrZones;
+  final List<GraphDataPoint> paceOrSpeedData;
+  final double? paceOrSpeedMin;
+  final double? paceOrSpeedMax;
+  final List<ZoneThreshold> paceOrSpeedZones;
+  final List<GraphDataPoint> powerData;
+  final List<ZoneThreshold> powerZones;
+  final List<GraphDataPoint> tymeMinuteVolumeData;
+  final double? tymeMinuteVolumeAvg;
+  final double? tymeMinuteVolumeMax;
+  final double? tymeMinuteVolumeMin;
+  final List<GraphDataPoint> tymeBreathRateData;
+  final double? tymeBreathRateAvg;
+  final double? tymeBreathRateMax;
+  final double? tymeBreathRateMin;
+  final List<GraphDataPoint> tymeTidalVolumeData;
+  final double? tymeTidalVolumeAvg;
+  final double? tymeTidalVolumeMax;
+  final double? tymeTidalVolumeMin;
+  final List<ZoneDistribution>? hrDistributions;
+  final List<ZoneDistribution>? paceDistributions;
+  final List<ZoneDistribution>? powerDistributions;
+
+  const _CachedTelemetrySeries({
+    required this.session,
+    required this.zoneConfig,
+    required this.hrData,
+    required this.hrMin,
+    required this.hrZones,
+    required this.paceOrSpeedData,
+    required this.paceOrSpeedMin,
+    required this.paceOrSpeedMax,
+    required this.paceOrSpeedZones,
+    required this.powerData,
+    required this.powerZones,
+    required this.tymeMinuteVolumeData,
+    required this.tymeMinuteVolumeAvg,
+    required this.tymeMinuteVolumeMax,
+    required this.tymeMinuteVolumeMin,
+    required this.tymeBreathRateData,
+    required this.tymeBreathRateAvg,
+    required this.tymeBreathRateMax,
+    required this.tymeBreathRateMin,
+    required this.tymeTidalVolumeData,
+    required this.tymeTidalVolumeAvg,
+    required this.tymeTidalVolumeMax,
+    required this.tymeTidalVolumeMin,
+    required this.hrDistributions,
+    required this.paceDistributions,
+    required this.powerDistributions,
   });
 }

@@ -339,6 +339,26 @@ class HexGridUtils {
     (0, 1),
   ];
 
+  static ({int capturedHexes, int filledAreas}) countTerritoryMetrics(
+    List<GpsRoute> routes, {
+    List<double> levelSizesMeters = const [35, 175, 875],
+  }) {
+    if (routes.isEmpty) {
+      return (capturedHexes: 0, filledAreas: 0);
+    }
+    final core = _computeTerritoryCore(
+      routes,
+      levelSizesMeters: levelSizesMeters,
+    );
+    var capturedHexes = 0;
+    for (final id in core.filledIds) {
+      if (core.visited.containsKey(id)) {
+        capturedHexes++;
+      }
+    }
+    return (capturedHexes: capturedHexes, filledAreas: core.filledAreas.length);
+  }
+
   static HexTerritory buildTerritory(
     List<GpsRoute> routes, {
     List<double> levelSizesMeters = const [35, 175, 875],
@@ -351,6 +371,61 @@ class HexGridUtils {
       );
     }
 
+    final core = _computeTerritoryCore(
+      routes,
+      levelSizesMeters: levelSizesMeters,
+    );
+    final centroid = core.centroid;
+    final visited = core.visited;
+    final filledAreas = core.filledAreas;
+    final filledIds = core.filledIds;
+
+    final cells =
+        visited.values.map((cell) {
+          final polygon = polygonForAxialCell(
+            origin: centroid,
+            q: cell.q,
+            r: cell.r,
+            radiusMeters: cell.radiusMeters,
+          );
+          final cellId = '${cell.level}_${cell.q}_${cell.r}';
+
+          return HexCell(
+            id: cellId,
+            level: cell.level,
+            radiusMeters: cell.radiusMeters,
+            q: cell.q,
+            r: cell.r,
+            center: cell.center,
+            polygon: polygon,
+            visitCount: cell.visitCount,
+            isBoundary: true,
+            isFilled: filledIds.contains(cellId),
+            activityTypes: Set<String>.unmodifiable(cell.activityTypes),
+          );
+        }).toList()..sort((a, b) {
+          final levelCompare = a.level.compareTo(b.level);
+          if (levelCompare != 0) return levelCompare;
+          return a.id.compareTo(b.id);
+        });
+
+    return HexTerritory(
+      cells: cells,
+      filledAreas: filledAreas,
+      levelSizesMeters: levelSizesMeters,
+    );
+  }
+
+  static ({
+    ll.LatLng centroid,
+    Map<String, _HexCellAccumulator> visited,
+    List<MapArea> filledAreas,
+    Set<String> filledIds,
+  })
+  _computeTerritoryCore(
+    List<GpsRoute> routes, {
+    List<double> levelSizesMeters = const [35, 175, 875],
+  }) {
     final selectedRoutes = routes.length > _maxProcessedRoutes
         ? routes.sublist(routes.length - _maxProcessedRoutes)
         : routes;
@@ -450,39 +525,11 @@ class HexGridUtils {
       filledIds.add('0_${rounded.$1}_${rounded.$2}');
     }
 
-    final cells =
-        visited.values.map((cell) {
-          final polygon = polygonForAxialCell(
-            origin: centroid,
-            q: cell.q,
-            r: cell.r,
-            radiusMeters: cell.radiusMeters,
-          );
-          final cellId = '${cell.level}_${cell.q}_${cell.r}';
-
-          return HexCell(
-            id: cellId,
-            level: cell.level,
-            radiusMeters: cell.radiusMeters,
-            q: cell.q,
-            r: cell.r,
-            center: cell.center,
-            polygon: polygon,
-            visitCount: cell.visitCount,
-            isBoundary: true,
-            isFilled: filledIds.contains(cellId),
-            activityTypes: Set<String>.unmodifiable(cell.activityTypes),
-          );
-        }).toList()..sort((a, b) {
-          final levelCompare = a.level.compareTo(b.level);
-          if (levelCompare != 0) return levelCompare;
-          return a.id.compareTo(b.id);
-        });
-
-    return HexTerritory(
-      cells: cells,
+    return (
+      centroid: centroid,
+      visited: visited,
       filledAreas: filledAreas,
-      levelSizesMeters: levelSizesMeters,
+      filledIds: filledIds,
     );
   }
 

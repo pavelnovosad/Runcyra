@@ -1604,6 +1604,7 @@ class _PersonalBestsProgressionHubState
             value: snapshot.progressWithinLevel.clamp(0.02, 1.0),
             backgroundColor: accent.withValues(alpha: 0.10),
             valueColor: AlwaysStoppedAnimation<Color>(accent),
+            semanticsLabel: 'Current tier progress'.tr(),
           ),
         ),
         const SizedBox(height: 14),

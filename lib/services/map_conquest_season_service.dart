@@ -10,6 +10,20 @@ import 'crash_reporting_service.dart';
 import '../models/map_area.dart';
 import '../models/map_conquest_season_models.dart';
 
+class MapConquestContributionSummary {
+  const MapConquestContributionSummary({
+    required this.conquestScore,
+    required this.tierLabel,
+    required this.nextMission,
+    required this.resetLabel,
+  });
+
+  final int conquestScore;
+  final String tierLabel;
+  final String nextMission;
+  final String resetLabel;
+}
+
 class MapConquestSeasonService {
   static final DateTime _anchor = DateTime(2026, 1, 1);
 
@@ -7500,6 +7514,51 @@ class MapConquestSeasonService {
       blackMarket: blackMarket,
       warCouncil: warCouncil,
       apexState: apexState,
+    );
+  }
+
+  /// Lightweight projection for callers that only display the 4 contribution
+  /// summary fields (avoids building 45+ RPG subsystems and 8,000 hex polygons).
+  MapConquestContributionSummary buildSummary({
+    required List<GpsRoute> routes,
+    DateTime? referenceDate,
+  }) {
+    final now = referenceDate ?? DateTime.now();
+    final seasonBounds = _seasonBounds(now);
+    final seasonRoutes = routes
+        .where((route) {
+          final recordedAt = route.recordedAt;
+          if (recordedAt == null) {
+            return true;
+          }
+          return !recordedAt.isBefore(seasonBounds.start) &&
+              recordedAt.isBefore(seasonBounds.end);
+        })
+        .toList(growable: false);
+
+    final metrics = HexGridUtils.countTerritoryMetrics(seasonRoutes);
+    final distanceKm = _distanceKm(seasonRoutes);
+    final activeDays = _activeDays(seasonRoutes, now);
+    final conquestScore = _score(
+      capturedHexes: metrics.capturedHexes,
+      filledAreas: metrics.filledAreas,
+      distanceKm: distanceKm,
+      activeDays: activeDays,
+    );
+    final tier = _tierFor(conquestScore);
+    final resetLabel = _resetLabel(now, seasonBounds.end);
+    final nextMission = _nextMission(
+      routes: seasonRoutes,
+      activeDays: activeDays,
+      filledAreas: metrics.filledAreas,
+      capturedHexes: metrics.capturedHexes,
+      distanceKm: distanceKm,
+    );
+    return MapConquestContributionSummary(
+      conquestScore: conquestScore,
+      tierLabel: tier.label,
+      nextMission: nextMission,
+      resetLabel: resetLabel,
     );
   }
 

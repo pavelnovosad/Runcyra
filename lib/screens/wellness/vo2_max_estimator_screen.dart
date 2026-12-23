@@ -390,6 +390,7 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
                             color: _neonPink,
                             minHeight: 6,
                             borderRadius: BorderRadius.circular(3),
+                            semanticsLabel: 'VO2 max ramp test progress',
                           ),
                         ],
                       ),

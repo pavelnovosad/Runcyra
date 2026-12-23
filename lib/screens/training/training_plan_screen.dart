@@ -1687,6 +1687,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   minHeight: 6,
                   color: accent,
                   backgroundColor: AppTheme.shellSurfaceAlt,
+                  semanticsLabel: label,
                 ),
               ),
             ],
@@ -4212,8 +4213,14 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     );
   }
 
-  void _startCoachWorkout(CoachWorkout workout) {
+  Future<void> _startCoachWorkout(CoachWorkout workout) async {
     HapticService.selection();
+    var match = await _planService.findPlanForWorkoutId(workout.id);
+    if (match == null) {
+      await _exportCurrentWeek();
+      match = await _planService.findPlanForWorkoutId(workout.id);
+    }
+    if (!mounted) return;
     final ActivityType activityType = switch (workout.type) {
       TrainingType.strength => ActivityType.strengthTraining,
       TrainingType.crossTraining => ActivityType.cycling,
@@ -4228,23 +4235,25 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               .toDouble()
         : null;
     final intervalPreset = IntervalWorkoutPreset.fromCoachWorkout(workout);
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ActivityRecordingScreen(
           initialActivityType: activityType,
           initialTargetPace: targetPace,
-          plannedWorkoutId: workout.id,
+          plannedPlanId: match?.plan.id,
+          plannedWorkoutId: match?.workout.id ?? workout.id,
           initialIntervalPreset: intervalPreset,
           openIntervalPickerOnStart:
-              workout.type == TrainingType.intervals && intervalPreset == null,
+              (workout.type == TrainingType.intervals ||
+                  workout.type == TrainingType.tempoRun) &&
+              intervalPreset == null,
         ),
       ),
-    ).then((_) {
-      if (mounted) {
-        unawaited(_loadCoachWorkspace(silent: true));
-      }
-    });
+    );
+    if (mounted) {
+      unawaited(_loadCoachWorkspace(silent: true));
+    }
   }
 
   Widget _coachDeckMetric({required String label, required String value}) {

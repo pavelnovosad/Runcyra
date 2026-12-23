@@ -1880,6 +1880,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                       minHeight: 6,
                       backgroundColor: Colors.white.withValues(alpha: 0.05),
                       valueColor: AlwaysStoppedAnimation<Color>(health.color),
+                      semanticsLabel: health.label,
                     ),
                   ),
                   const SizedBox(height: 6),

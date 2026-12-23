@@ -274,6 +274,7 @@ class _StroopTestScreenState extends State<StroopTestScreen> {
           backgroundColor: Colors.white.withValues(alpha: 0.06),
           color: _neonCyan,
           minHeight: 6,
+          semanticsLabel: 'Stroop test progress',
         ),
         const Spacer(),
 

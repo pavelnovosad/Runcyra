@@ -513,6 +513,7 @@ class _HrvReadinessDiagnosticScreenState
                   minHeight: 5,
                   backgroundColor: Colors.white.withValues(alpha: 0.08),
                   valueColor: const AlwaysStoppedAnimation<Color>(_accentGreen),
+                  semanticsLabel: 'HRV measurement progress',
                 ),
               );
             },

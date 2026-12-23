@@ -261,6 +261,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     minHeight: 8,
                     color: metric.accent,
                     backgroundColor: AppTheme.shellBorder,
+                    semanticsLabel: metric.label,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -680,6 +681,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                               color: neonCyan,
                               backgroundColor: AppTheme.shellBorder,
                               minHeight: 4,
+                              semanticsLabel: 'Live Activity sync progress'
+                                  .tr(),
                             ),
                       ),
                     ],
