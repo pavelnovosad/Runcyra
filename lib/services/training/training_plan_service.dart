@@ -178,9 +178,12 @@ class TrainingPlanService {
     String key,
     dynamic value, {
     bool scheduleBackup = true,
+    int? expectedEpoch,
   }) async {
     await SecureStorageService.instance.init();
+    if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
     await SecureStorageService.instance.put(key, value);
+    if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
     if (scheduleBackup) {
       AwsBackupService.instance.scheduleSync();
     }
@@ -192,8 +195,10 @@ class TrainingPlanService {
     final plansJson = List<String>.from(
       await _readValueList(_weeklyPlansKey) ?? const [],
     );
+    if (epoch != _cacheEpoch) return;
 
     final cachedDecoded = await _decodeAndSortPlansAsync(plansJson);
+    if (epoch != _cacheEpoch) return;
     final prevEncoded = _cachedEncodedById?[plan.id];
     final existingIndex = prevEncoded != null
         ? plansJson.indexOf(prevEncoded)
@@ -206,13 +211,14 @@ class TrainingPlanService {
     final planJson = plan.workouts.length >= 4
         ? await compute(_encodeSingleWeeklyPlanIsolate, payload)
         : jsonEncode(payload);
+    if (epoch != _cacheEpoch) return;
     if (existingIndex >= 0) {
       plansJson[existingIndex] = planJson;
     } else {
       plansJson.add(planJson);
     }
 
-    await _writeValue(_weeklyPlansKey, plansJson);
+    await _writeValue(_weeklyPlansKey, plansJson, expectedEpoch: epoch);
     if (epoch == _cacheEpoch) {
       final updatedPlans = [
         for (final p in cachedDecoded)
@@ -234,7 +240,9 @@ class TrainingPlanService {
     final plansJson = List<String>.from(
       await _readValueList(_weeklyPlansKey) ?? const [],
     );
+    if (epoch != _cacheEpoch) return;
     final cachedDecoded = await _decodeAndSortPlansAsync(plansJson);
+    if (epoch != _cacheEpoch) return;
     final idToIndex = <String, int>{};
     final knownById = _cachedEncodedById ?? const <String, String>{};
     if (knownById.length == plansJson.length) {
@@ -263,6 +271,7 @@ class TrainingPlanService {
     final encodedList = plans.length >= 3
         ? await compute(_encodeWeeklyPlansIsolate, payloads)
         : payloads.map(jsonEncode).toList(growable: false);
+    if (epoch != _cacheEpoch) return;
 
     for (var i = 0; i < plans.length; i++) {
       final plan = plans[i];
@@ -278,7 +287,7 @@ class TrainingPlanService {
       updatedById[plan.id] = plan;
     }
 
-    await _writeValue(_weeklyPlansKey, plansJson);
+    await _writeValue(_weeklyPlansKey, plansJson, expectedEpoch: epoch);
     if (epoch == _cacheEpoch) {
       final sorted = updatedById.values.toList()
         ..sort((a, b) => b.weekStartDate.compareTo(a.weekStartDate));
@@ -339,7 +348,7 @@ class TrainingPlanService {
             return decoded is! Map || decoded['id'] != planId;
           }).toList();
 
-    await _writeValue(_weeklyPlansKey, filteredPlans);
+    await _writeValue(_weeklyPlansKey, filteredPlans, expectedEpoch: epoch);
     if (epoch == _cacheEpoch) {
       final remaining = cachedDecoded
           .where((p) => p.id != planId)
@@ -375,6 +384,99 @@ class TrainingPlanService {
 
     final updatedPlan = plan.copyWith(workouts: updatedWorkouts);
     await saveWeeklyPlan(updatedPlan);
+  }
+
+  /// Finds the weekly plan containing [workoutId] and links [actualSessionId],
+  /// marking the planned workout completed. Returns `true` if a plan matched.
+  Future<bool> markWorkoutCompletedById({
+    required String workoutId,
+    required String actualSessionId,
+  }) async {
+    final plans = await getAllWeeklyPlans();
+    for (final plan in plans) {
+      final workoutIndex = plan.workouts.indexWhere((w) => w.id == workoutId);
+      if (workoutIndex < 0) continue;
+      final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
+      updatedWorkouts[workoutIndex] = updatedWorkouts[workoutIndex].copyWith(
+        isCompleted: true,
+        actualSessionId: actualSessionId,
+      );
+      await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+      return true;
+    }
+    return false;
+  }
+
+  /// Moves a planned workout to [targetDay] inside [planId].
+  Future<bool> moveWorkoutToDay({
+    required String planId,
+    required String workoutId,
+    required WeekDay targetDay,
+  }) async {
+    final plan = await getWeeklyPlanById(planId);
+    if (plan == null) return false;
+    final workoutIndex = plan.workouts.indexWhere((w) => w.id == workoutId);
+    if (workoutIndex < 0) return false;
+    final existing = plan.workouts[workoutIndex];
+    if (existing.day == targetDay) return true;
+
+    final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
+    updatedWorkouts[workoutIndex] = existing.copyWith(day: targetDay);
+    await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    await markCoachDataChanged('Workout rescheduled');
+    return true;
+  }
+
+  /// Swaps the scheduled [WeekDay] of two planned workouts in [planId].
+  Future<bool> swapWorkoutDays({
+    required String planId,
+    required String firstWorkoutId,
+    required String secondWorkoutId,
+  }) async {
+    final plan = await getWeeklyPlanById(planId);
+    if (plan == null) return false;
+    final firstIndex = plan.workouts.indexWhere((w) => w.id == firstWorkoutId);
+    final secondIndex = plan.workouts.indexWhere(
+      (w) => w.id == secondWorkoutId,
+    );
+    if (firstIndex < 0 || secondIndex < 0) return false;
+    if (firstIndex == secondIndex) return true;
+
+    final first = plan.workouts[firstIndex];
+    final second = plan.workouts[secondIndex];
+    final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
+    updatedWorkouts[firstIndex] = first.copyWith(day: second.day);
+    updatedWorkouts[secondIndex] = second.copyWith(day: first.day);
+    await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    await markCoachDataChanged('Workouts swapped');
+    return true;
+  }
+
+  /// Marks a planned workout as skipped (converts it to a rest slot while
+  /// preserving its original title in the description for auditability).
+  Future<bool> skipWorkout({
+    required String planId,
+    required String workoutId,
+    String? reason,
+  }) async {
+    final plan = await getWeeklyPlanById(planId);
+    if (plan == null) return false;
+    final workoutIndex = plan.workouts.indexWhere((w) => w.id == workoutId);
+    if (workoutIndex < 0) return false;
+
+    final existing = plan.workouts[workoutIndex];
+    final note = (reason != null && reason.trim().isNotEmpty)
+        ? 'Skipped (${existing.title}): ${reason.trim()}'
+        : 'Skipped (${existing.title})';
+    final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
+    updatedWorkouts[workoutIndex] = existing.copyWith(
+      type: TrainingType.rest,
+      isCompleted: false,
+      description: note,
+    );
+    await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    await markCoachDataChanged('Workout skipped');
+    return true;
   }
 
   Future<void> saveWorkoutReview({
@@ -438,7 +540,7 @@ class TrainingPlanService {
   Future<void> saveCoachProfile(CoachAthleteProfile profile) async {
     final epoch = _cacheEpoch;
     final encoded = jsonEncode(profile.toJson());
-    await _writeValue(_coachProfileKey, encoded);
+    await _writeValue(_coachProfileKey, encoded, expectedEpoch: epoch);
     if (epoch == _cacheEpoch) {
       _cachedRawCoachProfile = encoded;
       _cachedCoachProfile = profile;
@@ -502,7 +604,7 @@ class TrainingPlanService {
     }
     decoded[_ymd(checkIn.date)] = checkIn.toJson();
     final encoded = jsonEncode(decoded);
-    await _writeValue(_coachCheckInsKey, encoded);
+    await _writeValue(_coachCheckInsKey, encoded, expectedEpoch: epoch);
     if (epoch == _cacheEpoch) {
       _cachedRawCoachCheckIns = encoded;
       _cachedCoachCheckInsMap = decoded;

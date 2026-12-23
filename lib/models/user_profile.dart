@@ -2183,7 +2183,9 @@ class UserProfileService {
   }
 
   Future<void> saveProfile(UserProfile profile) async {
+    final epoch = _cacheEpoch;
     await SecureStorageService.instance.init();
+    if (_cacheEpoch != epoch) return;
     final totalItems =
         profile.xpHistory.length +
         profile.disciplineRecords.length +
@@ -2193,7 +2195,9 @@ class UserProfileService {
     final encoded = totalItems >= 30
         ? await compute(_encodeUserProfileIsolate, map)
         : _encodeUserProfileIsolate(map);
+    if (_cacheEpoch != epoch) return;
     await SecureStorageService.instance.put(_profileKey, encoded);
+    if (_cacheEpoch != epoch) return;
     _profileCache = profile;
     AwsBackupService.instance.scheduleSync();
   }

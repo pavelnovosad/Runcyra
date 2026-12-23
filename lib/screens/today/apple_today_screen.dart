@@ -12,6 +12,7 @@ import '../../services/nutrition/race_fueling_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/adaptive_plan_companion_service.dart';
 import '../../services/training/gym_workout_service.dart';
+import '../../services/training/live_interval_controller.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/training/volume_goal_service.dart';
@@ -280,13 +281,17 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       TrainingType.crossTraining => ActivityType.cycling,
       _ => ActivityType.running,
     };
+    final intervalPreset = IntervalWorkoutPreset.fromPlannedWorkout(workout);
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ActivityRecordingScreen(
           initialActivityType: activityType,
           initialTargetPace: workout.targetPaceSeconds?.toDouble(),
-          openIntervalPickerOnStart: workout.type == TrainingType.intervals,
+          plannedWorkoutId: workout.id,
+          initialIntervalPreset: intervalPreset,
+          openIntervalPickerOnStart:
+              workout.type == TrainingType.intervals && intervalPreset == null,
         ),
       ),
     ).then((_) => _loadDashboardData());

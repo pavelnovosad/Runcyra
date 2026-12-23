@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../models/training_plan.dart';
+import '../../utils/formatters.dart';
 
 enum IntervalPhase { warmup, work, recovery, cooldown, completed }
 
@@ -75,6 +77,126 @@ class IntervalWorkoutPreset {
       targetPaceLabel: '85–95 % TF max',
     ),
   ];
+
+  /// Builds an [IntervalWorkoutPreset] from a [PlannedWorkout], preferring its
+  /// structured [PlannedWorkout.intervals] and falling back to parsing `RxD`
+  /// interval patterns (e.g. `8x400m`, `5×1 km`, `4x4 min`) from title/description.
+  static IntervalWorkoutPreset? fromPlannedWorkout(PlannedWorkout workout) {
+    final segments = workout.intervals;
+    if (segments != null && segments.isNotEmpty) {
+      final first = segments.first;
+      final workMeters = (first.distance * 1000).round();
+      if (workMeters > 0) {
+        final paceLabel = first.paceSeconds > 0
+            ? '${RunCyraFormatters.formatPaceSeconds(first.paceSeconds.toDouble(), respectUnitPreference: false)} /km'
+            : null;
+        return IntervalWorkoutPreset(
+          id: 'planned_${workout.id}',
+          name: workout.title,
+          subtitle:
+              '${segments.length} × $workMeters m • ${first.restSeconds} s',
+          repetitions: segments.length,
+          workDistanceMeters: workMeters,
+          recoveryDuration: Duration(
+            seconds: first.restSeconds > 0 ? first.restSeconds : 60,
+          ),
+          targetPaceLabel: paceLabel,
+        );
+      }
+    }
+    if (workout.type != TrainingType.intervals) return null;
+    return _parseFromText(
+      id: 'planned_${workout.id}',
+      title: workout.title,
+      details: workout.description ?? '',
+      targetPaceLabel: workout.targetPaceSeconds != null
+          ? '${RunCyraFormatters.formatPaceSeconds(workout.targetPaceSeconds, respectUnitPreference: false)} /km'
+          : null,
+    );
+  }
+
+  /// Builds an [IntervalWorkoutPreset] from a [CoachWorkout] by parsing
+  /// structured `RxD` distance or duration expressions in [CoachWorkout.structure]
+  /// or [CoachWorkout.title].
+  static IntervalWorkoutPreset? fromCoachWorkout(CoachWorkout workout) {
+    if (workout.type != TrainingType.intervals) return null;
+    return _parseFromText(
+      id: 'coach_${workout.id}',
+      title: workout.title,
+      details: workout.structure,
+      targetPaceLabel: workout.intensityLabel.isNotEmpty
+          ? workout.intensityLabel
+          : null,
+    );
+  }
+
+  static IntervalWorkoutPreset? _parseFromText({
+    required String id,
+    required String title,
+    required String details,
+    String? targetPaceLabel,
+  }) {
+    final combined = '$details $title';
+    final pattern = RegExp(
+      r'(\d{1,2})\s*[x×X]\s*(\d+(?:[.,]\d+)?)\s*(km|m|min|s)\b',
+      caseSensitive: false,
+    );
+    final match = pattern.firstMatch(combined);
+    if (match == null) return null;
+
+    final reps = int.tryParse(match.group(1) ?? '');
+    final valueRaw = (match.group(2) ?? '').replaceAll(',', '.');
+    final value = double.tryParse(valueRaw);
+    final unit = (match.group(3) ?? '').toLowerCase();
+    if (reps == null || reps <= 0 || value == null || value <= 0) {
+      return null;
+    }
+
+    // Optional recovery duration hint like "90 s" or "2 min" after the match.
+    var recovery = const Duration(seconds: 90);
+    final tail = combined.substring(match.end);
+    final restMatch = RegExp(
+      r'(\d{1,3})\s*(s|sec|sek|min)\b',
+      caseSensitive: false,
+    ).firstMatch(tail);
+    if (restMatch != null) {
+      final restVal = int.tryParse(restMatch.group(1) ?? '');
+      final restUnit = (restMatch.group(2) ?? '').toLowerCase();
+      if (restVal != null && restVal > 0) {
+        recovery = restUnit.startsWith('min')
+            ? Duration(minutes: restVal)
+            : Duration(seconds: restVal);
+      }
+    }
+
+    if (unit == 'km' || unit == 'm') {
+      final meters = (unit == 'km' ? value * 1000 : value).round();
+      if (meters <= 0) return null;
+      return IntervalWorkoutPreset(
+        id: id,
+        name: title,
+        subtitle: '$reps × $meters m',
+        repetitions: reps,
+        workDistanceMeters: meters,
+        recoveryDuration: recovery,
+        targetPaceLabel: targetPaceLabel,
+      );
+    }
+
+    final workDuration = unit == 'min'
+        ? Duration(seconds: (value * 60).round())
+        : Duration(seconds: value.round());
+    if (workDuration.inSeconds <= 0) return null;
+    return IntervalWorkoutPreset(
+      id: id,
+      name: title,
+      subtitle: '$reps × $valueRaw $unit',
+      repetitions: reps,
+      workDuration: workDuration,
+      recoveryDuration: recovery,
+      targetPaceLabel: targetPaceLabel,
+    );
+  }
 }
 
 @immutable

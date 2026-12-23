@@ -153,8 +153,9 @@ class NotificationPreferencesService {
     return DateTime(nextDay.year, nextDay.month, nextDay.day, _quietEndHour, 0);
   }
 
-  @visibleForTesting
-  void resetForTesting() {
+  /// Clears cached notification preferences so the next access reloads from
+  /// storage (called on sign-out and account deletion).
+  void clearCache() {
     _loaded = false;
     _trainingRemindersEnabled = true;
     _planAdaptationsEnabled = true;
@@ -167,4 +168,7 @@ class NotificationPreferencesService {
     _quietStartHour = 22;
     _quietEndHour = 7;
   }
+
+  @visibleForTesting
+  void resetForTesting() => clearCache();
 }

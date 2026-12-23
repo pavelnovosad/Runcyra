@@ -45,6 +45,11 @@ class PushNotificationHandler {
     }
   }
 
+  /// Resets in-memory notification state to defaults (called on sign-out).
+  void clearCache() {
+    notificationPersonality = 'mentor';
+  }
+
   // ── Stable notification integer IDs (Android needs int IDs) ──────────────────
   static const Map<String, int> _idMap = {
     'runcyra_daily_challenge': 1,

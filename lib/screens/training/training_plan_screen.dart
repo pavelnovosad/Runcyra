@@ -12,6 +12,7 @@ import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/adaptive_plan_companion_service.dart';
+import '../../services/training/live_interval_controller.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
 import '../../localization/app_strings.dart';
@@ -4153,16 +4154,24 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               .clamp(150.0, 600.0)
               .toDouble()
         : null;
+    final intervalPreset = IntervalWorkoutPreset.fromCoachWorkout(workout);
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ActivityRecordingScreen(
           initialActivityType: activityType,
           initialTargetPace: targetPace,
-          openIntervalPickerOnStart: workout.type == TrainingType.intervals,
+          plannedWorkoutId: workout.id,
+          initialIntervalPreset: intervalPreset,
+          openIntervalPickerOnStart:
+              workout.type == TrainingType.intervals && intervalPreset == null,
         ),
       ),
-    );
+    ).then((_) {
+      if (mounted) {
+        unawaited(_loadCoachWorkspace(silent: true));
+      }
+    });
   }
 
   Widget _coachDeckMetric({required String label, required String value}) {

@@ -26,6 +26,8 @@ import '../../services/training/race_pacing_strategizer_service.dart';
 import '../../services/training/recording_checkpoint_store.dart';
 import '../../services/training/session_heart_rate_backfill_service.dart';
 import '../../services/training/shoe_wear_alert_evaluator.dart';
+import '../../services/app_refresh_service.dart';
+import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/wellness/platform_health_reader.dart';
 import '../../widgets/map/map_tile_presets.dart';
@@ -88,6 +90,9 @@ class ActivityRecordingScreen extends StatefulWidget {
   final String? initialEquipmentId;
   final bool openIntervalPickerOnStart;
   final int? initialCadenceSpm;
+  final String? plannedPlanId;
+  final String? plannedWorkoutId;
+  final IntervalWorkoutPreset? initialIntervalPreset;
 
   const ActivityRecordingScreen({
     super.key,
@@ -101,6 +106,9 @@ class ActivityRecordingScreen extends StatefulWidget {
     this.initialEquipmentId,
     this.openIntervalPickerOnStart = false,
     this.initialCadenceSpm,
+    this.plannedPlanId,
+    this.plannedWorkoutId,
+    this.initialIntervalPreset,
   });
 
   @override
@@ -474,7 +482,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     } else if (AiPaceAudioCoachService.instance.isMetronomeRunning) {
       _activeMetronomeSpm = AiPaceAudioCoachService.instance.currentBpm;
     }
-    if (widget.openIntervalPickerOnStart) {
+    if (widget.initialIntervalPreset != null) {
+      _intervalController.selectPreset(widget.initialIntervalPreset);
+    } else if (widget.openIntervalPickerOnStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !_recordingService.isRecording) {
           _showIntervalPresetSheet();
@@ -1309,6 +1319,37 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     } else {
       await Future.wait([
         _trainingService.saveTrainingSession(session),
+        if (widget.plannedWorkoutId != null)
+          () async {
+            try {
+              final planService = TrainingPlanService();
+              final bool linked;
+              if (widget.plannedPlanId != null) {
+                await planService.markWorkoutCompleted(
+                  planId: widget.plannedPlanId!,
+                  workoutId: widget.plannedWorkoutId!,
+                  actualSessionId: session.id,
+                );
+                linked = true;
+              } else {
+                linked = await planService.markWorkoutCompletedById(
+                  workoutId: widget.plannedWorkoutId!,
+                  actualSessionId: session.id,
+                );
+              }
+              if (linked) {
+                AppRefreshService.instance.bump();
+              }
+            } catch (e, st) {
+              unawaited(
+                CrashReportingService.instance.recordError(
+                  e,
+                  st,
+                  reason: 'activity_recording_mark_workout_completed_error',
+                ),
+              );
+            }
+          }(),
         MapService().upsertRouteFromSession(session).catchError((
           Object e,
           StackTrace st,

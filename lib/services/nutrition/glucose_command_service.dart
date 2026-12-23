@@ -342,28 +342,36 @@ class GlucoseCommandService {
     return List<GlucoseCheckpoint>.from(items);
   }
 
-  Future<void> _saveCheckpoints(List<GlucoseCheckpoint> next) async {
+  Future<bool> _saveCheckpoints(List<GlucoseCheckpoint> next) async {
+    final epoch = _cacheEpoch;
     final sorted = List<GlucoseCheckpoint>.from(next)
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     final maps = sorted.map((item) => item.toJson()).toList(growable: false);
     final encoded = maps.length >= 25
         ? await compute(_encodeGlucoseCheckpointsIsolate, maps)
         : _encodeGlucoseCheckpointsIsolate(maps);
+    if (_cacheEpoch != epoch) return false;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
+    if (_cacheEpoch != epoch) return false;
     await secureStorage.put(_storageKey, encoded);
+    if (_cacheEpoch != epoch) return false;
     final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
+    if (_cacheEpoch != epoch) return false;
     if (prefs.containsKey(_storageKey)) {
       await prefs.remove(_storageKey);
+      if (_cacheEpoch != epoch) return false;
     }
     _cacheEpoch++;
     _cachedSnapshot = null;
     _cachedAt = null;
     _inFlightBuild = null;
     _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(sorted);
+    return true;
   }
 
   Future<void> addTemplateCheckpoint(GlucoseTemplateKind kind) async {
+    final epoch = _cacheEpoch;
     final now = DateTime.now();
     final checkpoint = switch (kind) {
       GlucoseTemplateKind.fastingCheck => GlucoseCheckpoint(
@@ -390,9 +398,11 @@ class GlucoseCommandService {
     };
 
     final all = await loadCheckpoints();
+    if (_cacheEpoch != epoch) return;
     final next = <GlucoseCheckpoint>[checkpoint, ...all];
-    await _saveCheckpoints(next);
-    AwsBackupService.instance.scheduleSync();
+    if (await _saveCheckpoints(next)) {
+      AwsBackupService.instance.scheduleSync();
+    }
   }
 
   Future<void> addCustomCheckpoint({
@@ -400,6 +410,7 @@ class GlucoseCommandService {
     required String contextLabel,
     required String note,
   }) async {
+    final epoch = _cacheEpoch;
     final now = DateTime.now();
     final checkpoint = GlucoseCheckpoint(
       id: now.microsecondsSinceEpoch.toString(),
@@ -410,9 +421,11 @@ class GlucoseCommandService {
     );
 
     final all = await loadCheckpoints();
+    if (_cacheEpoch != epoch) return;
     final next = <GlucoseCheckpoint>[checkpoint, ...all];
-    await _saveCheckpoints(next);
-    AwsBackupService.instance.scheduleSync();
+    if (await _saveCheckpoints(next)) {
+      AwsBackupService.instance.scheduleSync();
+    }
   }
 
   Future<CgmConnection?> loadCgmConnection() async {

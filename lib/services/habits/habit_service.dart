@@ -189,7 +189,9 @@ class HabitService {
   }
 
   Future<void> saveHabit(HabitDefinition habit) async {
+    final epoch = _cacheEpoch;
     final habits = await getHabits();
+    if (_cacheEpoch != epoch) return;
     final index = habits.indexWhere((item) => item.id == habit.id);
     if (index >= 0) {
       habits[index] = habit;
@@ -204,7 +206,9 @@ class HabitService {
     required DateTime date,
     required int completedCount,
   }) async {
+    final epoch = _cacheEpoch;
     final logs = await _getHabitLogs();
+    if (_cacheEpoch != epoch) return;
     final normalized = _day(date);
     final index = logs.indexWhere(
       (entry) => entry.habitId == habitId && _isSameDay(entry.date, normalized),
@@ -226,7 +230,9 @@ class HabitService {
   }
 
   Future<void> saveRecoveryCheckIn(RecoveryCheckIn checkIn) async {
+    final epoch = _cacheEpoch;
     final checkIns = await _getRecoveryCheckIns();
+    if (_cacheEpoch != epoch) return;
     final normalized = _day(checkIn.date);
     final index = checkIns.indexWhere(
       (entry) => _isSameDay(entry.date, normalized),
@@ -329,11 +335,11 @@ class HabitService {
     _invalidateDashboard();
     final epoch = _cacheEpoch;
     final encoded = jsonEncode(habits.map((habit) => habit.toJson()).toList());
+    if (_cacheEpoch != epoch) return;
     await SecureStorageService.instance.putAndPurgeLegacy(_habitsKey, encoded);
-    if (_cacheEpoch == epoch) {
-      _cachedHabits = List<HabitDefinition>.unmodifiable(habits);
-      _cachedHabitsRaw = encoded;
-    }
+    if (_cacheEpoch != epoch) return;
+    _cachedHabits = List<HabitDefinition>.unmodifiable(habits);
+    _cachedHabitsRaw = encoded;
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -344,14 +350,14 @@ class HabitService {
     final encoded = maps.length >= 30
         ? await compute(_encodeHabitJsonListIsolate, maps)
         : _encodeHabitJsonListIsolate(maps);
+    if (_cacheEpoch != epoch) return;
     await SecureStorageService.instance.putAndPurgeLegacy(
       _habitLogsKey,
       encoded,
     );
-    if (_cacheEpoch == epoch) {
-      _cachedLogs = List<HabitLogEntry>.unmodifiable(logs);
-      _cachedLogsRaw = encoded;
-    }
+    if (_cacheEpoch != epoch) return;
+    _cachedLogs = List<HabitLogEntry>.unmodifiable(logs);
+    _cachedLogsRaw = encoded;
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -364,14 +370,14 @@ class HabitService {
     final encoded = maps.length >= 30
         ? await compute(_encodeHabitJsonListIsolate, maps)
         : _encodeHabitJsonListIsolate(maps);
+    if (_cacheEpoch != epoch) return;
     await SecureStorageService.instance.putAndPurgeLegacy(
       _checkInsKey,
       encoded,
     );
-    if (_cacheEpoch == epoch) {
-      _cachedCheckIns = List<RecoveryCheckIn>.unmodifiable(sorted);
-      _cachedCheckInsRaw = encoded;
-    }
+    if (_cacheEpoch != epoch) return;
+    _cachedCheckIns = List<RecoveryCheckIn>.unmodifiable(sorted);
+    _cachedCheckInsRaw = encoded;
     AwsBackupService.instance.scheduleSync();
   }
 

@@ -54,6 +54,8 @@ import '../monetization/monetization_service.dart';
 import '../native_surface_export_service.dart';
 import '../native/widgetkit_sync_service.dart';
 import '../news_service.dart';
+import '../notifications/notification_preferences_service.dart';
+import '../push_notification_handler.dart';
 import '../nutrition/food_api_service.dart';
 import '../nutrition/glucose_command_service.dart';
 import '../nutrition/nutrition_command_service.dart';
@@ -1237,6 +1239,8 @@ class AwsBackupService {
     WeeklyAutopilotService.clearCache();
     AdaptiveAlertService.clearCache();
     AdaptiveAlertRoutingService.clearCache();
+    NotificationPreferencesService.instance.clearCache();
+    PushNotificationHandler.instance.clearCache();
     CrashReportingService.instance.clearInMemoryReports();
   }
 
@@ -1284,6 +1288,7 @@ class AwsBackupService {
         }
       }(),
       NativeSurfaceExportService().clearAll(),
+      PushNotificationHandler.instance.cancelAll(),
       clearUnityLocalSaves(),
       clearTemporaryExportFiles(),
     ]);
