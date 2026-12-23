@@ -987,6 +987,8 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                       ? const Color(0xFFEF4444)
                       : const Color(0xFFFBBF24),
                 ),
+                semanticsLabel: 'Chase distance',
+                semanticsValue: '${chase.distance.toStringAsFixed(1)} m',
               ),
             ),
             const SizedBox(height: 8),

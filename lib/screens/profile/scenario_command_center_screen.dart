@@ -216,6 +216,9 @@ class _ScenarioCommandCenterScreenState
                     minHeight: 8,
                     color: metric.accent,
                     backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    semanticsLabel: metric.label,
+                    semanticsValue:
+                        '${(metric.progress.clamp(0.0, 1.0) * 100).round()}%',
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -341,6 +344,9 @@ class _ScenarioCommandCenterScreenState
               minHeight: 8,
               color: scenario.accent,
               backgroundColor: Colors.white.withValues(alpha: 0.10),
+              semanticsLabel: scenario.title,
+              semanticsValue:
+                  '${(scenario.progress.clamp(0.0, 1.0) * 100).round()}%',
             ),
           ),
           const SizedBox(height: 14),

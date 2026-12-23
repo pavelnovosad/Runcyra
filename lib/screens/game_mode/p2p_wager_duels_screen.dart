@@ -335,6 +335,8 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
                   backgroundColor: Colors.white.withValues(alpha: 0.05),
                   color: _neonRed,
                   minHeight: 6,
+                  semanticsLabel: 'Opponent scan progress',
+                  semanticsValue: '${(_scanningProgress * 100).round()}%',
                 ),
                 const SizedBox(height: 20),
                 Expanded(

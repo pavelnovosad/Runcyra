@@ -434,6 +434,9 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                     minHeight: 8,
                     color: progress.habit.color,
                     backgroundColor: _bgGrouped,
+                    semanticsLabel: progress.habit.name,
+                    semanticsValue:
+                        '${(progress.progress.clamp(0.0, 1.0) * 100).round()}%',
                   ),
                 ),
                 const SizedBox(height: 12),

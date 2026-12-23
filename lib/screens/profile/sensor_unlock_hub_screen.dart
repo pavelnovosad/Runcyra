@@ -1016,6 +1016,9 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
                   minHeight: 4,
                   backgroundColor: Colors.black.withValues(alpha: 0.08),
                   valueColor: const AlwaysStoppedAnimation<Color>(_accentBlue),
+                  semanticsLabel: feature.title,
+                  semanticsValue:
+                      '${(feature.progress.clamp(0.0, 1.0) * 100).round()}%',
                 ),
               ),
               const SizedBox(height: 6),

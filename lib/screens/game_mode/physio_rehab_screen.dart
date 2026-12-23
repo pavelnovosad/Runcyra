@@ -598,6 +598,8 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                           ? const Color(0xFFB91C1C)
                           : const Color(0xFFB45309)),
               ),
+              semanticsLabel: 'Muscle tension',
+              semanticsValue: '$pct%',
             ),
           ),
         ],
@@ -796,6 +798,8 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                     valueColor: const AlwaysStoppedAnimation<Color>(
                       Color(0xFF15803D),
                     ),
+                    semanticsLabel: 'Rehab session progress',
+                    semanticsValue: '$_rehabProgress%',
                   ),
                 ),
               ),

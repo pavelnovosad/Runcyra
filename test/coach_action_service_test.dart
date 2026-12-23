@@ -211,7 +211,7 @@ class _FakeTrainingPlanService extends TrainingPlanService {
       List<WeeklyPlan>.from(_plans);
 
   @override
-  Future<void> saveWeeklyPlan(WeeklyPlan plan) async {
+  Future<void> saveWeeklyPlan(WeeklyPlan plan, {int? expectedEpoch}) async {
     savedPlans
       ..removeWhere((p) => p.id == plan.id)
       ..add(plan);
@@ -227,6 +227,7 @@ class _FakeTrainingPlanService extends TrainingPlanService {
   Future<void> markCoachDataChanged(
     String reason, {
     bool scheduleBackup = true,
+    int? expectedEpoch,
   }) async {
     lastCoachReason = reason;
   }
