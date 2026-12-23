@@ -160,9 +160,17 @@ class MapService {
   }
 
   /// Save all GPS routes
-  Future<void> saveRoutes(List<GpsRoute> routes) async {
-    final epoch = _cacheEpoch;
-    final storageEpoch = SecureStorageService.instance.clearEpoch;
+  Future<void> saveRoutes(
+    List<GpsRoute> routes, {
+    int? expectedEpoch,
+    int? expectedStorageEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final storageEpoch =
+        expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (epoch != _cacheEpoch) return;
     final rawMaps = routes.map((r) => r.toJson()).toList(growable: false);
     final routesJson = routes.length >= 10
         ? await compute(_encodeGpsRoutesIsolate, rawMaps)
@@ -175,7 +183,7 @@ class MapService {
     );
     if (epoch != _cacheEpoch) return;
     _routesCache = List<GpsRoute>.from(routes, growable: false);
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   /// Incrementally inserts or updates a single session's GPS route without
@@ -183,8 +191,12 @@ class MapService {
   Future<void> upsertRouteFromSession(TrainingSession session) async {
     final sessionRoute = session.route;
     if (sessionRoute == null || sessionRoute.isEmpty) return;
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
 
     final existing = await getAllRoutes();
+    if (epoch != _cacheEpoch) return;
     final latlongPoints = sessionRoute
         .map((p) => ll.LatLng(p.latitude, p.longitude))
         .toList(growable: false);
@@ -205,12 +217,21 @@ class MapService {
     } else {
       updated.add(nextRoute);
     }
-    await saveRoutes(updated);
+    await saveRoutes(
+      updated,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
   }
 
   /// Extract routes from training sessions
   Future<void> syncRoutesFromSessions() async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final sessions = await _trainingService.getAllTrainingSessions();
+    if (epoch != _cacheEpoch) return;
     final routes = <GpsRoute>[];
 
     for (final session in sessions) {
@@ -233,7 +254,12 @@ class MapService {
       }
     }
 
-    await saveRoutes(routes);
+    await saveRoutes(
+      routes,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
   }
 
   bool _isClosedLoop(List<ll.LatLng> route, {double toleranceMeters = 50}) {

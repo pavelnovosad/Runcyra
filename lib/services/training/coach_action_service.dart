@@ -9,8 +9,9 @@ class CoachActionService {
   final TrainingPlanService _trainingPlanService;
 
   Future<CoachActionResult?> adjustPlan() async {
+    final epoch = TrainingPlanService.cacheEpoch;
     final target = await _resolveUpcomingWorkout();
-    if (target == null) return null;
+    if (target == null || TrainingPlanService.cacheEpoch != epoch) return null;
 
     final workout = target.workout;
     final updated = workout.copyWith(
@@ -30,6 +31,7 @@ class CoachActionService {
       target.index,
       updated,
       'Coach adjusted plan',
+      expectedEpoch: epoch,
     );
     return CoachActionResult(
       type: CoachActionType.adjustPlan,
@@ -42,8 +44,9 @@ class CoachActionService {
   }
 
   Future<CoachActionResult?> reduceIntensity() async {
+    final epoch = TrainingPlanService.cacheEpoch;
     final target = await _resolveUpcomingWorkout();
-    if (target == null) return null;
+    if (target == null || TrainingPlanService.cacheEpoch != epoch) return null;
 
     final workout = target.workout;
     final softenedType = _softenType(workout.type);
@@ -66,6 +69,7 @@ class CoachActionService {
       target.index,
       updated,
       'Coach reduced workout intensity',
+      expectedEpoch: epoch,
     );
     return CoachActionResult(
       type: CoachActionType.reduceIntensity,
@@ -78,12 +82,13 @@ class CoachActionService {
   }
 
   Future<CoachActionResult?> moveWorkout() async {
+    final epoch = TrainingPlanService.cacheEpoch;
     final target = await _resolveUpcomingWorkout();
-    if (target == null) return null;
+    if (target == null || TrainingPlanService.cacheEpoch != epoch) return null;
 
     final workout = target.workout;
     if (workout.day == WeekDay.sunday) {
-      return _moveWorkoutToNextWeek(target);
+      return _moveWorkoutToNextWeek(target, expectedEpoch: epoch);
     }
 
     final workouts = List<PlannedWorkout>.from(target.plan.workouts);
@@ -129,6 +134,7 @@ class CoachActionService {
         target.plan,
         workouts,
         'Coach moved workout to ${movedDay.fullName}',
+        expectedEpoch: epoch,
       );
       return CoachActionResult(
         type: CoachActionType.moveWorkout,
@@ -159,7 +165,7 @@ class CoachActionService {
     }
 
     if (swapIndex == null) {
-      return _moveWorkoutToNextWeek(target);
+      return _moveWorkoutToNextWeek(target, expectedEpoch: epoch);
     }
 
     final swapTarget = workouts[swapIndex];
@@ -178,6 +184,7 @@ class CoachActionService {
       target.plan,
       workouts,
       'Coach swapped ${workout.title} to ${movedDay.fullName}',
+      expectedEpoch: epoch,
     );
     return CoachActionResult(
       type: CoachActionType.moveWorkout,
@@ -190,9 +197,10 @@ class CoachActionService {
   }
 
   Future<CoachActionResult> _moveWorkoutToNextWeek(
-    _UpcomingWorkoutTarget target,
-  ) async {
-    final epoch = TrainingPlanService.cacheEpoch;
+    _UpcomingWorkoutTarget target, {
+    int? expectedEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? TrainingPlanService.cacheEpoch;
     final workout = target.workout;
     final remaining = List<PlannedWorkout>.from(target.plan.workouts)
       ..removeAt(target.index);
@@ -294,23 +302,32 @@ class CoachActionService {
     WeeklyPlan plan,
     int workoutIndex,
     PlannedWorkout updated,
-    String reason,
-  ) async {
+    String reason, {
+    int? expectedEpoch,
+  }) async {
     final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
     updatedWorkouts[workoutIndex] = updated;
-    await _saveRebuiltPlan(plan, updatedWorkouts, reason);
+    await _saveRebuiltPlan(
+      plan,
+      updatedWorkouts,
+      reason,
+      expectedEpoch: expectedEpoch,
+    );
   }
 
   Future<void> _saveRebuiltPlan(
     WeeklyPlan plan,
     List<PlannedWorkout> workouts,
-    String reason,
-  ) async {
-    final epoch = TrainingPlanService.cacheEpoch;
+    String reason, {
+    int? expectedEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? TrainingPlanService.cacheEpoch;
+    if (TrainingPlanService.cacheEpoch != epoch) return;
     await _trainingPlanService.saveWeeklyPlan(
       _recalculatePlanTotals(plan, workouts),
       expectedEpoch: epoch,
     );
+    if (TrainingPlanService.cacheEpoch != epoch) return;
     await _trainingPlanService.markCoachDataChanged(
       reason,
       expectedEpoch: epoch,

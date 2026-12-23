@@ -158,9 +158,11 @@ class PrivacyConsentService {
   /// The caller is responsible for:
   ///  1. Sending a deletion request to the backend API
   ///  2. Signing the user out after this completes
-  Future<void> eraseAllLocalData() async {
+  /// Deletes all per-subject GDPR consent records, timestamps, and version key
+  /// from secure storage (safe to call from account sign-out wipes without
+  /// recursing into export/health cleanup).
+  Future<void> clearConsents() async {
     try {
-      // Delete all consent records concurrently
       await Future.wait([
         for (final cat in DataCategory.values) ...[
           _secureStorage.delete(key: _consentKey(cat)),
@@ -168,6 +170,17 @@ class PrivacyConsentService {
         ],
         _secureStorage.delete(key: _consentVersionKey),
       ]);
+      if (kDebugMode) {
+        debugPrint('[Privacy] All local consent records cleared.');
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('[Privacy] Consent clear error: $e');
+    }
+  }
+
+  Future<void> eraseAllLocalData() async {
+    try {
+      await clearConsents();
       await HealthRecordsService.clearAll();
       await NativeSurfaceExportService().clearAll();
       await AwsBackupService.instance.clearTemporaryExportFiles();

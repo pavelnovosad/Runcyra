@@ -227,8 +227,12 @@ class HealthRecordsService {
     return <HealthRecordPanel>[];
   }
 
-  Future<void> saveRecordsSecurely(List<HealthRecordPanel> records) async {
-    final epoch = _cacheEpoch;
+  Future<void> saveRecordsSecurely(
+    List<HealthRecordPanel> records, {
+    int? expectedEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    if (epoch != _cacheEpoch) return;
     final rawMaps = records
         .map((item) => item.toJson())
         .toList(growable: false);
@@ -244,7 +248,10 @@ class HealthRecordsService {
   }
 
   Future<void> addTemplateRecord(HealthRecordTemplateKind kind) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final records = await loadRecords();
+    if (epoch != _cacheEpoch) return;
     final now = DateTime.now();
     final panel = switch (kind) {
       HealthRecordTemplateKind.performance => HealthRecordPanel(
@@ -389,8 +396,9 @@ class HealthRecordsService {
     };
 
     records.insert(0, panel);
-    await saveRecordsSecurely(records);
-    AwsBackupService.instance.scheduleSync();
+    await saveRecordsSecurely(records, expectedEpoch: epoch);
+    if (epoch != _cacheEpoch) return;
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   Map<String, List<BiomarkerReading>> _groupReadings(

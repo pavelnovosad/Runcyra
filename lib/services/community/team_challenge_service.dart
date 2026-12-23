@@ -28,6 +28,14 @@ class TeamChallengeService {
   final StreamController<List<TeamChallenge>> _challengeController =
       StreamController<List<TeamChallenge>>.broadcast();
 
+  /// Clears cached team challenges on sign-out.
+  void clearCache() {
+    _challenges = [];
+    if (!_challengeController.isClosed) {
+      _challengeController.add(const <TeamChallenge>[]);
+    }
+  }
+
   /// Stream of active challenges — widgets can listen for realtime updates.
   Stream<List<TeamChallenge>> get challengeStream =>
       _challengeController.stream;

@@ -28,10 +28,12 @@ class AthleteAcademyService {
   final TrainingPlanService _trainingPlanService;
   final ResourceVaultService _resourceVaultService;
 
-  static void debugClearCache() {
+  static void clearCache() {
     _progressCache = null;
     _completedLessonIdsCache = null;
   }
+
+  static void debugClearCache() => clearCache();
 
   Future<AthleteAcademySnapshot> build({
     required UserProfile profile,

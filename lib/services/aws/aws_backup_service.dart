@@ -12,6 +12,7 @@ import '../../models/user_profile.dart';
 import '../app_refresh_service.dart';
 import 'aws_auth_service.dart';
 import '../sync/aws_sync_service.dart';
+import '../security/app_security_service.dart';
 import '../security/secure_storage_service.dart';
 import '../offline/offline_mode_service.dart';
 import '../offline/offline_mutation_queue.dart';
@@ -56,7 +57,15 @@ import '../native/watch_connectivity_service.dart';
 import '../native/widgetkit_sync_service.dart';
 import '../live/live_activity_service.dart';
 import '../live/live_beacon_service.dart';
+import '../live/live_broadcast_service.dart';
+import '../athlete/athlete_trophy_case_service.dart';
+import '../athlete_academy_service.dart';
+import '../community/team_challenge_service.dart';
+import '../map/live_segment_service.dart';
+import '../social/athlete_connection_service.dart';
 import '../training/activity_recording_service.dart';
+import '../training/best_efforts_calculator.dart';
+import '../training/export/watch_export_bridge.dart';
 import '../training/recording_checkpoint_store.dart';
 import '../news_service.dart';
 import '../notifications/notification_preferences_service.dart';
@@ -68,6 +77,7 @@ import '../nutrition/nutrition_service.dart';
 import '../outcomes/outcome_timeline_service.dart';
 import '../preferences/unit_preferences_service.dart';
 import '../performance/performance_center_service.dart';
+import '../privacy/privacy_consent_service.dart';
 import '../privacy/privacy_geofence_service.dart';
 import '../protocol/protocol_command_service.dart';
 import '../resources/resource_vault_service.dart';
@@ -308,6 +318,9 @@ class AwsBackupService {
   Timer? _periodicFlushTimer;
   bool _syncInProgress = false;
   bool _initialized = false;
+  int _wipeEpoch = 0;
+
+  int get wipeEpoch => _wipeEpoch;
   Duration _nextRetryDelay = const Duration(seconds: 5);
   Future<BackupWriteResult>? _activeSyncFuture;
 
@@ -388,13 +401,21 @@ class AwsBackupService {
   void scheduleSync({
     Duration delay = const Duration(seconds: 3),
     bool touchLocalChange = true,
+    int? expectedWipeEpoch,
   }) {
     if (disableSyncForTesting) return;
-    unawaited(_markPendingSync(touchLocalChange: touchLocalChange));
+    if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) return;
+    unawaited(
+      _markPendingSync(
+        touchLocalChange: touchLocalChange,
+        expectedWipeEpoch: expectedWipeEpoch,
+      ),
+    );
     if (OfflineModeService.instance.isOfflineMode) return;
 
     _debounceTimer?.cancel();
     _debounceTimer = Timer(delay, () {
+      if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) return;
       unawaited(flushPendingSync(reason: 'scheduled_change'));
     });
   }
@@ -1177,6 +1198,9 @@ class AwsBackupService {
 
   void _clearAllInMemoryCaches() {
     // Clear all in-memory singleton/static caches to enforce strict account isolation on sign-out.
+    _wipeEpoch++;
+    _debounceTimer?.cancel();
+    _retryTimer?.cancel();
     SecureStorageService.instance.bumpClearEpoch();
     AthleteWealthService.instance.resetInMemoryState();
     MonetizationService.instance.resetInMemoryState();
@@ -1249,7 +1273,14 @@ class AwsBackupService {
     PushNotificationHandler.instance.clearCache();
     ActivityRecordingService.shared.clearCache();
     LiveBeaconService.instance.clearCache();
+    LiveBroadcastService.instance.clearCache();
     LiveActivityService.instance.clearCache();
+    AthleteConnectionService.instance.clearCache();
+    AthleteTrophyCaseService.instance.clearCache();
+    LiveSegmentService.instance.clearCache();
+    AthleteAcademyService.clearCache();
+    TeamChallengeService.instance.clearCache();
+    BestEffortsCalculator.clearCache();
     CrashReportingService.instance.clearInMemoryReports();
   }
 
@@ -1297,12 +1328,16 @@ class AwsBackupService {
         }
       }(),
       NativeSurfaceExportService().clearAll(),
+      PrivacyConsentService.instance.clearConsents(),
+      AppSecurityService.instance.clearSession(),
       PushNotificationHandler.instance.cancelAll(),
       ActivityRecordingService.shared.resetForSignOut(),
       const RecordingCheckpointStore().clear(),
       LiveBeaconService.instance.resetForSignOut(),
+      LiveBroadcastService.instance.resetForSignOut(),
       LiveActivityService.instance.resetForSignOut(),
       WatchConnectivityService.instance.clearLiveWorkoutTelemetry(),
+      WatchExportBridge.clearExportedFiles(),
       clearUnityLocalSaves(),
       clearTemporaryExportFiles(),
     ]);
@@ -1619,11 +1654,19 @@ class AwsBackupService {
     return value.toString();
   }
 
-  Future<void> _markPendingSync({bool touchLocalChange = true}) async {
+  Future<void> _markPendingSync({
+    bool touchLocalChange = true,
+    int? expectedWipeEpoch,
+  }) async {
+    if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) return;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) return;
       await prefs.setBool(_pendingSyncKey, true);
       if (touchLocalChange) {
+        if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) {
+          return;
+        }
         await prefs.setString(
           _localChangedAtKey,
           DateTime.now().toIso8601String(),

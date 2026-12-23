@@ -254,6 +254,23 @@ class LiveBroadcastService extends ChangeNotifier {
     // Local broadcast state is kept in _latestState and exposed to listeners.
   }
 
+  /// Synchronously cancels timers and clears active broadcast state on sign-out.
+  void clearCache() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+    _isBroadcasting = false;
+    _hasInitializedGeofenceSession = false;
+    _latestState = null;
+    _accumulatedBreadcrumbs.clear();
+    _currentUserId = null;
+    notifyListeners();
+  }
+
+  /// Stops active broadcasts and clears all live breadcrumbs for sign-out.
+  Future<void> resetForSignOut() async {
+    clearCache();
+  }
+
   /// Stop broadcasting immediately when workout is saved or discarded.
   ///
   /// Clears all broadcast resources.

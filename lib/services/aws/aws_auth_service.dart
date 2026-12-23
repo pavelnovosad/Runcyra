@@ -10,6 +10,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../models/user_profile.dart';
 import '../crash_reporting_service.dart';
+import '../security/app_security_service.dart';
 import '../security/secure_storage_service.dart';
 import '../security/spki_pinning_service.dart';
 import '../api/api_client.dart';
@@ -699,6 +700,8 @@ class AwsAuthService {
 
     // Always wipe local excluded/sensitive data on sign-out after backup succeeds or user confirms.
     await Future.wait([
+      PrivacyConsentService.instance.clearConsents(),
+      AppSecurityService.instance.clearSession(),
       AwsBackupService.instance.clearLocalData(),
       TrainingService().clearSessions(),
     ]);
@@ -920,9 +923,10 @@ class AwsAuthService {
     ApiClient.setGlobalAuthToken(null);
     AwsSyncService.setCachedDynamicHmacKey(null);
 
-    // 5. Wipe local consent records, backup data, and sessions in parallel
+    // 5. Wipe local consent records, security session, backup data, and sessions in parallel
     await Future.wait([
       PrivacyConsentService.instance.eraseAllLocalData(),
+      AppSecurityService.instance.clearSession(),
       AwsBackupService.instance.clearLocalData(),
       AwsBackupService.instance.clearPendingRestoreAfterSignOut(),
       TrainingService().clearSessions(),

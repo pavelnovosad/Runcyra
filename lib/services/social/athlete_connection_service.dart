@@ -314,6 +314,14 @@ class AthleteConnectionService extends ChangeNotifier {
     }
   }
 
+  /// Clears cached social directory, active connections, and initialized flag on sign-out.
+  void clearCache() {
+    _directory.clear();
+    _activeConnections.clear();
+    _initialized = false;
+    notifyListeners();
+  }
+
   @visibleForTesting
   void resetForTesting({bool withTestData = true}) {
     _directory.clear();

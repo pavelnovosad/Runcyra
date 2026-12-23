@@ -162,6 +162,8 @@ class WatchExportBridge {
 
   /// Saves the workout to a temporary file on device and triggers the OS share sheet.
   /// Users can share the `.fit` file directly to Garmin Connect, Coros app, or save to files.
+  static final Set<String> _exportedTempPaths = <String>{};
+
   Future<String> exportAndShareWorkout(
     StructuredIntervalWorkout workout, {
     WatchEcosystem ecosystem = WatchEcosystem.garmin,
@@ -172,8 +174,9 @@ class WatchExportBridge {
         .replaceAll(RegExp(r'\s+'), '_');
 
     final filename =
-        '${sanitizedTitle}_${DateTime.now().millisecondsSinceEpoch}.${ecosystem.fileExtension}';
+        'runcyra_watch_${sanitizedTitle}_${DateTime.now().millisecondsSinceEpoch}.${ecosystem.fileExtension}';
     final file = File('${tempDir.path}/$filename');
+    _exportedTempPaths.add(file.path);
 
     if (ecosystem == WatchEcosystem.appleWatch) {
       final jsonPayload = generateAppleWorkoutKitPayload(workout);
@@ -226,5 +229,39 @@ class WatchExportBridge {
       message: 'Exportováno pro ${ecosystem.displayName}',
       exportedFilePath: path,
     );
+  }
+
+  /// Deletes all temporary Apple Watch / FIT workout exports on sign-out.
+  static Future<void> clearExportedFiles() async {
+    final trackedPaths = Set<String>.from(_exportedTempPaths);
+    _exportedTempPaths.clear();
+    for (final path in trackedPaths) {
+      try {
+        final file = File(path);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (e) {
+        debugPrint(
+          '[WatchExportBridge] Failed to delete temp export $path: $e',
+        );
+      }
+    }
+    try {
+      final tempDir = await getTemporaryDirectory();
+      if (await tempDir.exists()) {
+        await for (final entity in tempDir.list(followLinks: false)) {
+          if (entity is File) {
+            final name = entity.uri.pathSegments.last;
+            if (name.startsWith('runcyra_watch_') ||
+                name.endsWith('.workoutkit.json')) {
+              await entity.delete();
+            }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[WatchExportBridge] Temp export sweep failed: $e');
+    }
   }
 }

@@ -241,9 +241,15 @@ class SavedRoutesService {
     return false;
   }
 
-  Future<void> _persistRoutes(List<SavedRoute> routes) async {
-    final epoch = _cacheEpoch;
-    final storageEpoch = SecureStorageService.instance.clearEpoch;
+  Future<void> _persistRoutes(
+    List<SavedRoute> routes, {
+    int? expectedEpoch,
+    int? expectedStorageEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final storageEpoch =
+        expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
+    if (epoch != _cacheEpoch) return;
     final payloads = routes.map((r) => r.toJson()).toList(growable: false);
     final encoded = _shouldOffloadEncode(routes)
         ? await compute(_encodeSavedRoutesIsolate, payloads)
@@ -285,30 +291,47 @@ class SavedRoutesService {
   }
 
   Future<SavedRoute> save(SavedRoute route) async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
     final compactRoute = route.compact();
     final existing = await loadAll();
+    if (epoch != _cacheEpoch) return compactRoute;
     final updated = <SavedRoute>[
       compactRoute,
       ...existing.where((item) => item.id != compactRoute.id),
     ];
     final capped = updated.take(maxSavedRoutes).toList(growable: false);
-    await _persistRoutes(capped);
+    await _persistRoutes(
+      capped,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+    );
     return compactRoute;
   }
 
   Future<void> delete(String id) async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
     final existing = await loadAll();
+    if (epoch != _cacheEpoch) return;
     final remaining = existing
         .where((item) => item.id != id)
         .toList(growable: false);
-    await _persistRoutes(remaining);
+    await _persistRoutes(
+      remaining,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+    );
   }
 
   Future<SavedRoute?> rename(String id, String newName) async {
     final trimmed = newName.trim();
     if (trimmed.isEmpty) return null;
+    final epoch = _cacheEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
 
     final existing = await loadAll();
+    if (epoch != _cacheEpoch) return null;
     SavedRoute? updatedRoute;
     final nextList = <SavedRoute>[];
     for (final item in existing) {
@@ -330,7 +353,11 @@ class SavedRoutesService {
     }
     if (updatedRoute == null) return null;
 
-    await _persistRoutes(nextList);
+    await _persistRoutes(
+      nextList,
+      expectedEpoch: epoch,
+      expectedStorageEpoch: storageEpoch,
+    );
     return updatedRoute;
   }
 

@@ -213,9 +213,16 @@ class GymWorkoutService {
     }
   }
 
-  Future<void> _saveHistory(List<ScannedGymWorkout> workouts) async {
-    final epoch = _cacheEpoch;
+  Future<void> _saveHistory(
+    List<ScannedGymWorkout> workouts, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (epoch != _cacheEpoch) return;
     final prefs = await _prefs();
+    if (epoch != _cacheEpoch) return;
     final sorted = List<ScannedGymWorkout>.from(workouts)
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     final rawMaps = sorted.map((w) => w.toJson()).toList(growable: false);
@@ -227,13 +234,14 @@ class GymWorkoutService {
     if (epoch == _cacheEpoch) {
       _cachedHistory = List<ScannedGymWorkout>.unmodifiable(sorted);
       _cachedHistoryRaw = encoded;
-      AwsBackupService.instance.scheduleSync();
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     }
   }
 
   /// Returns saved gym routine templates or curated runner/hybrid defaults.
   Future<List<GymRoutineTemplate>> getRoutines() async {
     final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final prefs = await _prefs();
     final raw = prefs.getString(_routinesKey);
     if (raw != null && raw.isNotEmpty) {
@@ -255,25 +263,44 @@ class GymWorkoutService {
         debugPrint('[GymWorkoutService] Routine parse error: $e');
       }
     }
+    if (epoch != _cacheEpoch) return const <GymRoutineTemplate>[];
     final defaults = _buildDefaultRoutines();
-    await _saveRoutines(defaults);
+    await _saveRoutines(
+      defaults,
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     return defaults;
   }
 
   Future<void> saveRoutine(GymRoutineTemplate routine) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final routines = await getRoutines();
+    if (epoch != _cacheEpoch) return;
     final idx = routines.indexWhere((r) => r.id == routine.id);
     if (idx >= 0) {
       routines[idx] = routine;
     } else {
       routines.insert(0, routine);
     }
-    await _saveRoutines(routines);
+    await _saveRoutines(
+      routines,
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
   }
 
-  Future<void> _saveRoutines(List<GymRoutineTemplate> routines) async {
-    final epoch = _cacheEpoch;
+  Future<void> _saveRoutines(
+    List<GymRoutineTemplate> routines, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (epoch != _cacheEpoch) return;
     final prefs = await _prefs();
+    if (epoch != _cacheEpoch) return;
     final rawMaps = routines.map((r) => r.toJson()).toList(growable: false);
     final encoded = routines.length >= 20
         ? await compute(_encodeGymRoutinesIsolate, rawMaps)
@@ -283,7 +310,7 @@ class GymWorkoutService {
     if (epoch == _cacheEpoch) {
       _cachedRoutines = List<GymRoutineTemplate>.unmodifiable(routines);
       _cachedRoutinesRaw = encoded;
-      AwsBackupService.instance.scheduleSync();
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     }
   }
 
@@ -735,20 +762,32 @@ class GymWorkoutService {
     String? currentUserName,
     TrainingService? trainingServiceOverride,
   }) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final priorHistory = await getWorkoutHistory();
     final prs = detectNewPRs(workout, priorHistory);
 
-    final updatedHistory = [workout, ...priorHistory];
-    await _saveHistory(updatedHistory);
+    if (epoch == _cacheEpoch) {
+      final updatedHistory = [workout, ...priorHistory];
+      await _saveHistory(
+        updatedHistory,
+        expectedEpoch: epoch,
+        expectedWipeEpoch: wipeEpoch,
+      );
 
-    if (routineId != null) {
-      final routines = await getRoutines();
-      final idx = routines.indexWhere((r) => r.id == routineId);
-      if (idx >= 0) {
-        routines[idx] = routines[idx].copyWith(
-          lastPerformedAt: workout.timestamp,
-        );
-        await _saveRoutines(routines);
+      if (routineId != null && epoch == _cacheEpoch) {
+        final routines = await getRoutines();
+        final idx = routines.indexWhere((r) => r.id == routineId);
+        if (idx >= 0 && epoch == _cacheEpoch) {
+          routines[idx] = routines[idx].copyWith(
+            lastPerformedAt: workout.timestamp,
+          );
+          await _saveRoutines(
+            routines,
+            expectedEpoch: epoch,
+            expectedWipeEpoch: wipeEpoch,
+          );
+        }
       }
     }
 

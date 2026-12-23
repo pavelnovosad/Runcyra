@@ -36,11 +36,14 @@ class BestEffortsCalculator {
   static String? _cachedRawJson;
   static Map<BestEffortDistance, List<BestEstimatedEffort>>? _cachedPrs;
 
-  @visibleForTesting
-  static void resetCacheForTesting() {
+  /// Clears cached all-time PR calculations on sign-out.
+  static void clearCache() {
     _cachedRawJson = null;
     _cachedPrs = null;
   }
+
+  @visibleForTesting
+  static void resetCacheForTesting() => clearCache();
 
   /// Calculates best estimated efforts for all eligible distances from a training session.
   static Future<List<BestEstimatedEffort>> calculateEffortsForSession(

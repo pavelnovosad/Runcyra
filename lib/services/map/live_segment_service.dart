@@ -16,6 +16,11 @@ class LiveSegmentService {
 
   List<LiveSegment>? _segmentsCache;
 
+  /// Clears cached starred segments and PR state on sign-out.
+  void clearCache() {
+    _segmentsCache = null;
+  }
+
   /// Default athletic segments around iconic landmarks
   List<LiveSegment> get defaultSegments => [
     // 1. Stromovka Royal Mile (1609m Flat asphalt)

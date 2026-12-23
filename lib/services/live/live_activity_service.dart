@@ -194,15 +194,16 @@ class LiveActivityService {
     double? finalDistanceKm,
     String? finalDuration,
     String? finalAveragePace,
+    bool forceDismiss = false,
   }) async {
-    if (!_isActive) return true;
+    if (!_isActive && !forceDismiss) return true;
 
     final wasActive = _isActive;
     _isActive = false;
 
     if (!_isIOS) {
       _currentActivityId = null;
-      return wasActive;
+      return wasActive || forceDismiss;
     }
 
     try {
@@ -247,8 +248,9 @@ class LiveActivityService {
   }
 
   /// Ends any running Live Activity and clears cached state for sign-out.
+  /// Always dispatches native dismissal on iOS even if [clearCache] ran first.
   Future<void> resetForSignOut() async {
-    await stopRunningActivity(dismissalPolicy: 'immediate');
+    await stopRunningActivity(dismissalPolicy: 'immediate', forceDismiss: true);
     clearCache();
   }
 

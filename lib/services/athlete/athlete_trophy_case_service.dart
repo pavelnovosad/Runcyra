@@ -12,6 +12,11 @@ class AthleteTrophyCaseService {
 
   List<AthleteTrophyItem>? _trophiesCache;
 
+  /// Clears cached trophy data on sign-out.
+  void clearCache() {
+    _trophiesCache = null;
+  }
+
   /// Default championship trophies and segment rewards
   List<AthleteTrophyItem> get defaultTrophies => [
     AthleteTrophyItem(
