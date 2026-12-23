@@ -131,13 +131,16 @@ class _PaceAndSplitCalculatorModalState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Kalkulačka tempa & mezičasů',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                  Semantics(
+                    header: true,
+                    child: const Text(
+                      'Kalkulačka tempa & mezičasů',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                   ),
                   IconButton(

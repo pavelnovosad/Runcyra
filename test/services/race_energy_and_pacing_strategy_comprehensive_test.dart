@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:athletics_app/models/race_pacing_fuel_models.dart';
+import 'package:athletics_app/services/preferences/unit_preferences_service.dart';
 import 'package:athletics_app/services/training/race_pacing_strategizer_service.dart';
 import 'package:athletics_app/services/equipment_intelligence_service.dart';
 import 'package:athletics_app/models/user_profile.dart';
@@ -94,6 +95,38 @@ void main() {
 
         // Total duration of final split matches 50:00 within rounding
         expect(plan.splits.last.cumulativeTime.inSeconds, closeTo(3000, 2));
+      },
+    );
+
+    test(
+      'RaceSplitTarget.formattedPace rolls over at 60s and honors imperial mode',
+      () {
+        final units = UnitPreferencesService.instance;
+        addTearDown(units.clearCache);
+        units.clearCache();
+
+        const rolloverSplit = RaceSplitTarget(
+          kmNumber: 1,
+          targetPaceSecondsPerKm: 299.8,
+          splitTime: Duration(seconds: 300),
+          cumulativeTime: Duration(minutes: 4, seconds: 5),
+          targetHeartRateZone: 3,
+          targetPowerWatts: 280,
+        );
+        expect(rolloverSplit.formattedPace, '5:00/km');
+        expect(rolloverSplit.formattedCumulativeTime, '4:05');
+
+        units.isImperialNotifier.value = true;
+        const steadySplit = RaceSplitTarget(
+          kmNumber: 1,
+          targetPaceSecondsPerKm: 300.0,
+          splitTime: Duration(seconds: 300),
+          cumulativeTime: Duration(hours: 1, minutes: 4, seconds: 5),
+          targetHeartRateZone: 3,
+          targetPowerWatts: 280,
+        );
+        expect(steadySplit.formattedPace, '8:03/mi');
+        expect(steadySplit.formattedCumulativeTime, '1:04:05');
       },
     );
 

@@ -86,6 +86,7 @@ class _AddEditTrainingSessionScreenState
   String? _equipmentId;
 
   bool _isLoading = false;
+  bool _wasImperial = false;
   List<EquipmentItem> _equipmentList = [];
   EquipmentIntelligenceSnapshot? _equipmentSnapshot;
   WeatherData? _weatherData;
@@ -145,9 +146,13 @@ class _AddEditTrainingSessionScreenState
       _equipmentId = null;
     }
 
-    // Initialize controllers with current values
+    // Initialize controllers with current values in active unit system
+    final units = UnitPreferencesService.instance;
+    _wasImperial = units.isImperial;
     _distanceController = TextEditingController(
-      text: _distance > 0 ? _distance.toStringAsFixed(2) : '',
+      text: _distance > 0
+          ? units.distanceInPreferredUnit(_distance).toStringAsFixed(2)
+          : '',
     );
     _notesController = TextEditingController(text: _notes ?? '');
     _avgHeartRateController = TextEditingController(
@@ -157,10 +162,14 @@ class _AddEditTrainingSessionScreenState
       text: _maxHeartRate?.toInt().toString() ?? '',
     );
     _avgPaceController = TextEditingController(
-      text: _averagePace != null ? _averagePace!.toStringAsFixed(2) : '',
+      text: _averagePace != null
+          ? units.paceMinPerKmInPreferredUnit(_averagePace!).toStringAsFixed(2)
+          : '',
     );
     _elevationController = TextEditingController(
-      text: _elevationGain?.toInt().toString() ?? '',
+      text: _elevationGain != null
+          ? units.elevationInPreferredUnit(_elevationGain!).round().toString()
+          : '',
     );
     _trainingTagController = TextEditingController(text: _trainingTag ?? '');
     _durationDisplayController = TextEditingController();
@@ -175,7 +184,41 @@ class _AddEditTrainingSessionScreenState
   }
 
   void _onUnitPreferenceChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final units = UnitPreferencesService.instance;
+    final nowImperial = units.isImperial;
+    if (nowImperial != _wasImperial) {
+      final rawDist = double.tryParse(_distanceController.text);
+      if (rawDist != null && rawDist > 0) {
+        final km = _wasImperial
+            ? rawDist * UnitPreferencesService.milesToKm
+            : rawDist;
+        _distanceController.text = units
+            .distanceInPreferredUnit(km)
+            .toStringAsFixed(2);
+      }
+      final rawPace = double.tryParse(_avgPaceController.text);
+      if (rawPace != null && rawPace > 0) {
+        final minPerKm = _wasImperial
+            ? rawPace * UnitPreferencesService.kmToMiles
+            : rawPace;
+        _avgPaceController.text = units
+            .paceMinPerKmInPreferredUnit(minPerKm)
+            .toStringAsFixed(2);
+      }
+      final rawElev = double.tryParse(_elevationController.text);
+      if (rawElev != null && rawElev > 0) {
+        final meters = _wasImperial
+            ? rawElev * UnitPreferencesService.feetToMeters
+            : rawElev;
+        _elevationController.text = units
+            .elevationInPreferredUnit(meters)
+            .round()
+            .toString();
+      }
+      _wasImperial = nowImperial;
+    }
+    setState(() {});
   }
 
   @override
@@ -265,15 +308,23 @@ class _AddEditTrainingSessionScreenState
     final notesText = _notesController.text;
     final trainingTagText = _trainingTagController.text.trim();
 
+    final units = UnitPreferencesService.instance;
     final parsedDistance = double.tryParse(distanceText);
     final parsedAvgHr = double.tryParse(avgHrText);
     final parsedMaxHr = double.tryParse(maxHrText);
     final parsedAvgPace = double.tryParse(avgPaceText);
     final parsedElev = double.tryParse(elevText);
 
-    final finalDistance = parsedDistance ?? _distance;
+    final finalDistance = parsedDistance != null
+        ? units.distanceToKm(parsedDistance)
+        : _distance;
+    final finalElev = parsedElev != null
+        ? units.elevationToMeters(parsedElev)
+        : null;
     final finalAvgPace = (parsedAvgPace != null && parsedAvgPace > 0)
-        ? TrainingSession.normalizeAveragePaceMinutesPerKm(parsedAvgPace)
+        ? TrainingSession.normalizeAveragePaceMinutesPerKm(
+            units.paceToMinPerKm(parsedAvgPace),
+          )
         : (finalDistance > 0 && _duration.inSeconds > 0
               ? (_duration.inSeconds / 60.0) / finalDistance
               : null);
@@ -293,7 +344,7 @@ class _AddEditTrainingSessionScreenState
             averageHeartRate: parsedAvgHr,
             maxHeartRate: parsedMaxHr,
             averagePace: finalAvgPace,
-            elevationGain: parsedElev,
+            elevationGain: finalElev,
             activityType: _activityType,
             trainingTag: trainingTagText.isNotEmpty ? trainingTagText : null,
             clearTrainingTag: trainingTagText.isEmpty,
@@ -313,7 +364,7 @@ class _AddEditTrainingSessionScreenState
             averageHeartRate: parsedAvgHr,
             maxHeartRate: parsedMaxHr,
             averagePace: finalAvgPace,
-            elevationGain: parsedElev,
+            elevationGain: finalElev,
             activityType: _activityType,
             trainingTag: trainingTagText.isNotEmpty ? trainingTagText : null,
             equipmentId: _equipmentId,
@@ -349,16 +400,22 @@ class _AddEditTrainingSessionScreenState
         _route = parsed.route;
 
         // Pre-populate fields if currently empty/zero
+        final units = UnitPreferencesService.instance;
         final distanceVal = double.tryParse(_distanceController.text) ?? 0.0;
         if (distanceVal == 0.0 && parsed.distanceKm > 0.0) {
-          _distanceController.text = parsed.distanceKm.toStringAsFixed(2);
+          _distanceController.text = units
+              .distanceInPreferredUnit(parsed.distanceKm)
+              .toStringAsFixed(2);
         }
 
         final elevVal = double.tryParse(_elevationController.text) ?? 0.0;
         if (elevVal == 0.0 &&
             parsed.elevationGain != null &&
             parsed.elevationGain! > 0.0) {
-          _elevationController.text = parsed.elevationGain!.toInt().toString();
+          _elevationController.text = units
+              .elevationInPreferredUnit(parsed.elevationGain!)
+              .round()
+              .toString();
         }
 
         if (_duration == const Duration(minutes: 0) &&
@@ -420,10 +477,16 @@ class _AddEditTrainingSessionScreenState
       _route = session.route;
 
       // Pre-populate fields
-      _distanceController.text = session.distance.toStringAsFixed(2);
+      final units = UnitPreferencesService.instance;
+      _distanceController.text = units
+          .distanceInPreferredUnit(session.distance)
+          .toStringAsFixed(2);
 
       if (session.elevationGain != null && session.elevationGain! > 0.0) {
-        _elevationController.text = session.elevationGain!.toInt().toString();
+        _elevationController.text = units
+            .elevationInPreferredUnit(session.elevationGain!)
+            .round()
+            .toString();
       }
 
       _duration = session.duration;
@@ -753,10 +816,13 @@ class _AddEditTrainingSessionScreenState
   }
 
   String? get _computedLivePace {
-    final dist = double.tryParse(_distanceController.text);
-    if (dist == null || dist <= 0 || _duration.inSeconds <= 0) return null;
+    final rawDist = double.tryParse(_distanceController.text);
+    if (rawDist == null || rawDist <= 0 || _duration.inSeconds <= 0) {
+      return null;
+    }
+    final distKm = UnitPreferencesService.instance.distanceToKm(rawDist);
     final totalSec = _duration.inSeconds;
-    final secPerKm = totalSec / dist;
+    final secPerKm = totalSec / distKm;
     return RunCyraFormatters.formatPaceSeconds(secPerKm, includeUnit: true);
   }
 
@@ -1449,27 +1515,44 @@ class _AddEditTrainingSessionScreenState
                   GpsRouteRecordingCard(
                     onRouteCompleted: (distKm, durationSec, elevationM) {
                       HapticService.success();
+                      final units = UnitPreferencesService.instance;
                       setState(() {
                         _distance = distKm;
-                        _distanceController.text = distKm.toStringAsFixed(2);
+                        _distanceController.text = units
+                            .distanceInPreferredUnit(distKm)
+                            .toStringAsFixed(2);
                         _duration = Duration(seconds: durationSec);
                         final mins = durationSec ~/ 60;
                         final secs = durationSec % 60;
                         _durationDisplayController.text =
                             '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
                         _elevationGain = elevationM;
-                        _elevationController.text = elevationM.toStringAsFixed(
-                          0,
-                        );
+                        _elevationController.text = units
+                            .elevationInPreferredUnit(elevationM)
+                            .toStringAsFixed(0);
                       });
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'GPS Route Attached: {distance} km, +{elevation} m elevation gain!'
-                                .trWith({
-                                  'distance': distKm.toStringAsFixed(2),
-                                  'elevation': elevationM.toStringAsFixed(0),
-                                }),
+                            units.isImperial
+                                ? 'GPS Route Attached: {distance} mi, +{elevation} ft elevation gain!'
+                                      .trWith({
+                                        'distance': units
+                                            .distanceInPreferredUnit(distKm)
+                                            .toStringAsFixed(2),
+                                        'elevation': units
+                                            .elevationInPreferredUnit(
+                                              elevationM,
+                                            )
+                                            .toStringAsFixed(0),
+                                      })
+                                : 'GPS Route Attached: {distance} km, +{elevation} m elevation gain!'
+                                      .trWith({
+                                        'distance': distKm.toStringAsFixed(2),
+                                        'elevation': elevationM.toStringAsFixed(
+                                          0,
+                                        ),
+                                      }),
                           ),
                           backgroundColor: const Color(0xFF10B981),
                         ),
@@ -1802,7 +1885,9 @@ class _AddEditTrainingSessionScreenState
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                     decoration: _buildInputDecoration(
-                      labelText: 'Distance (km)'.tr(),
+                      labelText: UnitPreferencesService.instance.isImperial
+                          ? 'Distance (mi)'.tr()
+                          : 'Distance (km)'.tr(),
                       prefixIcon: const Icon(Icons.straighten),
                     ),
                     keyboardType: const TextInputType.numberWithOptions(
@@ -1999,7 +2084,12 @@ class _AddEditTrainingSessionScreenState
                                     ],
                                   ),
                                   decoration: _buildInputDecoration(
-                                    labelText: 'Average Pace (min/km)'.tr(),
+                                    labelText:
+                                        UnitPreferencesService
+                                            .instance
+                                            .isImperial
+                                        ? 'Average Pace (min/mi)'.tr()
+                                        : 'Average Pace (min/km)'.tr(),
                                     prefixIcon: const Icon(Icons.speed),
                                   ),
                                   keyboardType:
@@ -2017,7 +2107,12 @@ class _AddEditTrainingSessionScreenState
                                     ],
                                   ),
                                   decoration: _buildInputDecoration(
-                                    labelText: 'Elevation Gain (m)'.tr(),
+                                    labelText:
+                                        UnitPreferencesService
+                                            .instance
+                                            .isImperial
+                                        ? 'Elevation Gain (ft)'.tr()
+                                        : 'Elevation Gain (m)'.tr(),
                                     prefixIcon: const Icon(Icons.terrain),
                                   ),
                                   keyboardType:

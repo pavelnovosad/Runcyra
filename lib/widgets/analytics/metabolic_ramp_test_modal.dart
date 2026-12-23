@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../services/analytics/metabolic_ramp_test_service.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import 'live_fueling_widget.dart';
 import 'metabolic_threshold_card.dart';
 
@@ -157,15 +159,18 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                isDone
-                    ? 'TEST DOKONČEN • CERTIFIKÁT'
-                    : 'ŘÍZENÝ 15MIN RAMP TEST',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
+              Semantics(
+                header: true,
+                child: Text(
+                  isDone
+                      ? 'TEST DOKONČEN • CERTIFIKÁT'
+                      : 'ŘÍZENÝ 15MIN RAMP TEST',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.0,
+                  ),
                 ),
               ),
             ],
@@ -194,7 +199,13 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
     final remaining = tick?.stageRemainingSeconds ?? 180;
     final totalElapsed = tick?.totalElapsedSeconds ?? 0;
     final speed = tick?.currentTargetSpeedKmh ?? 7.5;
-    final pace = tick?.currentTargetPace ?? '8:00 /km';
+    final units = UnitPreferencesService.instance;
+    final displaySpeed = units.speedInPreferredUnit(speed).toStringAsFixed(1);
+    final pace = RunCyraFormatters.formatPaceSeconds(
+      speed > 0 ? 3600.0 / speed : null,
+      fallback: '8:00',
+      includeUnit: true,
+    );
     final hr = tick?.instantaneousHrBpm ?? _simulatedHr;
     final ve = tick?.instantaneousVentilationLmin ?? 24.0;
     final br = tick?.instantaneousBreathingRateBpm ?? 18.0;
@@ -327,7 +338,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${speed.toStringAsFixed(1)} km/h',
+                        '$displaySpeed ${units.speedUnit}',
                         style: const TextStyle(
                           color: _vt1Cyan,
                           fontSize: 18,

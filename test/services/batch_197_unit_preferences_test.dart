@@ -31,6 +31,31 @@ void main() {
       expect(await prefsService.loadIsImperial(), isTrue);
     });
 
+    test('round-trips distance, elevation, and pace conversions', () async {
+      final prefsService = UnitPreferencesService.instance;
+      await prefsService.setImperial(false);
+      expect(prefsService.elevationUnit, 'm');
+      expect(prefsService.distanceToKm(10.0), 10.0);
+      expect(prefsService.elevationInPreferredUnit(100.0), 100.0);
+      expect(prefsService.elevationToMeters(100.0), 100.0);
+      expect(prefsService.paceMinPerKmInPreferredUnit(5.0), 5.0);
+      expect(prefsService.paceToMinPerKm(5.0), 5.0);
+
+      await prefsService.setImperial(true);
+      expect(prefsService.elevationUnit, 'ft');
+      final miles = prefsService.distanceInPreferredUnit(10.0);
+      expect(miles, closeTo(6.21371, 1e-4));
+      expect(prefsService.distanceToKm(miles), closeTo(10.0, 1e-4));
+
+      final feet = prefsService.elevationInPreferredUnit(100.0);
+      expect(feet, closeTo(328.084, 1e-3));
+      expect(prefsService.elevationToMeters(feet), closeTo(100.0, 1e-3));
+
+      final minPerMi = prefsService.paceMinPerKmInPreferredUnit(5.0);
+      expect(minPerMi, closeTo(8.04672, 1e-4));
+      expect(prefsService.paceToMinPerKm(minPerMi), closeTo(5.0, 1e-4));
+    });
+
     test(
       'AwsBackupService.clearLocalData resets UnitPreferencesService cache',
       () async {

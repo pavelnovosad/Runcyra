@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/training/structured_interval_models.dart';
 import '../../models/training/training_plan_scan_models.dart';
 import '../../models/training_plan.dart';
@@ -297,9 +298,11 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Vzdálenost (km)',
-                                style: TextStyle(
+                              Text(
+                                UnitPreferencesService.instance.isImperial
+                                    ? 'Distance (mi)'.tr()
+                                    : 'Distance (km)'.tr(),
+                                style: const TextStyle(
                                   color: AppTheme.shellMuted,
                                   fontSize: 11,
                                 ),

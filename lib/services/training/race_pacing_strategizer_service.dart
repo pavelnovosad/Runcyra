@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import '../../utils/formatters.dart';
+import '../preferences/unit_preferences_service.dart';
+
 /// Tactical race pacing strategy archetypes
 enum RacePacingStrategyType { evenPacing, negativeSplit, gradeAdjusted }
 
@@ -48,20 +51,16 @@ class RaceSplitTarget {
   });
 
   String get formattedPace {
-    final mins = (targetPaceSecondsPerKm / 60).floor();
-    final secs = (targetPaceSecondsPerKm % 60).round();
-    return '$mins:${secs.toString().padLeft(2, '0')}/km';
+    final unit = UnitPreferencesService.instance.isImperial ? 'mi' : 'km';
+    final pace = RunCyraFormatters.formatPaceSeconds(
+      targetPaceSecondsPerKm,
+      fallback: '--:--',
+    );
+    return '$pace/$unit';
   }
 
-  String get formattedCumulativeTime {
-    final hours = cumulativeTime.inHours;
-    final mins = cumulativeTime.inMinutes.remainder(60);
-    final secs = cumulativeTime.inSeconds.remainder(60);
-    if (hours > 0) {
-      return '$hours:${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
-    }
-    return '$mins:${secs.toString().padLeft(2, '0')}';
-  }
+  String get formattedCumulativeTime =>
+      RunCyraFormatters.formatDuration(cumulativeTime, padMinutes: false);
 }
 
 /// Complete comprehensive race strategy plan

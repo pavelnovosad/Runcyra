@@ -160,15 +160,18 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                     Icon(Icons.auto_awesome_rounded, color: accent, size: 14),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(
-                        widget.celebrationTitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          widget.celebrationTitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.0,
+                          ),
                         ),
                       ),
                     ),

@@ -428,14 +428,17 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'Rotace běžecké obuvi',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: const Text(
+                          'Rotace běžecké obuvi',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
                         ),
                       ),
                     ),

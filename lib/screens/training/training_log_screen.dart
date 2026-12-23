@@ -2740,13 +2740,17 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialGoalKm;
+    final units = UnitPreferencesService.instance;
+    final initialKm = widget.initialGoalKm;
+    final initialDisplay = initialKm == null
+        ? null
+        : units.distanceInPreferredUnit(initialKm);
     _controller = TextEditingController(
-      text: initial == null
+      text: initialDisplay == null
           ? ''
-          : (initial == initial.roundToDouble()
-                ? initial.toStringAsFixed(0)
-                : initial.toStringAsFixed(1)),
+          : (initialDisplay == initialDisplay.roundToDouble()
+                ? initialDisplay.toStringAsFixed(0)
+                : initialDisplay.toStringAsFixed(1)),
     );
   }
 
@@ -2812,14 +2816,17 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              widget.isMonthly
-                  ? 'Měsíční objemový cíl'
-                  : 'Týdenní objemový cíl',
-              style: TextStyle(
-                color: primaryText,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
+            Semantics(
+              header: true,
+              child: Text(
+                widget.isMonthly
+                    ? 'Měsíční objemový cíl'
+                    : 'Týdenní objemový cíl',
+                style: TextStyle(
+                  color: primaryText,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(height: 6),
@@ -2851,7 +2858,9 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                     ),
                   ),
                   onPressed: () {
-                    _controller.text = km.toStringAsFixed(0);
+                    final display = UnitPreferencesService.instance
+                        .distanceInPreferredUnit(km);
+                    _controller.text = display.toStringAsFixed(0);
                     setState(() {});
                   },
                 );
@@ -2869,8 +2878,9 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                 fontWeight: FontWeight.w700,
               ),
               decoration: InputDecoration(
-                labelText: 'Cílová vzdálenost (km)',
-                suffixText: 'km',
+                labelText:
+                    'Cílová vzdálenost (${UnitPreferencesService.instance.distanceUnit})',
+                suffixText: UnitPreferencesService.instance.distanceUnit,
                 filled: true,
                 fillColor: chipBg,
                 border: OutlineInputBorder(
@@ -2913,7 +2923,11 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                                 parsed <= 0) {
                               _submit(null);
                             } else {
-                              _submit(parsed);
+                              _submit(
+                                UnitPreferencesService.instance.distanceToKm(
+                                  parsed,
+                                ),
+                              );
                             }
                           },
                     child: Text(

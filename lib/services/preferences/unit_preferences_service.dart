@@ -16,6 +16,8 @@ class UnitPreferencesService {
 
   static const double kmToMiles = 0.621371;
   static const double milesToKm = 1.609344;
+  static const double metersToFeet = 3.28084;
+  static const double feetToMeters = 0.3048;
 
   final ValueNotifier<bool> isImperialNotifier = ValueNotifier<bool>(false);
 
@@ -24,6 +26,7 @@ class UnitPreferencesService {
   String get distanceUnit => isImperial ? 'mi' : 'km';
   String get paceUnit => isImperial ? 'min/mi' : 'min/km';
   String get speedUnit => isImperial ? 'mph' : 'km/h';
+  String get elevationUnit => isImperial ? 'ft' : 'm';
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -51,6 +54,26 @@ class UnitPreferencesService {
 
   double distanceInPreferredUnit(double km) {
     return isImperial ? km * kmToMiles : km;
+  }
+
+  double distanceToKm(double displayValue) {
+    return isImperial ? displayValue * milesToKm : displayValue;
+  }
+
+  double elevationInPreferredUnit(double meters) {
+    return isImperial ? meters * metersToFeet : meters;
+  }
+
+  double elevationToMeters(double displayValue) {
+    return isImperial ? displayValue * feetToMeters : displayValue;
+  }
+
+  double paceMinPerKmInPreferredUnit(double minPerKm) {
+    return isImperial ? minPerKm / kmToMiles : minPerKm;
+  }
+
+  double paceToMinPerKm(double displayValue) {
+    return isImperial ? displayValue * kmToMiles : displayValue;
   }
 
   double speedInPreferredUnit(double kmh) {

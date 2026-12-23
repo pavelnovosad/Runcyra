@@ -174,13 +174,18 @@ class RaceResultDialog extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '3D PODIUM CEREMONY'.tr(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.8,
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          '3D PODIUM CEREMONY'.tr(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
                       ),
                     ),
                     IconButton(

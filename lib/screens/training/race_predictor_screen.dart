@@ -1082,7 +1082,16 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                 ),
                                 _buildStatMetric(
                                   label: 'SPLITY',
-                                  value: '${plan.splits.length} km',
+                                  value: UnitPreferencesService.instance
+                                      .formatDistance(
+                                        plan.splits.length.toDouble(),
+                                        decimals:
+                                            UnitPreferencesService
+                                                .instance
+                                                .isImperial
+                                            ? 1
+                                            : 0,
+                                      ),
                                   color: _accentGreen,
                                 ),
                               ],

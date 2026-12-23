@@ -3065,6 +3065,8 @@ class AppStrings {
       'FIDELITY INDEX: {value}%': 'INDEX VĚRNOSTI: {value}%',
       'GPS Route Attached: {distance} km, +{elevation} m elevation gain!':
           'GPS trasa přiložena: {distance} km, +{elevation} m převýšení!',
+      'GPS Route Attached: {distance} mi, +{elevation} ft elevation gain!':
+          'GPS trasa přiložena: {distance} mi, +{elevation} ft převýšení!',
       'Hlasitost TTS asistenta: {volume}%':
           'Hlasitost TTS asistenta: {volume}%',
       'INDEX: {value}': 'INDEX: {value}',
@@ -5455,6 +5457,12 @@ class AppStrings {
       'Workout skipped': 'Trénink přeskočen',
       'Planned': 'Naplánováno',
       'Planned workouts': 'Naplánované tréninky',
+      'Distance (km)': 'Vzdálenost (km)',
+      'Distance (mi)': 'Vzdálenost (mi)',
+      'Average Pace (min/km)': 'Průměrné tempo (min/km)',
+      'Average Pace (min/mi)': 'Průměrné tempo (min/mi)',
+      'Elevation Gain (m)': 'Převýšení (m)',
+      'Elevation Gain (ft)': 'Převýšení (ft)',
     },
     'de': <String, String>{
       'Quick add': 'Schnell hinzufügen',
@@ -8148,6 +8156,8 @@ class AppStrings {
       'FIDELITY INDEX: {value}%': 'FIDELITY-INDEX: {value}%',
       'GPS Route Attached: {distance} km, +{elevation} m elevation gain!':
           'GPS-Route angehängt: {distance} km, +{elevation} m Höhengewinn!',
+      'GPS Route Attached: {distance} mi, +{elevation} ft elevation gain!':
+          'GPS-Route angehängt: {distance} mi, +{elevation} ft Höhengewinn!',
       'Hlasitost TTS asistenta: {volume}%':
           'Lautstärke des TTS-Assistenten: {volume}%',
       'INDEX: {value}': 'INDEX: {value}',
@@ -10898,6 +10908,12 @@ class AppStrings {
       'Workout skipped': 'Training übersprungen',
       'Planned': 'Geplant',
       'Planned workouts': 'Geplante Trainings',
+      'Distance (km)': 'Distanz (km)',
+      'Distance (mi)': 'Distanz (mi)',
+      'Average Pace (min/km)': 'Durchschnittstempo (min/km)',
+      'Average Pace (min/mi)': 'Durchschnittstempo (min/mi)',
+      'Elevation Gain (m)': 'Höhenmeter (m)',
+      'Elevation Gain (ft)': 'Höhenmeter (ft)',
     },
     'es': <String, String>{
       'Quick add': 'Añadir rápido',
@@ -13452,6 +13468,8 @@ class AppStrings {
       'FIDELITY INDEX: {value}%': 'ÍNDICE DE FIDELIDAD: {value}%',
       'GPS Route Attached: {distance} km, +{elevation} m elevation gain!':
           'Ruta GPS adjuntada: {distance} km, +{elevation} m de desnivel positivo!',
+      'GPS Route Attached: {distance} mi, +{elevation} ft elevation gain!':
+          'Ruta GPS adjuntada: {distance} mi, +{elevation} ft de desnivel positivo!',
       'Hlasitost TTS asistenta: {volume}%':
           'Volumen del asistente TTS: {volume}%',
       'INDEX: {value}': 'ÍNDICE: {value}',
@@ -16374,6 +16392,12 @@ class AppStrings {
       'Workout skipped': 'Entrenamiento omitido',
       'Planned': 'Planificado',
       'Planned workouts': 'Entrenamientos planificados',
+      'Distance (km)': 'Distancia (km)',
+      'Distance (mi)': 'Distancia (mi)',
+      'Average Pace (min/km)': 'Ritmo medio (min/km)',
+      'Average Pace (min/mi)': 'Ritmo medio (min/mi)',
+      'Elevation Gain (m)': 'Desnivel positivo (m)',
+      'Elevation Gain (ft)': 'Desnivel positivo (ft)',
     },
   };
 

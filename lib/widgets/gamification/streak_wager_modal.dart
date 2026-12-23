@@ -113,13 +113,16 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Sázka na disciplínu',
-                        style: TextStyle(
-                          fontFamily: 'SF Pro Display',
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          'Sázka na disciplínu',
+                          style: TextStyle(
+                            fontFamily: 'SF Pro Display',
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 2),
