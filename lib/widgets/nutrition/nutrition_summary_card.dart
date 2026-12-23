@@ -229,9 +229,8 @@ class NutritionSummaryCard extends StatelessWidget {
             minHeight: 4,
             backgroundColor: const Color(0xFFECECEF),
             valueColor: AlwaysStoppedAnimation<Color>(color),
-            semanticsLabel: label,
-            semanticsValue:
-                '${current.toStringAsFixed(0)}/${target.toStringAsFixed(0)} g',
+            semanticsLabel:
+                '$label: ${current.toStringAsFixed(0)}/${target.toStringAsFixed(0)} g',
           ),
         ),
       ],

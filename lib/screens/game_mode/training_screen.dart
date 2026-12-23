@@ -1041,7 +1041,6 @@ class _TrainingCard extends StatelessWidget {
                             valueColor: AlwaysStoppedAnimation(t.$3),
                             minHeight: 5,
                             semanticsLabel: t.$1.tr(),
-                            semanticsValue: '${(t.$2 * 100).toInt()}%',
                           ),
                         ),
                       ),

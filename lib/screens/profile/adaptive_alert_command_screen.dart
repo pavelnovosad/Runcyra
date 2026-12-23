@@ -280,7 +280,6 @@ class _AdaptiveAlertCommandScreenState
               color: accent,
               backgroundColor: Colors.white.withValues(alpha: 0.10),
               semanticsLabel: title,
-              semanticsValue: '${(progress.clamp(0.0, 1.0) * 100).round()}%',
             ),
           ),
           const SizedBox(height: 10),

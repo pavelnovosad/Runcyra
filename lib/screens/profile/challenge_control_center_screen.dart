@@ -268,8 +268,8 @@ class _ChallengeControlCenterScreenState
                     minHeight: 8,
                     color: mission.accent,
                     backgroundColor: Colors.white.withValues(alpha: 0.10),
-                    semanticsLabel: mission.title,
-                    semanticsValue: '${mission.current}/${mission.target}',
+                    semanticsLabel:
+                        '${mission.title}: ${mission.current}/${mission.target}',
                   ),
                 ),
               ],
@@ -334,8 +334,8 @@ class _ChallengeControlCenterScreenState
                     minHeight: 8,
                     color: lane.accent,
                     backgroundColor: Colors.white.withValues(alpha: 0.10),
-                    semanticsLabel: lane.category.displayName,
-                    semanticsValue: '${lane.unlocked}/${lane.total}',
+                    semanticsLabel:
+                        '${lane.category.displayName}: ${lane.unlocked}/${lane.total}',
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -469,8 +469,8 @@ class _ChallengeControlCenterScreenState
                       minHeight: 8,
                       color: card.accent,
                       backgroundColor: Colors.white.withValues(alpha: 0.10),
-                      semanticsLabel: card.title,
-                      semanticsValue: '${card.current}/${card.target}',
+                      semanticsLabel:
+                          '${card.title}: ${card.current}/${card.target}',
                     ),
                   ),
                 ],
@@ -563,8 +563,6 @@ class _ChallengeControlCenterScreenState
                       color: battle.accent,
                       backgroundColor: Colors.white.withValues(alpha: 0.10),
                       semanticsLabel: battle.title,
-                      semanticsValue:
-                          '${(battle.progress.clamp(0.0, 1.0) * 100).round()}%',
                     ),
                   ),
                   const SizedBox(height: 10),

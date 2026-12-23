@@ -176,8 +176,8 @@ class _CalibrationRail extends StatelessWidget {
                           ? locus.color
                           : locus.color.withValues(alpha: 0.72),
                     ),
-                    semanticsLabel: locus.symbol,
-                    semanticsValue: '+$effect${locus.effectUnit}',
+                    semanticsLabel:
+                        '${locus.symbol}: +$effect${locus.effectUnit}',
                   ),
             ),
           ),
@@ -269,7 +269,6 @@ class SpliceProgressPanel extends StatelessWidget {
                 backgroundColor: Colors.white.withValues(alpha: 0.06),
                 valueColor: AlwaysStoppedAnimation<Color>(accent),
                 semanticsLabel: 'Sequencer progress',
-                semanticsValue: '${(v * 100).round()}%',
               ),
             ),
           ),

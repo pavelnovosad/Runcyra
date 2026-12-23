@@ -226,8 +226,6 @@ class _WeeklyOperatingSystemScreenState
                     color: metric.accent,
                     backgroundColor: Colors.white.withValues(alpha: 0.10),
                     semanticsLabel: metric.label,
-                    semanticsValue:
-                        '${(metric.progress.clamp(0.0, 1.0) * 100).round()}%',
                   ),
                 ),
                 const SizedBox(height: 10),

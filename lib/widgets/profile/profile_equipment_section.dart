@@ -1351,8 +1351,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     backgroundColor: const Color(0xFFE5E5EA),
                     valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                     semanticsLabel: item.name,
-                    semanticsValue:
-                        '${(wearRatio.clamp(0.0, 1.0) * 100).round()}%',
                   ),
                 ),
                 const SizedBox(height: 12),

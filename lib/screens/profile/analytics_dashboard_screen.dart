@@ -496,7 +496,6 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                                 _neonGreen,
                               ),
                               semanticsLabel: name,
-                              semanticsValue: '${(percent * 100).round()}%',
                             ),
                           ),
                         ],
@@ -743,10 +742,9 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                           minHeight: 5,
                           backgroundColor: Colors.white10,
                           valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                          semanticsLabel: 'Latency budget',
-                          semanticsValue: hasData
-                              ? '${latency}ms / ${budget}ms'
-                              : 'NO DATA',
+                          semanticsLabel: hasData
+                              ? 'Latency budget: ${latency}ms / ${budget}ms'
+                              : 'Latency budget: NO DATA',
                         ),
                       ),
                     ],

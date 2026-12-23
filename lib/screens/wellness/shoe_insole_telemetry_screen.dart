@@ -783,7 +783,6 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                       backgroundColor: Colors.white10,
                       borderRadius: BorderRadius.circular(4),
                       semanticsLabel: 'Insole calibration',
-                      semanticsValue: '${(progress * 100).toStringAsFixed(0)}%',
                     ),
                     const SizedBox(height: 6),
                     Center(
@@ -1106,7 +1105,6 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
             backgroundColor: Colors.white10,
             borderRadius: BorderRadius.circular(4),
             semanticsLabel: 'Arch stability',
-            semanticsValue: '${_archStability.toStringAsFixed(0)}%',
           ),
           const SizedBox(height: 8),
           Row(

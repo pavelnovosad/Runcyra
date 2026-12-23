@@ -200,7 +200,6 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
                           Color(0xFF007AFF),
                         ),
                         semanticsLabel: 'Hydration progress',
-                        semanticsValue: '${(progress * 100).round()}%',
                       ),
                     ),
                     const SizedBox(height: 6),

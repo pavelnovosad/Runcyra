@@ -602,7 +602,6 @@ class _CollectionProgress extends StatelessWidget {
               backgroundColor: Colors.white.withValues(alpha: 0.06),
               valueColor: const AlwaysStoppedAnimation(ShopTokens.gold),
               semanticsLabel: 'Collection progress',
-              semanticsValue: '$percent%',
             ),
           ),
         ],

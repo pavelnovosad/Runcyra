@@ -162,7 +162,6 @@ class _Tier extends StatelessWidget {
                   active ? Colors.white : Colors.white.withValues(alpha: 0.45),
                 ),
                 semanticsLabel: ascension.title,
-                semanticsValue: '${(fill * 100).round()}%',
               ),
             ),
             const SizedBox(height: 5),

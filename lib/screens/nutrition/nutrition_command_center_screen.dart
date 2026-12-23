@@ -1074,7 +1074,6 @@ class _NutritionCommandCenterScreenState
                     color: metric.accent,
                     backgroundColor: Colors.white.withValues(alpha: 0.10),
                     semanticsLabel: metric.label,
-                    semanticsValue: '${(metric.progress * 100).round()}%',
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1210,8 +1209,8 @@ class _NutritionCommandCenterScreenState
                     minHeight: 8,
                     color: lane.accent,
                     backgroundColor: Colors.white.withValues(alpha: 0.10),
-                    semanticsLabel: lane.label,
-                    semanticsValue: '${lane.current}/${lane.target}',
+                    semanticsLabel:
+                        '${lane.label}: ${lane.current}/${lane.target}',
                   ),
                 ),
                 const SizedBox(height: 10),
