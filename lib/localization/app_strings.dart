@@ -5450,6 +5450,9 @@ class AppStrings {
       'Quiet Hours End': 'Konec tichých hodin',
       'Tap to change start and end hours':
           'Klepnutím změníš počáteční a koncovou hodinu',
+      'Move': 'Přesunout',
+      'Workout moved': 'Trénink přesunut',
+      'Workout skipped': 'Trénink přeskočen',
     },
     'de': <String, String>{
       'Quick add': 'Schnell hinzufügen',
@@ -10888,6 +10891,9 @@ class AppStrings {
       'Quiet Hours End': 'Ende der Ruhezeit',
       'Tap to change start and end hours':
           'Tippe, um Start- und Endstunde zu ändern',
+      'Move': 'Verschieben',
+      'Workout moved': 'Training verschoben',
+      'Workout skipped': 'Training übersprungen',
     },
     'es': <String, String>{
       'Quick add': 'Añadir rápido',
@@ -16359,6 +16365,9 @@ class AppStrings {
       'Quiet Hours End': 'Fin del silencio',
       'Tap to change start and end hours':
           'Toca para cambiar la hora de inicio y fin',
+      'Move': 'Mover',
+      'Workout moved': 'Entrenamiento movido',
+      'Workout skipped': 'Entrenamiento omitido',
     },
   };
 

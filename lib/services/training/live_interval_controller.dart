@@ -138,7 +138,7 @@ class IntervalWorkoutPreset {
   }) {
     final combined = '$details $title';
     final pattern = RegExp(
-      r'(\d{1,2})\s*[x×X]\s*(\d+(?:[.,]\d+)?)\s*(km|m|min|s)\b',
+      r'(\d{1,2})\s*[x×X]\s*(\d+(?:[.,]\d+)?)\s*(km|m|min|sec|sek|s)\b',
       caseSensitive: false,
     );
     final match = pattern.firstMatch(combined);
@@ -152,13 +152,62 @@ class IntervalWorkoutPreset {
       return null;
     }
 
-    // Optional recovery duration hint like "90 s" or "2 min" after the match.
+    // Parse warm-up and cool-down explicitly so cool-down durations are never
+    // mistaken for per-rep recovery.
+    Duration parsePhaseDuration(String phasePattern) {
+      final before = RegExp(
+        r'(\d{1,3})\s*(min|m|s|sec|sek)\b[^.;,]{0,20}(?:' + phasePattern + r')',
+        caseSensitive: false,
+      ).firstMatch(combined);
+      final after = RegExp(
+        r'(?:' +
+            phasePattern +
+            r')[^.;,\d]{0,16}(\d{1,3})\s*(min|m|s|sec|sek)\b',
+        caseSensitive: false,
+      ).firstMatch(combined);
+      final hit = before ?? after;
+      if (hit == null) return Duration.zero;
+      final amount = int.tryParse(hit.group(1) ?? '');
+      final hitUnit = (hit.group(2) ?? '').toLowerCase();
+      if (amount == null || amount <= 0) return Duration.zero;
+      return hitUnit.startsWith('min') || hitUnit == 'm'
+          ? Duration(minutes: amount)
+          : Duration(seconds: amount);
+    }
+
+    final warmup = parsePhaseDuration(r'warm[\s-]?up|warmup|rozklus|zahřátí');
+    final cooldown = parsePhaseDuration(
+      r'cool[\s-]?down|cooldown|výklus|vyklus|zklidnění',
+    );
+
+    // Strip any cool-down clause from the trailing text before looking for recovery.
+    var tail = combined.substring(match.end);
+    tail = tail.replaceAll(
+      RegExp(
+        r'(?:cool[\s-]?down|cooldown|výklus|vyklus|zklidnění)[^.;,]{0,28}',
+        caseSensitive: false,
+      ),
+      ' ',
+    );
+    tail = tail.replaceAll(
+      RegExp(
+        r'\d{1,3}\s*(?:min|m|s|sec|sek)\b[^.;,]{0,20}(?:cool[\s-]?down|cooldown|výklus|vyklus|zklidnění)',
+        caseSensitive: false,
+      ),
+      ' ',
+    );
+
+    // Only accept recovery durations paired with explicit recovery keywords.
     var recovery = const Duration(seconds: 90);
-    final tail = combined.substring(match.end);
-    final restMatch = RegExp(
-      r'(\d{1,3})\s*(s|sec|sek|min)\b',
+    final restBefore = RegExp(
+      r'(\d{1,3})\s*(s|sec|sek|min)\b[^.;,]{0,20}(?:rest|recovery|rec|jog|easy|meziklus|pauza|volně|odpočinek)',
       caseSensitive: false,
     ).firstMatch(tail);
+    final restAfter = RegExp(
+      r'(?:rest|recovery|rec|jog|easy|meziklus|pauza|volně|odpočinek)[^.;,\d]{0,16}(\d{1,3})\s*(s|sec|sek|min)\b',
+      caseSensitive: false,
+    ).firstMatch(tail);
+    final restMatch = restBefore ?? restAfter;
     if (restMatch != null) {
       final restVal = int.tryParse(restMatch.group(1) ?? '');
       final restUnit = (restMatch.group(2) ?? '').toLowerCase();
@@ -179,6 +228,8 @@ class IntervalWorkoutPreset {
         repetitions: reps,
         workDistanceMeters: meters,
         recoveryDuration: recovery,
+        warmupDuration: warmup,
+        cooldownDuration: cooldown,
         targetPaceLabel: targetPaceLabel,
       );
     }
@@ -194,6 +245,8 @@ class IntervalWorkoutPreset {
       repetitions: reps,
       workDuration: workDuration,
       recoveryDuration: recovery,
+      warmupDuration: warmup,
+      cooldownDuration: cooldown,
       targetPaceLabel: targetPaceLabel,
     );
   }

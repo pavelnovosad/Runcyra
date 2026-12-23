@@ -4097,44 +4097,117 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     label: workout.strain.displayName,
                   ),
                   if (workout.type != TrainingType.rest)
-                    InkWell(
-                      onTap: () => _startCoachWorkout(workout),
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Move'.tr(context),
+                          onPressed: () => _openCoachWorkoutActions(workout),
+                          icon: const Icon(
+                            Icons.event_repeat_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          padding: const EdgeInsets.all(8),
+                          constraints: const BoxConstraints(
+                            minWidth: 34,
+                            minHeight: 34,
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
+                        const SizedBox(width: 4),
+                        InkWell(
+                          onTap: () => _startCoachWorkout(workout),
                           borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.play_arrow_rounded,
-                              color: Color(0xFF06111F),
-                              size: 16,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Start workout'.tr(context),
-                              style: const TextStyle(
-                                color: Color(0xFF06111F),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 11.5,
-                              ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                          ],
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Color(0xFF06111F),
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Start workout'.tr(context),
+                                  style: const TextStyle(
+                                    color: Color(0xFF06111F),
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                 ],
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openCoachWorkoutActions(CoachWorkout workout) async {
+    HapticService.selection();
+    final match = await _planService.findPlanForWorkoutId(workout.id);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (match == null) {
+      await _exportCurrentWeek();
+      return;
+    }
+    final selection = await CyraModal.showActionSheet<String>(
+      context: context,
+      title: workout.title,
+      actions: <CyraActionSheetItem<String>>[
+        for (final day in WeekDay.values)
+          CyraActionSheetItem<String>(
+            label: day.fullName.tr(context),
+            value: 'move:${day.name}',
+          ),
+        CyraActionSheetItem<String>(
+          label: 'Skip'.tr(context),
+          value: 'skip',
+          isDestructive: true,
+        ),
+      ],
+    );
+    if (selection == null || !mounted) return;
+    final bool ok;
+    if (selection == 'skip') {
+      ok = await _planService.skipWorkout(
+        planId: match.plan.id,
+        workoutId: match.workout.id,
+      );
+    } else {
+      final dayName = selection.replaceFirst('move:', '');
+      final targetDay = WeekDay.values.firstWhere((d) => d.name == dayName);
+      ok = await _planService.moveWorkoutToDay(
+        planId: match.plan.id,
+        workoutId: match.workout.id,
+        targetDay: targetDay,
+      );
+    }
+    if (!mounted || !ok) return;
+    HapticService.success();
+    await _loadCoachWorkspace(silent: true);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          selection == 'skip' ? 'Workout skipped'.tr() : 'Workout moved'.tr(),
+        ),
       ),
     );
   }

@@ -90,6 +90,56 @@ void main() {
   );
 
   test(
+    'parse handles sec units, warmup, cooldown, and does not misparse cooldown as recovery',
+    () {
+      const coach = CoachWorkout(
+        id: 'sec_1',
+        title: 'Strides 6x30 sec',
+        sport: 'Running',
+        type: TrainingType.intervals,
+        duration: Duration(minutes: 40),
+        distanceKm: 7.0,
+        intensityLabel: 'Z5',
+        strain: CoachStrain.moderate,
+        isKeySession: false,
+        objective: 'Neuromuscular economy',
+        structure: '15 min warm-up; 6x30 sec fast, 10 min cool-down.',
+        executionCue: 'Relaxed shoulders',
+        fueling: 'Water',
+        fallback: 'Easy jog',
+      );
+      final preset = IntervalWorkoutPreset.fromCoachWorkout(coach);
+      expect(preset, isNotNull);
+      expect(preset!.repetitions, 6);
+      expect(preset.workDuration, const Duration(seconds: 30));
+      expect(preset.warmupDuration, const Duration(minutes: 15));
+      expect(preset.cooldownDuration, const Duration(minutes: 10));
+      // Cool-down (10 min) must NOT be misparsed as per-rep recovery!
+      expect(preset.recoveryDuration, const Duration(seconds: 90));
+    },
+  );
+
+  test('matchesWorkoutId matches exact and coach-prefixed exported IDs', () {
+    expect(TrainingPlanService.matchesWorkoutId('w_1', 'w_1'), isTrue);
+    expect(
+      TrainingPlanService.matchesWorkoutId('coach_1766500000000_c_1', 'c_1'),
+      isTrue,
+    );
+    expect(
+      TrainingPlanService.matchesWorkoutId(
+        'coach_1766500000000_other_c_1',
+        'c_1',
+      ),
+      isTrue,
+    );
+    expect(
+      TrainingPlanService.matchesWorkoutId('coach_1766500000000_c_2', 'c_1'),
+      isFalse,
+    );
+    expect(TrainingPlanService.matchesWorkoutId('other_c_1', 'c_1'), isFalse);
+  });
+
+  test(
     'markWorkoutCompletedById returns false when no plan contains workout',
     () async {
       final linked = await TrainingPlanService().markWorkoutCompletedById(

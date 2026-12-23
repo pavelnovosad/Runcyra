@@ -13,6 +13,7 @@ import '../aws/aws_backup_service.dart';
 import 'training_service.dart';
 import '../security/secure_storage_service.dart';
 import '../../utils/formatters.dart';
+import 'live_interval_controller.dart';
 
 List<String> _encodeWeeklyPlansIsolate(List<Map<String, dynamic>> payloads) =>
     payloads.map(jsonEncode).toList(growable: false);
@@ -386,25 +387,50 @@ class TrainingPlanService {
     await saveWeeklyPlan(updatedPlan);
   }
 
-  /// Finds the weekly plan containing [workoutId] and links [actualSessionId],
-  /// marking the planned workout completed. Returns `true` if a plan matched.
+  /// Matches a stored [candidateId] against [targetId], accepting both exact
+  /// equality and `coach_<epoch>_<targetId>` IDs written by `exportCoachWeek`.
+  static bool matchesWorkoutId(String candidateId, String targetId) {
+    return candidateId == targetId ||
+        (candidateId.startsWith('coach_') &&
+            candidateId.endsWith('_$targetId'));
+  }
+
+  /// Finds the weekly plan and workout matching [workoutId] (exact or
+  /// `coach_<epoch>_`-prefixed).
+  Future<({WeeklyPlan plan, PlannedWorkout workout})?> findPlanForWorkoutId(
+    String workoutId,
+  ) async {
+    final plans = await getAllWeeklyPlans();
+    for (final plan in plans) {
+      for (final workout in plan.workouts) {
+        if (matchesWorkoutId(workout.id, workoutId)) {
+          return (plan: plan, workout: workout);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Finds the weekly plan containing [workoutId] (exact or `coach_`-prefixed)
+  /// and links [actualSessionId], marking the planned workout completed.
+  /// Returns `true` if a plan matched.
   Future<bool> markWorkoutCompletedById({
     required String workoutId,
     required String actualSessionId,
   }) async {
-    final plans = await getAllWeeklyPlans();
-    for (final plan in plans) {
-      final workoutIndex = plan.workouts.indexWhere((w) => w.id == workoutId);
-      if (workoutIndex < 0) continue;
-      final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
-      updatedWorkouts[workoutIndex] = updatedWorkouts[workoutIndex].copyWith(
-        isCompleted: true,
-        actualSessionId: actualSessionId,
-      );
-      await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
-      return true;
-    }
-    return false;
+    final match = await findPlanForWorkoutId(workoutId);
+    if (match == null) return false;
+    final workoutIndex = match.plan.workouts.indexWhere(
+      (w) => w.id == match.workout.id,
+    );
+    if (workoutIndex < 0) return false;
+    final updatedWorkouts = List<PlannedWorkout>.from(match.plan.workouts);
+    updatedWorkouts[workoutIndex] = updatedWorkouts[workoutIndex].copyWith(
+      isCompleted: true,
+      actualSessionId: actualSessionId,
+    );
+    await saveWeeklyPlan(match.plan.copyWith(workouts: updatedWorkouts));
+    return true;
   }
 
   /// Moves a planned workout to [targetDay] inside [planId].
@@ -7227,6 +7253,27 @@ class TrainingPlanService {
         final workout = slot.workout;
         final titledWorkout =
             '${slot.partOfDay.displayName} • ${workout.title}';
+        final intervalPreset = IntervalWorkoutPreset.fromCoachWorkout(workout);
+        final estimatedPaceSeconds =
+            (workout.distanceKm != null &&
+                workout.distanceKm! > 0 &&
+                workout.duration.inSeconds > 0)
+            ? (workout.duration.inSeconds / workout.distanceKm!)
+                  .clamp(150.0, 600.0)
+                  .toDouble()
+            : null;
+        final List<IntervalSegment>? structuredIntervals =
+            (intervalPreset != null && intervalPreset.isDistanceBased)
+            ? List<IntervalSegment>.generate(
+                intervalPreset.repetitions,
+                (_) => IntervalSegment(
+                  distance: intervalPreset.workDistanceMeters! / 1000.0,
+                  paceSeconds: estimatedPaceSeconds?.round() ?? 240,
+                  restSeconds: intervalPreset.recoveryDuration.inSeconds,
+                ),
+                growable: false,
+              )
+            : null;
         final generated = PlannedWorkout(
           id: 'coach_${coachWeek.startDate.millisecondsSinceEpoch}_${workout.id}',
           day: weekDay,
@@ -7236,6 +7283,8 @@ class TrainingPlanService {
           plannedDuration: workout.duration,
           hrZone: _hrZoneForIntensity(workout.intensityLabel),
           paceZone: _paceZoneForIntensity(workout.intensityLabel),
+          targetPaceSeconds: estimatedPaceSeconds,
+          intervals: structuredIntervals,
           description:
               'Window: ${slot.partOfDay.displayName}\n\n${workout.objective}\n\n${workout.structure}\n\nCue: ${workout.executionCue}\nFuel: ${workout.fueling}\nFallback: ${workout.fallback}',
         );
