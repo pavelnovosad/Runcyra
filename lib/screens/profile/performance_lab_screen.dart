@@ -13,6 +13,7 @@ import '../../services/haptic_service.dart';
 import '../../widgets/space_command_surfaces.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/formatters.dart';
 
 class PerformanceLabScreen extends StatefulWidget {
   const PerformanceLabScreen({
@@ -214,13 +215,16 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
             children: [
               Row(children: [backButton, const Spacer(), sourcesButton]),
               const SizedBox(height: 16),
-              Text(
-                'Performance Lab'.tr(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 26,
-                  letterSpacing: -0.5,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Performance Lab'.tr(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 26,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
             ],
@@ -231,13 +235,16 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
           children: [
             backButton,
             const Spacer(),
-            Text(
-              'Performance Lab'.tr(),
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
-                letterSpacing: -0.2,
+            Semantics(
+              header: true,
+              child: Text(
+                'Performance Lab'.tr(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  letterSpacing: -0.2,
+                ),
               ),
             ),
             const Spacer(),
@@ -1816,12 +1823,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
     );
   }
 
-  String _formatDuration(Duration d) {
-    final hours = d.inHours;
-    final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
-  }
+  String _formatDuration(Duration d) => RunCyraFormatters.formatDuration(d);
 }
 
 class _LabPalette {

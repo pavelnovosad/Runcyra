@@ -55,6 +55,7 @@ import '../widgets/spotlight_command_bar.dart';
 import '../widgets/app_mode_icon.dart';
 import '../widgets/app_shell_navigation.dart';
 import '../widgets/cyra/iconly_icons.dart';
+import '../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../widgets/cyra/juice_metrics.dart';
 import '../services/effects/celebration_service.dart';
 import '../services/native/app_intent_bridge_service.dart';
@@ -765,7 +766,17 @@ class _MainShellState extends State<MainShell> {
                 excluding: _showSpotlight,
                 child: Scaffold(
                   extendBody: true,
-                  body: bodyContent,
+                  body: CyraFocusVisibilityScope(
+                    bottomObscuredHeight: isWide
+                        ? 0.0
+                        : 88.0 +
+                              MediaQuery.paddingOf(context).bottom +
+                              (_currentIndex == 0 &&
+                                      _profile?.appMode != AthleteAppMode.simple
+                                  ? 56.0
+                                  : 0.0),
+                    child: bodyContent,
+                  ),
                   floatingActionButton:
                       !isWide &&
                           _currentIndex == 0 &&

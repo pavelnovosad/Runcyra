@@ -363,15 +363,18 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                '4x100m Relay Race'.tr(context),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  '4x100m Relay Race'.tr(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
             ),

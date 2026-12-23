@@ -10,6 +10,7 @@ import '../../models/wellness_snapshot.dart';
 import '../habits/habit_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../app_refresh_service.dart';
+import '../../utils/formatters.dart';
 import 'wellness_service.dart';
 
 class SleepCommandService {
@@ -363,9 +364,10 @@ class SleepCommandService {
     return '$displayHour:${minute.toString().padLeft(2, '0')} $suffix';
   }
 
-  String _formatDuration(int minutes) {
-    final hours = minutes ~/ 60;
-    final remaining = minutes % 60;
-    return '${hours}h ${remaining.toString().padLeft(2, '0')}m';
-  }
+  String _formatDuration(int minutes) =>
+      RunCyraFormatters.formatCompactDuration(
+        Duration(minutes: minutes),
+        padMinutes: true,
+        alwaysShowHours: true,
+      );
 }

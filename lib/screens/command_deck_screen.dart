@@ -1423,13 +1423,16 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             ),
             Column(
               children: [
-                const Text(
-                  'Command Deck',
-                  style: TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 17.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
+                Semantics(
+                  header: true,
+                  child: const Text(
+                    'Command Deck',
+                    style: TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),

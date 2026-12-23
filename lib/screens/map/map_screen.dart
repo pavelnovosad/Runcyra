@@ -979,13 +979,16 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Vrstvy mapy',
-                      style: TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'Vrstvy mapy',
+                        style: TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),

@@ -94,11 +94,14 @@ class _NutritionCommandCenterScreenState
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        Text(
-          'Nutrition Dashboard'.tr(),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppTheme.shellText,
-            fontWeight: FontWeight.w700,
+        Semantics(
+          header: true,
+          child: Text(
+            'Nutrition Dashboard'.tr(),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: AppTheme.shellText,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

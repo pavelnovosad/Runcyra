@@ -46,6 +46,39 @@ class RunCyraFormatters {
     return '$mm:$ss';
   }
 
+  /// Formats [duration] compactly as `Xh Ym` or `Ym` (e.g. `1h 25m`, `42m`).
+  static String formatCompactDuration(
+    Duration duration, {
+    bool padMinutes = false,
+    bool alwaysShowHours = false,
+  }) {
+    final totalMinutes = duration.inMinutes < 0 ? 0 : duration.inMinutes;
+    final hours = totalMinutes ~/ 60;
+    final minutes = totalMinutes % 60;
+    final minText = padMinutes
+        ? minutes.toString().padLeft(2, '0')
+        : '$minutes';
+    if (alwaysShowHours || hours > 0) {
+      return '${hours}h ${minText}m';
+    }
+    return '${minutes}m';
+  }
+
+  /// Formats [duration] verbosely as `Xh Ym Zs`, `Ym Zs`, or `Zs`.
+  static String formatVerboseDuration(Duration duration) {
+    final totalSeconds = duration.inSeconds < 0 ? 0 : duration.inSeconds;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    if (hours > 0) {
+      return '${hours}h ${minutes}m ${seconds}s';
+    }
+    if (minutes > 0) {
+      return '${minutes}m ${seconds}s';
+    }
+    return '${seconds}s';
+  }
+
   /// Formats distance in kilometers with fixed decimal precision.
   /// Honors [UnitPreferencesService.instance.isImperial] when [respectUnitPreference] is true.
   static String formatDistanceKm(

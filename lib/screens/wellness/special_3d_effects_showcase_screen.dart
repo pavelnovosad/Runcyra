@@ -148,13 +148,16 @@ class _Special3DEffectsShowcaseScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '3D SPATIAL STUDIO'.tr(),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 16.0,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    '3D SPATIAL STUDIO'.tr(),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 16.0,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                    ),
                   ),
                 ),
                 Text(

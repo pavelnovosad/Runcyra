@@ -100,11 +100,14 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
                 onTap: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 12),
-              Text(
-                'Cycle Command Center'.tr(),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Cycle Command Center'.tr(),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
             ],
@@ -119,11 +122,14 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
               onTap: () => Navigator.of(context).pop(),
             ),
             const Spacer(),
-            Text(
-              'Cycle Command Center'.tr(),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
+            Semantics(
+              header: true,
+              child: Text(
+                'Cycle Command Center'.tr(),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],

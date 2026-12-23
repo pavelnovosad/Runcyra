@@ -3,6 +3,7 @@ import '../api/api_client.dart';
 import '../api/api_config.dart';
 import '../api/endpoints.dart';
 import '../offline/offline_mode_service.dart';
+import '../../utils/formatters.dart';
 
 class AiCoachIntelligenceService {
   AiCoachIntelligenceService._();
@@ -78,11 +79,8 @@ class AiCoachIntelligenceService {
     );
   }
 
-  String _formatDuration(Duration d) {
-    final hours = d.inHours;
-    final minutes = d.inMinutes.remainder(60);
-    return hours > 0 ? '${hours}h ${minutes}m' : '${minutes}m';
-  }
+  String _formatDuration(Duration d) =>
+      RunCyraFormatters.formatCompactDuration(d);
 
   /// High quality local czech feedback engine in case API fails or key is missing.
   String _generateLocalFallbackFeedback(

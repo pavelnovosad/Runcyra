@@ -290,13 +290,16 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                 Navigator.of(context).pop();
               },
             ),
-            Text(
-              'PHYSIO REHAB CENTER'.tr(),
-              style: const TextStyle(
-                color: AppTheme.shellText,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.6,
+            Semantics(
+              header: true,
+              child: Text(
+                'PHYSIO REHAB CENTER'.tr(),
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.6,
+                ),
               ),
             ),
             Container(

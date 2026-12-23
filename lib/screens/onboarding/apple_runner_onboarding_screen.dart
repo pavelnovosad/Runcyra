@@ -401,24 +401,35 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            'Running telemetry'.tr(context),
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 34,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -1.1,
-              height: 1.08,
-            ),
-          ),
-          Text(
-            'of the next generation'.tr(context),
-            style: const TextStyle(
-              color: AppTheme.shellMuted,
-              fontSize: 32,
-              fontWeight: FontWeight.w500,
-              letterSpacing: -0.9,
-              height: 1.1,
+          Semantics(
+            header: true,
+            excludeSemantics: true,
+            label:
+                '${'Running telemetry'.tr(context)} ${'of the next generation'.tr(context)}',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Running telemetry'.tr(context),
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.1,
+                    height: 1.08,
+                  ),
+                ),
+                Text(
+                  'of the next generation'.tr(context),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: -0.9,
+                    height: 1.1,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),

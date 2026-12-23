@@ -176,13 +176,16 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                'Recovery Center'.tr(),
-                style: const TextStyle(
-                  color: _textPrimary,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Recovery Center'.tr(),
+                  style: const TextStyle(
+                    color: _textPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
             ],

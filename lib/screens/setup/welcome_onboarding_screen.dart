@@ -124,11 +124,14 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
           children: [
-            Text(
-              'Welcome to RUNCYRA'.tr(),
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: AppTheme.shellText,
-                fontWeight: FontWeight.w900,
+            Semantics(
+              header: true,
+              child: Text(
+                'Welcome to RUNCYRA'.tr(),
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  color: AppTheme.shellText,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
             const SizedBox(height: 8),

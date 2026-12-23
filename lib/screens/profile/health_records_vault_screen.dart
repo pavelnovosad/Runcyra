@@ -109,11 +109,14 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        Text(
-          'Health Records'.tr(),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
+        Semantics(
+          header: true,
+          child: Text(
+            'Health Records'.tr(),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

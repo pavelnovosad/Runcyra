@@ -184,12 +184,15 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
           ),
         ),
         const Spacer(),
-        Text(
-          'Fantasy Athletics'.tr(),
-          style: const TextStyle(
-            color: AppTheme.shellText,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+        Semantics(
+          header: true,
+          child: Text(
+            'Fantasy Athletics'.tr(),
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
         const Spacer(),

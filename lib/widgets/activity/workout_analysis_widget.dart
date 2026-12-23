@@ -4,6 +4,7 @@ import '../../models/training_session.dart';
 import '../../localization/app_strings.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/formatters.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 enum _AnalysisMetric { pace, heartRate, speed, elevation, power }
@@ -987,17 +988,6 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
     return 'Low';
   }
 
-  String _formatDuration(Duration duration) {
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60);
-    final seconds = duration.inSeconds.remainder(60);
-
-    if (hours > 0) {
-      return '${hours}h ${minutes}m ${seconds}s';
-    }
-    if (minutes > 0) {
-      return '${minutes}m ${seconds}s';
-    }
-    return '${seconds}s';
-  }
+  String _formatDuration(Duration duration) =>
+      RunCyraFormatters.formatVerboseDuration(duration);
 }

@@ -150,12 +150,15 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          Text(
-            'Habits & Check-ins Command'.tr(),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: _inkPrimary,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
+          Semantics(
+            header: true,
+            child: Text(
+              'Habits & Check-ins Command'.tr(),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: _inkPrimary,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
             ),
           ),
           const SizedBox(height: 8),

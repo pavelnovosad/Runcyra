@@ -402,13 +402,16 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
               },
             ),
             const SizedBox(width: 8),
-            Text(
-              'Combined Events'.tr(context).toUpperCase(),
-              style: const TextStyle(
-                color: AppTheme.shellText,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.8,
+            Semantics(
+              header: true,
+              child: Text(
+                'Combined Events'.tr(context).toUpperCase(),
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                ),
               ),
             ),
           ],

@@ -475,13 +475,16 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Scientific Labs'.tr(context),
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: -0.6,
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Scientific Labs'.tr(context),
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              letterSpacing: -0.6,
+                            ),
                           ),
                         ),
                         Text(

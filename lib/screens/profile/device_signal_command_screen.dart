@@ -135,11 +135,14 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
                 onTap: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 12),
-              Text(
-                'Device Signal Command'.tr(),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Device Signal Command'.tr(),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
             ],
@@ -154,11 +157,14 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
               onTap: () => Navigator.of(context).pop(),
             ),
             const Spacer(),
-            Text(
-              'Device Signal Command'.tr(),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
+            Semantics(
+              header: true,
+              child: Text(
+                'Device Signal Command'.tr(),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],

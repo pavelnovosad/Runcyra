@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../app_cinematic_background.dart';
+import 'cyra_focus_visibility_scope.dart';
 
 /// Standard screen scaffold for the whole app.
 ///
@@ -57,6 +58,11 @@ class CyraScaffold extends StatelessWidget {
         actions != null ||
         bottom != null;
 
+    final topObscured = showAppBar && extendBodyBehindAppBar
+        ? kToolbarHeight +
+              MediaQuery.paddingOf(context).top +
+              (bottom?.preferredSize.height ?? 0)
+        : 0.0;
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
       extendBodyBehindAppBar: extendBodyBehindAppBar,
@@ -76,7 +82,13 @@ class CyraScaffold extends StatelessWidget {
       bottomNavigationBar: bottomNavigationBar,
       body: ColoredBox(
         color: AppTheme.shellBackground,
-        child: SafeArea(top: safeAreaTop, child: body),
+        child: SafeArea(
+          top: safeAreaTop,
+          child: CyraFocusVisibilityScope(
+            topObscuredHeight: safeAreaTop ? 0.0 : topObscured,
+            child: body,
+          ),
+        ),
       ),
     );
   }

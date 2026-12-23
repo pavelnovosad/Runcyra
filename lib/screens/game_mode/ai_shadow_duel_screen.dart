@@ -6,6 +6,7 @@ import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/formatters.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 
@@ -154,11 +155,8 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
     }
   }
 
-  String _formatDuration(int seconds) {
-    final int mins = seconds ~/ 60;
-    final int secs = seconds % 60;
-    return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
-  }
+  String _formatDuration(int seconds) =>
+      RunCyraFormatters.formatDuration(Duration(seconds: seconds));
 
   @override
   Widget build(BuildContext context) {

@@ -840,14 +840,17 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  'Training Consultant'.tr(context),
-                  style: const TextStyle(
-                    color: _textPrimary,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.9,
-                    height: 1.08,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Training Consultant'.tr(context),
+                    style: const TextStyle(
+                      color: _textPrimary,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.9,
+                      height: 1.08,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),

@@ -102,12 +102,15 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                 onTap: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 12),
-              Text(
-                'Sleep & Circadian Rhythm'.tr(),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Sleep & Circadian Rhythm'.tr(),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
             ],
@@ -122,11 +125,14 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
               onTap: () => Navigator.of(context).pop(),
             ),
             const Spacer(),
-            Text(
-              'Sleep & Circadian Rhythm'.tr(),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
+            Semantics(
+              header: true,
+              child: Text(
+                'Sleep & Circadian Rhythm'.tr(),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],

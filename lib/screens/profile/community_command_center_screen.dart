@@ -105,11 +105,14 @@ class _CommunityCommandCenterScreenState
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        Text(
-          'Community Command Center'.tr(),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
+        Semantics(
+          header: true,
+          child: Text(
+            'Community Command Center'.tr(),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],

@@ -408,11 +408,8 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     );
   }
 
-  String _formatDuration(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    return h > 0 ? '${h}h ${m}m' : '${m}m';
-  }
+  String _formatDuration(Duration d) =>
+      RunCyraFormatters.formatCompactDuration(d);
 
   Widget _buildStravaSummaryBar() {
     final totalSessions = _sessionsByDate.values.fold<int>(

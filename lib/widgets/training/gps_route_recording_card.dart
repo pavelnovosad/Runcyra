@@ -122,15 +122,8 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
     });
   }
 
-  String _formatDuration(int totalSeconds) {
-    final minutes = totalSeconds ~/ 60;
-    final seconds = totalSeconds % 60;
-    final hours = minutes ~/ 60;
-    if (hours > 0) {
-      return '$hours:${(minutes % 60).toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-    }
-    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-  }
+  String _formatDuration(int totalSeconds) =>
+      RunCyraFormatters.formatDuration(Duration(seconds: totalSeconds));
 
   String _formatPace() {
     if (_distanceKm <= 0.001 || _secondsElapsed == 0) return '--:--';

@@ -191,17 +191,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
     _controlsTick.value++;
   }
 
-  String _formatDuration(double totalSeconds) {
-    final int hours = (totalSeconds / 3600).floor();
-    final int minutes = ((totalSeconds % 3600) / 60).floor();
-    final int seconds = (totalSeconds % 60).round();
-
-    if (hours > 0) {
-      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-    } else {
-      return '$minutes:${seconds.toString().padLeft(2, '0')}';
-    }
-  }
+  String _formatDuration(double totalSeconds) =>
+      RunCyraFormatters.formatDuration(Duration(seconds: totalSeconds.round()));
 
   String _formatPace(double secondsPerKm) =>
       RunCyraFormatters.formatPaceSeconds(secondsPerKm, includeUnit: true);

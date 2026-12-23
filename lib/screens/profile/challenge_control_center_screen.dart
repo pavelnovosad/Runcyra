@@ -97,11 +97,14 @@ class _ChallengeControlCenterScreenState
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        Text(
-          'Challenge Control Center'.tr(),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
+        Semantics(
+          header: true,
+          child: Text(
+            'Challenge Control Center'.tr(),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
         const Spacer(),

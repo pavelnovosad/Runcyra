@@ -103,11 +103,14 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        Text(
-          'Review Inbox Command'.tr(),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
+        Semantics(
+          header: true,
+          child: Text(
+            'Review Inbox Command'.tr(),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],

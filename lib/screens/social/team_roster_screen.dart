@@ -375,17 +375,20 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
                 Navigator.of(context).pop();
               },
             ),
-            const Expanded(
-              child: Text(
-                'TÝMOVÝ SQUAD ROSTER',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: _inkPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: const Text(
+                  'TÝMOVÝ SQUAD ROSTER',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _inkPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
                 ),
               ),
             ),

@@ -669,11 +669,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     }
   }
 
-  String _formatDuration(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    return h > 0 ? '${h}h ${m}m' : '${m}m';
-  }
+  String _formatDuration(Duration d) =>
+      RunCyraFormatters.formatCompactDuration(d);
 
   @override
   Widget build(BuildContext context) {

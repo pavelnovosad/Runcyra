@@ -12,6 +12,7 @@ import '../live/live_activity_service.dart';
 import '../live/live_beacon_service.dart';
 import '../native/watch_connectivity_service.dart';
 import '../preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import 'recording_checkpoint_store.dart';
 
 class ActivityRecordingService extends ChangeNotifier {
@@ -1283,15 +1284,7 @@ class ActivityRecordingService extends ChangeNotifier {
     return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
-  String _formatDuration(Duration d) {
-    final hours = d.inHours;
-    final minutes = d.inMinutes.remainder(60);
-    final seconds = d.inSeconds.remainder(60);
-    if (hours > 0) {
-      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-    }
-    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-  }
+  String _formatDuration(Duration d) => RunCyraFormatters.formatDuration(d);
 
   static const Duration _liveTelemetryMinInterval = Duration(seconds: 5);
   String? _lastLiveTelemetrySignature;

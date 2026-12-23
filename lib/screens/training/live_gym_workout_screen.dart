@@ -12,6 +12,7 @@ import '../../services/training/exercise_catalog.dart';
 import '../../services/training/gym_workout_service.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/formatters.dart';
 
 /// Hevy-grade live strength workout logger integrated with RunCyra's
 /// ExerciseCatalog, Rest Timer, Previous Ghost performance, Barbell Plate
@@ -209,12 +210,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
 
   int get _completedSetsCount => _cachedCompletedSetsCount;
 
-  String _formatDuration(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return h > 0 ? '$h:$m:$s' : '$m:$s';
-  }
+  String _formatDuration(Duration d) => RunCyraFormatters.formatDuration(d);
 
   void _toggleSetCompletion(int exIdx, int setIdx) {
     final ex = _exercises[exIdx];

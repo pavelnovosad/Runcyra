@@ -94,11 +94,14 @@ class _GlucoseCommandCenterScreenState
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        Text(
-          'Glucose & Glycemic Response'.tr(),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppTheme.shellText,
-            fontWeight: FontWeight.w700,
+        Semantics(
+          header: true,
+          child: Text(
+            'Glucose & Glycemic Response'.tr(),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: AppTheme.shellText,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

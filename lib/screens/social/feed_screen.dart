@@ -383,12 +383,7 @@ class _ActivityCard extends StatelessWidget {
   final VoidCallback onCommentTap;
   final ValueChanged<String> onSendComment;
 
-  String _formatDuration(Duration d) {
-    final hours = d.inHours;
-    final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
-  }
+  String _formatDuration(Duration d) => RunCyraFormatters.formatDuration(d);
 
   String _formatPace(double distanceKm, Duration duration) {
     if (distanceKm <= 0) return '-';
