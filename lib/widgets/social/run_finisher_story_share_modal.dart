@@ -332,11 +332,11 @@ class _RunFinisherStoryShareModalState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'SDÍLET PŘÍBĚH BĚHU',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -347,15 +347,18 @@ class _RunFinisherStoryShareModalState
                           letterSpacing: 0.6,
                         ),
                       ),
-                      Text(
-                        'Finisher Story & Sticker Studio',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          'Finisher Story & Sticker Studio',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
                         ),
                       ),
                     ],

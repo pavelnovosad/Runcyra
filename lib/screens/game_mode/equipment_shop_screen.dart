@@ -450,13 +450,16 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
 
         return AppSectionScaffold(
           variant: AppBackgroundVariant.gear,
-          title: Text(
-            'ARSENAL'.tr(),
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontWeight: FontWeight.w900,
-              fontSize: 16,
-              letterSpacing: 2,
+          title: Semantics(
+            header: true,
+            child: Text(
+              'ARSENAL'.tr(),
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+                letterSpacing: 2,
+              ),
             ),
           ),
           actions: [

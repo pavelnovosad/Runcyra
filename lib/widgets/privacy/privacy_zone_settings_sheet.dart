@@ -228,14 +228,17 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Bezpečnostní zóna 100 m',
-                              style: TextStyle(
-                                fontFamily: 'SF Pro Display',
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: -0.4,
+                            Semantics(
+                              header: true,
+                              child: const Text(
+                                'Bezpečnostní zóna 100 m',
+                                style: TextStyle(
+                                  fontFamily: 'SF Pro Display',
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  letterSpacing: -0.4,
+                                ),
                               ),
                             ),
                             Text(

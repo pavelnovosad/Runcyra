@@ -155,14 +155,17 @@ class _WorkoutIngestionPickerSheetState
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppTheme.shellBorder),
         ),
-        title: Text(
-          _mode == IngestionMode.gymWorkout
-              ? 'Vložit rozpis cviků'
-              : 'Vložit text plánu',
-          style: const TextStyle(
-            color: AppTheme.shellText,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+        title: Semantics(
+          header: true,
+          child: Text(
+            _mode == IngestionMode.gymWorkout
+                ? 'Vložit rozpis cviků'
+                : 'Vložit text plánu',
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         content: SizedBox(

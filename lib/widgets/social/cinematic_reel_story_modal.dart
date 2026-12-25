@@ -356,13 +356,16 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                                 const Spacer(),
 
                                 // Hero Title
-                                Text(
-                                  widget.activityTitle,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -0.5,
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    widget.activityTitle,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.5,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 10),

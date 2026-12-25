@@ -124,15 +124,18 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Obsazování území',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
+                        Semantics(
+                          header: true,
+                          child: const Text(
+                            'Obsazování území',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
                           ),
                         ),
                       ],
@@ -1048,13 +1051,16 @@ class TerritoryDetailSheet extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Expanded(
-                  child: Text(
-                    territory.name,
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.4,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      territory.name,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
+                      ),
                     ),
                   ),
                 ),

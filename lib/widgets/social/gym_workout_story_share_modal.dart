@@ -436,17 +436,20 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                   size: 18,
                 ),
                 const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Sdílet trénink na Instagram',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: const Text(
+                      'Sdílet trénink na Instagram',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 IconButton(

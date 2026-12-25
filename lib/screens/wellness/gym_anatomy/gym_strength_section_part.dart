@@ -612,19 +612,22 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Historie silových tréninků',
-                            style: TextStyle(
-                              color: AppTheme.shellText,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                          Semantics(
+                            header: true,
+                            child: const Text(
+                              'Historie silových tréninků',
+                              style: TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                          SizedBox(height: 2),
-                          Text(
+                          const SizedBox(height: 2),
+                          const Text(
                             'Klepnutím zopakuješ trénink v živém loggeru',
                             style: TextStyle(
                               color: AppTheme.shellMuted,

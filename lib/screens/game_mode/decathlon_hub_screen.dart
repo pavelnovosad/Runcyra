@@ -1162,15 +1162,18 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                         size: 20,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        '3D BALLISTIC TRAJECTORY: {event}'.trWith({
-                          'event': entry.discipline.code,
-                        }),
-                        style: const TextStyle(
-                          color: AppTheme.shellText,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          '3D BALLISTIC TRAJECTORY: {event}'.trWith({
+                            'event': entry.discipline.code,
+                          }),
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
                     ],
@@ -1213,12 +1216,15 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Historic Profiles & Combined Benchmarks'.tr(),
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Historic Profiles & Combined Benchmarks'.tr(),
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),

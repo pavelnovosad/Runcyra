@@ -1547,6 +1547,150 @@ class TrainingPlanService {
     );
   }
 
+  /// Applies persisted [WeeklyPlan] Move, Swap, and Skip overrides onto a
+  /// regenerated [CoachPlanBlueprint] so the Coach UI stays aligned with the
+  /// calendar after rescheduling actions.
+  CoachPlanBlueprint reconcileCoachPlanWithWeeklyPlans({
+    required CoachPlanBlueprint coachPlan,
+    required List<WeeklyPlan> weeklyPlans,
+  }) {
+    if (coachPlan.weeks.isEmpty || weeklyPlans.isEmpty) return coachPlan;
+
+    var anyWeekChanged = false;
+    final reconciledWeeks = <CoachWeek>[];
+
+    for (final week in coachPlan.weeks) {
+      final matchedPlan = _weeklyPlanForStart(weeklyPlans, week.startDate);
+      if (matchedPlan == null ||
+          matchedPlan.workouts.isEmpty ||
+          week.days.isEmpty) {
+        reconciledWeeks.add(week);
+        continue;
+      }
+
+      final byId = <String, PlannedWorkout>{
+        for (final w in matchedPlan.workouts) w.id: w,
+      };
+      final byTitle = <String, List<PlannedWorkout>>{};
+      for (final w in matchedPlan.workouts) {
+        (byTitle[w.title] ??= <PlannedWorkout>[]).add(w);
+      }
+
+      final slotsByDayIndex = <int, List<CoachWorkoutSlot>>{
+        for (final day in week.days) day.date.weekday - 1: <CoachWorkoutSlot>[],
+      };
+      final consumedIds = <String>{};
+      var weekChanged = false;
+
+      for (final day in week.days) {
+        final origIdx = day.date.weekday - 1;
+        for (final slot in day.slots) {
+          PlannedWorkout? persisted = byId[slot.workout.id];
+          if (persisted != null && !consumedIds.add(persisted.id)) {
+            persisted = null;
+          }
+          if (persisted == null) {
+            final prefixedTitle =
+                '${slot.partOfDay.displayName} • ${slot.workout.title}';
+            final candidates = [
+              ...?byTitle[prefixedTitle],
+              ...?byTitle[slot.workout.title],
+            ];
+            for (final c in candidates) {
+              if (!consumedIds.contains(c.id)) {
+                persisted = c;
+                consumedIds.add(c.id);
+                break;
+              }
+            }
+          }
+
+          if (persisted == null) {
+            slotsByDayIndex
+                .putIfAbsent(origIdx, () => <CoachWorkoutSlot>[])
+                .add(slot);
+            continue;
+          }
+
+          final isSkipped =
+              persisted.type == TrainingType.rest &&
+              (persisted.description ?? '').startsWith('Skipped (');
+          if (isSkipped) {
+            weekChanged = true;
+            continue;
+          }
+
+          final targetIdx = slotsByDayIndex.containsKey(persisted.day.index)
+              ? persisted.day.index
+              : origIdx;
+          if (targetIdx != origIdx) {
+            weekChanged = true;
+          }
+          slotsByDayIndex
+              .putIfAbsent(targetIdx, () => <CoachWorkoutSlot>[])
+              .add(slot);
+        }
+      }
+
+      if (!weekChanged) {
+        reconciledWeeks.add(week);
+        continue;
+      }
+
+      anyWeekChanged = true;
+      final reconciledDays = <CoachDayPlan>[];
+      for (final day in week.days) {
+        final idx = day.date.weekday - 1;
+        final newSlots = slotsByDayIndex[idx] ?? const <CoachWorkoutSlot>[];
+        final newWorkouts = [for (final s in newSlots) s.workout];
+        final hasActive = newWorkouts.any((w) => w.type != TrainingType.rest);
+        reconciledDays.add(
+          CoachDayPlan(
+            date: day.date,
+            title: hasActive ? day.title : 'Rest & recovery',
+            subtitle: hasActive
+                ? day.subtitle
+                : 'Updated from your weekly schedule.',
+            strain: hasActive ? day.strain : CoachStrain.off,
+            workouts: newWorkouts,
+            slots: newSlots,
+            checkpoints: day.checkpoints,
+          ),
+        );
+      }
+
+      reconciledWeeks.add(
+        CoachWeek(
+          startDate: week.startDate,
+          phase: week.phase,
+          theme: week.theme,
+          runningKmTarget: week.runningKmTarget,
+          cyclingHoursTarget: week.cyclingHoursTarget,
+          strengthSessionsTarget: week.strengthSessionsTarget,
+          intensityDistribution: week.intensityDistribution,
+          adaptationTargets: week.adaptationTargets,
+          days: reconciledDays,
+        ),
+      );
+    }
+
+    if (!anyWeekChanged) return coachPlan;
+    return CoachPlanBlueprint(
+      generatedAt: coachPlan.generatedAt,
+      profile: coachPlan.profile,
+      snapshot: coachPlan.snapshot,
+      headline: coachPlan.headline,
+      subheadline: coachPlan.subheadline,
+      currentPhase: coachPlan.currentPhase,
+      phaseSummary: coachPlan.phaseSummary,
+      insights: coachPlan.insights,
+      guardrails: coachPlan.guardrails,
+      knowledgeNotes: coachPlan.knowledgeNotes,
+      proUpgradeBuckets: coachPlan.proUpgradeBuckets,
+      weeks: reconciledWeeks,
+    );
+  }
+
   WeeklyPlan? buildRollingExecutionPlan({
     required CoachWeek rollingWeek,
     required List<WeeklyPlan> historicalPlans,

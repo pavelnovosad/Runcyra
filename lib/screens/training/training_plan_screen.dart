@@ -230,8 +230,12 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       weekStart: anchorWeekStart,
     );
     if (!mounted || generation != _workspaceLoadGeneration) return;
-    final coachPlan = AdaptivePlanCompanionService.instance
+    final lifeModeCoachPlan = AdaptivePlanCompanionService.instance
         .applyLifeModeToCoachPlan(rawCoachPlan, lifeModeState);
+    final coachPlan = _planService.reconcileCoachPlanWithWeeklyPlans(
+      coachPlan: lifeModeCoachPlan,
+      weeklyPlans: historicalPlans,
+    );
     final anchorCoachWeek = _planService.coachWeekForDate(
       coachPlan,
       DateTime.now(),
@@ -5242,22 +5246,42 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           ),
           if (workout.type != TrainingType.rest) ...[
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => _startCoachWorkout(workout),
-                icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                label: Text('Start workout'.tr(context)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: color,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _openCoachWorkoutActions(workout),
+                    icon: const Icon(Icons.event_repeat_rounded, size: 18),
+                    label: Text('Move'.tr(context)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: color,
+                      side: BorderSide(color: color.withValues(alpha: 0.4)),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _startCoachWorkout(workout),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: Text('Start workout'.tr(context)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: color,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ],

@@ -1729,20 +1729,23 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.build_rounded,
                               color: _neonGold,
                               size: 16,
                             ),
-                            SizedBox(width: 8),
-                            Text(
-                              'TVŮRCE VLASTNÍHO CVIKU',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
+                            const SizedBox(width: 8),
+                            Semantics(
+                              header: true,
+                              child: const Text(
+                                'TVŮRCE VLASTNÍHO CVIKU',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],

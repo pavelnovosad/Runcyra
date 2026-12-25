@@ -125,12 +125,15 @@ Future<bool?> showTalentDialog(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: palette.core.withValues(alpha: 0.25)),
       ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w900,
-          fontSize: 16,
+      title: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+          ),
         ),
       ),
       content: Text(
@@ -255,12 +258,15 @@ Future<String?> _askPresetName(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: palette.core.withValues(alpha: 0.25)),
       ),
-      title: Text(
-        'Name Build'.tr(),
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w900,
-          fontSize: 16,
+      title: Semantics(
+        header: true,
+        child: Text(
+          'Name Build'.tr(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+          ),
         ),
       ),
       content: TextField(
