@@ -675,7 +675,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 _scrubTick.value++;
               }
             },
-            onTapDown: (details) {
+            onTapUp: (details) {
               final box = context.findRenderObject() as RenderBox?;
               if (box == null) return;
               final width = box.size.width - 68;

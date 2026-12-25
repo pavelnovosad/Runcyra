@@ -258,7 +258,7 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
 
                     // Isometric CustomPainter container
                     CyraFocusableTap(
-                      onTapDown: (details) {
+                      onTapUp: (details) {
                         HapticService.selection();
                         // Click coordinates mapping to select buildings on map
                         final dx = details.localPosition.dx;

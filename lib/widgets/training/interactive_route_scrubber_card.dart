@@ -258,7 +258,7 @@ class _InteractiveRouteScrubberCardState
                   setState(() => _isScrubbing = false);
                   widget.onScrubProgressChanged?.call(null);
                 },
-                onTapDown: (details) =>
+                onTapUp: (details) =>
                     _updateScrub(details.localPosition.dx, width, route),
                 child: SizedBox(
                   width: width,

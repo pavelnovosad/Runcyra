@@ -5982,7 +5982,7 @@ class _Vo2TrendChartState extends State<_Vo2TrendChart> {
             builder: (context, constraints) {
               return CyraFocusableTap(
                 behavior: HitTestBehavior.opaque,
-                onTapDown: (details) {
+                onTapUp: (details) {
                   HapticService.selection();
                   if (points.length == 1) {
                     setState(() => _selectedIndex = 0);

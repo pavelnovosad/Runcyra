@@ -1541,7 +1541,7 @@ class _ZoneTachometer extends StatelessWidget {
   Widget build(BuildContext context) {
     const double size = 200.0;
     return CyraFocusableTap(
-      onTapDown: (details) {
+      onTapUp: (details) {
         final renderBox = context.findRenderObject() as RenderBox?;
         if (renderBox != null) {
           final localPos = details.localPosition;

@@ -126,11 +126,11 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
                     onHorizontalDragEnd: (_) {
                       setState(() => _isInteracting = false);
                     },
-                    onTapDown: (details) {
-                      setState(() => _isInteracting = true);
+                    onTapUp: (details) {
                       _handleTouch(details.localPosition, constraints.maxWidth);
+                      setState(() => _isInteracting = false);
                     },
-                    onTapUp: (_) {
+                    onTapCancel: () {
                       setState(() => _isInteracting = false);
                     },
                     behavior: HitTestBehavior.opaque,

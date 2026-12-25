@@ -89,7 +89,7 @@ class _ProfileVo2TrendChartState extends State<ProfileVo2TrendChart> {
             builder: (context, constraints) {
               return CyraFocusableTap(
                 behavior: HitTestBehavior.opaque,
-                onTapDown: (details) {
+                onTapUp: (details) {
                   if (points.length == 1) {
                     setState(() => _selectedIndex = 0);
                     return;

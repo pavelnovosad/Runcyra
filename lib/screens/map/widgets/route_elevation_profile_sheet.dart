@@ -394,7 +394,7 @@ class _RouteElevationProfileSheetState
           onHorizontalDragUpdate: (details) =>
               _handleScrub(details.localPosition, width, route),
           onHorizontalDragEnd: (_) => _endScrub(),
-          onTapDown: (details) =>
+          onTapUp: (details) =>
               _handleScrub(details.localPosition, width, route),
           child: Container(
             width: width,
