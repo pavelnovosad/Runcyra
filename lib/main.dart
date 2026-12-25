@@ -426,6 +426,8 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
   String? _privacyShieldError;
   bool _isDeviceCompromised = false;
   bool _isReauthenticating = false;
+  bool _sessionWarningShown = false;
+  Timer? _sessionTimeoutWarningTimer;
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<Uri>? _deepLinkSubscription;
 
@@ -436,10 +438,76 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     navigatorKey: _navigatorKey,
   );
 
+  void _onFocusActivity() {
+    if (!_isPrivacyShieldActive) {
+      AppSecurityService.instance.recordActivityThrottled();
+    }
+  }
+
+  Future<void> _checkSessionTimeoutWarning() async {
+    if (!mounted || _isPrivacyShieldActive || _isDeviceCompromised) return;
+    final remaining = await AppSecurityService.instance
+        .remainingBeforeTimeout();
+    if (remaining == null || !mounted || _isPrivacyShieldActive) return;
+    if (remaining == Duration.zero) {
+      final enforceSecurity =
+          kReleaseMode || !OfflineModeService.instance.isOfflineMode;
+      if (enforceSecurity) {
+        setState(() {
+          _isPrivacyShieldActive = true;
+          _sessionWarningShown = false;
+        });
+      }
+      return;
+    }
+    if (remaining <= const Duration(seconds: 60) && !_sessionWarningShown) {
+      final dialogContext = _navigatorKey.currentContext;
+      if (dialogContext == null || !dialogContext.mounted) return;
+      _sessionWarningShown = true;
+      await showDialog<void>(
+        context: dialogContext,
+        barrierDismissible: true,
+        builder: (ctx) => AlertDialog(
+          title: Semantics(
+            header: true,
+            child: Text('Session expiring soon'.tr(ctx)),
+          ),
+          content: Text(
+            'Your session will lock soon due to inactivity.'.tr(ctx),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                unawaited(
+                  AppSecurityService.instance.setSessionTimeoutMinutes(null),
+                );
+                Navigator.of(ctx).pop();
+              },
+              child: Text('Disable timeout'.tr(ctx)),
+            ),
+            FilledButton(
+              onPressed: () {
+                unawaited(AppSecurityService.instance.extendSession());
+                Navigator.of(ctx).pop();
+              },
+              child: Text('Extend session'.tr(ctx)),
+            ),
+          ],
+        ),
+      );
+      _sessionWarningShown = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addListener(_onFocusActivity);
+    _sessionTimeoutWarningTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => unawaited(_checkSessionTimeoutWarning()),
+    );
     _bridgeRouter.attach();
     LocalNotificationService.instance.setResponseHandler(
       _handleNotificationResponse,
@@ -452,6 +520,8 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _sessionTimeoutWarningTimer?.cancel();
+    FocusManager.instance.removeListener(_onFocusActivity);
     LocalNotificationService.instance.setResponseHandler(null);
     _bridgeRouter.detach();
     _deepLinkSubscription?.cancel();
@@ -600,6 +670,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       await Future.wait([
         OfflineModeService.instance.init(),
         SecureStorageService.instance.init(),
+        AppSecurityService.instance.loadSessionTimeoutPreference(),
       ]);
       AwsSyncService.instance.attachOnlineDrainListener();
       unawaited(PrivacyGeofenceService.instance.init());
@@ -905,6 +976,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         valueListenable: AppLocaleController.instance,
         builder: (context, locale, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
+          title: 'Runcyra — Security Alert',
           locale: locale,
           supportedLocales: AppLocaleController.supportedLocales,
           localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -935,6 +1007,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         valueListenable: AppLocaleController.instance,
         builder: (context, locale, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
+          title: 'Runcyra — Starting',
           locale: locale,
           supportedLocales: AppLocaleController.supportedLocales,
           localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -952,7 +1025,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       builder: (context, locale, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
         navigatorKey: _navigatorKey,
-        title: 'RUNCYRA',
+        onGenerateTitle: (_) => 'Runcyra',
         locale: locale,
         supportedLocales: AppLocaleController.supportedLocales,
         localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -968,30 +1041,43 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         onGenerateRoute: AppRoutes.generate,
         home: ErrorBoundary(screenName: 'MainShell', child: const MainShell()),
         builder: (context, child) {
-          return Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (event) {
-              if (AppSecurityService.instance.isTouchObscured(event)) {
-                debugPrint(
-                  '🚨 [SECURITY] Obscured pointer event detected. Discarding potential tapjacking overlay.',
-                );
-                return;
-              }
+          return Focus(
+            canRequestFocus: false,
+            onKeyEvent: (_, _) {
               if (!_isPrivacyShieldActive) {
                 AppSecurityService.instance.recordActivityThrottled();
               }
+              return KeyEventResult.ignored;
             },
-            child: Stack(
-              children: [
-                if (child != null)
-                  ExcludeFocus(excluding: _isPrivacyShieldActive, child: child),
-                _PrivacyShieldOverlay(
-                  active: _isPrivacyShieldActive,
-                  errorMessage: _privacyShieldError,
-                  onUnlock: () => unawaited(_checkSessionExpirationAndUnlock()),
-                  onSignOut: () => unawaited(_signOutFromPrivacyShield()),
-                ),
-              ],
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (event) {
+                if (AppSecurityService.instance.isTouchObscured(event)) {
+                  debugPrint(
+                    '🚨 [SECURITY] Obscured pointer event detected. Discarding potential tapjacking overlay.',
+                  );
+                  return;
+                }
+                if (!_isPrivacyShieldActive) {
+                  AppSecurityService.instance.recordActivityThrottled();
+                }
+              },
+              child: Stack(
+                children: [
+                  if (child != null)
+                    ExcludeFocus(
+                      excluding: _isPrivacyShieldActive,
+                      child: child,
+                    ),
+                  _PrivacyShieldOverlay(
+                    active: _isPrivacyShieldActive,
+                    errorMessage: _privacyShieldError,
+                    onUnlock: () =>
+                        unawaited(_checkSessionExpirationAndUnlock()),
+                    onSignOut: () => unawaited(_signOutFromPrivacyShield()),
+                  ),
+                ],
+              ),
             ),
           );
         },

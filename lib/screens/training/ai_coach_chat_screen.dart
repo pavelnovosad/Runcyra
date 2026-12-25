@@ -530,11 +530,16 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
   }
 
   void _showError(String msg, {String? actionLabel, VoidCallback? onAction}) {
+    final hasAction = actionLabel != null && onAction != null;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
         backgroundColor: const Color(0xFFFF453A),
-        action: actionLabel != null && onAction != null
+        duration: hasAction
+            ? const Duration(days: 1)
+            : const Duration(seconds: 4),
+        showCloseIcon: hasAction,
+        action: hasAction
             ? SnackBarAction(
                 label: actionLabel,
                 textColor: Colors.white,

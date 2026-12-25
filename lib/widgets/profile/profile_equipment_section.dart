@@ -3185,6 +3185,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     messenger.showSnackBar(
       SnackBar(
         content: Text('${item.name} byla přesunuta do archivu vyřazených.'),
+        duration: const Duration(days: 1),
+        showCloseIcon: true,
         action: SnackBarAction(
           label: 'Zpět',
           onPressed: () => _reactivateItem(item),

@@ -411,6 +411,29 @@ class _PlanAcknowledgmentCommandScreenState
   Future<void> _resetPlan() async {
     final snapshot = _snapshot;
     if (snapshot == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Semantics(
+          header: true,
+          child: Text('Reset commitment loop?'.tr(dialogCtx)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: Text('Cancel'.tr(dialogCtx)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFFF3B30),
+            ),
+            child: Text('Reset'.tr(dialogCtx)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     await _service.resetPlan(planSignature: snapshot.planSignature);
     if (!mounted) return;
     ScaffoldMessenger.of(

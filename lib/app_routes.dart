@@ -56,6 +56,7 @@ abstract class AppRoutes {
           CareerHubScreen(
             athleteName: raw['athleteName'] as String? ?? 'Athlete',
           ),
+          settings: settings,
         );
 
       // ── Equipment shop ─────────────────────────────────────────────────────
@@ -67,6 +68,7 @@ abstract class AppRoutes {
             initialPrestige: (raw['prestige'] as num?)?.toInt() ?? 0,
             equippedIds: _parseSet(raw['equippedIds']),
           ),
+          settings: settings,
         );
 
       // ── Training ───────────────────────────────────────────────────────────
@@ -80,6 +82,7 @@ abstract class AppRoutes {
             trainingLoad: (raw['trainingLoad'] as num?)?.toInt() ?? 0,
             injuryStatus: raw['injuryStatus'] as String? ?? 'healthy',
           ),
+          settings: settings,
         );
 
       // ── Athlete stats ──────────────────────────────────────────────────────
@@ -88,22 +91,26 @@ abstract class AppRoutes {
         final data = args is AthleteStatsData
             ? args
             : AthleteStatsData.fromBridge(raw);
-        return _slide(StatsScreen(data: data));
+        return _slide(StatsScreen(data: data), settings: settings);
 
       // ── Season calendar ────────────────────────────────────────────────────
       // CalendarScreen({required data}) — CalendarData.fromBridge supports {}
       case calendar:
         final data = args is CalendarData ? args : CalendarData.fromBridge(raw);
-        return _slide(CalendarScreen(data: data));
+        return _slide(CalendarScreen(data: data), settings: settings);
 
       // ── Rivals ─────────────────────────────────────────────────────────────
       // RivalsScreen({required player, required rivals})
       case rivals:
         if (args is ({PlayerRankData player, List<RivalRowData> rivals})) {
-          return _slide(RivalsScreen(player: args.player, rivals: args.rivals));
+          return _slide(
+            RivalsScreen(player: args.player, rivals: args.rivals),
+            settings: settings,
+          );
         }
         return _slide(
           RivalsScreen(player: _parsePlayer(raw), rivals: _parseRivals(raw)),
+          settings: settings,
         );
 
       // ── Sponsor ────────────────────────────────────────────────────────────
@@ -117,7 +124,7 @@ abstract class AppRoutes {
                 fans: (raw['fans'] as num?)?.toInt() ?? 0,
                 raceWins: (raw['seasonWins'] as num?)?.toInt() ?? 0,
               );
-        return _slide(SponsorScreen(state: state));
+        return _slide(SponsorScreen(state: state), settings: settings);
 
       // ── Daily challenges ───────────────────────────────────────────────────
       // DailyChallengesScreen({required challenges})
@@ -126,7 +133,10 @@ abstract class AppRoutes {
         final challenges = rawList
             .map((e) => ChallengeData.fromMap(e as Map<String, dynamic>))
             .toList();
-        return _slide(DailyChallengesScreen(challenges: challenges));
+        return _slide(
+          DailyChallengesScreen(challenges: challenges),
+          settings: settings,
+        );
 
       // ── Achievements ───────────────────────────────────────────────────────
       // AchievementsScreen({required data})
@@ -141,26 +151,29 @@ abstract class AppRoutes {
                 prestige: (raw['prestige'] as num?)?.toInt() ?? 0,
                 hasPb: false,
               );
-        return _slide(AchievementsScreen(data: data));
+        return _slide(AchievementsScreen(data: data), settings: settings);
 
       // ── Meet lobby ─────────────────────────────────────────────────────────
       case meetLobby:
         final data = args is MeetLobbyData
             ? args
             : MeetLobbyData.fromBridge(raw);
-        return _slide(MeetLobbyScreen(data: data));
+        return _slide(MeetLobbyScreen(data: data), settings: settings);
 
       // ── Biochemical lab ───────────────────────────────────────────────────
       case lab:
-        return _slide(const BiochemicalLabScreen());
+        return _slide(const BiochemicalLabScreen(), settings: settings);
 
       // ── Special 3D Effects Studio ──────────────────────────────────────────
       case special3DEffects:
-        return _slide(const Special3DEffectsShowcaseScreen());
+        return _slide(
+          const Special3DEffectsShowcaseScreen(),
+          settings: settings,
+        );
 
       // ── Gym & Muscle Anatomy ───────────────────────────────────────────────
       case gymAnatomy:
-        return _slide(const GymAnatomyAtlasScreen());
+        return _slide(const GymAnatomyAtlasScreen(), settings: settings);
 
       // ── Apple Onboarding ───────────────────────────────────────────────────
       case onboarding:
@@ -177,8 +190,8 @@ abstract class AppRoutes {
   }
 
   // ── Private helpers ────────────────────────────────────────────────────────
-  static PageRoute<T> _slide<T>(Widget page) =>
-      _CinematicPageRoute<T>(page: page);
+  static PageRoute<T> _slide<T>(Widget page, {RouteSettings? settings}) =>
+      _CinematicPageRoute<T>(page: page, settings: settings);
 
   static Set<String> _parseSet(dynamic v) {
     if (v is List) return v.map((e) => e.toString()).toSet();
@@ -212,7 +225,7 @@ abstract class AppRoutes {
 
 /// Cinematic page transition — smooth fade + subtle scale for premium feel.
 class _CinematicPageRoute<T> extends PageRoute<T> {
-  _CinematicPageRoute({required this.page});
+  _CinematicPageRoute({required this.page, super.settings});
 
   final Widget page;
 

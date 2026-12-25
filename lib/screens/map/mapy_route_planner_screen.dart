@@ -359,6 +359,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               'Failed to calculate route. Please try again.'.tr(context),
             ),
             behavior: SnackBarBehavior.floating,
+            duration: const Duration(days: 1),
+            showCloseIcon: true,
             action: SnackBarAction(
               label: 'Retry'.tr(context),
               onPressed: () => unawaited(

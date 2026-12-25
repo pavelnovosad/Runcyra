@@ -138,6 +138,8 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text('Exercise removed'.tr(context)),
+        duration: const Duration(days: 1),
+        showCloseIcon: true,
         action: SnackBarAction(
           label: 'Undo'.tr(context),
           onPressed: () {

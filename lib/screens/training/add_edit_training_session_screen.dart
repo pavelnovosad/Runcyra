@@ -1652,6 +1652,8 @@ class _AddEditTrainingSessionScreenState
                                 messenger.showSnackBar(
                                   SnackBar(
                                     content: Text('Route removed'.tr(context)),
+                                    duration: const Duration(days: 1),
+                                    showCloseIcon: true,
                                     action: SnackBarAction(
                                       label: 'Undo'.tr(context),
                                       onPressed: () {

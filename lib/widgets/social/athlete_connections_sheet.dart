@@ -431,14 +431,40 @@ class _FriendTile extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    onSelected: (action) {
+                    onSelected: (action) async {
                       if (action == 'unfollow') {
-                        AthleteConnectionService.instance.unfollowAthlete(
+                        await AthleteConnectionService.instance.unfollowAthlete(
                           currentUserId,
                           athlete.userId,
                         );
                       } else if (action == 'remove_follower') {
-                        AthleteConnectionService.instance.removeFollower(
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogCtx) => AlertDialog(
+                            title: Semantics(
+                              header: true,
+                              child: Text('Remove follower?'.tr(dialogCtx)),
+                            ),
+                            content: Text(athlete.name),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(dialogCtx).pop(false),
+                                child: Text('Cancel'.tr(dialogCtx)),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(dialogCtx).pop(true),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFFFF3B30),
+                                ),
+                                child: Text('Remove'.tr(dialogCtx)),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true) return;
+                        await AthleteConnectionService.instance.removeFollower(
                           currentUserId,
                           athlete.userId,
                         );

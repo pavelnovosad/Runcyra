@@ -1157,10 +1157,31 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   size: 20,
                 ),
                 onPressed: () {
+                  final removed = _exercises[exIdx];
                   setState(() {
                     _exercises.removeAt(exIdx);
                     _recomputeTotals();
                   });
+                  final messenger = ScaffoldMessenger.of(context);
+                  messenger.clearSnackBars();
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text('Exercise removed'.tr(context)),
+                      duration: const Duration(days: 1),
+                      showCloseIcon: true,
+                      action: SnackBarAction(
+                        label: 'Undo'.tr(context),
+                        onPressed: () {
+                          if (!mounted) return;
+                          final insertAt = exIdx.clamp(0, _exercises.length);
+                          setState(() {
+                            _exercises.insert(insertAt, removed);
+                            _recomputeTotals();
+                          });
+                        },
+                      ),
+                    ),
+                  );
                 },
               ),
             ],

@@ -7231,14 +7231,38 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
           actions: [
             if (existing != null)
               TextButton(
-                onPressed: () {
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogCtx) => AlertDialog(
+                      title: Semantics(
+                        header: true,
+                        child: Text('Delete race event?'.tr(dialogCtx)),
+                      ),
+                      content: Text(existing.name),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(false),
+                          child: Text('Cancel'.tr(dialogCtx)),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(true),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFFF3B30),
+                          ),
+                          child: Text('Delete'.tr(dialogCtx)),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
                   HapticService.heavy();
                   final next = [...profile.targetEvents];
                   if (index != null && index >= 0 && index < next.length) {
                     next.removeAt(index);
                     _saveTargetEvents(profile, next);
                   }
-                  Navigator.pop(context);
+                  if (context.mounted) Navigator.pop(context);
                 },
                 child: Text('Delete'.tr()),
               ),

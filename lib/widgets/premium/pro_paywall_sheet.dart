@@ -378,7 +378,8 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
           SnackBar(
             content: Text(message),
             backgroundColor: Colors.orangeAccent,
-            duration: const Duration(seconds: 6),
+            duration: const Duration(days: 1),
+            showCloseIcon: true,
             action: SnackBarAction(
               label: 'Go Online & Retry'.tr(context),
               textColor: Colors.black,
@@ -407,7 +408,8 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
           SnackBar(
             content: Text(message),
             backgroundColor: Colors.orangeAccent,
-            duration: const Duration(seconds: 6),
+            duration: const Duration(days: 1),
+            showCloseIcon: true,
             action: SnackBarAction(
               label: 'Re-verify'.tr(context),
               textColor: Colors.black,

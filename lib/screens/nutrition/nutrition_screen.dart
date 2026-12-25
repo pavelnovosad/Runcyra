@@ -377,9 +377,33 @@ class _NutritionScreenState extends State<NutritionScreen> {
           _showEditEntryDialog(entry);
         },
         onMealDelete: (entry) async {
-          Navigator.pop(ctx);
+          final confirmed = await showDialog<bool>(
+            context: ctx,
+            builder: (dialogCtx) => AlertDialog(
+              title: Semantics(
+                header: true,
+                child: Text('Delete meal?'.tr(dialogCtx)),
+              ),
+              content: Text(entry.food.name),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(false),
+                  child: Text('Cancel'.tr(dialogCtx)),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(true),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFFF3B30),
+                  ),
+                  child: Text('Delete'.tr(dialogCtx)),
+                ),
+              ],
+            ),
+          );
+          if (confirmed != true) return;
+          if (ctx.mounted) Navigator.pop(ctx);
           await _nutritionService.removeMealEntry(entry.id);
-          _loadData();
+          if (mounted) _loadData();
         },
         onAddTraining: () async {
           Navigator.pop(ctx);

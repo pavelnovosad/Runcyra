@@ -570,6 +570,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text('Day removed'.tr(context)),
+        duration: const Duration(days: 1),
+        showCloseIcon: true,
         action: SnackBarAction(
           label: 'Undo'.tr(context),
           onPressed: () {

@@ -23,6 +23,7 @@ import '../../services/wellness/platform_health_reader.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/offline/offline_mode_service.dart';
+import '../../services/security/app_security_service.dart';
 import '../../services/offline/offline_mutation_queue.dart';
 import '../../services/payment/payment_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -2709,6 +2710,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
                   content: Text(supportFallback),
+                  duration: const Duration(days: 1),
+                  showCloseIcon: true,
                   action: SnackBarAction(
                     label: copyLabel,
                     onPressed: () => unawaited(
@@ -2748,6 +2751,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const HelpCenterScreen()),
+            );
+          },
+        ),
+        ValueListenableBuilder<int?>(
+          valueListenable:
+              AppSecurityService.instance.sessionTimeoutMinutesNotifier,
+          builder: (context, timeoutMinutes, _) {
+            final label = timeoutMinutes == null
+                ? 'Off'.tr(context)
+                : '$timeoutMinutes min';
+            return CyraGroupedTile(
+              leading: const CyraGroupedIcon(
+                icon: Icons.timer_outlined,
+                backgroundColor: Color(0xFF0F766E),
+              ),
+              title: 'Session timeout'.tr(context),
+              subtitle: 'Auto-lock timeout after inactivity'.tr(context),
+              trailing: Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFF64748B),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () async {
+                final selected = await showModalBottomSheet<int>(
+                  context: context,
+                  builder: (sheetCtx) => SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              'Session timeout'.tr(sheetCtx),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        for (final option in const <int>[0, 30, 60, 120])
+                          ListTile(
+                            title: Text(
+                              option == 0 ? 'Off'.tr(sheetCtx) : '$option min',
+                            ),
+                            trailing:
+                                (option == 0 && timeoutMinutes == null) ||
+                                    timeoutMinutes == option
+                                ? const Icon(Icons.check_rounded)
+                                : null,
+                            onTap: () => Navigator.of(sheetCtx).pop(option),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+                if (selected != null) {
+                  await AppSecurityService.instance.setSessionTimeoutMinutes(
+                    selected == 0 ? null : selected,
+                  );
+                }
+              },
             );
           },
         ),

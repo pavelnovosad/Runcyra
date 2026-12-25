@@ -524,6 +524,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           SnackBar(
             content: Text('Could not load territory overview.'.tr(context)),
             behavior: SnackBarBehavior.floating,
+            duration: const Duration(days: 1),
+            showCloseIcon: true,
             action: SnackBarAction(
               label: 'Retry'.tr(context),
               onPressed: () => unawaited(_loadTerritorySnapshot()),
@@ -1079,6 +1081,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           SnackBar(
             content: Text('Could not load live segments.'.tr(context)),
             behavior: SnackBarBehavior.floating,
+            duration: const Duration(days: 1),
+            showCloseIcon: true,
             action: SnackBarAction(
               label: 'Retry'.tr(context),
               onPressed: () => unawaited(_loadSegmentsCatalog()),
@@ -1236,6 +1240,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         SnackBar(
           content: Text(errorMsg),
           backgroundColor: Colors.red,
+          duration: const Duration(days: 1),
+          showCloseIcon: true,
           action: SnackBarAction(
             label: 'Settings'.tr(context),
             textColor: Colors.white,
@@ -3424,6 +3430,42 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                       } else if (action == 'export_gpx') {
                                         await _exportSavedRouteGpx(item);
                                       } else if (action == 'delete') {
+                                        final confirmed = await showDialog<bool>(
+                                          context: ctx,
+                                          builder: (dialogCtx) => AlertDialog(
+                                            title: Semantics(
+                                              header: true,
+                                              child: Text(
+                                                'Delete route?'.tr(dialogCtx),
+                                              ),
+                                            ),
+                                            content: Text(item.name),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.of(
+                                                  dialogCtx,
+                                                ).pop(false),
+                                                child: Text(
+                                                  'Cancel'.tr(dialogCtx),
+                                                ),
+                                              ),
+                                              TextButton(
+                                                onPressed: () => Navigator.of(
+                                                  dialogCtx,
+                                                ).pop(true),
+                                                style: TextButton.styleFrom(
+                                                  foregroundColor: const Color(
+                                                    0xFFFF3B30,
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  'Delete'.tr(dialogCtx),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                        if (confirmed != true) return;
                                         await service.delete(item.id);
                                         routes = routes
                                             .where((r) => r.id != item.id)

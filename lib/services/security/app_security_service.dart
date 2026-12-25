@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/services/crash_reporting_service.dart';
 import 'package:athletics_app/services/security/memory_scrubber_service.dart';
 import 'runtime_anti_cheat_service.dart';
@@ -35,7 +36,13 @@ class AppSecurityService {
   );
 
   static const Duration sessionTimeout = Duration(minutes: 30);
+  static const int defaultSessionTimeoutMinutes = 30;
+  static const String _sessionTimeoutMinutesPrefKey =
+      'security_session_timeout_minutes';
   static const String _lastActivityKey = 'security_last_activity';
+  final ValueNotifier<int?> sessionTimeoutMinutesNotifier = ValueNotifier<int?>(
+    defaultSessionTimeoutMinutes,
+  );
   static final RegExp _tracerPidRe = RegExp(r'TracerPid:\s*(\d+)');
 
   @visibleForTesting
@@ -727,18 +734,83 @@ class AppSecurityService {
     return event.obscured;
   }
 
-  /// Returns true when the session has exceeded [sessionTimeout] since the last
-  /// recorded activity. Call this when the app resumes from background or cold starts.
+  /// Effective session inactivity timeout, or `null` when disabled by user preference.
+  Duration? get effectiveSessionTimeout {
+    final minutes = sessionTimeoutMinutesNotifier.value;
+    if (minutes == null || minutes <= 0) return null;
+    return Duration(minutes: minutes);
+  }
+
+  /// Loads user-configured session inactivity timeout (`0` / negative disables timeout).
+  Future<void> loadSessionTimeoutPreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!prefs.containsKey(_sessionTimeoutMinutesPrefKey)) {
+        sessionTimeoutMinutesNotifier.value = defaultSessionTimeoutMinutes;
+        return;
+      }
+      final saved = prefs.getInt(_sessionTimeoutMinutesPrefKey);
+      if (saved == null || saved <= 0) {
+        sessionTimeoutMinutesNotifier.value = null;
+      } else {
+        sessionTimeoutMinutesNotifier.value = saved;
+      }
+    } catch (_) {
+      sessionTimeoutMinutesNotifier.value = defaultSessionTimeoutMinutes;
+    }
+  }
+
+  /// Persists the user's preferred session inactivity timeout in minutes.
+  /// Pass `null` or `<= 0` to turn off automatic inactivity locking (WCAG 2.2 SC 2.2.1).
+  Future<void> setSessionTimeoutMinutes(int? minutes) async {
+    final normalized = (minutes == null || minutes <= 0) ? null : minutes;
+    sessionTimeoutMinutesNotifier.value = normalized;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_sessionTimeoutMinutesPrefKey, normalized ?? 0);
+    } catch (_) {}
+    if (normalized != null) {
+      await recordActivity();
+    }
+  }
+
+  /// Extends the active session by resetting the inactivity clock immediately.
+  Future<void> extendSession() => recordActivity();
+
+  /// Returns the time remaining before the session expires, or `null` if disabled
+  /// or no activity timestamp is recorded yet.
+  Future<Duration?> remainingBeforeTimeout() async {
+    final timeout = effectiveSessionTimeout;
+    if (timeout == null) return null;
+    DateTime? last = _lastActivity;
+    if (last == null) {
+      try {
+        final raw = await _storageRead(_lastActivityKey);
+        if (raw == null) return null;
+        last = DateTime.tryParse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (last == null) return null;
+    final remaining = timeout - DateTime.now().difference(last);
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
+
+  /// Returns true when the session has exceeded [effectiveSessionTimeout] since the last
+  /// recorded activity. Returns `false` when the user has disabled session timeout.
   Future<bool> isSessionExpired() async {
+    final timeout = effectiveSessionTimeout;
+    if (timeout == null) return false;
     if (_lastActivity != null) {
-      return DateTime.now().difference(_lastActivity!) > sessionTimeout;
+      return DateTime.now().difference(_lastActivity!) > timeout;
     }
     try {
       final raw = await _storageRead(_lastActivityKey);
       if (raw == null) return false;
       final last = DateTime.tryParse(raw);
       if (last == null) return false;
-      return DateTime.now().difference(last) > sessionTimeout;
+      return DateTime.now().difference(last) > timeout;
     } catch (_) {
       if (kReleaseMode) return true;
       return false;

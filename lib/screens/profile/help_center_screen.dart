@@ -123,6 +123,8 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           content: Text(supportFallback),
+          duration: const Duration(days: 1),
+          showCloseIcon: true,
           action: SnackBarAction(
             label: copyLabel,
             onPressed: () => unawaited(

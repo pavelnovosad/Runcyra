@@ -712,16 +712,29 @@ class _MainShellState extends State<MainShell> {
       _profile?.appMode ?? AthleteAppMode.athlete,
     );
 
+    final activeTabLabel =
+        (currentBarIndex >= 0 && currentBarIndex < destinations.length)
+        ? destinations[currentBarIndex].label
+        : 'Runcyra';
+
     Widget bodyContent = Stack(
       children: [
-        ShellTabTransition(
-          index: _currentIndex,
-          child: IndexedStack(
-            key: ValueKey<String>('shell_account_$_accountEpoch'),
-            index: _currentIndex,
-            children: List<Widget>.generate(
-              _screenCount,
-              (index) => _resolveScreen(index),
+        Title(
+          title: 'Runcyra — $activeTabLabel',
+          color: const Color(0xFF0A0A0C),
+          child: Semantics(
+            namesRoute: true,
+            label: activeTabLabel,
+            child: ShellTabTransition(
+              index: _currentIndex,
+              child: IndexedStack(
+                key: ValueKey<String>('shell_account_$_accountEpoch'),
+                index: _currentIndex,
+                children: List<Widget>.generate(
+                  _screenCount,
+                  (index) => _resolveScreen(index),
+                ),
+              ),
             ),
           ),
         ),
