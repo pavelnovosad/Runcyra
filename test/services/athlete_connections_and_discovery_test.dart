@@ -276,6 +276,17 @@ void main() {
         await tester.tap(find.text('Odebrat sledujícího'));
         await tester.pumpAndSettle();
 
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(TextButton),
+              )
+              .last,
+        );
+        await tester.pumpAndSettle();
+
         expect(find.text('Tereza Dvořáková'), findsNothing);
         expect(find.text('Zatím nemáte žádné sledující.'), findsOneWidget);
       },
