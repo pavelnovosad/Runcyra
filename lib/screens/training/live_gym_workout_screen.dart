@@ -93,6 +93,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
   void dispose() {
     _elapsedTimer?.cancel();
     _restTimer?.cancel();
+    unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
     _elapsedNotifier.dispose();
     _restSecondsNotifier.dispose();
     _titleController.dispose();
@@ -349,12 +350,15 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Kalkulačka kotoučů',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          'Kalkulačka kotoučů',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       SegmentedButton<double>(
@@ -924,12 +928,15 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Progres: ${ex.displayName}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Progres: ${ex.displayName}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

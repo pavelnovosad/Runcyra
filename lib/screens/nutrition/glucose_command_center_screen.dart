@@ -827,6 +827,26 @@ class _GlucoseCommandCenterScreenState
   }
 
   Future<void> _disconnectCgm() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Disconnect CGM?'.tr(dialogContext)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('Cancel'.tr(dialogContext)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFFF453A),
+            ),
+            child: Text('Disconnect'.tr(dialogContext)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     await _service.disconnectCgm();
     await _load();
     if (!mounted) {

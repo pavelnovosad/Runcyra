@@ -643,6 +643,52 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                                             22,
                                                           ),
                                                       onTap: () async {
+                                                        final confirmed = await showDialog<bool>(
+                                                          context: context,
+                                                          builder: (dialogContext) => AlertDialog(
+                                                            title: Text(
+                                                              'Remove hydration entry?'
+                                                                  .tr(
+                                                                    dialogContext,
+                                                                  ),
+                                                            ),
+                                                            actions: [
+                                                              TextButton(
+                                                                onPressed: () =>
+                                                                    Navigator.of(
+                                                                      dialogContext,
+                                                                    ).pop(
+                                                                      false,
+                                                                    ),
+                                                                child: Text(
+                                                                  'Cancel'.tr(
+                                                                    dialogContext,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                              TextButton(
+                                                                onPressed: () =>
+                                                                    Navigator.of(
+                                                                      dialogContext,
+                                                                    ).pop(true),
+                                                                style: TextButton.styleFrom(
+                                                                  foregroundColor:
+                                                                      const Color(
+                                                                        0xFFFF453A,
+                                                                      ),
+                                                                ),
+                                                                child: Text(
+                                                                  'Remove'.tr(
+                                                                    dialogContext,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        );
+                                                        if (confirmed != true) {
+                                                          return;
+                                                        }
                                                         HapticService.selection();
                                                         await _nutritionService
                                                             .removeHydration(

@@ -787,6 +787,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     _coachCueDismissTimer?.cancel();
     _splitBannerDismissTimer?.cancel();
     AiPaceAudioCoachService.instance.stopCadenceMetronome();
+    unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
     _recordingService.onAutoPauseStateChanged = null;
     _intervalController.onCountdownTick = null;
     _intervalController.onDistanceWarning = null;
@@ -1265,6 +1266,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     unawaited(LiveBroadcastService.instance.stopBroadcast());
     LiveBeaconService.instance.stopBeacon();
     AiPaceAudioCoachService.instance.stopCadenceMetronome();
+    unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
     _splitBannerDismissTimer?.cancel();
     setState(() {
       _isSaving = true;
@@ -1567,6 +1569,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       unawaited(LiveBroadcastService.instance.stopBroadcast());
       LiveBeaconService.instance.stopBeacon();
       AiPaceAudioCoachService.instance.stopCadenceMetronome();
+      unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
       _splitBannerDismissTimer?.cancel();
       _lastSeenSplitsCount = 0;
       _activeSplitBanner = null;
@@ -1670,13 +1673,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text(
-                  'Finish workout?'.tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Finish workout?'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -2211,12 +2217,15 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.stretch,
                                             children: [
-                                              const Text(
-                                                'Live Safety Beacon',
-                                                style: TextStyle(
-                                                  color: Color(0xFF1C1C1E),
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.w700,
+                                              Semantics(
+                                                header: true,
+                                                child: const Text(
+                                                  'Live Safety Beacon',
+                                                  style: TextStyle(
+                                                    color: Color(0xFF1C1C1E),
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                                 ),
                                               ),
                                               const SizedBox(height: 6),
@@ -2894,13 +2903,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  (isCycling ? 'Active bike for ride' : 'Active shoes for run')
-                      .tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    (isCycling
+                            ? 'Active bike for ride'
+                            : 'Active shoes for run')
+                        .tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -3279,12 +3293,15 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Saved Routes & GPX'.tr(ctx),
-                        style: const TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Saved Routes & GPX'.tr(ctx),
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -4010,12 +4027,15 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Interval guide'.tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Interval guide'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),

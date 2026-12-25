@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -127,10 +128,29 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
   void _removeExercise(int index) {
     HapticService.medium();
+    final removed = _exercises[index];
     setState(() {
       _exercises.removeAt(index);
       _invalidateWorkoutCache();
     });
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Exercise removed'.tr(context)),
+        action: SnackBarAction(
+          label: 'Undo'.tr(context),
+          onPressed: () {
+            if (!mounted) return;
+            final insertAt = index.clamp(0, _exercises.length);
+            setState(() {
+              _exercises.insert(insertAt, removed);
+              _invalidateWorkoutCache();
+            });
+          },
+        ),
+      ),
+    );
   }
 
   void _openAddExerciseCatalogModal() {

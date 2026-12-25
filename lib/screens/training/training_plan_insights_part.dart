@@ -4771,12 +4771,15 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Readiness check-in'.tr(),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Readiness check-in'.tr(),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -4962,12 +4965,15 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    plannedWorkout.title,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      plannedWorkout.title,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -5280,12 +5286,15 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text(
-                  bucket.title,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    bucket.title,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),

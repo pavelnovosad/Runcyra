@@ -297,11 +297,15 @@ class TrainingService {
 
     sessions.sort((a, b) => b.dateTime.compareTo(a.dateTime));
     final defaults = await _loadDefaultEquipmentByFamily();
+    final equipmentProfile = await UserProfileService().getProfile();
     final repairedSessions = await _repairEquipmentAssignments(
       sessions,
       runningDefault: defaults.running,
       cyclingDefault: defaults.cycling,
       defaultsPreloaded: true,
+      knownEquipmentIds: {
+        for (final item in equipmentProfile.equipment) item.id,
+      },
     );
     final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
     if (epoch != _cacheEpoch) {
@@ -545,6 +549,7 @@ class TrainingService {
     EquipmentItem? runningDefault,
     EquipmentItem? cyclingDefault,
     bool defaultsPreloaded = false,
+    Set<String>? knownEquipmentIds,
   }) async {
     if (sessions.isEmpty) {
       return sessions;
@@ -563,7 +568,13 @@ class TrainingService {
 
     return sessions
         .map((session) {
-          if (session.equipmentId != null || session.distance <= 0) {
+          final existingId = session.equipmentId;
+          final hasKnownEquipment =
+              existingId != null &&
+              existingId.isNotEmpty &&
+              (knownEquipmentIds == null ||
+                  knownEquipmentIds.contains(existingId));
+          if (hasKnownEquipment || session.distance <= 0) {
             return session;
           }
 
@@ -597,6 +608,13 @@ class TrainingService {
         expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
     if (epoch != _cacheEpoch) return;
     final profileService = UserProfileService();
+    final profile = await profileService.getProfile();
+    if (epoch != _cacheEpoch) return;
+    if (expectedCacheVersion != null &&
+        expectedCacheVersion != _sessionsCacheVersion) {
+      return;
+    }
+    final equipmentById = {for (final item in profile.equipment) item.id: item};
     final repairedSessions = alreadyRepaired
         ? sessions
         : await _repairEquipmentAssignments(
@@ -604,6 +622,7 @@ class TrainingService {
             runningDefault: preloadedDefaults?.running,
             cyclingDefault: preloadedDefaults?.cycling,
             defaultsPreloaded: preloadedDefaults != null,
+            knownEquipmentIds: equipmentById.keys.toSet(),
           );
     if (epoch != _cacheEpoch) return;
     if (expectedCacheVersion != null &&
@@ -638,22 +657,13 @@ class TrainingService {
       }
     }
 
-    final profile = await profileService.getProfile();
-    if (epoch != _cacheEpoch) return;
-    if (expectedCacheVersion != null &&
-        expectedCacheVersion != _sessionsCacheVersion) {
-      return;
-    }
-    final equipmentById = {for (final item in profile.equipment) item.id: item};
     final distanceByEquipmentId = <String, double>{};
     for (final session in repairedSessions) {
       final equipmentId = session.equipmentId;
       if (equipmentId == null) {
         continue;
       }
-      final equipment = equipmentById[equipmentId];
-      if (equipment == null ||
-          !_isSessionWithinEquipmentWindow(session, equipment)) {
+      if (!equipmentById.containsKey(equipmentId)) {
         continue;
       }
       distanceByEquipmentId.update(
@@ -667,11 +677,12 @@ class TrainingService {
     final updatedEquipment = profile.equipment
         .map((item) {
           final linkedDistance = distanceByEquipmentId[item.id] ?? 0;
-          if ((item.totalDistance - linkedDistance).abs() < 0.01) {
+          final expectedTotalDistance = item.initialDistance + linkedDistance;
+          if ((item.totalDistance - expectedTotalDistance).abs() < 0.01) {
             return item;
           }
           hasEquipmentChanges = true;
-          return item.copyWith(totalDistance: linkedDistance);
+          return item.copyWith(totalDistance: expectedTotalDistance);
         })
         .toList(growable: false);
 

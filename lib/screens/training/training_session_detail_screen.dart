@@ -180,10 +180,12 @@ class _TrainingSessionDetailScreenState
   final ValueNotifier<double?> _syncedScrubProgress = ValueNotifier<double?>(
     null,
   );
+  String? _selectedEquipmentId;
 
   @override
   void initState() {
     super.initState();
+    _selectedEquipmentId = widget.session.equipmentId;
     UnitPreferencesService.instance.isImperialNotifier.addListener(
       _onUnitPreferenceChanged,
     );
@@ -195,6 +197,10 @@ class _TrainingSessionDetailScreenState
   @override
   void didUpdateWidget(covariant TrainingSessionDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.session.id != widget.session.id ||
+        oldWidget.session.equipmentId != widget.session.equipmentId) {
+      _selectedEquipmentId = widget.session.equipmentId;
+    }
     if (oldWidget.session != widget.session) {
       _cachedMetabolic = null;
       _metabolicCacheKey = null;
@@ -285,7 +291,7 @@ class _TrainingSessionDetailScreenState
   }
 
   String? _resolveSessionShoeName() {
-    final id = widget.session.equipmentId;
+    final id = _selectedEquipmentId;
     final profile = _profile;
     if (id == null || profile == null) return null;
     return profile.equipment.where((e) => e.id == id).firstOrNull?.name;
@@ -5701,15 +5707,155 @@ class _TrainingSessionDetailScreenState
     return '$m:${s.toString().padLeft(2, '0')}';
   }
 
+  Future<void> _showGearPickerSheet() async {
+    final profile = _profile;
+    if (profile == null || profile.equipment.isEmpty) return;
+
+    final currentId = _selectedEquipmentId;
+    final selectable = profile.equipment
+        .where((item) => !item.isRetired || item.id == currentId)
+        .toList(growable: false);
+
+    final result = await showModalBottomSheet<({bool changed, String? id})>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Select gear'.tr(sheetContext),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1C1C1E),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      ListTile(
+                        minTileHeight: 48,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFF2F2F7),
+                          child: Icon(
+                            Icons.do_not_disturb_on_outlined,
+                            color: Color(0xFF6C6C70),
+                          ),
+                        ),
+                        title: Text(
+                          'None'.tr(sheetContext),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF1C1C1E),
+                          ),
+                        ),
+                        trailing: currentId == null || currentId.isEmpty
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: Color(0xFF007AFF),
+                              )
+                            : null,
+                        onTap: () => Navigator.of(
+                          sheetContext,
+                        ).pop((changed: true, id: null)),
+                      ),
+                      ...selectable.map((item) {
+                        final isSelected = item.id == currentId;
+                        return ListTile(
+                          minTileHeight: 48,
+                          contentPadding: EdgeInsets.zero,
+                          leading: CircleAvatar(
+                            backgroundColor: const Color(
+                              0xFF007AFF,
+                            ).withValues(alpha: 0.12),
+                            child: Icon(
+                              item.category == EquipmentCategory.bike
+                                  ? Icons.directions_bike
+                                  : Icons.directions_run,
+                              color: const Color(0xFF007AFF),
+                            ),
+                          ),
+                          title: Text(
+                            item.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1C1C1E),
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${UnitPreferencesService.instance.formatDistance(item.totalDistance, decimals: 1)} total',
+                            style: const TextStyle(
+                              color: Color(0xFF6C6C70),
+                              fontSize: 12,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Color(0xFF007AFF),
+                                )
+                              : null,
+                          onTap: () => Navigator.of(
+                            sheetContext,
+                          ).pop((changed: true, id: item.id)),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (result == null || !result.changed || result.id == currentId) return;
+
+    final updatedSession = widget.session.copyWith(
+      equipmentId: result.id,
+      clearEquipmentId: result.id == null,
+    );
+    await TrainingService().replaceTrainingSessionWithCoachSync(
+      widget.session.id,
+      updatedSession,
+      refreshCoach: false,
+      awaitPostSaveEffects: true,
+    );
+    if (!mounted) return;
+    setState(() {
+      _selectedEquipmentId = result.id;
+    });
+    await _loadProfile();
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Gear updated'.tr(context))));
+  }
+
   Widget _buildGearCard() {
-    if (widget.session.equipmentId == null || _profile == null) {
+    if (_profile == null || _profile!.equipment.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final equipment = _profile!.equipment
-        .where((e) => e.id == widget.session.equipmentId)
-        .firstOrNull;
-    if (equipment == null) return const SizedBox.shrink();
+    final currentId = _selectedEquipmentId;
+    final equipment = (currentId == null || currentId.isEmpty)
+        ? null
+        : _profile!.equipment.where((e) => e.id == currentId).firstOrNull;
+    final hasUnmatchedId =
+        equipment == null && currentId != null && currentId.isNotEmpty;
 
     return CyraCard(
       elevation: CyraElevation.e1,
@@ -5735,52 +5881,108 @@ class _TrainingSessionDetailScreenState
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                'Gear'.tr(),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1C1C1E),
+              Expanded(
+                child: Text(
+                  'Gear'.tr(),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1C1C1E),
+                  ),
                 ),
+              ),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                onPressed: _showGearPickerSheet,
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: Text('Change shoes'.tr(context)),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(
-              backgroundColor: const Color(0xFF007AFF).withValues(alpha: 0.12),
-              child: Icon(
-                equipment.category == EquipmentCategory.bike
-                    ? Icons.directions_bike
-                    : Icons.directions_run,
-                color: const Color(0xFF007AFF),
+          const SizedBox(height: 12),
+          if (equipment != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: const Color(
+                  0xFF007AFF,
+                ).withValues(alpha: 0.12),
+                child: Icon(
+                  equipment.category == EquipmentCategory.bike
+                      ? Icons.directions_bike
+                      : Icons.directions_run,
+                  color: const Color(0xFF007AFF),
+                ),
+              ),
+              title: Text(
+                equipment.name,
+                style: const TextStyle(
+                  color: Color(0xFF1C1C1E),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: Text(
+                '${UnitPreferencesService.instance.formatDistance(equipment.totalDistance, decimals: 1)} total',
+                style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 12),
+              ),
+              trailing: equipment.brand?.logoUrl != null
+                  ? Image.network(
+                      equipment.brand!.logoUrl!,
+                      width: 40,
+                      height: 40,
+                      cacheWidth: 120,
+                      cacheHeight: 120,
+                      semanticLabel: equipment.brand!.displayName,
+                      errorBuilder: (_, error, stackTrace) =>
+                          const SizedBox.shrink(),
+                    )
+                  : null,
+            )
+          else if (hasUnmatchedId)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: const Color(
+                  0xFFFF9500,
+                ).withValues(alpha: 0.14),
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Color(0xFFFF9500),
+                ),
+              ),
+              title: Text(
+                'Unmatched gear ID'.tr(context),
+                style: const TextStyle(
+                  color: Color(0xFF1C1C1E),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: Text(
+                currentId,
+                style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 12),
+              ),
+            )
+          else
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFF2F2F7),
+                child: Icon(
+                  Icons.directions_run_rounded,
+                  color: Color(0xFF6C6C70),
+                ),
+              ),
+              title: Text(
+                'No gear selected'.tr(context),
+                style: const TextStyle(
+                  color: Color(0xFF6C6C70),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            title: Text(
-              equipment.name,
-              style: const TextStyle(
-                color: Color(0xFF1C1C1E),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            subtitle: Text(
-              '${UnitPreferencesService.instance.formatDistance(equipment.totalDistance, decimals: 1)} total',
-              style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 12),
-            ),
-            trailing: equipment.brand?.logoUrl != null
-                ? Image.network(
-                    equipment.brand!.logoUrl!,
-                    width: 40,
-                    height: 40,
-                    cacheWidth: 120,
-                    cacheHeight: 120,
-                    semanticLabel: equipment.brand!.displayName,
-                    errorBuilder: (_, error, stackTrace) =>
-                        const SizedBox.shrink(),
-                  )
-                : null,
-          ),
         ],
       ),
     );

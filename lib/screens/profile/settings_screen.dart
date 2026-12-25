@@ -90,6 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       AiPaceAudioCoachService.instance.splitAnnouncementsEnabled;
   bool _voiceCoachPaceCorrectionsEnabled =
       AiPaceAudioCoachService.instance.paceCorrectionsEnabled;
+  double _voiceCoachVolume = AiPaceAudioCoachService.instance.volume;
   bool _notifPermissionGranted = false;
   bool _notifTrainingEnabled =
       NotificationPreferencesService.instance.trainingRemindersEnabled;
@@ -204,6 +205,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               AiPaceAudioCoachService.instance.splitAnnouncementsEnabled;
           _voiceCoachPaceCorrectionsEnabled =
               AiPaceAudioCoachService.instance.paceCorrectionsEnabled;
+          _voiceCoachVolume = AiPaceAudioCoachService.instance.volume;
           _notifPermissionGranted = notifPermissionGranted;
           _notifTrainingEnabled = notifPrefs.trainingRemindersEnabled;
           _notifPlanAdaptEnabled = notifPrefs.planAdaptationsEnabled;
@@ -2213,6 +2215,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (!mounted) return;
               setState(() => _voiceCoachPaceCorrectionsEnabled = value);
             },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const CyraGroupedIcon(
+                    icon: Icons.volume_up_rounded,
+                    backgroundColor: Color(0xFF007AFF),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Voice Coach Volume'.tr(context),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${(_voiceCoachVolume * 100).round()}%',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF6C6C70),
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+              Semantics(
+                label: 'Voice Coach Volume'.tr(context),
+                value: '${(_voiceCoachVolume * 100).round()}%',
+                child: Slider(
+                  value: _voiceCoachVolume,
+                  min: 0.0,
+                  max: 1.0,
+                  divisions: 20,
+                  onChanged: (double value) {
+                    setState(() => _voiceCoachVolume = value);
+                  },
+                  onChangeEnd: (double value) async {
+                    await AiPaceAudioCoachService.instance.setVolume(value);
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ],

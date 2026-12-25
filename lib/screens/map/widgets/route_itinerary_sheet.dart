@@ -665,11 +665,17 @@ class RouteItinerarySheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text(
-                  'Typ sportu a kola',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: const Text(
+                    'Typ sportu a kola',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
               const Divider(),
@@ -743,11 +749,17 @@ class RouteItinerarySheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text(
-                  'Čas odjezdu',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: const Text(
+                    'Čas odjezdu',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
               const Divider(),
@@ -1276,11 +1288,17 @@ class RouteItinerarySheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text(
-                  'Možnosti exportu trasy',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: const Text(
+                    'Možnosti exportu trasy',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
               const Divider(),

@@ -750,7 +750,36 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                                 color: Colors.white.withValues(alpha: 0.4),
                                 size: 20,
                               ),
-                              onPressed: () {
+                              onPressed: () async {
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (dialogContext) => AlertDialog(
+                                    title: Text(
+                                      'Delete privacy zone?'.tr(dialogContext),
+                                    ),
+                                    content: Text(zone.name),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.of(
+                                          dialogContext,
+                                        ).pop(false),
+                                        child: Text('Cancel'.tr(dialogContext)),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.of(
+                                          dialogContext,
+                                        ).pop(true),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: const Color(
+                                            0xFFFF453A,
+                                          ),
+                                        ),
+                                        child: Text('Delete'.tr(dialogContext)),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed != true) return;
                                 HapticService.medium();
                                 _service.deleteZone(zone.id);
                               },

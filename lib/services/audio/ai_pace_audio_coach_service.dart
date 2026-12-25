@@ -64,6 +64,7 @@ class AiPaceAudioCoachService {
   static const String _prefSplitsEnabledKey = 'audio_coach_splits_enabled';
   static const String _prefPaceCorrectionsEnabledKey =
       'audio_coach_pace_corrections_enabled';
+  static const String _prefVolumeKey = 'audio_coach_volume';
 
   Timer? _cadenceHapticTimer;
   bool _isMetronomeRunning = false;
@@ -71,6 +72,7 @@ class AiPaceAudioCoachService {
   AudioCoachLanguage _currentLanguage = AudioCoachLanguage.en;
   String? _languageOverrideCode;
   bool _isEnabled = true;
+  double _volume = 1.0;
   bool _splitAnnouncementsEnabled = true;
   bool _paceCorrectionsEnabled = true;
   bool _preferencesLoaded = false;
@@ -78,6 +80,8 @@ class AiPaceAudioCoachService {
   final FlutterTts _flutterTts = FlutterTts();
   bool _isTtsInitialized = false;
   Completer<void>? _activeSpeechCompleter;
+  bool _isSpeaking = false;
+  final ValueNotifier<bool> isSpeakingNotifier = ValueNotifier<bool>(false);
 
   bool _isAudioDuckingActive = false;
   final StreamController<AudioCoachEvent> _eventStreamController =
@@ -86,6 +90,8 @@ class AiPaceAudioCoachService {
   bool get isMetronomeRunning => _isMetronomeRunning;
   int get currentBpm => _currentBpm;
   bool get isAudioDuckingActive => _isAudioDuckingActive;
+  bool get isSpeaking => _isSpeaking;
+  double get volume => _volume;
   AudioCoachLanguage get currentLanguage => _currentLanguage;
   String? get languageOverrideCode => _languageOverrideCode;
   bool get isEnabled => _isEnabled;
@@ -123,6 +129,7 @@ class AiPaceAudioCoachService {
   Future<void> loadPreferences({String? appLocaleCode}) async {
     final prefs = await SharedPreferences.getInstance();
     _isEnabled = prefs.getBool(_prefEnabledKey) ?? true;
+    _volume = (prefs.getDouble(_prefVolumeKey) ?? 1.0).clamp(0.0, 1.0);
     _splitAnnouncementsEnabled = prefs.getBool(_prefSplitsEnabledKey) ?? true;
     _paceCorrectionsEnabled =
         prefs.getBool(_prefPaceCorrectionsEnabledKey) ?? true;
@@ -144,8 +151,62 @@ class AiPaceAudioCoachService {
     }
   }
 
+  void _setSpeaking(bool speaking) {
+    _isSpeaking = speaking;
+    if (isSpeakingNotifier.value != speaking) {
+      isSpeakingNotifier.value = speaking;
+    }
+  }
+
+  /// Sets independent voice-coach volume in `[0.0, 1.0]` and persists it.
+  Future<void> setVolume(double volume) async {
+    final clamped = volume.isFinite ? volume.clamp(0.0, 1.0) : 1.0;
+    _volume = clamped;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_prefVolumeKey, clamped);
+    try {
+      await _flutterTts.setVolume(clamped);
+    } catch (_) {
+      // Safe fallback in headless unit test environments without TTS channel
+    }
+    if (clamped == 0.0) {
+      await stopSpeaking();
+    }
+  }
+
+  /// Immediately stops active speech output and restores background audio.
+  Future<void> stopSpeaking() async {
+    try {
+      await _flutterTts.stop();
+    } catch (_) {
+      // Safe fallback in headless unit test environments without TTS channel
+    }
+    if (_activeSpeechCompleter != null &&
+        !_activeSpeechCompleter!.isCompleted) {
+      _activeSpeechCompleter!.complete();
+    }
+    _setSpeaking(false);
+    restoreBackgroundMusic();
+  }
+
+  /// Pauses active speech output (falling back to stop when unsupported) and
+  /// restores background audio.
+  Future<void> pauseSpeaking() async {
+    try {
+      await _flutterTts.pause();
+    } catch (_) {
+      await stopSpeaking();
+      return;
+    }
+    _setSpeaking(false);
+    restoreBackgroundMusic();
+  }
+
   Future<void> setEnabled(bool enabled) async {
     _isEnabled = enabled;
+    if (!enabled) {
+      await stopSpeaking();
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefEnabledKey, enabled);
   }
@@ -183,6 +244,8 @@ class AiPaceAudioCoachService {
     _currentLanguage = AudioCoachLanguage.en;
     _languageOverrideCode = null;
     _isEnabled = true;
+    _volume = 1.0;
+    _setSpeaking(false);
     _splitAnnouncementsEnabled = true;
     _paceCorrectionsEnabled = true;
     _preferencesLoaded = false;
@@ -196,7 +259,7 @@ class AiPaceAudioCoachService {
       await _flutterTts.setLanguage(_ttsLocaleFor(_currentLanguage));
       await _flutterTts.setSpeechRate(0.52);
       await _flutterTts.setPitch(1.0);
-      await _flutterTts.setVolume(1.0);
+      await _flutterTts.setVolume(_volume);
       await _flutterTts.awaitSpeakCompletion(true);
 
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
@@ -215,6 +278,7 @@ class AiPaceAudioCoachService {
       });
 
       _flutterTts.setCompletionHandler(() {
+        _setSpeaking(false);
         restoreBackgroundMusic();
         if (_activeSpeechCompleter != null &&
             !_activeSpeechCompleter!.isCompleted) {
@@ -223,6 +287,7 @@ class AiPaceAudioCoachService {
       });
 
       _flutterTts.setCancelHandler(() {
+        _setSpeaking(false);
         restoreBackgroundMusic();
         if (_activeSpeechCompleter != null &&
             !_activeSpeechCompleter!.isCompleted) {
@@ -232,6 +297,7 @@ class AiPaceAudioCoachService {
 
       _flutterTts.setErrorHandler((dynamic msg) {
         debugPrint('[AiPaceAudioCoach] TTS hardware error: $msg');
+        _setSpeaking(false);
         restoreBackgroundMusic();
         if (_activeSpeechCompleter != null &&
             !_activeSpeechCompleter!.isCompleted) {
@@ -316,9 +382,10 @@ class AiPaceAudioCoachService {
     AudioCoachEventType eventType = AudioCoachEventType.customCue,
     Duration speechDuration = const Duration(milliseconds: 3200),
   }) async {
-    if (!_isEnabled) return;
+    if (!_isEnabled || _volume <= 0.0) return;
     await _initTts();
 
+    _setSpeaking(true);
     duckBackgroundMusic();
     HapticService.medium();
 
@@ -348,12 +415,14 @@ class AiPaceAudioCoachService {
       await _activeSpeechCompleter!.future.timeout(
         timeout,
         onTimeout: () {
+          _setSpeaking(false);
           restoreBackgroundMusic();
         },
       );
     } catch (e) {
       debugPrint('[AiPaceAudioCoach] TTS execution error: $e');
       await Future<void>.delayed(speechDuration);
+      _setSpeaking(false);
       restoreBackgroundMusic();
     }
   }

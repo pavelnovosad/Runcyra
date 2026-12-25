@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../services/analytics/metabolic_ramp_test_service.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
+import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import 'live_fueling_widget.dart';
@@ -32,6 +33,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
 
   RampTestTickState? _lastTick;
   double _simulatedHr = 115.0;
+  bool _audioMuted = !AiPaceAudioCoachService.instance.isEnabled;
 
   static const Color _bgDeep = Color(0xFF0A0B0E);
   static const Color _vt1Cyan = Color(0xFF00D2FF);
@@ -175,19 +177,46 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
               ),
             ],
           ),
-          IconButton(
-            tooltip: 'Close',
-            icon: const Icon(
-              Icons.close_rounded,
-              color: Colors.white70,
-              size: 22,
-            ),
-            onPressed: () {
-              if (_service.isRunning) {
-                _service.cancelTest();
-              }
-              Navigator.of(context).pop(_service.certificate);
-            },
+          Row(
+            children: [
+              IconButton(
+                tooltip: _audioMuted
+                    ? 'Enable audio coach'
+                    : 'Mute audio coach',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                icon: Icon(
+                  _audioMuted
+                      ? Icons.volume_off_rounded
+                      : Icons.volume_up_rounded,
+                  color: _audioMuted ? _vt2Coral : Colors.white70,
+                  size: 22,
+                ),
+                onPressed: () {
+                  final nextMuted = !_audioMuted;
+                  setState(() => _audioMuted = nextMuted);
+                  unawaited(
+                    AiPaceAudioCoachService.instance.setEnabled(!nextMuted),
+                  );
+                },
+              ),
+              IconButton(
+                tooltip: 'Close',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: Colors.white70,
+                  size: 22,
+                ),
+                onPressed: () {
+                  if (_service.isRunning) {
+                    _service.cancelTest();
+                  } else {
+                    unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
+                  }
+                  Navigator.of(context).pop(_service.certificate);
+                },
+              ),
+            ],
           ),
         ],
       ),

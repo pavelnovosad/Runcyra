@@ -399,6 +399,27 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
         await _savePresets();
       },
       onDelete: (TalentBuildPreset preset) async {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('Delete preset?'.tr(dialogContext)),
+            content: Text(preset.name),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text('Cancel'.tr(dialogContext)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFFF453A),
+                ),
+                child: Text('Delete'.tr(dialogContext)),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
         setState(() => _state.removePreset(preset.name));
         await _savePresets();
       },

@@ -259,6 +259,7 @@ class MetabolicRampTestService {
   void cancelTest() {
     _status = RampTestStatus.cancelled;
     _tickerTimer?.cancel();
+    unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
     _emitTick();
   }
 

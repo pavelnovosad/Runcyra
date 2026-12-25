@@ -90,11 +90,7 @@ class EquipmentIntelligenceService {
       final bucket = sessionsByEquipmentId[item.id];
       final linkedSessions = bucket == null
           ? const <TrainingSession>[]
-          : (bucket
-                .where(
-                  (session) => _isSessionWithinEquipmentWindow(session, item),
-                )
-                .toList()
+          : (List<TrainingSession>.of(bucket)
               ..sort((a, b) => b.dateTime.compareTo(a.dateTime)));
 
       double linkedDistanceKm = 0;
@@ -661,20 +657,6 @@ class EquipmentIntelligenceService {
         label.contains('rain') ||
         label.contains('mud');
     return isWet;
-  }
-
-  bool _isSessionWithinEquipmentWindow(
-    TrainingSession session,
-    EquipmentItem item,
-  ) {
-    if (session.dateTime.isBefore(item.addedAt)) {
-      return false;
-    }
-    final retiredAt = item.retiredAt;
-    if (retiredAt != null && session.dateTime.isAfter(retiredAt)) {
-      return false;
-    }
-    return true;
   }
 
   double _recommendedDistanceKm(

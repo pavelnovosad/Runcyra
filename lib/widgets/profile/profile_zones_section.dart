@@ -1353,11 +1353,14 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                   padding: const EdgeInsets.all(20),
                   child: Row(
                     children: [
-                      Text(
-                        'Edit Pace Zones'.tr(sheetContext),
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Edit Pace Zones'.tr(sheetContext),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -1586,13 +1589,16 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                   padding: const EdgeInsets.all(20),
                   child: Row(
                     children: [
-                      Text(
-                        'Edit ${isCycling ? 'Cycling' : 'Running'} Power'.tr(
-                          sheetContext,
-                        ),
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Edit ${isCycling ? 'Cycling' : 'Running'} Power'.tr(
+                            sheetContext,
+                          ),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       const Spacer(),

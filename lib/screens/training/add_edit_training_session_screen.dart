@@ -1642,9 +1642,28 @@ class _AddEditTrainingSessionScreenState
                           child: OutlinedButton.icon(
                             onPressed: () {
                               HapticService.selection();
+                              final removedRoute = _route;
                               setState(() {
                                 _route = null;
                               });
+                              if (removedRoute != null) {
+                                final messenger = ScaffoldMessenger.of(context);
+                                messenger.clearSnackBars();
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text('Route removed'.tr(context)),
+                                    action: SnackBarAction(
+                                      label: 'Undo'.tr(context),
+                                      onPressed: () {
+                                        if (!mounted) return;
+                                        setState(() {
+                                          _route = removedRoute;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                );
+                              }
                             },
                             icon: const Icon(
                               Icons.delete_outline,

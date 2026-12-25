@@ -2165,12 +2165,15 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         size: 22,
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        isEditing ? 'Upravit výbavu' : 'Přidat do lockeru',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1C1C1E),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          isEditing ? 'Upravit výbavu' : 'Přidat do lockeru',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1C1C1E),
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -3023,12 +3026,17 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 children: [
                   const Icon(Icons.add_road_rounded, color: Color(0xFF007AFF)),
                   const SizedBox(width: 10),
-                  Text(
-                    'Přidat kilometry do: ${item.name}',
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Přidat kilometry do: ${item.name}',
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                 ],

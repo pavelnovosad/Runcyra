@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
 import '../../services/haptic_service.dart';
 
@@ -38,6 +39,29 @@ class FoodEntryTile extends StatelessWidget {
     return Dismissible(
       key: Key(entry.id),
       direction: DismissDirection.endToStart,
+      confirmDismiss: (_) async {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('Delete meal?'.tr(dialogContext)),
+            content: Text(entry.food.name),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text('Cancel'.tr(dialogContext)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFFF453A),
+                ),
+                child: Text('Delete'.tr(dialogContext)),
+              ),
+            ],
+          ),
+        );
+        return confirmed == true;
+      },
       onDismissed: (_) {
         HapticService.medium();
         onDelete();

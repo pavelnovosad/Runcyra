@@ -153,12 +153,15 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      Text(
-                        'Upravit ${day.dayName} (${DateFormat('d. M.').format(day.date)})',
-                        style: const TextStyle(
-                          color: AppTheme.shellText,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Upravit ${day.dayName} (${DateFormat('d. M.').format(day.date)})',
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -557,10 +560,30 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
 
   void _removeDay(int index) {
     HapticService.light();
+    final removed = _plan.days[index];
     final newDays = List<PlannedTrainingDay>.from(_plan.days)..removeAt(index);
     setState(() {
       _plan = _plan.copyWith(days: newDays);
     });
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Day removed'.tr(context)),
+        action: SnackBarAction(
+          label: 'Undo'.tr(context),
+          onPressed: () {
+            if (!mounted) return;
+            final restored = List<PlannedTrainingDay>.from(_plan.days);
+            final insertAt = index.clamp(0, restored.length);
+            restored.insert(insertAt, removed);
+            setState(() {
+              _plan = _plan.copyWith(days: restored);
+            });
+          },
+        ),
+      ),
+    );
   }
 
   void _addNewDay() {
@@ -643,12 +666,15 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Původní rozpoznaný text plánu',
-              style: TextStyle(
-                color: AppTheme.shellText,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
+            Semantics(
+              header: true,
+              child: const Text(
+                'Původní rozpoznaný text plánu',
+                style: TextStyle(
+                  color: AppTheme.shellText,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -1476,16 +1502,23 @@ class _WatchExportModalState extends State<_WatchExportModal> {
               ),
             ),
             const SizedBox(height: 16),
-            const Row(
+            Row(
               children: [
-                Icon(Icons.watch_rounded, color: AppTheme.cyanAccent, size: 22),
-                SizedBox(width: 10),
-                Text(
-                  'Export intervalů do hodinek',
-                  style: TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                const Icon(
+                  Icons.watch_rounded,
+                  color: AppTheme.cyanAccent,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Semantics(
+                  header: true,
+                  child: const Text(
+                    'Export intervalů do hodinek',
+                    style: TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
