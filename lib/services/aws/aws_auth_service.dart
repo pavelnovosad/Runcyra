@@ -249,20 +249,21 @@ class AwsAuthService {
         final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
             .toString();
         final nonce = _generateRequestNonce();
-        final signature = _generateHMACSignature(
-          'POST:/login:$requestBody:$timestamp:$nonce',
-        );
+        final headers = <String, String>{
+          "Content-Type": "application/json",
+          "X-Timestamp": timestamp,
+          "X-Nonce": nonce,
+          if (AwsConfig.hmacSecretKey.isNotEmpty)
+            "X-Signature": _generateHMACSignature(
+              'POST:/login:$requestBody:$timestamp:$nonce',
+            ),
+        };
 
         final client = SpkiPinningService.instance.sharedClient;
         final response = await client
             .post(
               Uri.parse("$_awsEndpoint/login"),
-              headers: {
-                "Content-Type": "application/json",
-                "X-Signature": signature,
-                "X-Timestamp": timestamp,
-                "X-Nonce": nonce,
-              },
+              headers: headers,
               body: requestBody,
             )
             .timeout(const Duration(seconds: 8));
@@ -274,6 +275,19 @@ class AwsAuthService {
           verifiedName = (decoded['display_name'] as String?) ?? verifiedName;
           verifiedPhoto = (decoded['photo_url'] as String?) ?? verifiedPhoto;
           sessionKey = decoded['session_key'] as String?;
+        } else {
+          debugPrint(
+            'AWS Serverless Google login exchange returned HTTP ${response.statusCode}.',
+          );
+          unawaited(
+            CrashReportingService.instance.recordError(
+              StateError(
+                'AWS /login Google returned HTTP ${response.statusCode}',
+              ),
+              StackTrace.current,
+              reason: 'aws_auth_google_login_http_error',
+            ),
+          );
         }
       } catch (e) {
         debugPrint(
@@ -432,20 +446,21 @@ class AwsAuthService {
           final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
               .toString();
           final nonce = _generateRequestNonce();
-          final signature = _generateHMACSignature(
-            'POST:/login:$requestBody:$timestamp:$nonce',
-          );
+          final headers = <String, String>{
+            'Content-Type': 'application/json',
+            'X-Timestamp': timestamp,
+            'X-Nonce': nonce,
+            if (AwsConfig.hmacSecretKey.isNotEmpty)
+              'X-Signature': _generateHMACSignature(
+                'POST:/login:$requestBody:$timestamp:$nonce',
+              ),
+          };
 
           final client = SpkiPinningService.instance.sharedClient;
           final response = await client
               .post(
                 Uri.parse('$_awsEndpoint/login'),
-                headers: {
-                  'Content-Type': 'application/json',
-                  'X-Signature': signature,
-                  'X-Timestamp': timestamp,
-                  'X-Nonce': nonce,
-                },
+                headers: headers,
                 body: requestBody,
               )
               .timeout(const Duration(seconds: 8));
@@ -459,6 +474,19 @@ class AwsAuthService {
             }
             displayName = (decoded['display_name'] as String?) ?? displayName;
             sessionKey = decoded['session_key'] as String?;
+          } else {
+            debugPrint(
+              'AWS Serverless Apple login exchange returned HTTP ${response.statusCode}.',
+            );
+            unawaited(
+              CrashReportingService.instance.recordError(
+                StateError(
+                  'AWS /login Apple returned HTTP ${response.statusCode}',
+                ),
+                StackTrace.current,
+                reason: 'aws_auth_apple_login_http_error',
+              ),
+            );
           }
         } catch (e) {
           debugPrint(

@@ -11,6 +11,7 @@ import '../aws/aws_backup_service.dart';
 import '../security/secure_storage_service.dart';
 
 String _encodeNutritionJsonIsolate(Object value) => jsonEncode(value);
+dynamic _decodeNutritionJsonIsolate(String raw) => jsonDecode(raw);
 
 class NutritionService {
   static const String _mealsKey = 'nutrition_meals';
@@ -41,9 +42,15 @@ class NutritionService {
   _glucoseCache = {};
   static final Map<String, ({String raw, List<Food> items})> _foodsCache = {};
   static int _cacheEpoch = 0;
+  static bool _preserveCacheOnSelfRefresh = false;
+
+  @visibleForTesting
+  static int debugDecodeCount = 0;
 
   static void clearCache() {
+    if (_preserveCacheOnSelfRefresh) return;
     _cacheEpoch++;
+    debugDecodeCount = 0;
     cancelPendingCoachRefresh();
     _decodedCache.clear();
     _foodEntriesCache.clear();
@@ -54,13 +61,22 @@ class NutritionService {
     _foodsCache.clear();
   }
 
-  dynamic _decodeCached(String key, String raw) {
+  Future<dynamic> _decodeCachedAsync(
+    String key,
+    String raw, {
+    required int expectedEpoch,
+  }) async {
     final cached = _decodedCache[key];
     if (cached != null && cached.raw == raw) {
       return cached.decoded;
     }
-    final decoded = jsonDecode(raw);
-    _decodedCache[key] = (raw: raw, decoded: decoded);
+    debugDecodeCount++;
+    final decoded = raw.length >= 4096
+        ? await compute(_decodeNutritionJsonIsolate, raw)
+        : jsonDecode(raw);
+    if (_cacheEpoch == expectedEpoch) {
+      _decodedCache[key] = (raw: raw, decoded: decoded);
+    }
     return decoded;
   }
 
@@ -97,20 +113,34 @@ class NutritionService {
     bool notifyRefresh = true,
     bool scheduleBackup = true,
     int? expectedEpoch,
+    void Function(String raw)? onCommittedCache,
   }) async {
     final epoch = expectedEpoch ?? _cacheEpoch;
     if (_cacheEpoch != epoch) return false;
-    _decodedCache.remove(key);
-    _foodEntriesCache.remove(key);
-    _hydrationCache.remove(key);
-    _supplementsCache.remove(key);
-    _goalsCache.remove(key);
-    _glucoseCache.remove(key);
-    _foodsCache.remove(key);
     await SecureStorageService.instance.put(key, value);
     if (_cacheEpoch != epoch) return false;
+    if (onCommittedCache != null) {
+      onCommittedCache(value);
+    } else {
+      _decodedCache.remove(key);
+      _foodEntriesCache.remove(key);
+      _hydrationCache.remove(key);
+      _supplementsCache.remove(key);
+      _goalsCache.remove(key);
+      _glucoseCache.remove(key);
+      _foodsCache.remove(key);
+    }
     if (notifyRefresh) {
-      AppRefreshService.instance.bump(domains: const {RefreshDomain.nutrition});
+      if (onCommittedCache != null) {
+        _preserveCacheOnSelfRefresh = true;
+      }
+      try {
+        AppRefreshService.instance.bump(
+          domains: const {RefreshDomain.nutrition},
+        );
+      } finally {
+        _preserveCacheOnSelfRefresh = false;
+      }
     }
     if (scheduleBackup) {
       AwsBackupService.instance.scheduleSync();
@@ -123,12 +153,16 @@ class NutritionService {
     final entries = await getMealEntries();
     if (_cacheEpoch != epoch) return;
     entries.add(entry);
+    final committed = List<FoodEntry>.unmodifiable(entries);
     final wrote = await _writeList(
       _mealsKey,
       entries.map((e) => e.toJson()).toList(),
       notifyRefresh: false,
       scheduleBackup: false,
       expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodEntriesCache[_mealsKey] = (raw: raw, items: committed);
+      },
     );
     if (!wrote) return;
     await registerRecentFood(entry.food, notifyRefresh: true);
@@ -145,10 +179,14 @@ class NutritionService {
     final entries = await getMealEntries();
     if (_cacheEpoch != epoch) return;
     entries.addAll(newEntries);
+    final committed = List<FoodEntry>.unmodifiable(entries);
     final wrote = await _writeList(
       _mealsKey,
       entries.map((e) => e.toJson()).toList(),
       expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodEntriesCache[_mealsKey] = (raw: raw, items: committed);
+      },
     );
     if (!wrote) return;
 
@@ -167,10 +205,14 @@ class NutritionService {
       }
       if (updatedRecent.length >= 40) break;
     }
+    final cappedRecent = updatedRecent.take(40).toList(growable: false);
     if (!await _writeList(
       _recentItemsKey,
-      updatedRecent.take(40).map((f) => f.toJson()).toList(),
+      cappedRecent.map((f) => f.toJson()).toList(),
       expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodsCache[_recentItemsKey] = (raw: raw, items: cappedRecent);
+      },
     )) {
       return;
     }
@@ -180,38 +222,68 @@ class NutritionService {
   }
 
   Future<void> updateMealEntry(FoodEntry entry) async {
+    final epoch = _cacheEpoch;
     final entries = await getMealEntries();
+    if (_cacheEpoch != epoch) return;
     final index = entries.indexWhere((e) => e.id == entry.id);
     if (index == -1) return;
     entries[index] = entry;
-    if (await _writeList(_mealsKey, entries.map((e) => e.toJson()).toList())) {
+    final committed = List<FoodEntry>.unmodifiable(entries);
+    if (await _writeList(
+      _mealsKey,
+      entries.map((e) => e.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodEntriesCache[_mealsKey] = (raw: raw, items: committed);
+      },
+    )) {
       _scheduleCoachRefresh('Nutrition log updated');
     }
   }
 
   Future<void> removeMealEntry(String id) async {
+    final epoch = _cacheEpoch;
     final entries = await getMealEntries();
+    if (_cacheEpoch != epoch) return;
     entries.removeWhere((e) => e.id == id);
-    if (await _writeList(_mealsKey, entries.map((e) => e.toJson()).toList())) {
+    final committed = List<FoodEntry>.unmodifiable(entries);
+    if (await _writeList(
+      _mealsKey,
+      entries.map((e) => e.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodEntriesCache[_mealsKey] = (raw: raw, items: committed);
+      },
+    )) {
       _scheduleCoachRefresh('Nutrition log updated');
     }
   }
 
   Future<List<FoodEntry>> getMealEntries({DateTime? date}) async {
-    final entries = _readFoodEntries(_mealsKey);
+    final entries = await _readFoodEntries(_mealsKey);
     if (date == null) return entries;
     return entries.where((entry) => _isSameDay(entry.timestamp, date)).toList();
   }
 
   Future<void> saveGoal(NutritionGoal goal) async {
+    final epoch = _cacheEpoch;
     final goals = await getGoals();
+    if (_cacheEpoch != epoch) return;
     final index = goals.indexWhere((g) => g.metric == goal.metric);
     if (index != -1) {
       goals[index] = goal;
     } else {
       goals.add(goal);
     }
-    if (await _writeList(_goalsKey, goals.map((g) => g.toJson()).toList())) {
+    final committed = List<NutritionGoal>.unmodifiable(goals);
+    if (await _writeList(
+      _goalsKey,
+      goals.map((g) => g.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _goalsCache[_goalsKey] = (raw: raw, items: committed);
+      },
+    )) {
       _scheduleCoachRefresh('Nutrition goals changed');
     }
   }
@@ -219,7 +291,9 @@ class NutritionService {
   /// Upserts multiple nutrition goals in a single encrypted storage write.
   Future<void> saveGoalsBatch(List<NutritionGoal> newGoals) async {
     if (newGoals.isEmpty) return;
+    final epoch = _cacheEpoch;
     final goals = await getGoals();
+    if (_cacheEpoch != epoch) return;
     for (final goal in newGoals) {
       final index = goals.indexWhere((g) => g.metric == goal.metric);
       if (index != -1) {
@@ -228,12 +302,21 @@ class NutritionService {
         goals.add(goal);
       }
     }
-    if (await _writeList(_goalsKey, goals.map((g) => g.toJson()).toList())) {
+    final committed = List<NutritionGoal>.unmodifiable(goals);
+    if (await _writeList(
+      _goalsKey,
+      goals.map((g) => g.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _goalsCache[_goalsKey] = (raw: raw, items: committed);
+      },
+    )) {
       _scheduleCoachRefresh('Nutrition goals changed');
     }
   }
 
   Future<List<NutritionGoal>> getGoals() async {
+    final epoch = _cacheEpoch;
     final data = _readValue(_goalsKey);
     if (data == null) {
       return [
@@ -249,18 +332,34 @@ class NutritionService {
       return List<NutritionGoal>.of(cached.items);
     }
 
-    final List<dynamic> jsonList = _decodeCached(_goalsKey, data);
+    final List<dynamic> jsonList = await _decodeCachedAsync(
+      _goalsKey,
+      data,
+      expectedEpoch: epoch,
+    );
     final parsed = jsonList
         .map((item) => NutritionGoal.fromJson(item as Map<String, dynamic>))
         .toList(growable: false);
-    _goalsCache[_goalsKey] = (raw: data, items: parsed);
+    if (_cacheEpoch == epoch) {
+      _goalsCache[_goalsKey] = (raw: data, items: parsed);
+    }
     return List<NutritionGoal>.of(parsed);
   }
 
   Future<void> saveCustomFood(Food food) async {
+    final epoch = _cacheEpoch;
     final foods = await getCustomFoods();
+    if (_cacheEpoch != epoch) return;
     final updated = _upsertFood(foods, food);
-    await _writeList(_myFoodsKey, updated.map((f) => f.toJson()).toList());
+    final committed = List<Food>.unmodifiable(updated);
+    await _writeList(
+      _myFoodsKey,
+      updated.map((f) => f.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodsCache[_myFoodsKey] = (raw: raw, items: committed);
+      },
+    );
   }
 
   Future<List<Food>> getCustomFoods() async {
@@ -268,12 +367,22 @@ class NutritionService {
   }
 
   Future<void> toggleFavorite(Food food) async {
+    final epoch = _cacheEpoch;
     final favorites = await getFavorites();
+    if (_cacheEpoch != epoch) return;
     final exists = favorites.any((item) => item.id == food.id);
     final updated = exists
         ? favorites.where((item) => item.id != food.id).toList()
         : _upsertFood(favorites, food);
-    await _writeList(_favoritesKey, updated.map((f) => f.toJson()).toList());
+    final committed = List<Food>.unmodifiable(updated);
+    await _writeList(
+      _favoritesKey,
+      updated.map((f) => f.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodsCache[_favoritesKey] = (raw: raw, items: committed);
+      },
+    );
   }
 
   Future<bool> isFavorite(String foodId) async {
@@ -282,11 +391,13 @@ class NutritionService {
   }
 
   Future<List<Food>> getFavorites({NutritionCategory? category}) async {
-    return _filterByCategory(_readFoods(_favoritesKey), category);
+    return _filterByCategory(await _readFoods(_favoritesKey), category);
   }
 
   Future<void> addHydration(double amountMl) async {
+    final epoch = _cacheEpoch;
     final entries = await getHydrationEntries();
+    if (_cacheEpoch != epoch) return;
     entries.add(
       HydrationEntry(
         id: DateTime.now().toIso8601String(),
@@ -294,33 +405,47 @@ class NutritionService {
         timestamp: DateTime.now(),
       ),
     );
+    final committed = List<HydrationEntry>.unmodifiable(entries);
     if (await _writeList(
       _hydrationKey,
       entries.map((e) => e.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _hydrationCache[_hydrationKey] = (raw: raw, items: committed);
+      },
     )) {
       _scheduleCoachRefresh('Hydration updated');
     }
   }
 
   Future<List<HydrationEntry>> getHydrationEntries({DateTime? date}) async {
-    final entries = _readHydrationEntries();
+    final entries = await _readHydrationEntries();
     if (date == null) return entries;
     return entries.where((entry) => _isSameDay(entry.timestamp, date)).toList();
   }
 
   Future<void> removeHydration(String id) async {
+    final epoch = _cacheEpoch;
     final entries = await getHydrationEntries();
+    if (_cacheEpoch != epoch) return;
     entries.removeWhere((entry) => entry.id == id);
+    final committed = List<HydrationEntry>.unmodifiable(entries);
     if (await _writeList(
       _hydrationKey,
       entries.map((e) => e.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _hydrationCache[_hydrationKey] = (raw: raw, items: committed);
+      },
     )) {
       _scheduleCoachRefresh('Hydration updated');
     }
   }
 
   Future<void> toggleSupplement(String id) async {
+    final epoch = _cacheEpoch;
     final entries = await getSupplementEntries();
+    if (_cacheEpoch != epoch) return;
     final index = entries.indexWhere((e) => e.id == id);
     if (index == -1) return;
 
@@ -333,9 +458,14 @@ class NutritionService {
       timestamp: old.timestamp,
       timeOfDay: old.timeOfDay,
     );
+    final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
     if (await _writeList(
       _supplementsKey,
       entries.map((e) => e.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _supplementsCache[_supplementsKey] = (raw: raw, items: committed);
+      },
     )) {
       _scheduleCoachRefresh('Supplement routine updated');
     }
@@ -349,12 +479,16 @@ class NutritionService {
     final entries = await getSupplementEntries();
     if (_cacheEpoch != epoch) return;
     entries.add(entry);
+    final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
     final wrote = await _writeList(
       _supplementsKey,
       entries.map((e) => e.toJson()).toList(),
       notifyRefresh: sourceFood == null,
       scheduleBackup: sourceFood == null,
       expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _supplementsCache[_supplementsKey] = (raw: raw, items: committed);
+      },
     );
     if (!wrote) return;
     if (sourceFood != null) {
@@ -368,23 +502,40 @@ class NutritionService {
   Future<List<SupplementRoutineEntry>> getSupplementEntries({
     DateTime? date,
   }) async {
-    final entries = _readSupplementEntries();
+    final entries = await _readSupplementEntries();
     if (date == null) return entries;
     return entries.where((entry) => _isSameDay(entry.timestamp, date)).toList();
   }
 
   Future<void> removeSupplement(String id) async {
+    final epoch = _cacheEpoch;
     final entries = await getSupplementEntries();
+    if (_cacheEpoch != epoch) return;
     entries.removeWhere((entry) => entry.id == id);
-    await _writeList(_supplementsKey, entries.map((e) => e.toJson()).toList());
+    final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
+    await _writeList(
+      _supplementsKey,
+      entries.map((e) => e.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _supplementsCache[_supplementsKey] = (raw: raw, items: committed);
+      },
+    );
   }
 
   Future<void> addToPersonalLibrary(Food food) async {
+    final epoch = _cacheEpoch;
     final library = await getPersonalLibrary();
+    if (_cacheEpoch != epoch) return;
     final updated = _upsertFood(library, food);
+    final committed = List<Food>.unmodifiable(updated);
     await _writeList(
       _personalLibraryKey,
       updated.map((f) => f.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodsCache[_personalLibraryKey] = (raw: raw, items: committed);
+      },
     );
   }
 
@@ -396,11 +547,18 @@ class NutritionService {
   }
 
   Future<void> removeFromPersonalLibrary(String foodId) async {
+    final epoch = _cacheEpoch;
     final library = await getPersonalLibrary();
+    if (_cacheEpoch != epoch) return;
     library.removeWhere((food) => food.id == foodId);
+    final committed = List<Food>.unmodifiable(library);
     await _writeList(
       _personalLibraryKey,
       library.map((f) => f.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodsCache[_personalLibraryKey] = (raw: raw, items: committed);
+      },
     );
   }
 
@@ -408,18 +566,24 @@ class NutritionService {
     Food food, {
     bool notifyRefresh = true,
   }) async {
+    final epoch = _cacheEpoch;
     final items = await getRecentFoods();
+    if (_cacheEpoch != epoch) return;
     final withoutCurrent = items.where((item) => item.id != food.id).toList();
-    final updated = [food, ...withoutCurrent].take(40).toList();
+    final updated = [food, ...withoutCurrent].take(40).toList(growable: false);
     await _writeList(
       _recentItemsKey,
       updated.map((f) => f.toJson()).toList(),
       notifyRefresh: notifyRefresh,
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodsCache[_recentItemsKey] = (raw: raw, items: updated);
+      },
     );
   }
 
   Future<List<Food>> getRecentFoods({NutritionCategory? category}) async {
-    final explicitRecent = _readFoods(_recentItemsKey);
+    final explicitRecent = await _readFoods(_recentItemsKey);
     if (explicitRecent.isNotEmpty) {
       return _filterByCategory(explicitRecent, category);
     }
@@ -436,19 +600,34 @@ class NutritionService {
   }
 
   Future<List<Food>> getPersonalLibrary({NutritionCategory? category}) async {
-    return _filterByCategory(_readFoods(_personalLibraryKey), category);
+    return _filterByCategory(await _readFoods(_personalLibraryKey), category);
   }
 
   Future<void> saveProfile(UserNutritionProfile profile) async {
-    if (await _writeValue(_profileKey, jsonEncode(profile.toJson()))) {
+    final epoch = _cacheEpoch;
+    final json = profile.toJson();
+    if (await _writeValue(
+      _profileKey,
+      jsonEncode(json),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _decodedCache[_profileKey] = (raw: raw, decoded: json);
+      },
+    )) {
       _scheduleCoachRefresh('Nutrition profile updated');
     }
   }
 
   Future<UserNutritionProfile?> getProfile() async {
+    final epoch = _cacheEpoch;
     final data = _readValue(_profileKey);
     if (data == null) return null;
-    return UserNutritionProfile.fromJson(_decodeCached(_profileKey, data));
+    final decoded = await _decodeCachedAsync(
+      _profileKey,
+      data,
+      expectedEpoch: epoch,
+    );
+    return UserNutritionProfile.fromJson(decoded);
   }
 
   List<Food> _filterByCategory(List<Food> foods, NutritionCategory? category) {
@@ -456,66 +635,94 @@ class NutritionService {
     return foods.where((food) => food.category == category).toList();
   }
 
-  List<FoodEntry> _readFoodEntries(String key) {
+  Future<List<FoodEntry>> _readFoodEntries(String key) async {
+    final epoch = _cacheEpoch;
     final data = _readValue(key);
     if (data == null) return [];
     final cached = _foodEntriesCache[key];
     if (cached != null && cached.raw == data) {
       return List<FoodEntry>.of(cached.items);
     }
-    final List<dynamic> jsonList = _decodeCached(key, data);
+    final List<dynamic> jsonList = await _decodeCachedAsync(
+      key,
+      data,
+      expectedEpoch: epoch,
+    );
     final parsed = jsonList
         .map((item) => FoodEntry.fromJson(item as Map<String, dynamic>))
         .toList(growable: false);
-    _foodEntriesCache[key] = (raw: data, items: parsed);
+    if (_cacheEpoch == epoch) {
+      _foodEntriesCache[key] = (raw: data, items: parsed);
+    }
     return List<FoodEntry>.of(parsed);
   }
 
-  List<HydrationEntry> _readHydrationEntries() {
+  Future<List<HydrationEntry>> _readHydrationEntries() async {
+    final epoch = _cacheEpoch;
     final data = _readValue(_hydrationKey);
     if (data == null) return [];
     final cached = _hydrationCache[_hydrationKey];
     if (cached != null && cached.raw == data) {
       return List<HydrationEntry>.of(cached.items);
     }
-    final List<dynamic> jsonList = _decodeCached(_hydrationKey, data);
+    final List<dynamic> jsonList = await _decodeCachedAsync(
+      _hydrationKey,
+      data,
+      expectedEpoch: epoch,
+    );
     final parsed = jsonList
         .map((item) => HydrationEntry.fromJson(item as Map<String, dynamic>))
         .toList(growable: false);
-    _hydrationCache[_hydrationKey] = (raw: data, items: parsed);
+    if (_cacheEpoch == epoch) {
+      _hydrationCache[_hydrationKey] = (raw: data, items: parsed);
+    }
     return List<HydrationEntry>.of(parsed);
   }
 
-  List<SupplementRoutineEntry> _readSupplementEntries() {
+  Future<List<SupplementRoutineEntry>> _readSupplementEntries() async {
+    final epoch = _cacheEpoch;
     final data = _readValue(_supplementsKey);
     if (data == null) return [];
     final cached = _supplementsCache[_supplementsKey];
     if (cached != null && cached.raw == data) {
       return List<SupplementRoutineEntry>.of(cached.items);
     }
-    final List<dynamic> jsonList = _decodeCached(_supplementsKey, data);
+    final List<dynamic> jsonList = await _decodeCachedAsync(
+      _supplementsKey,
+      data,
+      expectedEpoch: epoch,
+    );
     final parsed = jsonList
         .map(
           (item) =>
               SupplementRoutineEntry.fromJson(item as Map<String, dynamic>),
         )
         .toList(growable: false);
-    _supplementsCache[_supplementsKey] = (raw: data, items: parsed);
+    if (_cacheEpoch == epoch) {
+      _supplementsCache[_supplementsKey] = (raw: data, items: parsed);
+    }
     return List<SupplementRoutineEntry>.of(parsed);
   }
 
-  List<Food> _readFoods(String key) {
+  Future<List<Food>> _readFoods(String key) async {
+    final epoch = _cacheEpoch;
     final data = _readValue(key);
     if (data == null) return [];
     final cached = _foodsCache[key];
     if (cached != null && cached.raw == data) {
       return List<Food>.of(cached.items);
     }
-    final List<dynamic> jsonList = _decodeCached(key, data);
+    final List<dynamic> jsonList = await _decodeCachedAsync(
+      key,
+      data,
+      expectedEpoch: epoch,
+    );
     final parsed = jsonList
         .map((item) => Food.fromJson(item as Map<String, dynamic>))
         .toList(growable: false);
-    _foodsCache[key] = (raw: data, items: parsed);
+    if (_cacheEpoch == epoch) {
+      _foodsCache[key] = (raw: data, items: parsed);
+    }
     return List<Food>.of(parsed);
   }
 
@@ -531,11 +738,21 @@ class NutritionService {
   }
 
   Future<void> _replaceIfPresent(String key, Food food) async {
-    final foods = _readFoods(key);
+    final epoch = _cacheEpoch;
+    final foods = await _readFoods(key);
+    if (_cacheEpoch != epoch) return;
     final index = foods.indexWhere((item) => item.id == food.id);
     if (index == -1) return;
     foods[index] = food;
-    await _writeList(key, foods.map((item) => item.toJson()).toList());
+    final committed = List<Food>.unmodifiable(foods);
+    await _writeList(
+      key,
+      foods.map((item) => item.toJson()).toList(),
+      expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _foodsCache[key] = (raw: raw, items: committed);
+      },
+    );
   }
 
   Future<bool> _writeList(
@@ -544,6 +761,7 @@ class NutritionService {
     bool notifyRefresh = true,
     bool scheduleBackup = true,
     int? expectedEpoch,
+    void Function(String raw)? onCommittedCache,
   }) async {
     final epoch = expectedEpoch ?? _cacheEpoch;
     if (_cacheEpoch != epoch) return false;
@@ -557,6 +775,7 @@ class NutritionService {
       notifyRefresh: notifyRefresh,
       scheduleBackup: scheduleBackup,
       expectedEpoch: epoch,
+      onCommittedCache: onCommittedCache,
     );
   }
 
@@ -565,16 +784,21 @@ class NutritionService {
     final readings = await getGlucoseReadings();
     if (_cacheEpoch != epoch) return;
     readings.add(reading);
+    final committed = List<GlucoseReading>.unmodifiable(readings);
     if (await _writeList(
       _glucoseKey,
       readings.map((r) => r.toJson()).toList(),
       expectedEpoch: epoch,
+      onCommittedCache: (raw) {
+        _glucoseCache[_glucoseKey] = (raw: raw, items: committed);
+      },
     )) {
       _scheduleCoachRefresh('Glucose level logged');
     }
   }
 
   Future<List<GlucoseReading>> getGlucoseReadings({DateTime? date}) async {
+    final epoch = _cacheEpoch;
     final data = _readValue(_glucoseKey);
     if (data == null) return [];
 
@@ -584,13 +808,19 @@ class NutritionService {
       if (cached != null && cached.raw == data) {
         readings = List<GlucoseReading>.of(cached.items);
       } else {
-        final List<dynamic> jsonList = _decodeCached(_glucoseKey, data);
+        final List<dynamic> jsonList = await _decodeCachedAsync(
+          _glucoseKey,
+          data,
+          expectedEpoch: epoch,
+        );
         final parsed = jsonList
             .map(
               (item) => GlucoseReading.fromJson(item as Map<String, dynamic>),
             )
             .toList(growable: false);
-        _glucoseCache[_glucoseKey] = (raw: data, items: parsed);
+        if (_cacheEpoch == epoch) {
+          _glucoseCache[_glucoseKey] = (raw: data, items: parsed);
+        }
         readings = List<GlucoseReading>.of(parsed);
       }
       if (date == null) return readings;

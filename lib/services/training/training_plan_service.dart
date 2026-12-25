@@ -40,6 +40,7 @@ CoachPlanBlueprint _buildCoachPlanIsolate(
   ({
     CoachAthleteProfile profile,
     List<TrainingSession> recentSessions,
+    List<WeeklyPlan> weeklyPlans,
     CoachConnectedSnapshot snapshot,
     DateTime weekStart,
   })
@@ -48,7 +49,7 @@ CoachPlanBlueprint _buildCoachPlanIsolate(
   return TrainingPlanService().buildCoachPlan(
     profile: args.profile,
     recentSessions: args.recentSessions,
-    weeklyPlans: const [],
+    weeklyPlans: args.weeklyPlans,
     snapshot: args.snapshot,
     weekStart: args.weekStart,
   );
@@ -76,9 +77,14 @@ class TrainingPlanService {
 
   static int get cacheEpoch => _cacheEpoch;
 
+  static String? _lastCoachPlanMemoKey;
+  static CoachPlanBlueprint? _lastCoachPlanMemoResult;
+
   static void clearCache() {
     _cacheEpoch++;
     _inFlightAutoRefresh = null;
+    _lastCoachPlanMemoKey = null;
+    _lastCoachPlanMemoResult = null;
     _cachedRawPlans = null;
     _cachedDecodedPlans = null;
     _cachedEncodedById = null;
@@ -1179,6 +1185,74 @@ class TrainingPlanService {
     if (durationMinutes >= 35) return avgPower;
     if (durationMinutes >= 20) return (avgPower * 0.95).round();
     return (avgPower * 0.9).round();
+  }
+
+  /// Synthesizes a [CoachPlanBlueprint] off the main UI isolate and memoizes
+  /// unchanged inputs within the current cache epoch.
+  Future<CoachPlanBlueprint> buildCoachPlanAsync({
+    required CoachAthleteProfile profile,
+    required List<TrainingSession> recentSessions,
+    List<WeeklyPlan> weeklyPlans = const [],
+    required CoachConnectedSnapshot snapshot,
+    required DateTime weekStart,
+  }) async {
+    final epoch = _cacheEpoch;
+    final normalizedWeekStart = DateTime(
+      weekStart.year,
+      weekStart.month,
+      weekStart.day,
+    );
+    final memoKey = _coachPlanMemoKey(
+      epoch: epoch,
+      profile: profile,
+      recentSessions: recentSessions,
+      weeklyPlans: weeklyPlans,
+      snapshot: snapshot,
+      weekStart: normalizedWeekStart,
+    );
+    final cached = _lastCoachPlanMemoResult;
+    if (_lastCoachPlanMemoKey == memoKey && cached != null) {
+      return cached;
+    }
+    final result = await compute(_buildCoachPlanIsolate, (
+      profile: profile,
+      recentSessions: recentSessions,
+      weeklyPlans: weeklyPlans,
+      snapshot: snapshot,
+      weekStart: normalizedWeekStart,
+    ));
+    if (_cacheEpoch == epoch) {
+      _lastCoachPlanMemoKey = memoKey;
+      _lastCoachPlanMemoResult = result;
+    }
+    return result;
+  }
+
+  String _coachPlanMemoKey({
+    required int epoch,
+    required CoachAthleteProfile profile,
+    required List<TrainingSession> recentSessions,
+    required List<WeeklyPlan> weeklyPlans,
+    required CoachConnectedSnapshot snapshot,
+    required DateTime weekStart,
+  }) {
+    final latestSession = recentSessions.isEmpty
+        ? ''
+        : '${recentSessions.first.id}:${recentSessions.first.distance.toStringAsFixed(2)}';
+    final latestPlan = weeklyPlans.isEmpty ? '' : weeklyPlans.first.id;
+    return '$epoch|${weekStart.toIso8601String()}|'
+        '${profile.athleteName}:${profile.discipline.name}:${profile.level.name}:'
+        '${profile.goal.name}:${profile.intensityModel.name}:'
+        '${profile.runningDaysPerWeek}:${profile.cyclingDaysPerWeek}:${profile.strengthDaysPerWeek}:'
+        '${profile.currentWeeklyRunKm.toStringAsFixed(1)}:${profile.longSessionDay.name}:'
+        '${profile.restDay.name}:${profile.injurySensitive}:'
+        '${profile.targetDate?.toIso8601String() ?? ''}:'
+        '${recentSessions.length}:$latestSession|'
+        '${weeklyPlans.length}:$latestPlan|'
+        '${snapshot.readinessScore}:${snapshot.fatigueScore}:'
+        '${snapshot.acuteLoad}:${snapshot.chronicLoad}:'
+        '${snapshot.recentRunKm.toStringAsFixed(1)}:${snapshot.recentRideHours.toStringAsFixed(1)}:'
+        '${snapshot.summary.hashCode}';
   }
 
   CoachPlanBlueprint buildCoachPlan({
@@ -7440,6 +7514,7 @@ class TrainingPlanService {
     final coachPlan = await compute(_buildCoachPlanIsolate, (
       profile: profile,
       recentSessions: filteredSessions,
+      weeklyPlans: const <WeeklyPlan>[],
       snapshot: snapshot,
       weekStart: currentWeekStart,
     ));

@@ -571,6 +571,49 @@ def _invalidate_session_cache(user_id):
         pass
 
 
+def verify_login_request(event, parsed_body_out=None):
+    """Validates freshness and single-use nonce for POST /login before OIDC verification.
+
+    Mobile binaries intentionally do not embed a static master HMAC secret;
+    authentication on POST /login is enforced by cryptographic Google/Apple
+    OIDC ID token verification immediately after this anti-replay gate.
+    """
+    headers = event.get('headers', {}) or {}
+    client_timestamp = headers.get('x-timestamp') or headers.get('X-Timestamp')
+    client_nonce = (headers.get('x-nonce') or headers.get('X-Nonce') or '').strip()
+
+    if not client_timestamp:
+        print("Login Verification Failed: Missing X-Timestamp header.")
+        return False
+
+    if not client_nonce:
+        print("Login Verification Failed: Missing X-Nonce header.")
+        return False
+
+    try:
+        ts_val = int(client_timestamp)
+        now_val = int(time.time())
+        if abs(now_val - ts_val) > 300:
+            print(
+                f"Login Verification Failed: POST /login expired. ClientTime={ts_val}, ServerTime={now_val}"
+            )
+            return False
+    except Exception:
+        print("Login Verification Failed: Invalid timestamp header.")
+        return False
+
+    if not _consume_request_nonce(client_nonce):
+        return False
+
+    body_str = event.get('body', '')
+    if isinstance(parsed_body_out, dict) and body_str:
+        try:
+            parsed_body_out['body'] = json.loads(body_str, parse_float=Decimal)
+        except Exception:
+            pass
+    return True
+
+
 def verify_hmac(event, path, parsed_body_out=None):
     """Verifies that the incoming request payload has a valid HMAC-SHA256 signature."""
     headers = event.get('headers', {}) or {}
@@ -845,7 +888,10 @@ def lambda_handler(event, context):
     # Only RevenueCat S2S Webhooks authenticate via RevenueCat Bearer token
     parsed_post_holder = {}
     if http_method == 'POST' and path != '/webhooks/revenuecat':
-        if not verify_hmac(event, path, parsed_body_out=parsed_post_holder):
+        if path == '/login':
+            if not verify_login_request(event, parsed_body_out=parsed_post_holder):
+                return reply(401, {'error': 'Unauthorized: Invalid login request timestamp or nonce.'})
+        elif not verify_hmac(event, path, parsed_body_out=parsed_post_holder):
             return reply(401, {'error': 'Unauthorized: Request signature mismatch. Anti-cheat trigger.'})
 
     def _get_post_body():

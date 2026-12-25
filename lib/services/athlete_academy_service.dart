@@ -61,7 +61,7 @@ class AthleteAcademyService {
     final connectedSnapshot =
         connectedSnapshotOverride ??
         await _trainingPlanService.buildConnectedSnapshot(recentSessions);
-    final coachPlan = _trainingPlanService.buildCoachPlan(
+    final coachPlan = await _trainingPlanService.buildCoachPlanAsync(
       profile: coachProfile,
       recentSessions: recentSessions,
       snapshot: connectedSnapshot,

@@ -911,6 +911,81 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             else:
                 os.environ["GOOGLE_CLIENT_IDS"] = orig_google_env
 
+    def test_login_without_master_hmac_issues_session_key_and_rejects_replay(self):
+        import hashlib
+        import hmac
+        import json
+        import os
+        import time
+
+        orig_google_env = os.environ.get("GOOGLE_CLIENT_IDS")
+        orig_verify_google = self.mod.verify_google_identity_token
+        os.environ["GOOGLE_CLIENT_IDS"] = "google-client-1.apps.googleusercontent.com"
+        try:
+            self.mod.verify_google_identity_token = lambda _tok, _auds: {
+                "sub": "mobile-uid-440",
+                "email": "runner@example.com",
+                "name": "Mobile Runner",
+                "picture": "",
+                "email_verified": True,
+            }
+            ts = str(int(time.time()))
+            nonce = "login-nonce-batch-440-1"
+            login_body = json.dumps({"idToken": "valid-google-id-token"})
+            login_event = {
+                "requestContext": {"http": {"method": "POST", "path": "/login"}},
+                "headers": {"X-Timestamp": ts, "X-Nonce": nonce},
+                "body": login_body,
+            }
+            res = self.mod.lambda_handler(login_event, None)
+            self.assertEqual(res["statusCode"], 200)
+            payload = json.loads(res["body"])
+            session_key = payload["session_key"]
+            user_id = payload["user_id"]
+            self.assertTrue(bool(session_key))
+
+            # Returned dynamic session key authenticates subsequent POST /sync via verify_hmac.
+            sync_body = json.dumps({"user_id": user_id, "xp": 0})
+            sync_nonce = "sync-nonce-batch-440-1"
+            sync_canonical = f"POST:/sync:{sync_body}:{ts}:{sync_nonce}"
+            sync_sig = hmac.new(
+                session_key.encode("utf-8"),
+                sync_canonical.encode("utf-8"),
+                hashlib.sha256,
+            ).hexdigest()
+            sync_event = {
+                "httpMethod": "POST",
+                "headers": {
+                    "X-Signature": sync_sig,
+                    "X-Timestamp": ts,
+                    "X-Nonce": sync_nonce,
+                },
+                "body": sync_body,
+            }
+            self.assertTrue(self.mod.verify_hmac(sync_event, "/sync"))
+
+            # Replaying the login nonce is rejected with HTTP 401.
+            replay_res = self.mod.lambda_handler(login_event, None)
+            self.assertEqual(replay_res["statusCode"], 401)
+
+            # Stale timestamp is rejected with HTTP 401 even with a fresh nonce.
+            stale_event = {
+                "requestContext": {"http": {"method": "POST", "path": "/login"}},
+                "headers": {
+                    "X-Timestamp": str(int(time.time()) - 600),
+                    "X-Nonce": "login-nonce-batch-440-stale",
+                },
+                "body": login_body,
+            }
+            stale_res = self.mod.lambda_handler(stale_event, None)
+            self.assertEqual(stale_res["statusCode"], 401)
+        finally:
+            self.mod.verify_google_identity_token = orig_verify_google
+            if orig_google_env is None:
+                os.environ.pop("GOOGLE_CLIENT_IDS", None)
+            else:
+                os.environ["GOOGLE_CLIENT_IDS"] = orig_google_env
+
 
 if __name__ == "__main__":
     unittest.main()

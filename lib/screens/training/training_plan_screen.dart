@@ -222,13 +222,14 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted || generation != _workspaceLoadGeneration) return;
 
-    final rawCoachPlan = _planService.buildCoachPlan(
+    final rawCoachPlan = await _planService.buildCoachPlanAsync(
       profile: profile,
       recentSessions: recentSessions,
       weeklyPlans: historicalPlans,
       snapshot: snapshot,
       weekStart: anchorWeekStart,
     );
+    if (!mounted || generation != _workspaceLoadGeneration) return;
     final coachPlan = AdaptivePlanCompanionService.instance
         .applyLifeModeToCoachPlan(rawCoachPlan, lifeModeState);
     final anchorCoachWeek = _planService.coachWeekForDate(
