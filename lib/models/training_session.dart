@@ -308,6 +308,7 @@ class TrainingSession {
     double? leftFootstrikeRatio,
     int? groundContactTimeMs,
     bool clearNotes = false,
+    bool clearRoute = false,
     bool clearTrainingTag = false,
     bool clearEquipmentId = false,
   }) {
@@ -321,7 +322,7 @@ class TrainingSession {
       paceZone: paceZone ?? this.paceZone,
       perceivedExertion: perceivedExertion ?? this.perceivedExertion,
       notes: clearNotes ? null : (notes ?? this.notes),
-      route: route ?? this.route,
+      route: clearRoute ? null : (route ?? this.route),
       averageHeartRate: averageHeartRate ?? this.averageHeartRate,
       maxHeartRate: maxHeartRate ?? this.maxHeartRate,
       averagePace: averagePace ?? this.averagePace,

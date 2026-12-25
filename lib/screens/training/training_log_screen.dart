@@ -62,6 +62,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   bool _isLoading = true;
   bool _isSyncing = false;
   List<TrainingSession> _sessions = [];
+  List<TrainingSession> _allSessions = const <TrainingSession>[];
   double _totalDistance = 0;
   Duration _totalDuration = Duration.zero;
   UserProfile? _profile;
@@ -201,6 +202,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     }
 
     final sessions = await _loadLocalSessionsForView();
+    final allSessions = await _trainingService.getAllTrainingSessions();
 
     final totalDist = sessions.fold<double>(0, (sum, s) => sum + s.distance);
     final totalDur = sessions.fold<Duration>(
@@ -214,6 +216,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
     setState(() {
       _sessions = sessions;
+      _allSessions = allSessions;
       _totalDistance = totalDist;
       _totalDuration = totalDur;
       _isLoading = false;
@@ -1052,10 +1055,42 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     );
   }
 
+  bool get _hasActiveFilter =>
+      _sportFilter != TrainingSportFilter.all || _searchQuery.trim().isNotEmpty;
+
+  List<TrainingSession> get _filteredSessions {
+    final source = _searchQuery.trim().isNotEmpty ? _allSessions : _sessions;
+    if (identical(_cachedFilterSource, source) &&
+        _cachedSportFilter == _sportFilter &&
+        _cachedSearchQuery == _searchQuery) {
+      return _cachedFilteredSessions;
+    }
+    final filtered = TrainingLogFilter.apply(
+      source,
+      sportFilter: _sportFilter,
+      query: _searchQuery,
+    );
+    _cachedFilterSource = source;
+    _cachedSportFilter = _sportFilter;
+    _cachedSearchQuery = _searchQuery;
+    _cachedFilteredSessions = filtered;
+    return filtered;
+  }
+
   Widget _buildAppleHeroCard() {
-    final avgDistance = _sessions.isEmpty
+    final displaySessions = _hasActiveFilter ? _filteredSessions : _sessions;
+    final displayTotalDistance = _hasActiveFilter
+        ? displaySessions.fold<double>(0, (sum, s) => sum + s.distance)
+        : _totalDistance;
+    final displayTotalDuration = _hasActiveFilter
+        ? displaySessions.fold<Duration>(
+            Duration.zero,
+            (sum, s) => sum + s.duration,
+          )
+        : _totalDuration;
+    final avgDistance = displaySessions.isEmpty
         ? 0.0
-        : _totalDistance / _sessions.length;
+        : displayTotalDistance / displaySessions.length;
 
     return TopLitSurface(
       borderRadius: 22,
@@ -1100,7 +1135,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        '${_sessions.length}',
+                        '${displaySessions.length}',
                         style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 11,
@@ -1147,7 +1182,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         builder: (context) {
                           final units = UnitPreferencesService.instance;
                           final displayTotal = units.distanceInPreferredUnit(
-                            _totalDistance,
+                            displayTotalDistance,
                           );
                           return DimmedFractionMetric.fromNumber(
                             displayTotal,
@@ -1176,7 +1211,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      _formatDuration(_totalDuration),
+                      _formatDuration(displayTotalDuration),
                       style: const TextStyle(
                         color: AppTheme.shellText,
                         fontSize: 26,
@@ -1933,7 +1968,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       ];
     }
 
-    if (_sessions.isEmpty) {
+    if (_sessions.isEmpty && _searchQuery.trim().isEmpty) {
       return [
         SliverFillRemaining(
           hasScrollBody: false,
@@ -1994,22 +2029,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       ];
     }
 
-    final List<TrainingSession> filteredSessions;
-    if (identical(_cachedFilterSource, _sessions) &&
-        _cachedSportFilter == _sportFilter &&
-        _cachedSearchQuery == _searchQuery) {
-      filteredSessions = _cachedFilteredSessions;
-    } else {
-      filteredSessions = TrainingLogFilter.apply(
-        _sessions,
-        sportFilter: _sportFilter,
-        query: _searchQuery,
-      );
-      _cachedFilterSource = _sessions;
-      _cachedSportFilter = _sportFilter;
-      _cachedSearchQuery = _searchQuery;
-      _cachedFilteredSessions = filteredSessions;
-    }
+    final filteredSessions = _filteredSessions;
 
     if (filteredSessions.isEmpty) {
       return [

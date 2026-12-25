@@ -883,6 +883,27 @@ class ActivityRecordingService extends ChangeNotifier {
     unawaited(subscription?.cancel() ?? Future<void>.value());
   }
 
+  /// Rejects implausible GPS spikes/teleports before mutating distance or route.
+  @visibleForTesting
+  static bool isPlausibleGpsSegment({
+    required double segmentMeters,
+    required double dtSeconds,
+    required bool isCyclingLike,
+  }) {
+    if (!segmentMeters.isFinite ||
+        !dtSeconds.isFinite ||
+        segmentMeters < 0 ||
+        dtSeconds <= 0) {
+      return false;
+    }
+    if (segmentMeters > 500.0 && dtSeconds < 5.0) {
+      return false;
+    }
+    final speedKmh = (segmentMeters / dtSeconds) * 3.6;
+    final maxSpeedKmh = isCyclingLike ? 120.0 : 48.0;
+    return speedKmh <= maxSpeedKmh;
+  }
+
   void _handlePosition(Position position) {
     if (!_isRecording || (_isPaused && !_isAutoPaused)) return;
 
@@ -949,6 +970,15 @@ class ActivityRecordingService extends ChangeNotifier {
     // Adaptive filtering: discard sub-step micro-jitter (standing still/GPS wobble)
     if (segmentMeters < minMovementThreshold) {
       _lastPosition = position;
+      return;
+    }
+
+    // Discard implausible GPS spikes/teleports without advancing _lastPosition
+    if (!isPlausibleGpsSegment(
+      segmentMeters: segmentMeters,
+      dtSeconds: dtSeconds,
+      isCyclingLike: _activityType.isCyclingLike,
+    )) {
       return;
     }
 

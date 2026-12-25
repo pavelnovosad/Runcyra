@@ -341,6 +341,7 @@ class _AddEditTrainingSessionScreenState
             notes: notesText.isNotEmpty ? notesText : null,
             clearNotes: notesText.isEmpty,
             route: _route,
+            clearRoute: _route == null,
             averageHeartRate: parsedAvgHr,
             maxHeartRate: parsedMaxHr,
             averagePace: finalAvgPace,
