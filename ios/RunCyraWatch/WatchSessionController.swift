@@ -40,6 +40,8 @@ final class WatchSessionController: NSObject, ObservableObject {
   private var lastCompletedKmSplit = 0
   private var splitBannerWorkItem: DispatchWorkItem?
   private var lastZoneAlertAt: Date?
+  private var activeUserId: String?
+  private var activeSessionEpoch: Int?
 
   private static let appGroupSuite = "group.runcyra.surfaces"
   private static let watchSnapshotDefaultsKey = "watch_readiness_snapshot_v1"
@@ -222,14 +224,19 @@ final class WatchSessionController: NSObject, ObservableObject {
     lastCompletedKmSplit = 0
     lastSplitNotice = ""
 
-    if WCSession.isSupported() {
-      WCSession.default.transferUserInfo([
+    if WCSession.isSupported(), let ownerUserId = activeUserId, !ownerUserId.isEmpty {
+      var userInfo: [String: Any] = [
         "command": "completed_workout",
+        "userId": ownerUserId,
         "distanceKm": distanceKm,
         "durationSeconds": durationSeconds,
         "heartRate": heartRate,
         "endedAt": ISO8601DateFormatter().string(from: Date()),
-      ])
+      ]
+      if let epoch = activeSessionEpoch {
+        userInfo["sessionEpoch"] = epoch
+      }
+      WCSession.default.transferUserInfo(userInfo)
     }
   }
 
@@ -295,6 +302,14 @@ final class WatchSessionController: NSObject, ObservableObject {
       if payload["signedOut"] as? Bool == true {
         self.resetForSignOut()
         return
+      }
+      if let userId = payload["userId"] as? String, !userId.isEmpty {
+        self.activeUserId = userId
+      }
+      if let sessionEpoch = payload["sessionEpoch"] as? Int {
+        self.activeSessionEpoch = sessionEpoch
+      } else if let epochNum = payload["sessionEpoch"] as? NSNumber {
+        self.activeSessionEpoch = epochNum.intValue
       }
       if let liveActive = payload["liveActive"] as? Bool {
         self.liveActive = liveActive
@@ -374,17 +389,37 @@ final class WatchSessionController: NSObject, ObservableObject {
   }
 
   private func resetForSignOut() {
+    activeUserId = nil
+    activeSessionEpoch = nil
     liveActive = false
     isPaused = false
-    if !isStandaloneRunning {
-      distanceKm = 0.0
-      pace = "--:--"
-      formattedDuration = "00:00"
-      heartRate = 0
-      heartRateZone = 1
-      lastCompletedKmSplit = 0
-      lastSplitNotice = ""
+
+    // Cancel any queued standalone workouts so they cannot leak into the next account.
+    if WCSession.isSupported() {
+      for transfer in WCSession.default.outstandingUserInfoTransfers {
+        if (transfer.userInfo["command"] as? String) == "completed_workout" {
+          transfer.cancel()
+        }
+      }
     }
+
+    // Unconditionally end and discard any in-progress standalone workout on sign-out.
+    elapsedTimer?.invalidate()
+    elapsedTimer = nil
+    workoutSession?.end()
+    workoutBuilder?.discardWorkout()
+    workoutSession = nil
+    workoutBuilder = nil
+    isStandaloneRunning = false
+    standaloneElapsedSeconds = 0
+    standaloneDistanceMeters = 0.0
+    distanceKm = 0.0
+    pace = "--:--"
+    formattedDuration = "00:00"
+    heartRate = 0
+    heartRateZone = 1
+    lastCompletedKmSplit = 0
+    lastSplitNotice = ""
     recoveryScore = nil
     weeklyDistanceKm = 0.0
     priorityLabel = NSLocalizedString("watch.default.priority", comment: "")

@@ -5,6 +5,7 @@ import 'dart:async';
 import '../crash_reporting_service.dart';
 import '../strava/strava_service.dart';
 import '../strava/strava_auth_service.dart';
+import '../aws/aws_auth_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../training/training_service.dart';
 import '../training/training_plan_service.dart';
@@ -127,6 +128,42 @@ class ActivitySyncService {
 
   static DateTime? _lastAutoSyncTime;
   static bool _isAutoSyncing = false;
+  static int _syncEpoch = 0;
+
+  @visibleForTesting
+  static int get syncEpoch => _syncEpoch;
+
+  /// Invalidates all in-flight Strava syncs and clears cached sync metadata
+  /// on sign-out or local account wipe.
+  static void resetForSignOut() {
+    _syncEpoch++;
+    _isAutoSyncing = false;
+    _lastAutoSyncTime = null;
+    sharedLastSyncedAt.value = null;
+    sharedLastSyncError.value = null;
+    final shared = _sharedInstance;
+    if (shared != null) {
+      shared._localSessionIds = null;
+      shared._syncStopwatch.stop();
+      shared._syncStopwatch.reset();
+      shared.progress.value = const ActivitySyncProgress.idle();
+    }
+  }
+
+  bool _isSyncSessionValid({
+    required int expectedWipeEpoch,
+    required int expectedSyncEpoch,
+    required String? expectedUserId,
+  }) {
+    if (AwsBackupService.instance.wipeEpoch != expectedWipeEpoch) return false;
+    if (_syncEpoch != expectedSyncEpoch) return false;
+    if (!_authService.isConnected) return false;
+    if (expectedUserId != null &&
+        AwsAuthService.instance.currentUser?.id != expectedUserId) {
+      return false;
+    }
+    return true;
+  }
 
   ValueNotifier<DateTime?> get lastSyncedAt => sharedLastSyncedAt;
   ValueNotifier<String?> get lastSyncError => sharedLastSyncError;
@@ -164,12 +201,34 @@ class ActivitySyncService {
     }
   }
 
-  Future<void> _recordSyncSuccess() async {
+  Future<void> _recordSyncSuccess({
+    int? expectedWipeEpoch,
+    int? expectedSyncEpoch,
+    String? expectedUserId,
+  }) async {
+    if (expectedWipeEpoch != null && expectedSyncEpoch != null) {
+      if (!_isSyncSessionValid(
+        expectedWipeEpoch: expectedWipeEpoch,
+        expectedSyncEpoch: expectedSyncEpoch,
+        expectedUserId: expectedUserId,
+      )) {
+        return;
+      }
+    }
     final now = DateTime.now();
     sharedLastSyncedAt.value = now;
     sharedLastSyncError.value = null;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (expectedWipeEpoch != null && expectedSyncEpoch != null) {
+        if (!_isSyncSessionValid(
+          expectedWipeEpoch: expectedWipeEpoch,
+          expectedSyncEpoch: expectedSyncEpoch,
+          expectedUserId: expectedUserId,
+        )) {
+          return;
+        }
+      }
       await prefs.setString(_lastSyncedAtPrefKey, now.toIso8601String());
     } catch (e, st) {
       unawaited(
@@ -343,7 +402,19 @@ class ActivitySyncService {
     required int replacedCount,
     required int upgradedCount,
     required int removedDuplicatesCount,
+    int? expectedWipeEpoch,
+    int? expectedSyncEpoch,
+    String? expectedUserId,
   }) async {
+    if (expectedWipeEpoch != null && expectedSyncEpoch != null) {
+      if (!_isSyncSessionValid(
+        expectedWipeEpoch: expectedWipeEpoch,
+        expectedSyncEpoch: expectedSyncEpoch,
+        expectedUserId: expectedUserId,
+      )) {
+        return;
+      }
+    }
     final hasActivityChanges =
         importedCount > 0 ||
         replacedCount > 0 ||
@@ -483,6 +554,23 @@ class ActivitySyncService {
       );
     }
 
+    final startWipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final startSyncEpoch = _syncEpoch;
+    final startUserId = AwsAuthService.instance.currentUser?.id;
+    const emptyResult = ActivitySyncResult(
+      importedCount: 0,
+      replacedCount: 0,
+      upgradedCount: 0,
+      removedDuplicatesCount: 0,
+      skippedCount: 0,
+      totalProcessed: 0,
+    );
+    bool isStillValid() => _isSyncSessionValid(
+      expectedWipeEpoch: startWipeEpoch,
+      expectedSyncEpoch: startSyncEpoch,
+      expectedUserId: startUserId,
+    );
+
     try {
       _syncStopwatch
         ..reset()
@@ -497,6 +585,7 @@ class ActivitySyncService {
       // Single local history load populates both ID cache and O(1) legacy index.
       final localSessions = (await _trainingService.getAllTrainingSessions())
           .toList();
+      if (!isStillValid()) return emptyResult;
       _localSessionIds = {for (final session in localSessions) session.id};
       final Map<String, TrainingSession> localSessionsById = {
         for (final session in localSessions) session.id: session,
@@ -523,9 +612,11 @@ class ActivitySyncService {
         limit: latestLocalStravaDate == null ? 500 : 200,
         startDate: incrementalStartDate,
       );
+      if (!isStillValid()) return emptyResult;
 
       if (activities.isEmpty && latestLocalStravaDate != null) {
         activities = await _stravaService.getActivities(limit: 500);
+        if (!isStillValid()) return emptyResult;
       }
 
       int syncedCount = 0;
@@ -605,6 +696,7 @@ class ActivitySyncService {
 
       const hydrationChunkSize = 4;
       for (var i = 0; i < hydrationIndices.length; i += hydrationChunkSize) {
+        if (!isStillValid()) return emptyResult;
         if (_authService.isRateLimited) {
           debugPrint(
             '[ActivitySyncService] Strava rate limit hit, stopping further activity hydration.',
@@ -618,6 +710,7 @@ class ActivitySyncService {
         final results = await Future.wait(
           chunk.map((idx) => _stravaService.hydrateActivity(activities[idx])),
         );
+        if (!isStillValid()) return emptyResult;
         for (var j = 0; j < chunk.length; j++) {
           hydratedByIndex[chunk[j]] = results[j];
         }
@@ -742,14 +835,17 @@ class ActivitySyncService {
         );
       }
 
+      if (!isStillValid()) return emptyResult;
       if (sessionsToUpsert.isNotEmpty || idsToDelete.isNotEmpty) {
         await _trainingService.applySyncBatch(
           upserts: sessionsToUpsert,
           deleteIds: idsToDelete,
           refreshCoach: false,
           reason: 'Strava sync updated training history',
+          expectedWipeEpoch: startWipeEpoch,
         );
       }
+      if (!isStillValid()) return emptyResult;
 
       final result = ActivitySyncResult(
         importedCount: syncedCount,
@@ -767,6 +863,7 @@ class ActivitySyncService {
           activities.isNotEmpty) {
         final forceImported = <TrainingSession>[];
         for (var i = 0; i < activities.length; i += hydrationChunkSize) {
+          if (!isStillValid()) return emptyResult;
           final end = (i + hydrationChunkSize < activities.length)
               ? i + hydrationChunkSize
               : activities.length;
@@ -780,6 +877,7 @@ class ActivitySyncService {
               return _stravaService.hydrateActivity(activityJson);
             }),
           );
+          if (!isStillValid()) return emptyResult;
           for (final hydratedJson in hydratedChunk) {
             final session = SyncedActivity.fromJson(
               hydratedJson,
@@ -792,11 +890,14 @@ class ActivitySyncService {
           }
         }
 
+        if (!isStillValid()) return emptyResult;
         await _trainingService.saveTrainingSessionsBatchWithCoachSync(
           forceImported,
           refreshCoach: false,
           reason: 'Strava sync imported new activities',
+          expectedWipeEpoch: startWipeEpoch,
         );
+        if (!isStillValid()) return emptyResult;
 
         _syncStopwatch.stop();
         _setProgress(
@@ -817,13 +918,21 @@ class ActivitySyncService {
         await TrainingPlanService().autoRefreshCurrentCoachWeek(
           reason: 'Strava sync imported new activities',
         );
+        if (!isStillValid()) return emptyResult;
         await _flushCloudBackupIfActivitiesChanged(
           importedCount: forceImported.length,
           replacedCount: replacedCount,
           upgradedCount: upgradedCount,
           removedDuplicatesCount: removedDuplicatesCount,
+          expectedWipeEpoch: startWipeEpoch,
+          expectedSyncEpoch: startSyncEpoch,
+          expectedUserId: startUserId,
         );
-        await _recordSyncSuccess();
+        await _recordSyncSuccess(
+          expectedWipeEpoch: startWipeEpoch,
+          expectedSyncEpoch: startSyncEpoch,
+          expectedUserId: startUserId,
+        );
         return ActivitySyncResult(
           importedCount: forceImported.length,
           replacedCount: replacedCount,
@@ -834,6 +943,7 @@ class ActivitySyncService {
         );
       }
 
+      if (!isStillValid()) return emptyResult;
       _setProgress(
         progress.value.copyWith(
           isRunning: false,
@@ -857,14 +967,22 @@ class ActivitySyncService {
         await TrainingPlanService().autoRefreshCurrentCoachWeek(
           reason: 'Strava sync updated training history',
         );
+        if (!isStillValid()) return emptyResult;
       }
       await _flushCloudBackupIfActivitiesChanged(
         importedCount: syncedCount,
         replacedCount: replacedCount,
         upgradedCount: upgradedCount,
         removedDuplicatesCount: removedDuplicatesCount,
+        expectedWipeEpoch: startWipeEpoch,
+        expectedSyncEpoch: startSyncEpoch,
+        expectedUserId: startUserId,
       );
-      await _recordSyncSuccess();
+      await _recordSyncSuccess(
+        expectedWipeEpoch: startWipeEpoch,
+        expectedSyncEpoch: startSyncEpoch,
+        expectedUserId: startUserId,
+      );
       return result;
     } catch (e, st) {
       _recordSyncError(e, st, context: 'activity_sync_failed');
@@ -900,9 +1018,19 @@ class ActivitySyncService {
       return 0;
     }
 
+    final startWipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final startSyncEpoch = _syncEpoch;
+    final startUserId = AwsAuthService.instance.currentUser?.id;
+    bool isStillValid() => _isSyncSessionValid(
+      expectedWipeEpoch: startWipeEpoch,
+      expectedSyncEpoch: startSyncEpoch,
+      expectedUserId: startUserId,
+    );
+
     try {
       _localSessionIds = null;
       await _ensureLocalIdsCached();
+      if (!isStillValid()) return 0;
 
       final syncedActivities = await _fetchSyncedActivities(
         startDate: startDate,
@@ -910,6 +1038,7 @@ class ActivitySyncService {
         excludeLocal: true,
         hydrateDetails: hydrateDetails,
       );
+      if (!isStillValid()) return 0;
 
       if (syncedActivities.isEmpty) {
         return 0;
@@ -926,11 +1055,14 @@ class ActivitySyncService {
       }
 
       if (sessionsToImport.isNotEmpty) {
+        if (!isStillValid()) return 0;
         await _trainingService.saveTrainingSessionsBatchWithCoachSync(
           sessionsToImport,
           refreshCoach: false,
           reason: 'Strava range sync updated training history',
+          expectedWipeEpoch: startWipeEpoch,
         );
+        if (!isStillValid()) return 0;
       }
 
       final importedCount = sessionsToImport.length;
@@ -938,11 +1070,15 @@ class ActivitySyncService {
         await TrainingPlanService().autoRefreshCurrentCoachWeek(
           reason: 'Strava range sync updated training history',
         );
+        if (!isStillValid()) return 0;
         await _flushCloudBackupIfActivitiesChanged(
           importedCount: importedCount,
           replacedCount: 0,
           upgradedCount: 0,
           removedDuplicatesCount: 0,
+          expectedWipeEpoch: startWipeEpoch,
+          expectedSyncEpoch: startSyncEpoch,
+          expectedUserId: startUserId,
         );
       }
 

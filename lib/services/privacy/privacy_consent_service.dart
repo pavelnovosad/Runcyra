@@ -3,6 +3,7 @@ import '../aws/aws_backup_service.dart';
 import '../crash_reporting_service.dart';
 import '../health/health_records_service.dart';
 import '../native_surface_export_service.dart';
+import '../sync/health_sync_worker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -75,6 +76,13 @@ class PrivacyConsentService {
         key: _consentTimestampKey(category),
         value: DateTime.now().toUtc().toIso8601String(),
       );
+      if (category == DataCategory.healthMetrics) {
+        if (!granted) {
+          await HealthSyncWorker.instance.cancelPeriodicSync();
+        } else {
+          await HealthSyncWorker.instance.registerPeriodicSync();
+        }
+      }
     } catch (e) {
       if (kDebugMode) {
         debugPrint(
@@ -110,6 +118,14 @@ class PrivacyConsentService {
         }
       }),
     );
+    final healthConsent = consents[DataCategory.healthMetrics];
+    if (healthConsent != null) {
+      if (!healthConsent) {
+        await HealthSyncWorker.instance.cancelPeriodicSync();
+      } else {
+        await HealthSyncWorker.instance.registerPeriodicSync();
+      }
+    }
   }
 
   Future<Map<DataCategory, bool>> getAllConsents() async {
@@ -170,6 +186,7 @@ class PrivacyConsentService {
         ],
         _secureStorage.delete(key: _consentVersionKey),
       ]);
+      await HealthSyncWorker.instance.cancelPeriodicSync();
       if (kDebugMode) {
         debugPrint('[Privacy] All local consent records cleared.');
       }

@@ -9,6 +9,9 @@ import WatchConnectivity
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
+#if canImport(HealthKit)
+import HealthKit
+#endif
 #if canImport(WorkoutKit)
 import WorkoutKit
 #endif
@@ -21,6 +24,7 @@ final class RunCyraWatchBridge: NSObject {
   private var channel: FlutterMethodChannel?
   private let contextLock = NSLock()
   private var mergedContext: [String: Any] = [:]
+  private var pendingSignOutReset = false
 
   private override init() {
     super.init()
@@ -129,16 +133,142 @@ final class RunCyraWatchBridge: NSObject {
     }
     #endif
 
-    #if canImport(WorkoutKit)
+    #if canImport(HealthKit) && canImport(WorkoutKit)
     if #available(iOS 17.0, *) {
+      let payloadCopy = workoutPayload
       Task {
-        _ = try? await WorkoutScheduler.shared.requestAuthorization()
+        await self.scheduleWorkoutKitPlan(from: payloadCopy)
       }
     }
     #endif
 
     return updated
   }
+
+  #if canImport(HealthKit) && canImport(WorkoutKit)
+  @available(iOS 17.0, *)
+  @discardableResult
+  private func scheduleWorkoutKitPlan(from workoutPayload: [String: Any]) async -> Bool {
+    let displayName = (workoutPayload["displayName"] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let resolvedName = (displayName?.isEmpty == false) ? displayName! : "Runcyra Workout"
+
+    let activityRaw = (workoutPayload["activityType"] as? String)?.lowercased() ?? "running"
+    let activity: HKWorkoutActivityType = switch activityRaw {
+    case "cycling", "bike": .cycling
+    case "walking", "walk": .walking
+    case "hiking", "hike": .hiking
+    default: .running
+    }
+
+    let locationRaw = (workoutPayload["location"] as? String)?.lowercased() ?? "outdoor"
+    let location: HKWorkoutSessionLocationType = (locationRaw == "indoor") ? .indoor : .outdoor
+
+    let rawBlocks = workoutPayload["blocks"] as? [[String: Any]] ?? []
+    var warmupStep: WorkoutStep?
+    var cooldownStep: WorkoutStep?
+    var intervalBlocks: [IntervalBlock] = []
+
+    for rawBlock in rawBlocks {
+      let purpose = (rawBlock["purpose"] as? String)?.lowercased() ?? "work"
+      let stepDict = rawBlock["step"] as? [String: Any] ?? [:]
+      let goalDict = stepDict["goal"] as? [String: Any] ?? [:]
+      let alertDict = stepDict["alert"] as? [String: Any] ?? [:]
+      let iterations = max(
+        1,
+        (rawBlock["iterations"] as? Int)
+          ?? (rawBlock["iterations"] as? Double).map(Int.init)
+          ?? 1
+      )
+
+      let goal: WorkoutGoal
+      switch (goalDict["type"] as? String)?.lowercased() {
+      case "distance":
+        if let meters = (goalDict["value"] as? Double)
+          ?? (goalDict["value"] as? Int).map(Double.init),
+          meters > 0
+        {
+          goal = .distance(meters, .meters)
+        } else {
+          goal = .open
+        }
+      case "time":
+        if let seconds = (goalDict["value"] as? Double)
+          ?? (goalDict["value"] as? Int).map(Double.init),
+          seconds > 0
+        {
+          goal = .time(seconds, .seconds)
+        } else {
+          goal = .open
+        }
+      default:
+        goal = .open
+      }
+
+      let alert: (any WorkoutAlert)?
+      switch (alertDict["type"] as? String)?.lowercased() {
+      case "heartratezone":
+        let minHr = (alertDict["min"] as? Double)
+          ?? (alertDict["min"] as? Int).map(Double.init)
+        let maxHr = (alertDict["max"] as? Double)
+          ?? (alertDict["max"] as? Int).map(Double.init)
+        if let lo = minHr, let hi = maxHr, lo > 0, hi >= lo {
+          alert = .heartRate(lo...hi)
+        } else {
+          alert = nil
+        }
+      case "pace":
+        let minSec = (alertDict["minSecondsPerKm"] as? Double)
+          ?? (alertDict["minSecondsPerKm"] as? Int).map(Double.init)
+        let maxSec = (alertDict["maxSecondsPerKm"] as? Double)
+          ?? (alertDict["maxSecondsPerKm"] as? Int).map(Double.init)
+        if let fastSec = minSec, let slowSec = maxSec, fastSec > 0, slowSec >= fastSec {
+          let minMps = 1000.0 / slowSec
+          let maxMps = 1000.0 / fastSec
+          alert = .speed(minMps...maxMps, unit: .metersPerSecond)
+        } else {
+          alert = nil
+        }
+      default:
+        alert = nil
+      }
+
+      if purpose == "warmup" && warmupStep == nil && iterations == 1 {
+        warmupStep = WorkoutStep(goal: goal, alert: alert)
+      } else if purpose == "cooldown" && cooldownStep == nil && iterations == 1 {
+        cooldownStep = WorkoutStep(goal: goal, alert: alert)
+      } else {
+        let intervalPurpose: IntervalStep.Purpose = (purpose == "recovery") ? .recovery : .work
+        let intervalStep = IntervalStep(intervalPurpose, goal: goal, alert: alert)
+        intervalBlocks.append(IntervalBlock(steps: [intervalStep], iterations: iterations))
+      }
+    }
+
+    let customWorkout = CustomWorkout(
+      activity: activity,
+      location: location,
+      displayName: resolvedName,
+      warmup: warmupStep,
+      blocks: intervalBlocks,
+      cooldown: cooldownStep
+    )
+    let plan = WorkoutPlan(.custom(customWorkout))
+
+    let auth = await WorkoutScheduler.shared.requestAuthorization()
+    guard auth == .authorized else { return false }
+
+    let dateFormatter = ISO8601DateFormatter()
+    let targetDate = (workoutPayload["scheduledDate"] as? String)
+      .flatMap { dateFormatter.date(from: $0) }
+      ?? Date()
+    let components = Calendar.current.dateComponents(
+      [.year, .month, .day, .hour, .minute],
+      from: targetDate
+    )
+    await WorkoutScheduler.shared.schedule(plan, at: components)
+    return true
+  }
+  #endif
 
   private func clearUserContextOnSignOut() -> Bool {
     contextLock.lock()
@@ -149,16 +279,30 @@ final class RunCyraWatchBridge: NSObject {
 
     #if canImport(WatchConnectivity)
     guard WCSession.isSupported() else { return false }
-    start()
-
     let session = WCSession.default
+    guard session.activationState == .activated else {
+      contextLock.lock()
+      pendingSignOutReset = true
+      contextLock.unlock()
+      start()
+      return true
+    }
+
+    return sendSignOutResetPayload(via: session)
+    #else
+    return false
+    #endif
+  }
+
+  #if canImport(WatchConnectivity)
+  @discardableResult
+  private func sendSignOutResetPayload(via session: WCSession) -> Bool {
     let payload: [String: Any] = [
       "signedOut": true,
       "liveActive": false,
       "isPaused": false,
       "updatedAt": ISO8601DateFormatter().string(from: Date()),
     ]
-    guard session.activationState == .activated else { return false }
 
     for transfer in session.outstandingUserInfoTransfers {
       if (transfer.userInfo["command"] as? String) == "scheduled_workout" {
@@ -172,10 +316,8 @@ final class RunCyraWatchBridge: NSObject {
     }
     session.transferUserInfo(payload)
     return true
-    #else
-    return false
-    #endif
   }
+  #endif
 
   private func endAllGymRestTimerActivities() {
     #if canImport(ActivityKit)
@@ -314,9 +456,13 @@ extension RunCyraWatchBridge: WCSessionDelegate {
   ) {
     if activationState == .activated {
       contextLock.lock()
+      let shouldReset = pendingSignOutReset
+      pendingSignOutReset = false
       let snapshot = mergedContext
       contextLock.unlock()
-      if !snapshot.isEmpty {
+      if shouldReset {
+        sendSignOutResetPayload(via: session)
+      } else if !snapshot.isEmpty {
         try? session.updateApplicationContext(snapshot)
       }
     }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
@@ -1134,7 +1135,10 @@ class _LegStiffnessOptimizerScreenState
                 style: TextStyle(color: _textMuted, fontSize: 11),
               ),
               Text(
-                '${_bodyMass.round()} kg',
+                UnitPreferencesService.instance.formatWeight(
+                  _bodyMass,
+                  decimals: 0,
+                ),
                 style: const TextStyle(
                   color: _neonPurple,
                   fontWeight: FontWeight.bold,

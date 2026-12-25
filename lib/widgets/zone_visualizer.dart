@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../localization/app_strings.dart';
 import '../models/user_zones.dart';
 import '../models/zone_data.dart';
+import '../services/preferences/unit_preferences_service.dart';
 import '../theme/app_theme.dart';
 
 /// Advanced zone visualizer with proportional bar design
@@ -667,8 +668,21 @@ class ZoneVisualizer extends StatelessWidget {
   }
 
   String _speedZoneRange(int zone) {
-    const ranges = ['0-15', '15-22', '22-28', '28-35', '35+'];
-    return '${ranges[zone - 1]} km/h';
+    final units = UnitPreferencesService.instance;
+    const bounds = <(double, double?)>[
+      (0, 15),
+      (15, 22),
+      (22, 28),
+      (28, 35),
+      (35, null),
+    ];
+    final (low, high) = bounds[zone - 1];
+    final lowStr = units.speedInPreferredUnit(low).round();
+    if (high == null) {
+      return '$lowStr+ ${units.speedUnit}';
+    }
+    final highStr = units.speedInPreferredUnit(high).round();
+    return '$lowStr-$highStr ${units.speedUnit}';
   }
 
   Widget _buildDistributionBar(

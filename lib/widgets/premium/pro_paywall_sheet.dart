@@ -541,13 +541,16 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
               Icon(Icons.stars, color: tierColor, size: 28),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  'Welcome to {tier}!'.trWith({
-                    'tier': tierName,
-                  }, dialogContext),
-                  style: TextStyle(
-                    color: tierColor,
-                    fontWeight: FontWeight.w900,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Welcome to {tier}!'.trWith({
+                      'tier': tierName,
+                    }, dialogContext),
+                    style: TextStyle(
+                      color: tierColor,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ),
@@ -919,18 +922,21 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(
-                                _selectedTier == SubscriptionTier.elite
-                                    ? 'Runcyra ELITE'.tr(context)
-                                    : (_selectedTier == SubscriptionTier.pro
-                                          ? 'Runcyra PRO'.tr(context)
-                                          : 'Runcyra PLUS'.tr(context)),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 36,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.5,
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  _selectedTier == SubscriptionTier.elite
+                                      ? 'Runcyra ELITE'.tr(context)
+                                      : (_selectedTier == SubscriptionTier.pro
+                                            ? 'Runcyra PRO'.tr(context)
+                                            : 'Runcyra PLUS'.tr(context)),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.5,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 8),

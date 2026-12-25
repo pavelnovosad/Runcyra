@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
@@ -1125,7 +1126,7 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 ),
               ),
               Text(
-                'Uběhnuto: ${_simulatedDistance.toStringAsFixed(1)} km',
+                'Uběhnuto: ${UnitPreferencesService.instance.formatDistance(_simulatedDistance, decimals: 1)}',
                 style: const TextStyle(color: _textMuted, fontSize: 9),
               ),
             ],

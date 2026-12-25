@@ -7,6 +7,7 @@ import '../../models/nutrition_command_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/nutrition/nutrition_command_service.dart';
 import '../../services/nutrition/smart_hydration_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import 'glucose_command_center_screen.dart';
@@ -510,7 +511,7 @@ class _NutritionCommandCenterScreenState
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              'POCIŤOVÁ TEPLOTA: ${hydrationPlan.effectiveTemperatureC.toStringAsFixed(1)} °C',
+                                              'POCIŤOVÁ TEPLOTA: ${UnitPreferencesService.instance.formatTemperature(hydrationPlan.effectiveTemperatureC, decimals: 1)}',
                                               style: TextStyle(
                                                 color: riskColor,
                                                 fontSize: 11,
@@ -545,7 +546,11 @@ class _NutritionCommandCenterScreenState
                                       ),
                                     ),
                                     Text(
-                                      '${tempC.toStringAsFixed(0)} °C',
+                                      UnitPreferencesService.instance
+                                          .formatTemperature(
+                                            tempC,
+                                            decimals: 0,
+                                          ),
                                       style: const TextStyle(
                                         color: Color(0xFF007AFF),
                                         fontWeight: FontWeight.bold,
@@ -842,7 +847,8 @@ class _NutritionCommandCenterScreenState
                                       ),
                                     ),
                                     Text(
-                                      '${weightKg.toStringAsFixed(0)} kg',
+                                      UnitPreferencesService.instance
+                                          .formatWeight(weightKg, decimals: 0),
                                       style: const TextStyle(
                                         color: Color(0xFFB45309),
                                         fontWeight: FontWeight.bold,

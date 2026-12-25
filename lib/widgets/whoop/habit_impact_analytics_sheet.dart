@@ -306,14 +306,17 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
-                'Vliv návyků na regeneraci',
-                style: TextStyle(
-                  fontFamily: 'SF Pro Display',
-                  color: Color(0xFF1C1C1E),
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
+              Semantics(
+                header: true,
+                child: const Text(
+                  'Vliv návyků na regeneraci',
+                  style: TextStyle(
+                    fontFamily: 'SF Pro Display',
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 23,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
               const SizedBox(height: 3),

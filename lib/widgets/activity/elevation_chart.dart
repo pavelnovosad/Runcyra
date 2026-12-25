@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import '../../localization/app_strings.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 
 /// Interactive elevation profile chart with real data support
 class ElevationChart extends StatefulWidget {
@@ -111,19 +112,25 @@ class _ElevationChartState extends State<ElevationChart> {
               if (widget.minElevation != null)
                 _buildStat(
                   'MIN',
-                  '${widget.minElevation!.toInt()} m',
+                  UnitPreferencesService.instance.formatElevation(
+                    widget.minElevation!,
+                  ),
                   Colors.blue,
                 ),
               if (widget.maxElevation != null)
                 _buildStat(
                   'MAX',
-                  '${widget.maxElevation!.toInt()} m',
+                  UnitPreferencesService.instance.formatElevation(
+                    widget.maxElevation!,
+                  ),
                   Colors.red,
                 ),
               if (widget.elevationGain != null)
                 _buildStat(
                   'GAIN',
-                  '${widget.elevationGain!.toInt()} m',
+                  UnitPreferencesService.instance.formatElevation(
+                    widget.elevationGain!,
+                  ),
                   Colors.green,
                 ),
             ],
@@ -135,12 +142,17 @@ class _ElevationChartState extends State<ElevationChart> {
             children: [
               _buildStat(
                 'GAIN',
-                '${widget.elevationGain!.toInt()} m',
+                UnitPreferencesService.instance.formatElevation(
+                  widget.elevationGain!,
+                ),
                 Colors.green,
               ),
               _buildStat(
                 'DISTANCE',
-                '${widget.distance!.toStringAsFixed(1)} km',
+                UnitPreferencesService.instance.formatDistance(
+                  widget.distance!,
+                  decimals: 1,
+                ),
                 Colors.blue,
               ),
               _buildStat(

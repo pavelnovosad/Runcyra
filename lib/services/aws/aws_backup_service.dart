@@ -11,7 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/user_profile.dart';
 import '../app_refresh_service.dart';
 import 'aws_auth_service.dart';
+import '../sync/activity_sync_service.dart';
 import '../sync/aws_sync_service.dart';
+import '../sync/health_sync_worker.dart';
 import '../security/app_security_service.dart';
 import '../security/secure_storage_service.dart';
 import '../offline/offline_mode_service.dart';
@@ -1203,6 +1205,7 @@ class AwsBackupService {
     _debounceTimer?.cancel();
     _retryTimer?.cancel();
     SecureStorageService.instance.bumpClearEpoch();
+    ActivitySyncService.resetForSignOut();
     AthleteWealthService.instance.resetInMemoryState();
     MonetizationService.instance.resetInMemoryState();
     WidgetKitSyncService.instance.clearCache();
@@ -1291,6 +1294,9 @@ class AwsBackupService {
     // stale state and subsequent accounts never inherit the signed-out user's data.
     _clearAllInMemoryCaches();
     AppRefreshService.instance.resetAccountSession();
+    // Reset active recording BEFORE sending Watch sign-out reset so
+    // clearLiveWorkoutTelemetry() cannot overwrite the signedOut context.
+    await ActivityRecordingService.shared.resetForSignOut();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -1332,7 +1338,7 @@ class AwsBackupService {
       PrivacyConsentService.instance.clearConsents(),
       AppSecurityService.instance.clearSession(),
       PushNotificationHandler.instance.cancelAll(),
-      ActivityRecordingService.shared.resetForSignOut(),
+      HealthSyncWorker.instance.cancelPeriodicSync(),
       const RecordingCheckpointStore().clear(),
       LiveBeaconService.instance.resetForSignOut(),
       LiveBroadcastService.instance.resetForSignOut(),

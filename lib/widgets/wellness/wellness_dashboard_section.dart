@@ -4104,13 +4104,16 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          title,
-                          style: const TextStyle(
-                            color: _textPrimary,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              color: _textPrimary,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
                           ),
                         ),
                       ),

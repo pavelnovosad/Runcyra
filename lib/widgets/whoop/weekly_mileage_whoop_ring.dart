@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../services/preferences/unit_preferences_service.dart';
 import 'whoop_colors.dart';
 import 'whoop_radial_ring.dart';
 
 /// WHOOP-styled Weekly Mileage Goal dial ring with neon athletic orange gradient.
 ///
-/// Visualizes progress towards weekly kilometer volume target (e.g. 38 / 50 km).
+/// Visualizes progress towards weekly kilometer/mile volume target.
 class WeeklyMileageWhoopRing extends StatelessWidget {
   const WeeklyMileageWhoopRing({
     super.key,
@@ -32,24 +33,32 @@ class WeeklyMileageWhoopRing extends StatelessWidget {
     final effectiveTarget = targetKm > 0 ? targetKm : 50.0;
     final percent = ((currentKm / effectiveTarget) * 100).round();
 
-    return WhoopRadialRing(
-      value: currentKm,
-      maxValue: effectiveTarget,
-      size: size,
-      strokeWidth: size >= 100 ? 5.8 : 4.6,
-      trackStrokeWidth: size >= 100 ? 6.4 : 5.0,
-      gradientColors: const [
-        WhoopColors.mileageOrange,
-        WhoopColors.mileageAmber,
-      ],
-      glowColor: WhoopColors.mileageOrange,
-      label: label,
-      statusDotColor: percent >= 100
-          ? WhoopColors.recoveryGreen
-          : WhoopColors.mileageOrange,
-      valueFormatter: (v) =>
-          v >= 10 ? v.toStringAsFixed(0) : v.toStringAsFixed(1),
-      unitText: 'km',
+    return ValueListenableBuilder<bool>(
+      valueListenable: UnitPreferencesService.instance.isImperialNotifier,
+      builder: (context, _, _) {
+        final units = UnitPreferencesService.instance;
+        final displayCurrent = units.distanceInPreferredUnit(currentKm);
+        final displayTarget = units.distanceInPreferredUnit(effectiveTarget);
+        return WhoopRadialRing(
+          value: displayCurrent,
+          maxValue: displayTarget,
+          size: size,
+          strokeWidth: size >= 100 ? 5.8 : 4.6,
+          trackStrokeWidth: size >= 100 ? 6.4 : 5.0,
+          gradientColors: const [
+            WhoopColors.mileageOrange,
+            WhoopColors.mileageAmber,
+          ],
+          glowColor: WhoopColors.mileageOrange,
+          label: label,
+          statusDotColor: percent >= 100
+              ? WhoopColors.recoveryGreen
+              : WhoopColors.mileageOrange,
+          valueFormatter: (v) =>
+              v >= 10 ? v.toStringAsFixed(0) : v.toStringAsFixed(1),
+          unitText: units.distanceUnit,
+        );
+      },
     );
   }
 }

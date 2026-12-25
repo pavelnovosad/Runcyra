@@ -2,7 +2,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../models/live/live_runner_state.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/formatters.dart';
 import 'live_cheer_bar.dart';
 
 /// Floating minimalist Apple Fitness / Strava Pro telemetry HUD.
@@ -183,53 +185,66 @@ class LiveTelemetryHud extends StatelessWidget {
 
   /// Three dominant tabular metric numbers (Pace, Heart Rate, Distance)
   Widget _buildMetricsRow(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        // 1. Current Pace
-        Expanded(
-          child: _MetricColumn(
-            label: 'TEMPO',
-            value: state.formattedPace,
-            unit: '/km',
-            valueColor: state.isFastInterval
-                ? const Color(0xFFD9381E)
-                : const Color(0xFF1C1C1E),
-          ),
-        ),
-
-        // Divider
-        Container(width: 1, height: 38, color: const Color(0xFFE5E5EA)),
-
-        // 2. Heart Rate
-        Expanded(
-          child: _MetricColumn(
-            label: 'TEP',
-            value: state.heartRate != null ? '${state.heartRate}' : '--',
-            unit: 'bpm',
-            icon: const Icon(
-              Icons.favorite_rounded,
-              size: 13,
-              color: Color(0xFFFF3B30),
+    return ValueListenableBuilder<bool>(
+      valueListenable: UnitPreferencesService.instance.isImperialNotifier,
+      builder: (context, isImperial, _) {
+        final units = UnitPreferencesService.instance;
+        final paceText = RunCyraFormatters.formatPaceSeconds(
+          state.paceSecondsPerKm > 0 ? state.paceSecondsPerKm : null,
+        );
+        final distanceKm = state.totalDistanceMeters / 1000.0;
+        final distanceText = units
+            .distanceInPreferredUnit(distanceKm)
+            .toStringAsFixed(2);
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // 1. Current Pace
+            Expanded(
+              child: _MetricColumn(
+                label: 'TEMPO',
+                value: paceText,
+                unit: isImperial ? '/mi' : '/km',
+                valueColor: state.isFastInterval
+                    ? const Color(0xFFD9381E)
+                    : const Color(0xFF1C1C1E),
+              ),
             ),
-            valueColor: _getHeartRateColor(state.heartRate),
-          ),
-        ),
 
-        // Divider
-        Container(width: 1, height: 38, color: const Color(0xFFE5E5EA)),
+            // Divider
+            Container(width: 1, height: 38, color: const Color(0xFFE5E5EA)),
 
-        // 3. Distance / Time
-        Expanded(
-          child: _MetricColumn(
-            label: 'VZDÁLENOST',
-            value: state.formattedDistanceKm,
-            unit: 'km',
-            subValue: state.formattedElapsed,
-            valueColor: const Color(0xFF1C1C1E),
-          ),
-        ),
-      ],
+            // 2. Heart Rate
+            Expanded(
+              child: _MetricColumn(
+                label: 'TEP',
+                value: state.heartRate != null ? '${state.heartRate}' : '--',
+                unit: 'bpm',
+                icon: const Icon(
+                  Icons.favorite_rounded,
+                  size: 13,
+                  color: Color(0xFFFF3B30),
+                ),
+                valueColor: _getHeartRateColor(state.heartRate),
+              ),
+            ),
+
+            // Divider
+            Container(width: 1, height: 38, color: const Color(0xFFE5E5EA)),
+
+            // 3. Distance / Time
+            Expanded(
+              child: _MetricColumn(
+                label: 'VZDÁLENOST',
+                value: distanceText,
+                unit: units.distanceUnit,
+                subValue: state.formattedElapsed,
+                valueColor: const Color(0xFF1C1C1E),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

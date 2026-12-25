@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/training_session.dart';
+import '../aws/aws_auth_service.dart';
+import '../aws/aws_backup_service.dart';
 
 @immutable
 class WatchConnectionStatus {
@@ -54,12 +56,16 @@ class WatchIncomingCommand {
     this.distanceKm,
     this.durationSeconds,
     this.heartRate,
+    this.userId,
+    this.sessionEpoch,
   });
 
   final WatchCommandType type;
   final double? distanceKm;
   final int? durationSeconds;
   final int? heartRate;
+  final String? userId;
+  final int? sessionEpoch;
 
   static WatchIncomingCommand? tryFromMap(Map<Object?, Object?>? raw) {
     if (raw == null || raw.isEmpty) return null;
@@ -69,6 +75,11 @@ class WatchIncomingCommand {
     final distanceKm = (raw['distanceKm'] as num?)?.toDouble();
     final durationSeconds = (raw['durationSeconds'] as num?)?.toInt();
     final heartRate = (raw['heartRate'] as num?)?.toInt();
+    final rawUserId = raw['userId']?.toString().trim();
+    final userId = (rawUserId != null && rawUserId.isNotEmpty)
+        ? rawUserId
+        : null;
+    final sessionEpoch = (raw['sessionEpoch'] as num?)?.toInt();
 
     switch (command) {
       case 'pause':
@@ -87,6 +98,8 @@ class WatchIncomingCommand {
           distanceKm: distanceKm,
           durationSeconds: durationSeconds,
           heartRate: heartRate,
+          userId: userId,
+          sessionEpoch: sessionEpoch,
         );
       default:
         return null;
@@ -176,6 +189,9 @@ class WatchConnectivityService {
               .toList(growable: false),
           'priorityLabel': priorityLabel,
           'summary': summary,
+          if (AwsAuthService.instance.currentUser?.id != null)
+            'userId': AwsAuthService.instance.currentUser!.id,
+          'sessionEpoch': AwsBackupService.instance.wipeEpoch,
         },
       );
       return result ?? false;
@@ -216,6 +232,9 @@ class WatchConnectivityService {
             'distanceKm': double.parse(distanceKm.toStringAsFixed(3)),
             'pace': pace,
             'formattedDuration': formattedDuration,
+            if (AwsAuthService.instance.currentUser?.id != null)
+              'userId': AwsAuthService.instance.currentUser!.id,
+            'sessionEpoch': AwsBackupService.instance.wipeEpoch,
             'heartRate': heartRate,
             'heartRateZone': heartRateZone.clamp(1, 5),
             'isPaused': isPaused,

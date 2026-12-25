@@ -98,4 +98,51 @@ void main() {
       expect(usage.displayDistanceKm, closeTo(605.0, 0.01));
     },
   );
+
+  test(
+    'Batch 509 TrainingService.applySyncBatch remaps orphan Strava gear_id immediately',
+    () async {
+      final profileService = UserProfileService();
+      final shoe = EquipmentItem(
+        id: 'shoe_sync',
+        name: 'Sync Trainer',
+        category: EquipmentCategory.runningShoes,
+        addedAt: DateTime(2026, 6, 1),
+        initialDistance: 100.0,
+        totalDistance: 100.0,
+        maxDistanceKm: 700.0,
+        isDefault: true,
+        defaultFor: EquipmentDefaultFor.running,
+      );
+      await profileService.saveProfile(
+        UserProfile(
+          name: 'Runner',
+          createdAt: DateTime(2026, 1, 1),
+          equipment: [shoe],
+        ),
+      );
+
+      final trainingService = TrainingService();
+      await trainingService.applySyncBatch(
+        upserts: [
+          TrainingSession(
+            id: 'strava_batch_run',
+            dateTime: DateTime(2026, 7, 10),
+            distance: 12.0,
+            duration: const Duration(minutes: 60),
+            heartRateZone: 3,
+            paceZone: 3,
+            perceivedExertion: 5,
+            equipmentId: 'g555111',
+          ),
+        ],
+      );
+
+      final saved = (await trainingService.getAllTrainingSessions()).single;
+      expect(saved.equipmentId, equals('shoe_sync'));
+      final updatedProfile = await profileService.getProfile();
+      final updatedShoe = updatedProfile.equipment.single;
+      expect(updatedShoe.totalDistance, closeTo(112.0, 0.01));
+    },
+  );
 }

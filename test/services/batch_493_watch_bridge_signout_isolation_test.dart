@@ -27,4 +27,23 @@ void main() {
       expect(calls, equals(<String>['clearUserContextOnSignOut']));
     },
   );
+
+  test(
+    'Batch 516 WatchIncomingCommand parses owner userId and sessionEpoch',
+    () {
+      final cmd = WatchIncomingCommand.tryFromMap(<Object?, Object?>{
+        'command': 'completed_workout',
+        'distanceKm': 5.2,
+        'durationSeconds': 1560,
+        'heartRate': 154,
+        'userId': 'user-abc',
+        'sessionEpoch': 7,
+      });
+
+      expect(cmd, isNotNull);
+      expect(cmd!.type, WatchCommandType.completedWorkout);
+      expect(cmd.userId, 'user-abc');
+      expect(cmd.sessionEpoch, 7);
+    },
+  );
 }

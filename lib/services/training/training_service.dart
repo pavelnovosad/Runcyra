@@ -771,17 +771,23 @@ class TrainingService {
     List<String> deleteIds = const [],
     bool refreshCoach = false,
     String reason = 'Strava sync updated training history',
+    int? expectedWipeEpoch,
   }) async {
     if (upserts.isEmpty && deleteIds.isEmpty) return;
     final epoch = _cacheEpoch;
     final storageEpoch = SecureStorageService.instance.clearEpoch;
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (AwsBackupService.instance.wipeEpoch != wipeEpoch) return;
     final coachEpoch = TrainingPlanService.cacheEpoch;
+
+    bool isEpochValid() =>
+        epoch == _cacheEpoch &&
+        AwsBackupService.instance.wipeEpoch == wipeEpoch;
 
     final existingSessions = _sessionsCache == null
         ? await _loadSessionsFromStorage()
         : _sessionsCache!;
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
     final deleteSet = deleteIds.toSet();
     final sessionsById = <String, TrainingSession>{
       for (final session in existingSessions)
@@ -789,38 +795,43 @@ class TrainingService {
     };
 
     final defaults = await _loadDefaultEquipmentByFamily();
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
     for (var i = 0; i < upserts.length; i++) {
       if (i > 0 && i % 20 == 0) {
         await Future<void>.delayed(Duration.zero);
-        if (epoch != _cacheEpoch) return;
+        if (!isEpochValid()) return;
       }
       final normalizedSession = await _normalizeForPersistence(
         upserts[i],
         preloadedDefaults: defaults,
       );
-      if (epoch != _cacheEpoch) return;
+      if (!isEpochValid()) return;
       sessionsById[normalizedSession.id] = normalizedSession;
     }
 
     final updatedSessions = sessionsById.values.toList(growable: false)
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final equipmentProfile = await UserProfileService().getProfile();
+    if (!isEpochValid()) return;
     final repairedSessions = await _repairEquipmentAssignments(
       updatedSessions,
       runningDefault: defaults.running,
       cyclingDefault: defaults.cycling,
       defaultsPreloaded: true,
+      knownEquipmentIds: {
+        for (final item in equipmentProfile.equipment) item.id,
+      },
     );
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
     final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
 
     await _saveRawSessionsJson(
       sessionsJson,
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     _updateSessionsCache(repairedSessions, synced: false);
     await _syncEquipmentState(
@@ -830,7 +841,7 @@ class TrainingService {
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
 
     final coachService = TrainingPlanService();
     if (refreshCoach) {
@@ -841,6 +852,7 @@ class TrainingService {
         expectedEpoch: coachEpoch,
       );
     }
+    if (!isEpochValid()) return;
     AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }
@@ -849,36 +861,42 @@ class TrainingService {
     List<TrainingSession> sessions, {
     bool refreshCoach = true,
     String reason = 'Training sessions imported',
+    int? expectedWipeEpoch,
   }) async {
     if (sessions.isEmpty) {
       return;
     }
     final epoch = _cacheEpoch;
     final storageEpoch = SecureStorageService.instance.clearEpoch;
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (AwsBackupService.instance.wipeEpoch != wipeEpoch) return;
     final coachEpoch = TrainingPlanService.cacheEpoch;
+
+    bool isEpochValid() =>
+        epoch == _cacheEpoch &&
+        AwsBackupService.instance.wipeEpoch == wipeEpoch;
 
     final currentSessions = _sessionsCache == null
         ? await _loadSessionsFromStorage()
         : _copySessions(_sessionsCache!);
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
     final sessionsById = <String, TrainingSession>{
       for (final session in currentSessions) session.id: session,
     };
     final newSessions = <TrainingSession>[];
 
     final defaults = await _loadDefaultEquipmentByFamily();
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
     for (var i = 0; i < sessions.length; i++) {
       if (i > 0 && i % 20 == 0) {
         await Future<void>.delayed(Duration.zero);
-        if (epoch != _cacheEpoch) return;
+        if (!isEpochValid()) return;
       }
       final normalizedSession = await _normalizeForPersistence(
         sessions[i],
         preloadedDefaults: defaults,
       );
-      if (epoch != _cacheEpoch) return;
+      if (!isEpochValid()) return;
       final existing = sessionsById[normalizedSession.id];
       if (existing == null) {
         newSessions.add(normalizedSession);
@@ -888,22 +906,27 @@ class TrainingService {
 
     final updatedSessions = sessionsById.values.toList(growable: false)
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final equipmentProfile = await UserProfileService().getProfile();
+    if (!isEpochValid()) return;
     final repairedSessions = await _repairEquipmentAssignments(
       updatedSessions,
       runningDefault: defaults.running,
       cyclingDefault: defaults.cycling,
       defaultsPreloaded: true,
+      knownEquipmentIds: {
+        for (final item in equipmentProfile.equipment) item.id,
+      },
     );
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
     final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
 
     await _saveRawSessionsJson(
       sessionsJson,
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     _updateSessionsCache(repairedSessions, synced: false);
     await _syncEquipmentState(
@@ -913,7 +936,7 @@ class TrainingService {
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );
-    if (epoch != _cacheEpoch) return;
+    if (!isEpochValid()) return;
 
     if (newSessions.isNotEmpty) {
       final profileService = UserProfileService();
@@ -922,7 +945,7 @@ class TrainingService {
         newSessions,
         allSessionsOverride: updatedSessions,
       );
-      if (epoch != _cacheEpoch) return;
+      if (!isEpochValid()) return;
     }
 
     final coachService = TrainingPlanService();
@@ -934,6 +957,7 @@ class TrainingService {
         expectedEpoch: coachEpoch,
       );
     }
+    if (!isEpochValid()) return;
     AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }

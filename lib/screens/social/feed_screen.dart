@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../models/social/feed_models.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/social/feed_service.dart';
 import '../../widgets/effects/tactile_spring_card.dart';
 import '../../theme/app_theme.dart';
@@ -589,41 +590,51 @@ class _ActivityCard extends StatelessWidget {
                         width: 0.8,
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        if (activity.tonnageKg != null &&
-                            activity.tonnageKg! > 0)
-                          _StatItem(
-                            label: 'Tonáž',
-                            value: '${activity.tonnageKg!.round()} kg',
-                          )
-                        else
-                          _StatItem(
-                            label: 'Distance'.tr(),
-                            value:
-                                '${activity.distanceKm.toStringAsFixed(2)} km',
-                          ),
-                        _StatItem(
-                          label: 'Time'.tr(),
-                          value: _formatDuration(activity.duration),
-                        ),
-                        _StatItem(
-                          label:
-                              activity.tonnageKg != null &&
-                                  activity.tonnageKg! > 0
-                              ? 'Typ'
-                              : 'Avg Pace'.tr(),
-                          value:
-                              activity.tonnageKg != null &&
-                                  activity.tonnageKg! > 0
-                              ? 'Síla'
-                              : (activity.averagePaceLabel ??
-                                    _formatPace(
-                                      activity.distanceKm,
-                                      activity.duration,
-                                    )),
-                        ),
-                      ],
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable:
+                          UnitPreferencesService.instance.isImperialNotifier,
+                      builder: (context, isImperial, _) {
+                        final units = UnitPreferencesService.instance;
+                        final hasTonnage =
+                            activity.tonnageKg != null &&
+                            activity.tonnageKg! > 0;
+                        return Row(
+                          children: [
+                            if (hasTonnage)
+                              _StatItem(
+                                label: 'Tonáž',
+                                value: units.formatWeight(
+                                  activity.tonnageKg!,
+                                  decimals: 0,
+                                ),
+                              )
+                            else
+                              _StatItem(
+                                label: 'Distance'.tr(),
+                                value: units.formatDistance(
+                                  activity.distanceKm,
+                                  decimals: 2,
+                                ),
+                              ),
+                            _StatItem(
+                              label: 'Time'.tr(),
+                              value: _formatDuration(activity.duration),
+                            ),
+                            _StatItem(
+                              label: hasTonnage ? 'Typ' : 'Avg Pace'.tr(),
+                              value: hasTonnage
+                                  ? 'Síla'
+                                  : (!isImperial &&
+                                            activity.averagePaceLabel != null
+                                        ? activity.averagePaceLabel!
+                                        : _formatPace(
+                                            activity.distanceKm,
+                                            activity.duration,
+                                          )),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],

@@ -1543,12 +1543,15 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   ),
                 ),
               ),
-              Text(
-                'Edit {food}'.trWith({'food': entry.food.name}),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.shellText,
+              Semantics(
+                header: true,
+                child: Text(
+                  'Edit {food}'.trWith({'food': entry.food.name}),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.shellText,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),

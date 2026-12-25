@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 
 /// Minimalist Apple/OLED vector chart visualizing Minute Ventilation (VE), Heart Rate (HR),
 /// and Substrate Combustion across speeds with interactive touch scrubbing and vertical threshold guides.
@@ -185,7 +186,7 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '(${point.speedKmh.toStringAsFixed(1)} km/h)',
+                    '(${UnitPreferencesService.instance.formatSpeed(point.speedKmh, decimals: 1)})',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.6),
                       fontSize: 11,

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import '../../theme/app_motion.dart';
 
@@ -269,76 +270,85 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
           const SizedBox(height: 18),
 
           // Metrics 4-Column Strip & Real-time Elevation Profile Graph
-          ValueListenableBuilder<int>(
-            valueListenable: _telemetryTick,
-            builder: (context, _, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF141720),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.05),
-                      width: 0.5,
+          ValueListenableBuilder<bool>(
+            valueListenable: UnitPreferencesService.instance.isImperialNotifier,
+            builder: (context, _, _) => ValueListenableBuilder<int>(
+              valueListenable: _telemetryTick,
+              builder: (context, _, _) {
+                final units = UnitPreferencesService.instance;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                        horizontal: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF141720),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.05),
+                          width: 0.5,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _buildMetricTile(
+                              label: 'DISTANCE'.tr(),
+                              value: units
+                                  .distanceInPreferredUnit(_distanceKm)
+                                  .toStringAsFixed(2),
+                              unit: units.distanceUnit,
+                            ),
+                          ),
+                          _buildDivider(),
+                          Expanded(
+                            child: _buildMetricTile(
+                              label: 'TIME'.tr(),
+                              value: _formatDuration(_secondsElapsed),
+                              unit: '',
+                            ),
+                          ),
+                          _buildDivider(),
+                          Expanded(
+                            child: _buildMetricTile(
+                              label: 'PACE'.tr(),
+                              value: _formatPace(),
+                              unit: units.isImperial ? '/mi' : '/km',
+                            ),
+                          ),
+                          _buildDivider(),
+                          Expanded(
+                            child: _buildMetricTile(
+                              label: 'ELEVATION'.tr(),
+                              value:
+                                  '+${units.elevationInPreferredUnit(_elevationGainM).toStringAsFixed(0)}',
+                              unit: units.elevationUnit,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _buildMetricTile(
-                          label: 'DISTANCE'.tr(),
-                          value: _distanceKm.toStringAsFixed(2),
-                          unit: 'km',
-                        ),
-                      ),
-                      _buildDivider(),
-                      Expanded(
-                        child: _buildMetricTile(
-                          label: 'TIME'.tr(),
-                          value: _formatDuration(_secondsElapsed),
-                          unit: '',
-                        ),
-                      ),
-                      _buildDivider(),
-                      Expanded(
-                        child: _buildMetricTile(
-                          label: 'PACE'.tr(),
-                          value: _formatPace(),
-                          unit: '/km',
-                        ),
-                      ),
-                      _buildDivider(),
-                      Expanded(
-                        child: _buildMetricTile(
-                          label: 'ELEVATION'.tr(),
-                          value: '+${_elevationGainM.toStringAsFixed(0)}',
-                          unit: 'm',
+                    if (_elevationProfile.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        height: 52,
+                        width: double.infinity,
+                        padding: const EdgeInsets.only(top: 6),
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _ElevationGraphPainter(
+                              data: _elevationProfile,
+                            ),
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                ),
-                if (_elevationProfile.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                    height: 52,
-                    width: double.infinity,
-                    padding: const EdgeInsets.only(top: 6),
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _ElevationGraphPainter(
-                          data: _elevationProfile,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+                  ],
+                );
+              },
             ),
           ),
 

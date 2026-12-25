@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
 
@@ -670,8 +671,9 @@ class _ElevationRibbon3DPainter extends CustomPainter {
 
     // Floating Telemetry Pill above runner
     final pPill = Offset(pRunner.dx, pRunner.dy - 24 * zoom);
+    final units = UnitPreferencesService.instance;
     final text =
-        '${curDist.toStringAsFixed(1)}km • ${runnerElev.toStringAsFixed(0)}m (${s2.slopePct > 0 ? "+" : ""}${s2.slopePct.toStringAsFixed(1)}%)';
+        '${units.formatDistance(curDist, decimals: 1)} • ${units.formatElevation(runnerElev)} (${s2.slopePct > 0 ? "+" : ""}${s2.slopePct.toStringAsFixed(1)}%)';
     final tp = _cachedText(text);
 
     final pillRect = Rect.fromCenter(

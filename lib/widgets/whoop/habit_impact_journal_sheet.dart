@@ -497,14 +497,17 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
-                'Ranní Check-in návyků',
-                style: TextStyle(
-                  fontFamily: 'SF Pro Display',
-                  color: Color(0xFF1C1C1E),
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
+              Semantics(
+                header: true,
+                child: const Text(
+                  'Ranní Check-in návyků',
+                  style: TextStyle(
+                    fontFamily: 'SF Pro Display',
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 23,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
               const SizedBox(height: 3),

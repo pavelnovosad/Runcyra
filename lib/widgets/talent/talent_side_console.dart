@@ -72,13 +72,16 @@ class TalentSideConsole extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                'BIOMETRICKÝ RADAR',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.6,
+              Semantics(
+                header: true,
+                child: Text(
+                  'BIOMETRICKÝ RADAR',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.6,
+                  ),
                 ),
               ),
               const Spacer(),

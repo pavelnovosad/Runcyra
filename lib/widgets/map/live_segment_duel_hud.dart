@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../models/segment_models.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 class LiveSegmentDuelHud extends StatelessWidget {
@@ -102,12 +103,20 @@ class LiveSegmentDuelHud extends StatelessWidget {
                             color: Colors.white.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: Text(
-                            '${(segment.distanceMeters / 1000).toStringAsFixed(2)} km',
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: UnitPreferencesService
+                                .instance
+                                .isImperialNotifier,
+                            builder: (context, _, _) => Text(
+                              UnitPreferencesService.instance.formatDistance(
+                                segment.distanceMeters / 1000,
+                                decimals: 2,
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),

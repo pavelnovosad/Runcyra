@@ -6,6 +6,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../utils/formatters.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_motion.dart';
 
@@ -156,10 +157,10 @@ class _AltitudeAcclimatizationScreenState
           ((alt - 1000.0) / 1000.0) * 0.045 * (1.0 - 0.45 * adaptationFactor);
     }
     final double adjustedSeconds = totalSeconds * pacePaceMultiplier;
-    final int adjustedMin = adjustedSeconds ~/ 60;
-    final int adjustedSec = (adjustedSeconds % 60).round();
-    _adjustedPaceString =
-        '$adjustedMin:${adjustedSec.toString().padLeft(2, '0')} min/km';
+    _adjustedPaceString = RunCyraFormatters.formatPaceSeconds(
+      adjustedSeconds,
+      includeUnit: true,
+    );
 
     // 9. Detekce hyperventilace (Item 19)
     final double safeRespirationLimit =
@@ -445,7 +446,12 @@ class _AltitudeAcclimatizationScreenState
                             ),
                           ),
                           Text(
-                            '${_targetPaceMin.toInt()}:${_targetPaceSec.toInt().toString().padLeft(2, '0')} min/km',
+                            RunCyraFormatters.formatPaceSeconds(
+                              (_targetPaceMin.toInt() * 60 +
+                                      _targetPaceSec.toInt())
+                                  .toDouble(),
+                              includeUnit: true,
+                            ),
                             style: const TextStyle(
                               color: _neonCyan,
                               fontSize: 13,
