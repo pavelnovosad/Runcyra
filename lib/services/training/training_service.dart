@@ -118,6 +118,9 @@ class TrainingService {
     _cacheEpoch++;
     _sessionsCache = null;
     _sessionsCacheSynced = false;
+    _sessionsCacheVersion++;
+    _sessionsLoadFuture = null;
+    _equipmentSyncFuture = null;
   }
 
   Future<void> clearSessions() async {
@@ -474,6 +477,11 @@ class TrainingService {
     }
 
     final profile = await profileService.getProfile();
+    if (epoch != _cacheEpoch) return;
+    if (expectedCacheVersion != null &&
+        expectedCacheVersion != _sessionsCacheVersion) {
+      return;
+    }
     final equipmentById = {for (final item in profile.equipment) item.id: item};
     final distanceByEquipmentId = <String, double>{};
     for (final session in repairedSessions) {
@@ -506,6 +514,7 @@ class TrainingService {
         .toList(growable: false);
 
     if (hasEquipmentChanges) {
+      if (epoch != _cacheEpoch) return;
       if (expectedCacheVersion != null &&
           expectedCacheVersion != _sessionsCacheVersion) {
         return;
@@ -513,8 +522,14 @@ class TrainingService {
       await profileService.saveProfile(
         profile.copyWith(equipment: updatedEquipment),
       );
+      if (epoch != _cacheEpoch) return;
     }
 
+    if (epoch != _cacheEpoch) return;
+    if (expectedCacheVersion != null &&
+        expectedCacheVersion != _sessionsCacheVersion) {
+      return;
+    }
     _updateSessionsCache(repairedSessions, synced: true);
   }
 
@@ -524,10 +539,12 @@ class TrainingService {
     }
 
     final expectedVersion = _sessionsCacheVersion;
+    final expectedEpoch = _cacheEpoch;
     final sessionsSnapshot = _copySessions(_sessionsCache!);
     _equipmentSyncFuture ??= _syncEquipmentState(
       sessionsSnapshot,
       expectedCacheVersion: expectedVersion,
+      expectedEpoch: expectedEpoch,
     ).whenComplete(() => _equipmentSyncFuture = null);
     unawaited(_equipmentSyncFuture);
   }
@@ -560,7 +577,7 @@ class TrainingService {
         expectedEpoch: coachEpoch,
       );
     }
-    AppRefreshService.instance.bump();
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }
 
@@ -641,7 +658,7 @@ class TrainingService {
         expectedEpoch: coachEpoch,
       );
     }
-    AppRefreshService.instance.bump();
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }
 
@@ -734,7 +751,7 @@ class TrainingService {
         expectedEpoch: coachEpoch,
       );
     }
-    AppRefreshService.instance.bump();
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }
 
@@ -750,29 +767,45 @@ class TrainingService {
     TrainingSession session, {
     bool refreshCoach = true,
   }) async {
-    await _persistTrainingSession(
+    final epoch = _cacheEpoch;
+    final coachEpoch = TrainingPlanService.cacheEpoch;
+    final saved = await _persistTrainingSession(
       session,
       replaceSessionId: oldSessionId,
       awardXp: false,
     );
+    if (!saved || epoch != _cacheEpoch) return;
     final coachService = TrainingPlanService();
     if (refreshCoach) {
       await coachService.autoRefreshCurrentCoachWeek(
         reason: 'Training session updated',
       );
     } else {
-      await coachService.markCoachDataChanged('Training session updated');
+      await coachService.markCoachDataChanged(
+        'Training session updated',
+        expectedEpoch: coachEpoch,
+      );
     }
   }
 
   /// Get all training sessions
   Future<List<TrainingSession>> getAllTrainingSessions() async {
+    final epoch = _cacheEpoch;
     if (_sessionsCache == null) {
-      _sessionsLoadFuture ??= _loadSessionsFromStorage();
-      final loadedSessions = await _sessionsLoadFuture!.whenComplete(() {
-        _sessionsLoadFuture = null;
+      final loadFuture = _sessionsLoadFuture ??= _loadSessionsFromStorage();
+      final loadedSessions = await loadFuture.whenComplete(() {
+        if (identical(_sessionsLoadFuture, loadFuture)) {
+          _sessionsLoadFuture = null;
+        }
       });
+      if (epoch != _cacheEpoch) {
+        return const <TrainingSession>[];
+      }
       _updateSessionsCache(loadedSessions, synced: false);
+    }
+
+    if (epoch != _cacheEpoch || _sessionsCache == null) {
+      return const <TrainingSession>[];
     }
 
     _scheduleEquipmentSyncIfNeeded();
@@ -858,7 +891,7 @@ class TrainingService {
     if (epoch != _cacheEpoch) return;
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     _updateSessionsCache(remainingSessions, synced: false);
-    AppRefreshService.instance.bump();
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
     await _syncEquipmentState(
       remainingSessions,
       expectedEpoch: epoch,

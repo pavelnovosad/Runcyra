@@ -1339,7 +1339,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 );
               }
               if (linked) {
-                AppRefreshService.instance.bump();
+                AppRefreshService.instance.bump(
+                  domains: const {RefreshDomain.training},
+                );
               }
             } catch (e, st) {
               unawaited(
@@ -2438,11 +2440,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               const SizedBox(height: 12),
                             ],
 
-                            // Live Map (if enabled)
+                            // Live Map (if enabled) — rebuilds only on GPS route updates
                             if (_showMap) ...[
-                              ListenableBuilder(
-                                listenable: _recordingService,
-                                builder: (context, _) => _buildAppleMapView(),
+                              ValueListenableBuilder<int>(
+                                valueListenable:
+                                    _recordingService.routeVersionNotifier,
+                                builder: (context, _, _) =>
+                                    _buildAppleMapView(),
                               ),
                               const SizedBox(height: 16),
                             ],
@@ -2520,17 +2524,22 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 12),
-
-                                    // Heart Rate & 5-Zone Indicator
-                                    _buildHeartRateSection(),
-                                    const SizedBox(height: 12),
-
-                                    // Pacing Target (Virtual Pacer)
-                                    _buildPacingTargetCard(),
                                   ],
                                 );
                               },
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Heart Rate & 5-Zone Indicator (BLE-scoped, skips 1 Hz ticks)
+                            _buildHeartRateSection(),
+                            const SizedBox(height: 12),
+
+                            // Pacing Target (Virtual Pacer) — rebuilds only when delta changes
+                            ValueListenableBuilder<int>(
+                              valueListenable:
+                                  _recordingService.pacerStateNotifier,
+                              builder: (context, _, _) =>
+                                  _buildPacingTargetCard(),
                             ),
                             const SizedBox(height: 12),
                             _buildCadenceMetronomeCard(),
@@ -2582,9 +2591,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 },
                               ),
                               const SizedBox(height: 12),
-                              ListenableBuilder(
-                                listenable: _recordingService,
-                                builder: (context, _) =>
+                              ValueListenableBuilder<int>(
+                                valueListenable:
+                                    _recordingService.splitsVersionNotifier,
+                                builder: (context, _, _) =>
                                     _buildKilometerSplitsCard(),
                               ),
                             ],
@@ -4216,81 +4226,85 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         ),
         child: Stack(
           children: [
-            FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: _getInitialCenter(),
-                initialZoom: 16.0,
-                onPositionChanged: (position, hasGesture) {
-                  if (hasGesture && _followUser) {
-                    setState(() => _followUser = false);
-                  }
-                },
-              ),
-              children: [
-                MapTilePresets.outdoor(darkMode: _isDarkMap),
-                if (territoryPolygons.isNotEmpty)
-                  PolygonLayer(polygons: territoryPolygons),
-                PolylineLayer(
-                  polylines: [
-                    if (guidedRoutePoints.length >= 2)
-                      Polyline(
-                        points: guidedRoutePoints,
-                        color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
-                        strokeWidth: 4.5,
-                        borderColor: const Color(
-                          0xFF0A84FF,
-                        ).withValues(alpha: 0.25),
-                        borderStrokeWidth: 2.0,
-                      ),
-                    Polyline(
-                      points: liveRoutePoints,
-                      color: const Color(0xFFFF5E3A),
-                      strokeWidth: 4.5,
-                    ),
-                  ],
+            RepaintBoundary(
+              child: FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: _getInitialCenter(),
+                  initialZoom: 16.0,
+                  onPositionChanged: (position, hasGesture) {
+                    if (hasGesture && _followUser) {
+                      setState(() => _followUser = false);
+                    }
+                  },
                 ),
-                MarkerLayer(
-                  markers: [
-                    if (guidedRoutePoints.length >= 2) ...[
-                      Marker(
-                        point: guidedRoutePoints.first,
-                        width: 14,
-                        height: 14,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF30D158),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
+                children: [
+                  MapTilePresets.outdoor(darkMode: _isDarkMap),
+                  if (territoryPolygons.isNotEmpty)
+                    PolygonLayer(polygons: territoryPolygons),
+                  PolylineLayer(
+                    polylines: [
+                      if (guidedRoutePoints.length >= 2)
+                        Polyline(
+                          points: guidedRoutePoints,
+                          color: const Color(
+                            0xFF38BDF8,
+                          ).withValues(alpha: 0.72),
+                          strokeWidth: 4.5,
+                          borderColor: const Color(
+                            0xFF0A84FF,
+                          ).withValues(alpha: 0.25),
+                          borderStrokeWidth: 2.0,
                         ),
-                      ),
-                      Marker(
-                        point: guidedRoutePoints.last,
-                        width: 14,
-                        height: 14,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF38BDF8),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                        ),
+                      Polyline(
+                        points: liveRoutePoints,
+                        color: const Color(0xFFFF5E3A),
+                        strokeWidth: 4.5,
                       ),
                     ],
-                    if (_recordingService.route.isNotEmpty)
-                      Marker(
-                        point: ll.LatLng(
-                          _recordingService.route.last.latitude,
-                          _recordingService.route.last.longitude,
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      if (guidedRoutePoints.length >= 2) ...[
+                        Marker(
+                          point: guidedRoutePoints.first,
+                          width: 14,
+                          height: 14,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF30D158),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                          ),
                         ),
-                        width: 24,
-                        height: 24,
-                        child: const _AppleLocationPuck(),
-                      ),
-                  ],
-                ),
-              ],
+                        Marker(
+                          point: guidedRoutePoints.last,
+                          width: 14,
+                          height: 14,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF38BDF8),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (_recordingService.route.isNotEmpty)
+                        Marker(
+                          point: ll.LatLng(
+                            _recordingService.route.last.latitude,
+                            _recordingService.route.last.longitude,
+                          ),
+                          width: 24,
+                          height: 24,
+                          child: const _AppleLocationPuck(),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             if (livePreview.isClosable)
               Positioned(

@@ -13,6 +13,7 @@ import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
 import '../../widgets/effects/ambient_loops.dart';
+import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/talent/talent_constellation_view.dart';
 import '../../widgets/talent/talent_detail_panel.dart';
 import '../../widgets/talent/talent_hud.dart';
@@ -581,42 +582,45 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF02040A),
-        body: Column(
-          children: <Widget>[
-            TalentHud(
-              palette: _palette,
-              ambient: _ambient,
-              archetype: widget.athlete.archetype.tr(),
-              subtitle: 'Academy Lvl {level} • {tier}'.trWith({
-                'level': '${widget.athlete.academyLevel}',
-                'tier': widget.athlete.academyTier,
-              }),
-              overall: _state.overall,
-              points: _state.points,
-              coins: _state.coins,
-              dirty: _state.dirty,
-              onBack: _confirmExit,
-              onReset: _resetTalentsPrompt,
-              onOpenPresets: _openPresets,
-              onSave: _saveTalents,
-            ),
-            Expanded(
-              child: Row(
-                children: <Widget>[
-                  if (wide)
-                    SizedBox(
-                      width: 336,
-                      // The console grew past a laptop screen once resonance and
-                      // the projection joined it, so the rail scrolls.
-                      child: SingleChildScrollView(
-                        child: _buildConsole(padded: true),
-                      ),
-                    ),
-                  Expanded(child: _buildStage(wide)),
-                ],
+        body: CyraFocusVisibilityScope(
+          bottomObscuredHeight: wide ? 0 : 88,
+          child: Column(
+            children: <Widget>[
+              TalentHud(
+                palette: _palette,
+                ambient: _ambient,
+                archetype: widget.athlete.archetype.tr(),
+                subtitle: 'Academy Lvl {level} • {tier}'.trWith({
+                  'level': '${widget.athlete.academyLevel}',
+                  'tier': widget.athlete.academyTier,
+                }),
+                overall: _state.overall,
+                points: _state.points,
+                coins: _state.coins,
+                dirty: _state.dirty,
+                onBack: _confirmExit,
+                onReset: _resetTalentsPrompt,
+                onOpenPresets: _openPresets,
+                onSave: _saveTalents,
               ),
-            ),
-          ],
+              Expanded(
+                child: Row(
+                  children: <Widget>[
+                    if (wide)
+                      SizedBox(
+                        width: 336,
+                        // The console grew past a laptop screen once resonance and
+                        // the projection joined it, so the rail scrolls.
+                        child: SingleChildScrollView(
+                          child: _buildConsole(padded: true),
+                        ),
+                      ),
+                    Expanded(child: _buildStage(wide)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         floatingActionButton: wide ? null : _buildStatsFab(),
       ),

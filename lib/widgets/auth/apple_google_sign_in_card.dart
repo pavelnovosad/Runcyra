@@ -881,10 +881,16 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           title: 'Sync now'.tr(context),
           subtitle: 'Upload latest workouts to cloud'.tr(context),
           trailing: _isSyncing
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      semanticsLabel: 'Syncing cloud backup',
+                    ),
+                  ),
                 )
               : null,
           onTap: _isSyncing ? null : _handleManualSync,
@@ -899,10 +905,16 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           title: 'Restore from backup'.tr(context),
           subtitle: 'Download workouts and PRs from cloud'.tr(context),
           trailing: _isRestoring
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      semanticsLabel: 'Restoring cloud backup',
+                    ),
+                  ),
                 )
               : null,
           onTap: _isRestoring ? null : _handleManualRestore,
@@ -942,12 +954,18 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                   .tr(context),
           isDestructive: true,
           trailing: _isDeletingAccount
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation(Color(0xFFFF3B30)),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: const AlwaysStoppedAnimation(
+                        Color(0xFFFF3B30),
+                      ),
+                      semanticsLabel: 'Deleting account',
+                    ),
                   ),
                 )
               : null,
@@ -1154,12 +1172,16 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           ),
         ),
         child: _isAppleLoading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation(Colors.black),
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: const AlwaysStoppedAnimation(Colors.black),
+                    semanticsLabel: 'Signing in with Apple',
+                  ),
                 ),
               )
             : FittedBox(
@@ -1207,12 +1229,16 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           ),
         ),
         child: _isGoogleLoading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation(Colors.white),
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: const AlwaysStoppedAnimation(Colors.white),
+                    semanticsLabel: 'Signing in with Google',
+                  ),
                 ),
               )
             : FittedBox(

@@ -8,6 +8,7 @@ import '../../models/wellness_functional_age.dart';
 import '../../models/wellness_snapshot.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../widgets/wellness/wellness_dashboard_section.dart';
+import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Minimalist modern Apple-style Recovery Dashboard.
@@ -107,59 +108,64 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
         ),
       ),
       body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics(),
-          ),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              sliver: SliverToBoxAdapter(child: _buildIntroCard(palette)),
+        child: CyraFocusVisibilityScope(
+          topObscuredHeight: pinnedExtent,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
             ),
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _PinnedHeaderDelegate(
-                minExtent: pinnedExtent,
-                maxExtent: pinnedExtent,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                  child: _buildPinnedOverview(palette, latestDay),
-                ),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                sliver: SliverToBoxAdapter(child: _buildIntroCard(palette)),
               ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              sliver: SliverToBoxAdapter(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) {
-                    final offset = Tween<Offset>(
-                      begin: const Offset(0.02, 0),
-                      end: Offset.zero,
-                    ).animate(animation);
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(position: offset, child: child),
-                    );
-                  },
-                  child: WellnessDashboardSection(
-                    key: ValueKey<int>(_visibleDays),
-                    snapshot: widget.snapshot,
-                    sources: widget.sources,
-                    functionalAgeInsight: widget.functionalAgeInsight,
-                    onOpenSources: widget.onOpenSources,
-                    visibleDays: _visibleDays,
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _PinnedHeaderDelegate(
+                  minExtent: pinnedExtent,
+                  maxExtent: pinnedExtent,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                    child: _buildPinnedOverview(palette, latestDay),
                   ),
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              sliver: SliverToBoxAdapter(child: _buildAnnotationCard(palette)),
-            ),
-          ],
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      final offset = Tween<Offset>(
+                        begin: const Offset(0.02, 0),
+                        end: Offset.zero,
+                      ).animate(animation);
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(position: offset, child: child),
+                      );
+                    },
+                    child: WellnessDashboardSection(
+                      key: ValueKey<int>(_visibleDays),
+                      snapshot: widget.snapshot,
+                      sources: widget.sources,
+                      functionalAgeInsight: widget.functionalAgeInsight,
+                      onOpenSources: widget.onOpenSources,
+                      visibleDays: _visibleDays,
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                sliver: SliverToBoxAdapter(
+                  child: _buildAnnotationCard(palette),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

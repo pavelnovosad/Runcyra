@@ -404,18 +404,19 @@ class AwsBackupService {
     int? expectedWipeEpoch,
   }) {
     if (disableSyncForTesting) return;
-    if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) return;
+    final effectiveEpoch = expectedWipeEpoch ?? _wipeEpoch;
+    if (effectiveEpoch != _wipeEpoch) return;
     unawaited(
       _markPendingSync(
         touchLocalChange: touchLocalChange,
-        expectedWipeEpoch: expectedWipeEpoch,
+        expectedWipeEpoch: effectiveEpoch,
       ),
     );
     if (OfflineModeService.instance.isOfflineMode) return;
 
     _debounceTimer?.cancel();
     _debounceTimer = Timer(delay, () {
-      if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) return;
+      if (effectiveEpoch != _wipeEpoch) return;
       unawaited(flushPendingSync(reason: 'scheduled_change'));
     });
   }

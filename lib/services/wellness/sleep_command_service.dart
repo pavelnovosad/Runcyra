@@ -255,7 +255,7 @@ class SleepCommandService {
       }),
     );
     clearCache();
-    AppRefreshService.instance.bump();
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.sleep});
     AwsBackupService.instance.scheduleSync();
   }
 

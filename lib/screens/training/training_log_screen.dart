@@ -727,17 +727,20 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  _getPeriodTitle(),
-                                  style: const TextStyle(
-                                    color: AppTheme.shellText,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.2,
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    _getPeriodTitle(),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.2,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 if (!isToday)
                                   const Padding(

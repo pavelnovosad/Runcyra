@@ -278,7 +278,9 @@ class AthleticsService {
         await prefs.setString(_kLastSyncKey, now.toIso8601String());
 
         // Notify UI to refresh and draw the newly scraped records!
-        AppRefreshService.instance.bump();
+        AppRefreshService.instance.bump(
+          domains: const {RefreshDomain.athletics},
+        );
       }
     } catch (_) {
       // Failures in the background should be completely silent to keep app smooth

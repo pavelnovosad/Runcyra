@@ -319,86 +319,89 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
-          16,
-          bottomInset + 80,
-        ),
-        children: <Widget>[
-          // Minimalist Athlete Hero Card
-          _buildAthleteCard(context, accent),
-          const SizedBox(height: 16),
-
-          // Primary Quick Action - Start Race Simulator
-          _buildQuickRaceBanner(context, accent),
-          const SizedBox(height: 24),
-
-          // Section Header
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'KAMPUSOVÉ ZÓNY',
-                  style: TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-                Text(
-                  '10 zón',
-                  style: TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
+      body: CyraFocusVisibilityScope(
+        topObscuredHeight: MediaQuery.paddingOf(context).top + kToolbarHeight,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
+            16,
+            bottomInset + 80,
           ),
-          const SizedBox(height: 10),
+          children: <Widget>[
+            // Minimalist Athlete Hero Card
+            _buildAthleteCard(context, accent),
+            const SizedBox(height: 16),
 
-          // Grouped Editorial List of Campus Zones
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Column(
+            // Primary Quick Action - Start Race Simulator
+            _buildQuickRaceBanner(context, accent),
+            const SizedBox(height: 24),
+
+            // Section Header
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  for (var i = 0; i < GameWorldZone.values.length; i++) ...[
-                    _ZoneTile(
-                      zone: GameWorldZone.values[i],
-                      athlete: _athlete,
-                      accent: _zoneColor(GameWorldZone.values[i], accent),
-                      onArenaTap: _openArenaRace,
-                      onShopTap: _openEquipmentShop,
-                      onClinicTap: _openPhysioClinic,
-                      onTunnelTap: _openRhythmTunnel,
-                      onTempleTap: _openHrvStudio,
-                      onLabTap: _openTalentLab,
+                  Text(
+                    'KAMPUSOVÉ ZÓNY',
+                    style: TextStyle(
+                      color: Color(0xFF6C6C70),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
                     ),
-                    if (i < GameWorldZone.values.length - 1)
-                      const Divider(
-                        height: 1,
-                        thickness: 0.5,
-                        color: Color(0xFFE5E5EA),
-                        indent: 52,
-                      ),
-                  ],
+                  ),
+                  Text(
+                    '10 zón',
+                    style: TextStyle(
+                      color: Color(0xFF6C6C70),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+
+            // Grouped Editorial List of Campus Zones
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < GameWorldZone.values.length; i++) ...[
+                      _ZoneTile(
+                        zone: GameWorldZone.values[i],
+                        athlete: _athlete,
+                        accent: _zoneColor(GameWorldZone.values[i], accent),
+                        onArenaTap: _openArenaRace,
+                        onShopTap: _openEquipmentShop,
+                        onClinicTap: _openPhysioClinic,
+                        onTunnelTap: _openRhythmTunnel,
+                        onTempleTap: _openHrvStudio,
+                        onLabTap: _openTalentLab,
+                      ),
+                      if (i < GameWorldZone.values.length - 1)
+                        const Divider(
+                          height: 1,
+                          thickness: 0.5,
+                          color: Color(0xFFE5E5EA),
+                          indent: 52,
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

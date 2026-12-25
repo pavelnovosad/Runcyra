@@ -404,6 +404,17 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       backgroundColor: const Color(0xFFF0F2F5),
       body: Stack(
         children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            child: IgnorePointer(
+              child: Semantics(
+                header: true,
+                label: 'Route planner'.tr(context),
+                child: const SizedBox(width: 1, height: 1),
+              ),
+            ),
+          ),
           // 1. Clean Map Canvas
           _buildMapCanvas(),
 

@@ -412,7 +412,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
   bool _authReconcileInProgress = false;
   final bool _isBootstrapping = false;
   bool _authListenerAttached = false;
-  bool _isPrivacyShieldActive = false;
+  bool _isPrivacyShieldActive = kReleaseMode;
   String? _privacyShieldError;
   bool _isDeviceCompromised = false;
   bool _isReauthenticating = false;
@@ -646,7 +646,13 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         }
         return;
       }
-      unawaited(AppSecurityService.instance.recordActivity());
+      final enforceSecurity =
+          kReleaseMode || !OfflineModeService.instance.isOfflineMode;
+      if (enforceSecurity) {
+        await _checkSessionExpirationAndUnlock();
+      } else {
+        unawaited(AppSecurityService.instance.recordActivity());
+      }
       unawaited(_handleInitialNotificationLaunch());
 
       // Initialize background Health synchronization worker asynchronously
@@ -788,18 +794,29 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
   Future<void> _checkSessionExpirationAndUnlock() async {
     if (_isReauthenticating) return;
     try {
+      final lockoutLoaded = await AppSecurityService.instance
+          .loadLockoutState();
+      if (!lockoutLoaded && kReleaseMode) {
+        if (mounted) {
+          setState(() => _isPrivacyShieldActive = true);
+        }
+        return;
+      }
+      if (AppSecurityService.instance.isLockedOut) {
+        final wait =
+            AppSecurityService.instance.remainingLockoutDuration.inSeconds;
+        debugPrint(
+          '[Security] Biometric authentication is locked out ($wait s remaining)',
+        );
+        if (mounted) {
+          setState(() => _isPrivacyShieldActive = true);
+        }
+        return;
+      }
       final isExpired = await AppSecurityService.instance.isSessionExpired();
       if (isExpired) {
-        if (AppSecurityService.instance.isLockedOut) {
-          final wait =
-              AppSecurityService.instance.remainingLockoutDuration.inSeconds;
-          debugPrint(
-            '[Security] Biometric authentication is locked out ($wait s remaining)',
-          );
-          if (mounted) {
-            setState(() => _isPrivacyShieldActive = true);
-          }
-          return;
+        if (mounted && !_isPrivacyShieldActive) {
+          setState(() => _isPrivacyShieldActive = true);
         }
         _isReauthenticating = true;
         final unlocked = await AppSecurityService.instance

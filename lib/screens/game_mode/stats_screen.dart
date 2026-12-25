@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/app_mode_icon.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/effects/liquid_wave_progress.dart';
 import '../../localization/app_strings.dart';
 
@@ -132,24 +133,27 @@ class _StatsScreenState extends State<StatsScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
-            16,
-            28,
+        child: CyraFocusVisibilityScope(
+          topObscuredHeight: MediaQuery.paddingOf(context).top + kToolbarHeight,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
+              16,
+              28,
+            ),
+            children: [
+              _buildHeroCard(),
+              const SizedBox(height: 16),
+              _buildRadar(context),
+              const SizedBox(height: 16),
+              _buildStatBars(context),
+              const SizedBox(height: 16),
+              _buildPBTable(),
+              const SizedBox(height: 16),
+              _buildCareerTotals(),
+            ],
           ),
-          children: [
-            _buildHeroCard(),
-            const SizedBox(height: 16),
-            _buildRadar(context),
-            const SizedBox(height: 16),
-            _buildStatBars(context),
-            const SizedBox(height: 16),
-            _buildPBTable(),
-            const SizedBox(height: 16),
-            _buildCareerTotals(),
-          ],
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_context.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 
 class UserContextScreen extends StatefulWidget {
   const UserContextScreen({super.key});
@@ -464,15 +465,18 @@ class _UserContextScreenState extends State<UserContextScreen>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: _accentBlue))
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildScheduleTab(),
-                _buildEnvironmentTab(),
-                _buildPrehabTab(),
-                _buildPhysiologyTab(),
-                _buildCoachingTab(),
-              ],
+          : CyraFocusVisibilityScope(
+              bottomObscuredHeight: 88,
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildScheduleTab(),
+                  _buildEnvironmentTab(),
+                  _buildPrehabTab(),
+                  _buildPhysiologyTab(),
+                  _buildCoachingTab(),
+                ],
+              ),
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isSaving ? null : _saveContext,

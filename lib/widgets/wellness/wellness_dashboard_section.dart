@@ -442,12 +442,14 @@ class WellnessCockpitCard extends StatelessWidget {
               SizedBox(
                 width: 76,
                 height: 76,
-                child: CircularProgressIndicator(
-                  value: 1.0,
-                  strokeWidth: 6,
-                  backgroundColor: Colors.transparent,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    scoreColor.withValues(alpha: 0.15),
+                child: ExcludeSemantics(
+                  child: CircularProgressIndicator(
+                    value: 1.0,
+                    strokeWidth: 6,
+                    backgroundColor: Colors.transparent,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      scoreColor.withValues(alpha: 0.15),
+                    ),
                   ),
                 ),
               ),
@@ -460,6 +462,7 @@ class WellnessCockpitCard extends StatelessWidget {
                   strokeCap: StrokeCap.round,
                   backgroundColor: Colors.transparent,
                   valueColor: AlwaysStoppedAnimation<Color>(scoreColor),
+                  semanticsLabel: 'Readiness score',
                 ),
               ),
               Column(
@@ -1108,12 +1111,14 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                 SizedBox(
                   width: 88,
                   height: 88,
-                  child: CircularProgressIndicator(
-                    value: 1.0,
-                    strokeWidth: 7,
-                    backgroundColor: Colors.transparent,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      palette.accent.withValues(alpha: 0.16),
+                  child: ExcludeSemantics(
+                    child: CircularProgressIndicator(
+                      value: 1.0,
+                      strokeWidth: 7,
+                      backgroundColor: Colors.transparent,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        palette.accent.withValues(alpha: 0.16),
+                      ),
                     ),
                   ),
                 ),
@@ -1126,6 +1131,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                     strokeCap: StrokeCap.round,
                     backgroundColor: Colors.transparent,
                     valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
+                    semanticsLabel: 'Recovery score',
                   ),
                 ),
                 Icon(palette.icon, color: palette.accent, size: 30),
@@ -4220,12 +4226,14 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
               SizedBox(
                 width: size,
                 height: size,
-                child: CircularProgressIndicator(
-                  value: 1.0,
-                  strokeWidth: strokeWidth,
-                  backgroundColor: Colors.transparent,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    accent.withValues(alpha: 0.14),
+                child: ExcludeSemantics(
+                  child: CircularProgressIndicator(
+                    value: 1.0,
+                    strokeWidth: strokeWidth,
+                    backgroundColor: Colors.transparent,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      accent.withValues(alpha: 0.14),
+                    ),
                   ),
                 ),
               ),
@@ -4238,6 +4246,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                   strokeCap: StrokeCap.round,
                   backgroundColor: Colors.transparent,
                   valueColor: AlwaysStoppedAnimation<Color>(accent),
+                  semanticsLabel: 'Metric score',
                 ),
               ),
               Center(child: center),

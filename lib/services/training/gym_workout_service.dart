@@ -840,7 +840,7 @@ class GymWorkoutService {
     );
 
     final fatigue = await computeMuscleFatigue(now: workout.timestamp);
-    AppRefreshService.instance.bump();
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
 
     return GymWorkoutCompletionResult(
       workout: workout,

@@ -2,6 +2,20 @@ import 'package:flutter/foundation.dart';
 
 import 'command_deck_service.dart';
 
+/// Domains whose leaf caches should be invalidated on a refresh bump.
+///
+/// Passing `null`, an empty set, or [RefreshDomain.all] wipes every leaf cache
+/// (used for account switches, full restores, and sign-out).
+enum RefreshDomain {
+  training,
+  nutrition,
+  sleep,
+  wellness,
+  athletics,
+  settings,
+  all,
+}
+
 class AppRefreshService {
   AppRefreshService._();
 
@@ -16,11 +30,11 @@ class AppRefreshService {
     bump();
   }
 
-  void bump() {
+  void bump({Set<RefreshDomain>? domains}) {
     if (!_invalidating) {
       _invalidating = true;
       try {
-        CommandDeckService.clearCache();
+        CommandDeckService.clearCache(domains: domains);
       } finally {
         _invalidating = false;
       }

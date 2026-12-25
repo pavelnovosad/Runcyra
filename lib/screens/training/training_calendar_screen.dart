@@ -60,6 +60,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   Map<DateTime, List<SupplementRoutineEntry>> _supplementEntriesByDate = {};
   Map<String, List<({WeeklyPlan plan, PlannedWorkout workout})>>
   _plannedByDateKey = const {};
+  Map<DateTime, List<PlannedWorkout>> _plannedWorkoutsByDate = const {};
 
   static String _dateKey(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
@@ -246,6 +247,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
 
     final plannedByDateKey =
         <String, List<({WeeklyPlan plan, PlannedWorkout workout})>>{};
+    final plannedWorkoutsByDate = <DateTime, List<PlannedWorkout>>{};
     for (final plan in weeklyPlans) {
       final monday = DateTime(
         plan.weekStartDate.year,
@@ -254,11 +256,15 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       );
       for (final workout in plan.workouts) {
         final workoutDate = monday.add(Duration(days: workout.day.index));
+        final normalizedDate = calendarDay(workoutDate);
         final key = _dateKey(workoutDate);
         plannedByDateKey.putIfAbsent(key, () => []).add((
           plan: plan,
           workout: workout,
         ));
+        plannedWorkoutsByDate
+            .putIfAbsent(normalizedDate, () => [])
+            .add(workout);
       }
     }
 
@@ -269,6 +275,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       _hydrationEntriesByDate = hydrationEntriesByDate;
       _supplementEntriesByDate = supplementEntriesByDate;
       _plannedByDateKey = plannedByDateKey;
+      _plannedWorkoutsByDate = plannedWorkoutsByDate;
       _monthDistance = sessions.fold<double>(0, (sum, s) => sum + s.distance);
       _monthDuration = sessions.fold<Duration>(
         Duration.zero,
@@ -410,6 +417,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       builder: (ctx) => DayActivitySheet(
         date: normalized,
         trainingSessions: sessions,
+        plannedWorkouts: _plannedWorkoutsByDate[normalized] ?? const [],
         mealEntries: mealEntries,
         hydrationEntries: hydrationEntries,
         supplementEntries: supplementEntries,
@@ -923,6 +931,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                       mealEntriesByDate: _mealEntriesByDate,
                       hydrationEntriesByDate: _hydrationEntriesByDate,
                       supplementEntriesByDate: _supplementEntriesByDate,
+                      plannedWorkoutsByDate: _plannedWorkoutsByDate,
                       metric: _metric,
                       sportFilter: _sportFilter,
                       maxMetricValueOverride: _cachedMaxMetricValue,
@@ -939,6 +948,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                       hydrationEntriesByDate: _hydrationEntriesByDate,
                       supplementEntriesByDate: _supplementEntriesByDate,
                       trainingSessionsByDate: _sessionsByDate,
+                      plannedWorkoutsByDate: _plannedWorkoutsByDate,
                       metric: _metric,
                       sportFilter: _sportFilter,
                       maxMetricValueOverride: _cachedMaxMetricValue,
@@ -983,7 +993,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
               ),
               title: entry.workout.title,
               subtitle: _plannedWorkoutSubtitle(entry.workout),
-              trailing: entry.workout.type == TrainingType.rest
+              trailing:
+                  (entry.workout.type == TrainingType.rest ||
+                      entry.workout.isCompleted)
                   ? null
                   : IconButton(
                       tooltip: 'Move'.tr(context),
@@ -1020,18 +1032,36 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     WeeklyPlan plan,
     PlannedWorkout workout,
   ) async {
+    if (workout.isCompleted || workout.type == TrainingType.rest) return;
     HapticService.selection();
     final messenger = ScaffoldMessenger.of(context);
     final movedMsg = 'Workout moved'.tr(context);
+    final swappedMsg = 'Workouts swapped'.tr(context);
     final skippedMsg = 'Workout skipped'.tr(context);
+    final swappableWorkouts = plan.workouts
+        .where(
+          (w) =>
+              w.id != workout.id &&
+              !w.isCompleted &&
+              w.type != TrainingType.rest &&
+              w.day != workout.day,
+        )
+        .toList();
     final selection = await CyraModal.showActionSheet<String>(
       context: context,
       title: workout.title,
       actions: <CyraActionSheetItem<String>>[
         for (final day in WeekDay.values)
+          if (day != workout.day)
+            CyraActionSheetItem<String>(
+              label: day.fullName.tr(context),
+              value: 'move:${day.name}',
+            ),
+        for (final other in swappableWorkouts)
           CyraActionSheetItem<String>(
-            label: day.fullName.tr(context),
-            value: 'move:${day.name}',
+            label:
+                '${'Swap with'.tr(context)}: ${other.day.fullName.tr(context)} (${other.title})',
+            value: 'swap:${other.id}',
           ),
         CyraActionSheetItem<String>(
           label: 'Skip'.tr(context),
@@ -1042,11 +1072,21 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     );
     if (selection == null || !mounted) return;
     final bool ok;
+    final String feedback;
     if (selection == 'skip') {
       ok = await _planService.skipWorkout(
         planId: plan.id,
         workoutId: workout.id,
       );
+      feedback = skippedMsg;
+    } else if (selection.startsWith('swap:')) {
+      final otherId = selection.replaceFirst('swap:', '');
+      ok = await _planService.swapWorkoutDays(
+        planId: plan.id,
+        firstWorkoutId: workout.id,
+        secondWorkoutId: otherId,
+      );
+      feedback = swappedMsg;
     } else {
       final dayName = selection.replaceFirst('move:', '');
       final targetDay = WeekDay.values.firstWhere((d) => d.name == dayName);
@@ -1055,13 +1095,12 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
         workoutId: workout.id,
         targetDay: targetDay,
       );
+      feedback = movedMsg;
     }
     if (!mounted || !ok) return;
     HapticService.success();
     await _loadData(skipBackgroundSync: true);
-    messenger.showSnackBar(
-      SnackBar(content: Text(selection == 'skip' ? skippedMsg : movedMsg)),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(feedback)));
   }
 }
 

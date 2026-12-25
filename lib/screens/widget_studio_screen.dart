@@ -656,9 +656,13 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                           SizedBox(
                             width: 14,
                             height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: neonCyan,
+                            child: Semantics(
+                              liveRegion: true,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: neonCyan,
+                                semanticsLabel: 'Updating widget preview',
+                              ),
                             ),
                           ),
                           SizedBox(width: 10),
@@ -1005,12 +1009,16 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                               _shareCreatorSurface(creator);
                             },
                       icon: _sharingCreatorId == creator.id
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                              child: Semantics(
+                                liveRegion: true,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                  semanticsLabel: 'Exporting widget',
+                                ),
                               ),
                             )
                           : const Icon(Icons.ios_share_rounded),
@@ -1029,12 +1037,16 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                               _exportAsPng(creator);
                             },
                       icon: _sharingCreatorId == creator.id
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                              child: Semantics(
+                                liveRegion: true,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                  semanticsLabel: 'Exporting widget',
+                                ),
                               ),
                             )
                           : const Icon(
@@ -1431,12 +1443,17 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                               }
                                             },
                                       icon: isSharingFromSheet
-                                          ? const SizedBox(
+                                          ? SizedBox(
                                               width: 16,
                                               height: 16,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: AppTheme.shellText,
+                                              child: Semantics(
+                                                liveRegion: true,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: AppTheme.shellText,
+                                                  semanticsLabel:
+                                                      'Sharing widget image',
+                                                ),
                                               ),
                                             )
                                           : const Icon(Icons.share_rounded),

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
+import '../../models/training_plan.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -439,6 +440,7 @@ class StravaWeeklyLogView extends StatelessWidget {
   final Map<DateTime, List<FoodEntry>> mealEntriesByDate;
   final Map<DateTime, List<HydrationEntry>> hydrationEntriesByDate;
   final Map<DateTime, List<SupplementRoutineEntry>> supplementEntriesByDate;
+  final Map<DateTime, List<PlannedWorkout>> plannedWorkoutsByDate;
   final StravaCalendarMetric metric;
   final ActivityType? sportFilter;
   final double? maxMetricValueOverride;
@@ -453,6 +455,7 @@ class StravaWeeklyLogView extends StatelessWidget {
     required this.mealEntriesByDate,
     required this.hydrationEntriesByDate,
     required this.supplementEntriesByDate,
+    this.plannedWorkoutsByDate = const {},
     this.metric = StravaCalendarMetric.distance,
     this.sportFilter,
     this.maxMetricValueOverride,
@@ -702,6 +705,11 @@ class StravaWeeklyLogView extends StatelessWidget {
     final supplements = supplementEntriesByDate[normalized] ?? const [];
     final hasNutrition =
         meals.isNotEmpty || hydration.isNotEmpty || supplements.isNotEmpty;
+    final planned = (plannedWorkoutsByDate[normalized] ?? const [])
+        .where((w) => w.type != TrainingType.rest)
+        .toList();
+    final hasPlanned = planned.isNotEmpty;
+    final allPlannedDone = hasPlanned && planned.every((w) => w.isCompleted);
 
     return CyraFocusableTap(
       onTap: () {
@@ -778,22 +786,36 @@ class StravaWeeklyLogView extends StatelessWidget {
                               maxMetricValue,
                               () => onDayTap(date),
                             ))
-                    : _buildRestDayDot(isCurrentMonth),
+                    : (hasPlanned
+                          ? _buildPlannedDayBadge(
+                              isCompleted: allPlannedDone,
+                              isCurrentMonth: isCurrentMonth,
+                            )
+                          : _buildRestDayDot(isCurrentMonth)),
               ),
             ),
 
             const SizedBox(height: 4),
-            // Micro-indicators for nutrition
+            // Micro-indicators for planned workouts & nutrition
             SizedBox(
               height: 4,
-              child: hasNutrition
+              child: hasNutrition || hasPlanned
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (meals.isNotEmpty)
+                        if (hasPlanned)
+                          _MicroDot(
+                            color: allPlannedDone
+                                ? const Color(0xFF34C759)
+                                : StravaSportPalette.runOrange,
+                          ),
+                        if (meals.isNotEmpty) ...[
+                          if (hasPlanned) const SizedBox(width: 2),
                           const _MicroDot(color: Color(0xFFF59E0B)),
+                        ],
                         if (hydration.isNotEmpty) ...[
-                          if (meals.isNotEmpty) const SizedBox(width: 2),
+                          if (hasPlanned || meals.isNotEmpty)
+                            const SizedBox(width: 2),
                           const _MicroDot(color: Color(0xFF38BDF8)),
                         ],
                       ],
@@ -868,6 +890,32 @@ class StravaWeeklyLogView extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPlannedDayBadge({
+    required bool isCompleted,
+    required bool isCurrentMonth,
+  }) {
+    final color = isCompleted
+        ? const Color(0xFF34C759)
+        : StravaSportPalette.runOrange;
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: isCurrentMonth ? 0.14 : 0.08),
+        border: Border.all(
+          color: color.withValues(alpha: isCurrentMonth ? 0.72 : 0.38),
+          width: 1.4,
+        ),
+      ),
+      child: Icon(
+        isCompleted ? Icons.check_rounded : Icons.event_note_rounded,
+        size: 13,
+        color: color.withValues(alpha: isCurrentMonth ? 1.0 : 0.55),
       ),
     );
   }
@@ -968,6 +1016,7 @@ class ActivityMonthCalendar extends StatelessWidget {
   final Map<DateTime, List<HydrationEntry>> hydrationEntriesByDate;
   final Map<DateTime, List<SupplementRoutineEntry>> supplementEntriesByDate;
   final Map<DateTime, List<TrainingSession>> trainingSessionsByDate;
+  final Map<DateTime, List<PlannedWorkout>> plannedWorkoutsByDate;
   final StravaCalendarMetric metric;
   final ActivityType? sportFilter;
   final double? maxMetricValueOverride;
@@ -984,6 +1033,7 @@ class ActivityMonthCalendar extends StatelessWidget {
     required this.hydrationEntriesByDate,
     required this.supplementEntriesByDate,
     required this.trainingSessionsByDate,
+    this.plannedWorkoutsByDate = const {},
     this.metric = StravaCalendarMetric.distance,
     this.sportFilter,
     this.maxMetricValueOverride,
@@ -1414,6 +1464,11 @@ class ActivityMonthCalendar extends StatelessWidget {
     final hasHydration = hydration.isNotEmpty;
     final hasSupplements = supplements.isNotEmpty;
     final hasNutrition = hasMeals || hasHydration || hasSupplements;
+    final planned = (plannedWorkoutsByDate[date] ?? const [])
+        .where((w) => w.type != TrainingType.rest)
+        .toList();
+    final hasPlanned = planned.isNotEmpty;
+    final allPlannedDone = hasPlanned && planned.every((w) => w.isCompleted);
 
     final primaryColor = hasTraining
         ? StravaSportPalette.colorFor(sessions.first.activityType)
@@ -1484,27 +1539,66 @@ class ActivityMonthCalendar extends StatelessWidget {
                               onTap: () => onDayTap(date),
                             )
                           : _buildMiniBubbleCluster(sessions))
-                    : Container(
-                        width: 3,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                    : (hasPlanned
+                          ? Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color:
+                                    (allPlannedDone
+                                            ? const Color(0xFF34C759)
+                                            : StravaSportPalette.runOrange)
+                                        .withValues(alpha: 0.14),
+                                border: Border.all(
+                                  color:
+                                      (allPlannedDone
+                                              ? const Color(0xFF34C759)
+                                              : StravaSportPalette.runOrange)
+                                          .withValues(alpha: 0.7),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Icon(
+                                allPlannedDone
+                                    ? Icons.check_rounded
+                                    : Icons.event_note_rounded,
+                                size: 10,
+                                color: allPlannedDone
+                                    ? const Color(0xFF34C759)
+                                    : StravaSportPalette.runOrange,
+                              ),
+                            )
+                          : Container(
+                              width: 3,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.14),
+                                shape: BoxShape.circle,
+                              ),
+                            )),
               ),
             ),
 
-            // Micro dots for nutrition
+            // Micro dots for planned workouts & nutrition
             SizedBox(
               height: 4,
-              child: hasNutrition
+              child: hasNutrition || hasPlanned
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (hasMeals) const _MicroDot(color: Color(0xFFF59E0B)),
+                        if (hasPlanned)
+                          _MicroDot(
+                            color: allPlannedDone
+                                ? const Color(0xFF34C759)
+                                : StravaSportPalette.runOrange,
+                          ),
+                        if (hasMeals) ...[
+                          if (hasPlanned) const SizedBox(width: 2),
+                          const _MicroDot(color: Color(0xFFF59E0B)),
+                        ],
                         if (hasHydration) ...[
-                          if (hasMeals) const SizedBox(width: 2),
+                          if (hasPlanned || hasMeals) const SizedBox(width: 2),
                           const _MicroDot(color: Color(0xFF38BDF8)),
                         ],
                       ],
@@ -1816,6 +1910,7 @@ class _NavChevronButton extends StatelessWidget {
 class DayActivitySheet extends StatefulWidget {
   final DateTime date;
   final List<TrainingSession> trainingSessions;
+  final List<PlannedWorkout> plannedWorkouts;
   final List<FoodEntry> mealEntries;
   final List<HydrationEntry> hydrationEntries;
   final List<SupplementRoutineEntry> supplementEntries;
@@ -1829,6 +1924,7 @@ class DayActivitySheet extends StatefulWidget {
     super.key,
     required this.date,
     required this.trainingSessions,
+    this.plannedWorkouts = const [],
     required this.mealEntries,
     required this.hydrationEntries,
     required this.supplementEntries,
@@ -2073,7 +2169,8 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
   }
 
   Widget _buildStravaWorkoutsList() {
-    if (widget.trainingSessions.isEmpty) {
+    final planned = widget.plannedWorkouts;
+    if (widget.trainingSessions.isEmpty && planned.isEmpty) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(32),
@@ -2105,14 +2202,107 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
       );
     }
 
+    final totalCount =
+        (planned.isNotEmpty ? planned.length + 1 : 0) +
+        widget.trainingSessions.length;
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-      itemCount: widget.trainingSessions.length,
+      itemCount: totalCount,
       separatorBuilder: (context, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
-        final session = widget.trainingSessions[index];
-        return _buildStravaWorkoutCard(session);
+        if (planned.isNotEmpty) {
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(left: 4, top: 2),
+              child: Text(
+                'Planned workouts'.tr(context),
+                style: const TextStyle(
+                  color: Color(0xFF6C6C70),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            );
+          }
+          if (index <= planned.length) {
+            return _buildPlannedWorkoutCard(planned[index - 1]);
+          }
+          return _buildStravaWorkoutCard(
+            widget.trainingSessions[index - planned.length - 1],
+          );
+        }
+        return _buildStravaWorkoutCard(widget.trainingSessions[index]);
       },
+    );
+  }
+
+  Widget _buildPlannedWorkoutCard(PlannedWorkout workout) {
+    final isRest = workout.type == TrainingType.rest;
+    final accent = workout.isCompleted
+        ? const Color(0xFF34C759)
+        : (isRest ? const Color(0xFF8E8E93) : StravaSportPalette.runOrange);
+    final parts = <String>[
+      workout.isCompleted ? 'Completed'.tr(context) : 'Planned'.tr(context),
+    ];
+    final dist = workout.plannedDistance;
+    if (dist != null && dist > 0) {
+      parts.add(UnitPreferencesService.instance.formatDistance(dist));
+    }
+    final dur = workout.plannedDuration;
+    if (dur != null && dur.inMinutes > 0) {
+      parts.add(RunCyraFormatters.formatCompactDuration(dur));
+    }
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.28), width: 1.0),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              workout.isCompleted
+                  ? Icons.check_circle_rounded
+                  : (isRest ? Icons.hotel_rounded : Icons.event_note_rounded),
+              color: accent,
+              size: 19,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  workout.title,
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  parts.join(' • '),
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -440,7 +440,10 @@ class TrainingPlanService {
       isCompleted: true,
       actualSessionId: actualSessionId,
     );
-    await saveWeeklyPlan(match.plan.copyWith(workouts: updatedWorkouts));
+    await saveWeeklyPlan(
+      match.plan.copyWith(workouts: updatedWorkouts),
+      expectedEpoch: epoch,
+    );
     return true;
   }
 
@@ -456,11 +459,15 @@ class TrainingPlanService {
     final workoutIndex = plan.workouts.indexWhere((w) => w.id == workoutId);
     if (workoutIndex < 0) return false;
     final existing = plan.workouts[workoutIndex];
+    if (existing.isCompleted) return false;
     if (existing.day == targetDay) return true;
 
     final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
     updatedWorkouts[workoutIndex] = existing.copyWith(day: targetDay);
-    await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    await saveWeeklyPlan(
+      plan.copyWith(workouts: updatedWorkouts),
+      expectedEpoch: epoch,
+    );
     if (_cacheEpoch != epoch) return false;
     await markCoachDataChanged('Workout rescheduled', expectedEpoch: epoch);
     return true;
@@ -480,14 +487,18 @@ class TrainingPlanService {
       (w) => w.id == secondWorkoutId,
     );
     if (firstIndex < 0 || secondIndex < 0) return false;
-    if (firstIndex == secondIndex) return true;
-
     final first = plan.workouts[firstIndex];
     final second = plan.workouts[secondIndex];
+    if (first.isCompleted || second.isCompleted) return false;
+    if (firstIndex == secondIndex) return true;
+
     final updatedWorkouts = List<PlannedWorkout>.from(plan.workouts);
     updatedWorkouts[firstIndex] = first.copyWith(day: second.day);
     updatedWorkouts[secondIndex] = second.copyWith(day: first.day);
-    await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    await saveWeeklyPlan(
+      plan.copyWith(workouts: updatedWorkouts),
+      expectedEpoch: epoch,
+    );
     if (_cacheEpoch != epoch) return false;
     await markCoachDataChanged('Workouts swapped', expectedEpoch: epoch);
     return true;
@@ -507,6 +518,7 @@ class TrainingPlanService {
     if (workoutIndex < 0) return false;
 
     final existing = plan.workouts[workoutIndex];
+    if (existing.isCompleted) return false;
     final note = (reason != null && reason.trim().isNotEmpty)
         ? 'Skipped (${existing.title}): ${reason.trim()}'
         : 'Skipped (${existing.title})';
@@ -516,7 +528,10 @@ class TrainingPlanService {
       isCompleted: false,
       description: note,
     );
-    await saveWeeklyPlan(plan.copyWith(workouts: updatedWorkouts));
+    await saveWeeklyPlan(
+      plan.copyWith(workouts: updatedWorkouts),
+      expectedEpoch: epoch,
+    );
     if (_cacheEpoch != epoch) return false;
     await markCoachDataChanged('Workout skipped', expectedEpoch: epoch);
     return true;
@@ -546,7 +561,7 @@ class TrainingPlanService {
     );
 
     final updatedPlan = plan.copyWith(workouts: updatedWorkouts);
-    await saveWeeklyPlan(updatedPlan);
+    await saveWeeklyPlan(updatedPlan, expectedEpoch: epoch);
     if (_cacheEpoch != epoch) return;
     await markCoachDataChanged('Workout review saved', expectedEpoch: epoch);
   }

@@ -1258,11 +1258,15 @@ class _TrainingSessionDetailScreenState
                                     );
                                   },
                             icon: isSaving
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 16,
                                     height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                                    child: Semantics(
+                                      liveRegion: true,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        semanticsLabel: 'Saving image',
+                                      ),
                                     ),
                                   )
                                 : const Icon(Icons.download_rounded),
@@ -1293,12 +1297,16 @@ class _TrainingSessionDetailScreenState
                                     );
                                   },
                             icon: isSharing
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 16,
                                     height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                                    child: Semantics(
+                                      liveRegion: true,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                        semanticsLabel: 'Sharing workout card',
+                                      ),
                                     ),
                                   )
                                 : const Icon(Icons.send_rounded),
@@ -3018,10 +3026,16 @@ class _TrainingSessionDetailScreenState
                             );
                           },
                     icon: isSharing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 14,
                             height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                semanticsLabel: 'Processing workout action',
+                              ),
+                            ),
                           )
                         : const Icon(Icons.ios_share_rounded),
                     label: Text(isSharing ? 'Sharing...'.tr() : 'Share'.tr()),
@@ -3039,10 +3053,16 @@ class _TrainingSessionDetailScreenState
                             );
                           },
                     icon: isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 14,
                             height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                semanticsLabel: 'Processing workout action',
+                              ),
+                            ),
                           )
                         : const Icon(Icons.download_rounded),
                     label: Text(isSaving ? 'Saving...'.tr() : 'Save'.tr()),
@@ -4205,10 +4225,16 @@ class _TrainingSessionDetailScreenState
           ),
           const SizedBox(height: 18),
           if (_isLoadingVo2)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Center(
-                child: CircularProgressIndicator(color: Color(0xFF007AFF)),
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    color: Color(0xFF007AFF),
+                    semanticsLabel: 'Loading VO2 max analysis',
+                  ),
+                ),
               ),
             )
           else if (summary == null || !summary.hasData)

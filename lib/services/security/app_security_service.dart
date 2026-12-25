@@ -38,6 +38,33 @@ class AppSecurityService {
   static const String _lastActivityKey = 'security_last_activity';
   static final RegExp _tracerPidRe = RegExp(r'TracerPid:\s*(\d+)');
 
+  @visibleForTesting
+  Future<String?> Function(String key)? secureReadOverride;
+
+  @visibleForTesting
+  Future<void> Function(String key, String value)? secureWriteOverride;
+
+  @visibleForTesting
+  Future<void> Function(String key)? secureDeleteOverride;
+
+  Future<String?> _storageRead(String key) {
+    final override = secureReadOverride;
+    if (override != null) return override(key);
+    return _secureStorage.read(key: key);
+  }
+
+  Future<void> _storageWrite(String key, String value) {
+    final override = secureWriteOverride;
+    if (override != null) return override(key, value);
+    return _secureStorage.write(key: key, value: value);
+  }
+
+  Future<void> _storageDelete(String key) {
+    final override = secureDeleteOverride;
+    if (override != null) return override(key);
+    return _secureStorage.delete(key: key);
+  }
+
   DateTime? _lastActivity;
 
   // ─── Jailbreak / root / anti-tamper heuristics ─────────────────────────────
@@ -664,10 +691,7 @@ class AppSecurityService {
   Future<void> recordActivity() async {
     _lastActivity = DateTime.now();
     try {
-      await _secureStorage.write(
-        key: _lastActivityKey,
-        value: _lastActivity!.toIso8601String(),
-      );
+      await _storageWrite(_lastActivityKey, _lastActivity!.toIso8601String());
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(
@@ -690,9 +714,10 @@ class AppSecurityService {
             const Duration(seconds: 60)) {
       _lastStorageActivityWrite = now;
       unawaited(
-        _secureStorage
-            .write(key: _lastActivityKey, value: now.toIso8601String())
-            .catchError((_) {}),
+        _storageWrite(
+          _lastActivityKey,
+          now.toIso8601String(),
+        ).catchError((_) {}),
       );
     }
   }
@@ -703,13 +728,13 @@ class AppSecurityService {
   }
 
   /// Returns true when the session has exceeded [sessionTimeout] since the last
-  /// recorded activity. Call this when the app resumes from background.
+  /// recorded activity. Call this when the app resumes from background or cold starts.
   Future<bool> isSessionExpired() async {
     if (_lastActivity != null) {
       return DateTime.now().difference(_lastActivity!) > sessionTimeout;
     }
     try {
-      final raw = await _secureStorage.read(key: _lastActivityKey);
+      final raw = await _storageRead(_lastActivityKey);
       if (raw == null) return false;
       final last = DateTime.tryParse(raw);
       if (last == null) return false;
@@ -720,12 +745,21 @@ class AppSecurityService {
     }
   }
 
+  /// Hydrates persisted lockout state and checks whether the app must remain
+  /// locked behind the privacy shield on cold start or resume.
+  Future<bool> requiresSessionUnlock() async {
+    final lockoutLoaded = await loadLockoutState();
+    if (!lockoutLoaded && kReleaseMode) return true;
+    if (isLockedOut) return true;
+    return isSessionExpired();
+  }
+
   /// Clears the stored activity timestamp (call on sign-out).
   Future<void> clearSession() async {
     _lastActivity = null;
     _lastStorageActivityWrite = null;
     try {
-      await _secureStorage.delete(key: _lastActivityKey);
+      await _storageDelete(_lastActivityKey);
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(
@@ -771,13 +805,14 @@ class AppSecurityService {
   Duration get remainingLockoutDuration =>
       isLockedOut ? _lockoutUntil!.difference(DateTime.now()) : Duration.zero;
 
+  /// Loads persisted biometric lockout counters from secure storage.
+  Future<bool> loadLockoutState() => _loadLockoutState();
+
   Future<bool> _loadLockoutState() async {
     if (_lockoutLoaded) return true;
     try {
-      final attemptsRaw = await _secureStorage.read(
-        key: _kFailedAuthAttemptsKey,
-      );
-      final untilRaw = await _secureStorage.read(key: _kLockoutUntilMsKey);
+      final attemptsRaw = await _storageRead(_kFailedAuthAttemptsKey);
+      final untilRaw = await _storageRead(_kLockoutUntilMsKey);
       final parsedAttempts = int.tryParse(attemptsRaw ?? '');
       final parsedUntilMs = int.tryParse(untilRaw ?? '');
       if (parsedAttempts != null && parsedAttempts > 0) {
@@ -813,20 +848,20 @@ class AppSecurityService {
   Future<bool> _persistLockoutState() async {
     try {
       if (_failedAuthAttempts <= 0 && _lockoutUntil == null) {
-        await _secureStorage.delete(key: _kFailedAuthAttemptsKey);
-        await _secureStorage.delete(key: _kLockoutUntilMsKey);
+        await _storageDelete(_kFailedAuthAttemptsKey);
+        await _storageDelete(_kLockoutUntilMsKey);
       } else {
-        await _secureStorage.write(
-          key: _kFailedAuthAttemptsKey,
-          value: _failedAuthAttempts.toString(),
+        await _storageWrite(
+          _kFailedAuthAttemptsKey,
+          _failedAuthAttempts.toString(),
         );
         if (_lockoutUntil != null) {
-          await _secureStorage.write(
-            key: _kLockoutUntilMsKey,
-            value: _lockoutUntil!.millisecondsSinceEpoch.toString(),
+          await _storageWrite(
+            _kLockoutUntilMsKey,
+            _lockoutUntil!.millisecondsSinceEpoch.toString(),
           );
         } else {
-          await _secureStorage.delete(key: _kLockoutUntilMsKey);
+          await _storageDelete(_kLockoutUntilMsKey);
         }
       }
       return true;
@@ -842,13 +877,24 @@ class AppSecurityService {
     }
   }
 
+  /// Clears in-memory session and lockout state (simulating a cold restart)
+  /// without erasing underlying storage.
+  @visibleForTesting
+  void resetStateForTesting() {
+    _lastActivity = null;
+    _lastStorageActivityWrite = null;
+    _failedAuthAttempts = 0;
+    _lockoutUntil = null;
+    _lockoutLoaded = false;
+  }
+
   @visibleForTesting
   void resetLockoutForTesting() {
     _failedAuthAttempts = 0;
     _lockoutUntil = null;
     _lockoutLoaded = false;
-    _secureStorage.delete(key: _kFailedAuthAttemptsKey).catchError((_) {});
-    _secureStorage.delete(key: _kLockoutUntilMsKey).catchError((_) {});
+    _storageDelete(_kFailedAuthAttemptsKey).catchError((_) {});
+    _storageDelete(_kLockoutUntilMsKey).catchError((_) {});
   }
 
   /// Returns true when the device supports biometric or PIN authentication.

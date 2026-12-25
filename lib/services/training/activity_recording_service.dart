@@ -87,8 +87,33 @@ class ActivityRecordingService extends ChangeNotifier {
 
   int get sessionEpoch => _sessionEpoch;
 
+  /// Incremented only when [_route] points change (avoids 1 Hz map rebuilds).
+  final ValueNotifier<int> routeVersionNotifier = ValueNotifier<int>(0);
+
+  /// Incremented only when [_splits] change (avoids 1 Hz split-card rebuilds).
+  final ValueNotifier<int> splitsVersionNotifier = ValueNotifier<int>(0);
+
+  /// Updated only when pacer visibility or rounded delta seconds change.
+  final ValueNotifier<int> pacerStateNotifier = ValueNotifier<int>(0);
+
+  void _bumpRouteVersion() {
+    routeVersionNotifier.value = routeVersionNotifier.value + 1;
+  }
+
+  void _bumpSplitsVersion() {
+    splitsVersionNotifier.value = splitsVersionNotifier.value + 1;
+  }
+
+  void _syncPacerNotifier() {
+    final key = hasGhostRunner ? (ghostDeltaSeconds.round() * 2 + 1) : 0;
+    if (pacerStateNotifier.value != key) {
+      pacerStateNotifier.value = key;
+    }
+  }
+
   void _clearRouteAndTelemetry() {
     _route.clear();
+    _bumpRouteVersion();
     _distanceBySecond.clear();
     _speedBySecond.clear();
     _paceBySecond.clear();
@@ -97,6 +122,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _cadenceBySecond.clear();
     _gapBySecond.clear();
     _splits.clear();
+    _bumpSplitsVersion();
     _distanceKm = 0.0;
     _elevationGain = 0;
     _elevationLoss = 0;
@@ -441,6 +467,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastResumeAt = _startedAt;
     _lastPosition = null;
     _route.clear();
+    _bumpRouteVersion();
     _distanceBySecond.clear();
     _speedBySecond.clear();
     _paceBySecond.clear();
@@ -451,6 +478,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _currentGradePercent = 0.0;
     _currentGapSecondsPerKm = null;
     _splits.clear();
+    _bumpSplitsVersion();
     _lastSplitElapsed = Duration.zero;
     _lastSplitDistance = 0.0;
     _lastSplitElevation = 0.0;
@@ -874,6 +902,7 @@ class ActivityRecordingService extends ChangeNotifier {
       _route.add(
         LatLng(latitude: position.latitude, longitude: position.longitude),
       );
+      _bumpRouteVersion();
       _lastPosition = position;
       _lastSplitElevation = position.altitude;
       _lastMovementAt = position.timestamp;
@@ -926,6 +955,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _route.add(
       LatLng(latitude: position.latitude, longitude: position.longitude),
     );
+    _bumpRouteVersion();
     _distanceKm += segmentMeters / 1000;
 
     final elevationDelta = position.altitude - previous.altitude;
@@ -1055,6 +1085,7 @@ class ActivityRecordingService extends ChangeNotifier {
       );
 
       _splits.add(split);
+      _bumpSplitsVersion();
       _nextAutoSplitKm += splitDistance;
       _lastSplitElapsed = currentElapsed;
       _lastSplitDistance = splitIndex * splitDistance;
@@ -1130,6 +1161,7 @@ class ActivityRecordingService extends ChangeNotifier {
     );
 
     _splits.add(split);
+    _bumpSplitsVersion();
     _lastSplitElapsed = currentElapsed;
     _lastSplitDistance = _distanceKm;
     _lastSplitElevation = currentElevation;
@@ -1291,6 +1323,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastMovementAt = _startedAt;
     _lastPosition = null;
     _route.clear();
+    _bumpRouteVersion();
     _distanceBySecond.clear();
     _speedBySecond.clear();
     _paceBySecond.clear();
@@ -1301,6 +1334,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _currentGradePercent = 0.0;
     _currentGapSecondsPerKm = null;
     _splits.clear();
+    _bumpSplitsVersion();
     _lastSplitElapsed = Duration.zero;
     _lastSplitDistance = 0.0;
     _lastSplitElevation = 0.0;
@@ -1341,6 +1375,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _notifyTimer?.cancel();
     _notifyTimer = null;
     _pendingUiNotification = false;
+    _syncPacerNotifier();
     notifyListeners();
   }
 

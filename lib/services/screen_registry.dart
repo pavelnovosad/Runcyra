@@ -990,9 +990,14 @@ class _ShoewiseRoutePlannerLoaderState
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return ShoewiseRoutePlannerScreen(profile: _profile, sessions: _sessions);
@@ -1076,9 +1081,14 @@ class _WellnessDetailLoaderState extends State<WellnessDetailLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return WellnessDetailScreen(
@@ -1157,8 +1167,8 @@ class _UnityWorldLoaderState extends State<UnityWorldLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1166,13 +1176,19 @@ class _UnityWorldLoaderState extends State<UnityWorldLoader> {
               SizedBox(
                 width: 28,
                 height: 28,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.0,
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF007AFF)),
+                child: Semantics(
+                  liveRegion: true,
+                  child: const CircularProgressIndicator(
+                    strokeWidth: 2.0,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Color(0xFF007AFF),
+                    ),
+                    semanticsLabel: 'Loading screen',
+                  ),
                 ),
               ),
-              SizedBox(height: 16),
-              Text(
+              const SizedBox(height: 16),
+              const Text(
                 'RUNCYRA 3D',
                 style: TextStyle(
                   color: Color(0xFF1C1C1E),
@@ -1228,9 +1244,14 @@ class _SponsorScreenLoaderState extends State<SponsorScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return SponsorScreen(
@@ -1320,9 +1341,14 @@ class _CalendarScreenLoaderState extends State<CalendarScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return CalendarScreen(data: _buildSeasonCalendarData(_athlete));
@@ -1363,9 +1389,14 @@ class _TalentTreeScreenLoaderState extends State<TalentTreeScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return TalentTreeScreen(athlete: _athlete);
@@ -1406,9 +1437,14 @@ class _TrainingScreenLoaderState extends State<TrainingScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return TrainingScreen(
@@ -1456,9 +1492,14 @@ class _PhysioRehabScreenLoaderState extends State<PhysioRehabScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return PhysioRehabScreen(athlete: _athlete);
@@ -1500,9 +1541,14 @@ class _RhythmRunnerScreenLoaderState extends State<RhythmRunnerScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return RhythmRunnerScreen(athlete: _athlete);
@@ -1602,9 +1648,14 @@ class _StatsScreenLoaderState extends State<StatsScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return StatsScreen(data: _buildAthleteStatsData(_athlete, _leaderboard));
@@ -1646,9 +1697,14 @@ class _AchievementsScreenLoaderState extends State<AchievementsScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     final hasPb = _athlete.raceHistory.any(
@@ -1735,9 +1791,14 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return SocialHubScreen(
@@ -1885,9 +1946,14 @@ class _NewsWatchlistScreenLoaderState extends State<NewsWatchlistScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
+          ),
+        ),
       );
     }
     return NewsWatchlistScreen(

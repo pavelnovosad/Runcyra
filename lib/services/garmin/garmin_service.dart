@@ -91,8 +91,15 @@ class GarminService {
   Future<int> triggerSync() async {
     if (!isConnected) return 0;
 
+    final trainingEpoch = TrainingService.cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+
     try {
       final token = await _authService.getValidAuthToken();
+      if (trainingEpoch != TrainingService.cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return 0;
+      }
       List<TrainingSession> importedSessions = [];
 
       if (token != null && !token.startsWith('mock_')) {
@@ -121,8 +128,17 @@ class GarminService {
         }
       }
 
+      if (trainingEpoch != TrainingService.cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return 0;
+      }
+
       // Get existing sessions to prevent duplicates
       final existingSessions = await _trainingService.getAllTrainingSessions();
+      if (trainingEpoch != TrainingService.cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return 0;
+      }
       final existingIds = existingSessions.map((s) => s.id).toSet();
 
       final newSessions = <TrainingSession>[];
@@ -139,8 +155,13 @@ class GarminService {
         );
       }
 
+      if (trainingEpoch != TrainingService.cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return 0;
+      }
+
       // 2. Synchronize backup
-      AwsBackupService.instance.scheduleSync();
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
 
       return newSessions.length;
     } catch (e) {

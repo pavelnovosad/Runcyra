@@ -100,7 +100,7 @@ class MeetCalendarService {
           _memoryCacheDayKey = dayKey;
           _memoryCacheAtMs = DateTime.now().millisecondsSinceEpoch;
           // Cache the successful response off the UI isolate
-          await _cacheMeets(response, dayKey: dayKey);
+          await _cacheMeets(response, dayKey: dayKey, expectedEpoch: epoch);
         }
         return meets;
       }
@@ -121,14 +121,22 @@ class MeetCalendarService {
   }
 
   /// Cache API response to SharedPreferences.
-  Future<void> _cacheMeets(List<dynamic> responseData, {String? dayKey}) async {
+  Future<void> _cacheMeets(
+    List<dynamic> responseData, {
+    String? dayKey,
+    int? expectedEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
     try {
       final prefs = await _prefs();
+      if (epoch != _cacheEpoch) return;
       final encoded = await compute(jsonEncode, responseData);
+      if (epoch != _cacheEpoch) return;
       await prefs.setString(_kMeetsCacheKey, encoded);
+      if (epoch != _cacheEpoch) return;
       final ts = DateTime.now().millisecondsSinceEpoch;
       await prefs.setInt(_kMeetsCacheTimestamp, ts);
-      if (dayKey != null) {
+      if (dayKey != null && epoch == _cacheEpoch) {
         await prefs.setString('${_kMeetsCacheKey}_day', dayKey);
       }
     } catch (e) {

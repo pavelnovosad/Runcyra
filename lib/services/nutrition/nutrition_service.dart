@@ -110,7 +110,7 @@ class NutritionService {
     await SecureStorageService.instance.put(key, value);
     if (_cacheEpoch != epoch) return false;
     if (notifyRefresh) {
-      AppRefreshService.instance.bump();
+      AppRefreshService.instance.bump(domains: const {RefreshDomain.nutrition});
     }
     if (scheduleBackup) {
       AwsBackupService.instance.scheduleSync();

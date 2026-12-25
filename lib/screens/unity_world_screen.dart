@@ -260,6 +260,17 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
       backgroundColor: Colors.black,
       body: Stack(
         children: <Widget>[
+          Positioned(
+            top: 0,
+            left: 0,
+            child: IgnorePointer(
+              child: Semantics(
+                header: true,
+                label: 'Runcyra 3D Stadium',
+                child: const SizedBox(width: 1, height: 1),
+              ),
+            ),
+          ),
           Positioned.fill(
             child: UnityWidget(
               fullscreen: true,

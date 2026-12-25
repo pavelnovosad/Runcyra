@@ -569,7 +569,7 @@ class WellnessService {
     if (annotation.tags.isEmpty && trimmedNote.isEmpty) {
       await SecureStorageService.instance.removeBoth(key);
       _annotationCache.remove(key);
-      AppRefreshService.instance.bump();
+      AppRefreshService.instance.bump(domains: const {RefreshDomain.wellness});
       return;
     }
     final payload = jsonEncode(<String, Object>{
@@ -587,7 +587,7 @@ class WellnessService {
       maxEntries: SecureStorageService.maxWellnessAnnotationKeys,
       sortDescending: true,
     );
-    AppRefreshService.instance.bump();
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.wellness});
   }
 
   String _annotationStorageKey(DateTime date) {

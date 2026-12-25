@@ -461,41 +461,44 @@ class _CareerHubScreenState extends State<CareerHubScreen>
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
       body: SafeArea(
-        child: Stack(
-          children: [
-            // Main scroll content
-            CustomScrollView(
-              physics: AppMotion.bouncingScroll,
-              slivers: [
-                _buildHeader(),
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      const SizedBox(height: 12),
-                      _buildSeasonCard(),
-                      const SizedBox(height: 12),
-                      _buildStatsPanel(),
-                      const SizedBox(height: 12),
-                      _buildQuickActions(),
-                      const SizedBox(height: 12),
-                      _buildNavGrid(),
-                      const SizedBox(height: 12),
-                      _buildChallengesStrip(),
-                      const SizedBox(height: 24),
-                    ]),
+        child: CyraFocusVisibilityScope(
+          topObscuredHeight: kToolbarHeight,
+          child: Stack(
+            children: [
+              // Main scroll content
+              CustomScrollView(
+                physics: AppMotion.bouncingScroll,
+                slivers: [
+                  _buildHeader(),
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate([
+                        const SizedBox(height: 12),
+                        _buildSeasonCard(),
+                        const SizedBox(height: 12),
+                        _buildStatsPanel(),
+                        const SizedBox(height: 12),
+                        _buildQuickActions(),
+                        const SizedBox(height: 12),
+                        _buildNavGrid(),
+                        const SizedBox(height: 12),
+                        _buildChallengesStrip(),
+                        const SizedBox(height: 24),
+                      ]),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
 
-            // Post-race result card overlay
-            if (_showResultCard && _lastResult != null) _buildResultOverlay(),
+              // Post-race result card overlay
+              if (_showResultCard && _lastResult != null) _buildResultOverlay(),
 
-            // Career narrative banner (slides in from bottom; z-order above result card)
-            if (_narrativeMoment != null)
-              _buildNarrativeCard(_narrativeMoment!),
-          ],
+              // Career narrative banner (slides in from bottom; z-order above result card)
+              if (_narrativeMoment != null)
+                _buildNarrativeCard(_narrativeMoment!),
+            ],
+          ),
         ),
       ),
     );

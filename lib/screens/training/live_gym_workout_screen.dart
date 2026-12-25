@@ -10,6 +10,7 @@ import '../../services/haptic_service.dart';
 import '../../services/native/watch_connectivity_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../services/training/gym_workout_service.dart';
+import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
@@ -712,158 +713,161 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Live KPI strip
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryLightGray,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                ValueListenableBuilder<Duration>(
-                  valueListenable: _elapsedNotifier,
-                  builder: (_, elapsed, _) =>
-                      _KpiTile(label: 'ČAS', value: _formatDuration(elapsed)),
-                ),
-                _KpiTile(
-                  label: 'TONÁŽ',
-                  value: '${_completedVolumeKg.round()} kg',
-                  accent: const Color(0xFF38BDF8),
-                ),
-                _KpiTile(
-                  label: 'SÉRIE',
-                  value: '$_completedSetsCount',
-                  accent: const Color(0xFF30D158),
-                ),
-                PopupMenuButton<int>(
-                  initialValue: _defaultRestSeconds,
-                  onSelected: (v) => setState(() => _defaultRestSeconds = v),
-                  color: const Color(0xFF1C1C1E),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: 60,
-                      child: Text(
-                        'Pauza 60s',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 90,
-                      child: Text(
-                        'Pauza 90s',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 120,
-                      child: Text(
-                        'Pauza 120s',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 180,
-                      child: Text(
-                        'Pauza 180s',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  ],
-                  child: _KpiTile(
-                    label: 'PAUZA',
-                    value: '${_defaultRestSeconds}s',
-                    accent: const Color(0xFFFF9F0A),
+      body: CyraFocusVisibilityScope(
+        bottomObscuredHeight: 88,
+        child: Column(
+          children: [
+            // Live KPI strip
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryLightGray,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  ValueListenableBuilder<Duration>(
+                    valueListenable: _elapsedNotifier,
+                    builder: (_, elapsed, _) =>
+                        _KpiTile(label: 'ČAS', value: _formatDuration(elapsed)),
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          // Sticky Active Rest Timer
-          ValueListenableBuilder<int>(
-            valueListenable: _restSecondsNotifier,
-            builder: (_, restSeconds, _) {
-              if (restSeconds <= 0) return const SizedBox.shrink();
-              return Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0A84FF).withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: const Color(0xFF0A84FF).withValues(alpha: 0.45),
+                  _KpiTile(
+                    label: 'TONÁŽ',
+                    value: '${_completedVolumeKg.round()} kg',
+                    accent: const Color(0xFF38BDF8),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.timer_rounded,
-                      color: Color(0xFF38BDF8),
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Odpočinek: ${_formatDuration(Duration(seconds: restSeconds))}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () => _adjustRestTimer(-15),
-                      child: const Text('-15s'),
-                    ),
-                    TextButton(
-                      onPressed: () => _adjustRestTimer(15),
-                      child: const Text('+15s'),
-                    ),
-                    TextButton(
-                      onPressed: () => _adjustRestTimer(-restSeconds),
-                      child: const Text('Přeskočit'),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-
-          // Exercise list
-          Expanded(
-            child: _exercises.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.fitness_center_rounded,
-                          size: 56,
-                          color: Colors.white.withValues(alpha: 0.25),
+                  _KpiTile(
+                    label: 'SÉRIE',
+                    value: '$_completedSetsCount',
+                    accent: const Color(0xFF30D158),
+                  ),
+                  PopupMenuButton<int>(
+                    initialValue: _defaultRestSeconds,
+                    onSelected: (v) => setState(() => _defaultRestSeconds = v),
+                    color: const Color(0xFF1C1C1E),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 60,
+                        child: Text(
+                          'Pauza 60s',
+                          style: TextStyle(color: Colors.white),
                         ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Přidej první cvik a začni sérii',
-                          style: TextStyle(color: Color(0xFF8E8E93)),
+                      ),
+                      PopupMenuItem(
+                        value: 90,
+                        child: Text(
+                          'Pauza 90s',
+                          style: TextStyle(color: Colors.white),
                         ),
-                      ],
+                      ),
+                      PopupMenuItem(
+                        value: 120,
+                        child: Text(
+                          'Pauza 120s',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 180,
+                        child: Text(
+                          'Pauza 180s',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ],
+                    child: _KpiTile(
+                      label: 'PAUZA',
+                      value: '${_defaultRestSeconds}s',
+                      accent: const Color(0xFFFF9F0A),
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                    itemCount: _exercises.length,
-                    itemBuilder: (_, exIdx) => _buildExerciseCard(exIdx),
                   ),
-          ),
-        ],
+                ],
+              ),
+            ),
+
+            // Sticky Active Rest Timer
+            ValueListenableBuilder<int>(
+              valueListenable: _restSecondsNotifier,
+              builder: (_, restSeconds, _) {
+                if (restSeconds <= 0) return const SizedBox.shrink();
+                return Container(
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A84FF).withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFF0A84FF).withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.timer_rounded,
+                        color: Color(0xFF38BDF8),
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Odpočinek: ${_formatDuration(Duration(seconds: restSeconds))}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () => _adjustRestTimer(-15),
+                        child: const Text('-15s'),
+                      ),
+                      TextButton(
+                        onPressed: () => _adjustRestTimer(15),
+                        child: const Text('+15s'),
+                      ),
+                      TextButton(
+                        onPressed: () => _adjustRestTimer(-restSeconds),
+                        child: const Text('Přeskočit'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+
+            // Exercise list
+            Expanded(
+              child: _exercises.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.fitness_center_rounded,
+                            size: 56,
+                            color: Colors.white.withValues(alpha: 0.25),
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Přidej první cvik a začni sérii',
+                            style: TextStyle(color: Color(0xFF8E8E93)),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                      itemCount: _exercises.length,
+                      itemBuilder: (_, exIdx) => _buildExerciseCard(exIdx),
+                    ),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openAddExerciseSheet,

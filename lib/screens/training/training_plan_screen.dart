@@ -2110,14 +2110,17 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            _czechGoalLabel(profile.goal),
-            style: const TextStyle(
-              color: Color(0xFF111111),
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
-              height: 1.08,
+          Semantics(
+            header: true,
+            child: Text(
+              _czechGoalLabel(profile.goal),
+              style: const TextStyle(
+                color: Color(0xFF111111),
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.6,
+                height: 1.08,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -4162,21 +4165,38 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
 
   Future<void> _openCoachWorkoutActions(CoachWorkout workout) async {
     HapticService.selection();
-    final match = await _planService.findPlanForWorkoutId(workout.id);
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
+    var match = await _planService.findPlanForWorkoutId(workout.id);
     if (match == null) {
       await _exportCurrentWeek();
-      return;
+      match = await _planService.findPlanForWorkoutId(workout.id);
     }
+    if (!mounted || match == null || match.workout.isCompleted) return;
+    final activeMatch = match;
+    final messenger = ScaffoldMessenger.of(context);
+    final swappableWorkouts = activeMatch.plan.workouts
+        .where(
+          (w) =>
+              w.id != activeMatch.workout.id &&
+              !w.isCompleted &&
+              w.type != TrainingType.rest &&
+              w.day != activeMatch.workout.day,
+        )
+        .toList();
     final selection = await CyraModal.showActionSheet<String>(
       context: context,
       title: workout.title,
       actions: <CyraActionSheetItem<String>>[
         for (final day in WeekDay.values)
+          if (day != activeMatch.workout.day)
+            CyraActionSheetItem<String>(
+              label: day.fullName.tr(context),
+              value: 'move:${day.name}',
+            ),
+        for (final other in swappableWorkouts)
           CyraActionSheetItem<String>(
-            label: day.fullName.tr(context),
-            value: 'move:${day.name}',
+            label:
+                '${'Swap with'.tr(context)}: ${other.day.fullName.tr(context)} (${other.title})',
+            value: 'swap:${other.id}',
           ),
         CyraActionSheetItem<String>(
           label: 'Skip'.tr(context),
@@ -4187,30 +4207,35 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     );
     if (selection == null || !mounted) return;
     final bool ok;
+    final String feedback;
     if (selection == 'skip') {
       ok = await _planService.skipWorkout(
-        planId: match.plan.id,
-        workoutId: match.workout.id,
+        planId: activeMatch.plan.id,
+        workoutId: activeMatch.workout.id,
       );
+      feedback = 'Workout skipped'.tr();
+    } else if (selection.startsWith('swap:')) {
+      final otherId = selection.replaceFirst('swap:', '');
+      ok = await _planService.swapWorkoutDays(
+        planId: activeMatch.plan.id,
+        firstWorkoutId: activeMatch.workout.id,
+        secondWorkoutId: otherId,
+      );
+      feedback = 'Workouts swapped'.tr();
     } else {
       final dayName = selection.replaceFirst('move:', '');
       final targetDay = WeekDay.values.firstWhere((d) => d.name == dayName);
       ok = await _planService.moveWorkoutToDay(
-        planId: match.plan.id,
-        workoutId: match.workout.id,
+        planId: activeMatch.plan.id,
+        workoutId: activeMatch.workout.id,
         targetDay: targetDay,
       );
+      feedback = 'Workout moved'.tr();
     }
     if (!mounted || !ok) return;
     HapticService.success();
     await _loadCoachWorkspace(silent: true);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          selection == 'skip' ? 'Workout skipped'.tr() : 'Workout moved'.tr(),
-        ),
-      ),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(feedback)));
   }
 
   Future<void> _startCoachWorkout(CoachWorkout workout) async {

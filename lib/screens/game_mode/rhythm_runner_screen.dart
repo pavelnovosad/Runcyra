@@ -665,12 +665,15 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
             ),
           ),
           const SizedBox(height: 10),
-          Text(
-            'Select Story'.tr(),
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
+          Semantics(
+            header: true,
+            child: Text(
+              'Select Story'.tr(),
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
           const SizedBox(height: 12),

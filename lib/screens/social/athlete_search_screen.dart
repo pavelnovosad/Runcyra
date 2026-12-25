@@ -213,15 +213,18 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      _searchQuery.isEmpty
-                          ? 'Doporučení atleti'
-                          : 'Výsledky hledání',
-                      style: const TextStyle(
-                        color: _inkSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.2,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        _searchQuery.isEmpty
+                            ? 'Doporučení atleti'
+                            : 'Výsledky hledání',
+                        style: const TextStyle(
+                          color: _inkSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
+                        ),
                       ),
                     ),
                     Text(

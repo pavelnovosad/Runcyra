@@ -281,7 +281,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final now = DateTime.now();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_appleHealthLastSyncedKey, now.toIso8601String());
-      AppRefreshService.instance.bump();
+      AppRefreshService.instance.bump(
+        domains: const {RefreshDomain.wellness, RefreshDomain.sleep},
+      );
       if (!mounted) return;
       setState(() => _appleHealthLastSyncedAt = now);
       messenger.showSnackBar(
@@ -326,7 +328,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final result = await _activitySyncService.syncActivitiesToLocal(
         rethrowOnError: true,
       );
-      AppRefreshService.instance.bump();
+      AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
       if (!mounted) return;
       setState(() {
         _stravaLastSyncedAt =
@@ -375,7 +377,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final now = DateTime.now();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_garminLastSyncedKey, now.toIso8601String());
-      AppRefreshService.instance.bump();
+      AppRefreshService.instance.bump(
+        domains: const {RefreshDomain.training, RefreshDomain.wellness},
+      );
       if (!mounted) return;
       setState(() => _garminLastSyncedAt = now);
       messenger.showSnackBar(
@@ -428,7 +432,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    semanticsLabel: 'Syncing profile',
+                  ),
                 ),
               ),
             ),
@@ -1258,7 +1265,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       variant: AppBackgroundVariant.profile,
       hueShift: 0.33,
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: Semantics(
+                liveRegion: true,
+                child: CircularProgressIndicator(
+                  semanticsLabel: 'Loading settings',
+                ),
+              ),
+            )
           : CustomScrollView(
               physics: AppMotion.bouncingScroll,
               slivers: [
@@ -1815,7 +1829,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               setState(() {
                 _enable3DBackground = value;
               });
-              AppRefreshService.instance.bump();
+              AppRefreshService.instance.bump(
+                domains: const {RefreshDomain.settings},
+              );
             },
           ),
         ),
@@ -1836,7 +1852,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               activeColor: const Color(0xFF34C759),
               onChanged: (bool value) async {
                 await AppMotion.setReduceMotion(value);
-                AppRefreshService.instance.bump();
+                AppRefreshService.instance.bump(
+                  domains: const {RefreshDomain.settings},
+                );
               },
             ),
           ),
@@ -2398,10 +2416,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? Semantics(
                   liveRegion: true,
                   label: 'Updating Health connection'.tr(context),
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Syncing Apple Health',
+                      ),
+                    ),
                   ),
                 )
               : _isAppleHealthConnected
@@ -2460,10 +2484,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? Semantics(
                     liveRegion: true,
                     label: 'Syncing Apple Watch'.tr(context),
-                    child: const SizedBox(
+                    child: SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'Syncing Apple Health',
+                        ),
+                      ),
                     ),
                   )
                 : CyraButton(
@@ -2485,10 +2515,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? Semantics(
                   liveRegion: true,
                   label: 'Updating Strava connection'.tr(context),
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Syncing Strava',
+                      ),
+                    ),
                   ),
                 )
               : _stravaAuthService.isConnected
@@ -2517,10 +2553,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? Semantics(
                   liveRegion: true,
                   label: 'Updating Garmin connection'.tr(context),
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Syncing Garmin',
+                      ),
+                    ),
                   ),
                 )
               : _garminAuthService.isConnected
