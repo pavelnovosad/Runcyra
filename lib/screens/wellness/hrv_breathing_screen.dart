@@ -93,7 +93,10 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (AppMotion.pauseLiveUpdates.value ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
 
       _secondsInPhase++;
 

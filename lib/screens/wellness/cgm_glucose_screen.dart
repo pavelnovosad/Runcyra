@@ -242,7 +242,10 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (AppMotion.pauseLiveUpdates.value ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
       if (_emptyTimerRunning && _emptyTimeRemaining > 0) {
         _emptyTimeRemaining--;
         _emptyTick.value++;
@@ -257,7 +260,10 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (AppMotion.pauseLiveUpdates.value ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
       if (_glycogenWindowRemaining > 0) {
         _glycogenWindowRemaining--;
         _glycogenTick.value++;

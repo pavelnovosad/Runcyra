@@ -5,11 +5,9 @@ import 'package:flutter/material.dart';
 import '../../services/wellness/muscle_oxygenation_service.dart';
 import '../../services/audio/audio_ar_pacing_service.dart';
 import '../../widgets/app_cinematic_background.dart';
-import '../../widgets/cyra/cyra_card.dart';
+import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class MuscleOxygenSimulatorScreen extends StatefulWidget {
   const MuscleOxygenSimulatorScreen({super.key});
@@ -111,7 +109,10 @@ class _MuscleOxygenSimulatorScreenState
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (AppMotion.pauseLiveUpdates.value ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
 
       _elapsedSeconds++;
 
