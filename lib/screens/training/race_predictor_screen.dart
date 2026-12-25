@@ -1084,16 +1084,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                 ),
                                 _buildStatMetric(
                                   label: 'SPLITY',
-                                  value: UnitPreferencesService.instance
-                                      .formatDistance(
-                                        plan.splits.length.toDouble(),
-                                        decimals:
-                                            UnitPreferencesService
-                                                .instance
-                                                .isImperial
-                                            ? 1
-                                            : 0,
-                                      ),
+                                  value:
+                                      '${plan.splits.length} ${UnitPreferencesService.instance.distanceUnit}',
                                   color: _accentGreen,
                                 ),
                               ],
@@ -1146,7 +1138,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                     ),
                                     child: Text(
                                       UnitPreferencesService.instance.isImperial
-                                          ? 'mi ${UnitPreferencesService.instance.distanceInPreferredUnit(split.kmNumber.toDouble()).toStringAsFixed(1)}'
+                                          ? 'mi ${split.kmNumber}'
                                           : 'km ${split.kmNumber}',
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(

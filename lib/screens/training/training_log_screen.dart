@@ -674,6 +674,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final now = DateTime.now();
     final isToday = switch (_viewMode) {
       'day' => DateUtils.isSameDay(_selectedDate, now),

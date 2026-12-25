@@ -96,9 +96,12 @@ class RacePacingPlan {
   }
 
   String get formattedAveragePace {
-    final mins = (averagePaceSecondsPerKm / 60).floor();
-    final secs = (averagePaceSecondsPerKm % 60).round();
-    return '$mins:${secs.toString().padLeft(2, '0')}/km';
+    final unit = UnitPreferencesService.instance.isImperial ? 'mi' : 'km';
+    final pace = RunCyraFormatters.formatPaceSeconds(
+      averagePaceSecondsPerKm,
+      fallback: '--:--',
+    );
+    return '$pace/$unit';
   }
 }
 
@@ -140,14 +143,19 @@ class RacePacingStrategizerService {
     );
   }
 
-  /// Generates a kilometer-by-kilometer tactical pacing blueprint
+  /// Generates a kilometer- or mile-by-mile tactical pacing blueprint.
   RacePacingPlan generatePlan({
     required double raceDistanceKm,
     required Duration targetTime,
     RacePacingStrategyType strategy = RacePacingStrategyType.negativeSplit,
     double runnerWeightKg = 70.0,
     List<double>? elevationDeltaPerKm,
+    bool? isImperial,
   }) {
+    final useImperial =
+        isImperial ?? UnitPreferencesService.instance.isImperial;
+    final splitLengthKm = useImperial ? UnitPreferencesService.milesToKm : 1.0;
+    final unitLabel = useImperial ? 'MI' : 'KM';
     final distance = math.max(1.0, raceDistanceKm);
     final totalSeconds = targetTime.inSeconds.toDouble();
     final avgPace = totalSeconds / distance;
@@ -157,7 +165,8 @@ class RacePacingStrategizerService {
     final avgSpeedMs = 1000.0 / avgPace;
     final baseWatts = (runnerWeightKg * avgSpeedMs * 1.05).round();
 
-    final splitsCount = distance.ceil();
+    final totalUnits = distance / splitLengthKm;
+    final splitsCount = totalUnits.ceil();
     final splitTargets = <RaceSplitTarget>[];
 
     double runningElapsedSeconds = 0.0;
@@ -165,11 +174,15 @@ class RacePacingStrategizerService {
     double secondHalfElapsed = 0.0;
     final halfDistance = distance / 2.0;
 
-    for (int km = 1; km <= splitsCount; km++) {
-      // Fraction of kilometer for the final partial split (e.g. 0.195km for marathon)
-      final splitDistance = (km == splitsCount && (distance % 1.0) > 0.0)
-          ? (distance % 1.0)
-          : 1.0;
+    for (int splitIndex = 1; splitIndex <= splitsCount; splitIndex++) {
+      // Fraction of unit for the final partial split (e.g. 0.195km or 0.2mi for marathon)
+      final remainderUnits = totalUnits % 1.0;
+      final splitDistanceKm =
+          (splitIndex == splitsCount && remainderUnits > 1e-6)
+          ? remainderUnits * splitLengthKm
+          : splitLengthKm;
+      final startKm = (splitIndex - 1) * splitLengthKm;
+      final endKm = math.min(distance, startKm + splitDistanceKm);
 
       double splitPace = avgPace;
 
@@ -179,56 +192,79 @@ class RacePacingStrategizerService {
           break;
 
         case RacePacingStrategyType.negativeSplit:
-          final progress = (km - 0.5) / distance;
+          final progress = (splitIndex - 0.5) / totalUnits;
           // Curve: Starts +2.2% slower, finishes -2.5% faster
           final modifier = 1.022 - (progress * 0.047);
           splitPace = avgPace * modifier;
           break;
 
         case RacePacingStrategyType.gradeAdjusted:
-          double elevDelta = 0.0;
-          if (elevationDeltaPerKm != null &&
-              km - 1 < elevationDeltaPerKm.length) {
-            elevDelta = elevationDeltaPerKm[km - 1];
+          double elevDeltaPerKm = 0.0;
+          if (elevationDeltaPerKm != null && elevationDeltaPerKm.isNotEmpty) {
+            final startIdx = startKm.floor();
+            final endIdx = math.max(startIdx, (endKm - 1e-6).floor());
+            double weightedDelta = 0.0;
+            for (int kmIdx = startIdx; kmIdx <= endIdx; kmIdx++) {
+              if (kmIdx >= elevationDeltaPerKm.length) break;
+              final segStart = math.max(startKm, kmIdx.toDouble());
+              final segEnd = math.min(endKm, (kmIdx + 1).toDouble());
+              final overlap = math.max(0.0, segEnd - segStart);
+              weightedDelta += elevationDeltaPerKm[kmIdx] * overlap;
+            }
+            if (splitDistanceKm > 0) {
+              elevDeltaPerKm = weightedDelta / splitDistanceKm;
+            }
           }
           // Gradient adjustment: +10m gain adds ~4.5s/km, -10m loss subtracts ~2.5s/km
-          final gradeSec = (elevDelta / 10.0) * (elevDelta >= 0 ? 4.5 : 2.5);
+          final gradeSec =
+              (elevDeltaPerKm / 10.0) * (elevDeltaPerKm >= 0 ? 4.5 : 2.5);
           splitPace = avgPace + gradeSec;
           break;
       }
 
-      final splitDurationSeconds = splitPace * splitDistance;
+      final splitDurationSeconds = splitPace * splitDistanceKm;
       runningElapsedSeconds += splitDurationSeconds;
 
-      if (km <= halfDistance) {
+      if (endKm <= halfDistance + 1e-6) {
         firstHalfElapsed += splitDurationSeconds;
-      } else {
+      } else if (startKm >= halfDistance - 1e-6) {
         secondHalfElapsed += splitDurationSeconds;
+      } else {
+        final firstFrac = (halfDistance - startKm) / splitDistanceKm;
+        firstHalfElapsed += splitDurationSeconds * firstFrac;
+        secondHalfElapsed += splitDurationSeconds * (1.0 - firstFrac);
       }
 
       // Fueling and hydration cues
+      final fuelInterval = useImperial ? 3 : 5;
+      final fluidInterval = useImperial ? 2 : 3;
       String? cue;
-      if (distance >= 21.0 && km % 5 == 0 && km < distance) {
-        final gelNum = (km / 5).round();
+      if (distance >= 21.0 &&
+          splitIndex % fuelInterval == 0 &&
+          endKm < distance) {
+        final gelNum = (splitIndex / fuelInterval).round();
         cue = 'Energy Gel #$gelNum + Water Station';
-      } else if (km % 3 == 0 && distance >= 10.0 && km < distance) {
+      } else if (splitIndex % fluidInterval == 0 &&
+          distance >= 10.0 &&
+          endKm < distance) {
         cue = 'Electrolyte Fluid Sip';
-      } else if (km == splitsCount) {
+      } else if (splitIndex == splitsCount) {
         cue = 'Final Kick: Empty the tank!';
-      } else if (km == 1) {
+      } else if (splitIndex == 1) {
         cue = 'Controlled start: Resist race excitement';
       }
 
-      // Target heart rate zone and power mapping
+      // Target heart rate zone and power mapping based on km progress
+      final midKm = (startKm + endKm) / 2.0;
       int zone = 3;
       if (distance <= 5.0) {
-        zone = (km <= 2) ? 4 : 5;
+        zone = (midKm <= 2.0) ? 4 : 5;
       } else if (distance <= 10.0) {
-        zone = (km <= 7) ? 4 : 5;
+        zone = (midKm <= 7.0) ? 4 : 5;
       } else if (distance <= 21.1) {
-        zone = (km <= 15) ? 3 : 4;
+        zone = (midKm <= 15.0) ? 3 : 4;
       } else {
-        zone = (km <= 30) ? 3 : (km <= 38 ? 4 : 4);
+        zone = (midKm <= 30.0) ? 3 : 4;
       }
 
       final splitSpeedMs = 1000.0 / splitPace;
@@ -236,7 +272,7 @@ class RacePacingStrategizerService {
 
       splitTargets.add(
         RaceSplitTarget(
-          kmNumber: km,
+          kmNumber: splitIndex,
           targetPaceSecondsPerKm: splitPace,
           splitTime: Duration(seconds: splitDurationSeconds.round()),
           cumulativeTime: Duration(seconds: runningElapsedSeconds.round()),
@@ -248,9 +284,9 @@ class RacePacingStrategizerService {
     }
 
     final briefing = <String>[
-      'KM 1: Do not get pulled out by the pack; lock into your plan immediately.',
+      '$unitLabel 1: Do not get pulled out by the pack; lock into your plan immediately.',
       if (strategy == RacePacingStrategyType.negativeSplit)
-        'KM 1-${(distance / 2).floor()}: Store glycogen; the real race begins at halfway.',
+        '$unitLabel 1-${(totalUnits / 2).floor()}: Store glycogen; the real race begins at halfway.',
       if (distance >= 21.0)
         'Fuel early before thirst: Take water and gels at every planned station.',
       'Final 10%: Maintain high cadence (175-185 SPM) as leg muscular fatigue peaks.',

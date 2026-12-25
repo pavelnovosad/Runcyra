@@ -520,7 +520,10 @@ class AiPaceAudioCoachService {
     required double targetPaceSecondsPerKm,
   }) async {
     if (!_isEnabled || !_paceCorrectionsEnabled) return;
-    final deltaSeconds = currentPaceSecondsPerKm - targetPaceSecondsPerKm;
+    final rawDelta = currentPaceSecondsPerKm - targetPaceSecondsPerKm;
+    final deltaSeconds = UnitPreferencesService.instance.isImperial
+        ? rawDelta * UnitPreferencesService.milesToKm
+        : rawDelta;
 
     String cue;
     switch (_currentLanguage) {

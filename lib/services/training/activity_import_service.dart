@@ -9,6 +9,8 @@ import 'package:xml/xml_events.dart';
 import '../../models/training_session.dart';
 import '../../models/split_data.dart';
 import '../../models/user_zones.dart';
+import '../preferences/unit_preferences_service.dart';
+import 'split_derivation_service.dart';
 import 'zone_calculation_service.dart';
 
 /// Service for importing training activities from files (GPX, TCX)
@@ -1548,7 +1550,7 @@ class ActivityImportService {
 
     SplitsData? splitsData;
     if (resolvedSplits != null) {
-      splitsData = SplitsData.create(
+      final kmSplits = SplitsData.create(
         splits: resolvedSplits
             .map(
               (s) => Split(
@@ -1567,6 +1569,37 @@ class ActivityImportService {
         totalTime: duration,
         totalDistance: activity.distanceKm,
       );
+      if (UnitPreferencesService.instance.isImperial) {
+        final derived =
+            activity.distanceBySecond != null &&
+                activity.distanceBySecond!.isNotEmpty
+            ? const SplitDerivationService().derive(
+                TrainingSession(
+                  id: 'imported_split_preview',
+                  dateTime: activity.date,
+                  distance: activity.distanceKm,
+                  duration: duration,
+                  movingTime: activity.movingTime,
+                  heartRateZone: estimatedHrZone,
+                  paceZone: estimatedPaceZone,
+                  perceivedExertion: perceivedExertion,
+                  heartRateBySecond: activity.heartRatesBySecond
+                      ?.map((e) => e.toDouble())
+                      .toList(),
+                  powerBySecond: activity.powerBySecond
+                      ?.map((e) => e.toDouble())
+                      .toList(),
+                  elevationBySecond: activity.elevationBySecond,
+                  distanceBySecond: activity.distanceBySecond,
+                ),
+                isImperial: true,
+              )
+            : null;
+        splitsData =
+            derived ?? SplitDerivationService.convertKmSplitsToMiles(kmSplits);
+      } else {
+        splitsData = kmSplits;
+      }
     }
 
     return TrainingSession(

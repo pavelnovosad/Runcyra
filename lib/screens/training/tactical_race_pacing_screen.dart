@@ -56,6 +56,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
   RaceRoutePreset? _cachedPlanPreset;
   RacePacingStrategyType? _cachedPlanStrategy;
   int? _cachedPlanTargetMinutes;
+  bool? _cachedPlanIsImperial;
   List<double> _cachedElevDeltas = const <double>[];
   late RacePacingPlan _cachedPlan;
   late RaceEnergyMatrix _cachedEnergy;
@@ -90,13 +91,19 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
   }
 
   void _onUnitPreferenceChanged() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      _inspectedKm = null;
+      _ensurePlanComputed();
+      setState(() {});
+    }
   }
 
   void _ensurePlanComputed() {
+    final isImperial = UnitPreferencesService.instance.isImperial;
     if (_cachedPlanPreset == _selectedPreset &&
         _cachedPlanStrategy == _strategy &&
-        _cachedPlanTargetMinutes == _targetMinutes) {
+        _cachedPlanTargetMinutes == _targetMinutes &&
+        _cachedPlanIsImperial == isImperial) {
       return;
     }
     final targetDuration = Duration(minutes: _targetMinutes);
@@ -113,6 +120,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
       targetTime: targetDuration,
       strategy: _strategy,
       elevationDeltaPerKm: _cachedElevDeltas,
+      isImperial: isImperial,
     );
     _cachedEnergy = RaceEnergyMatrix.calculate(
       raceDistanceKm: _selectedPreset.distanceKm,
@@ -122,6 +130,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
     _cachedPlanPreset = _selectedPreset;
     _cachedPlanStrategy = _strategy;
     _cachedPlanTargetMinutes = _targetMinutes;
+    _cachedPlanIsImperial = isImperial;
   }
 
   int _getDefaultTargetMinutes(double distanceKm) {
@@ -715,7 +724,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'KM ${inspectedSplit.kmNumber}: ${inspectedSplit.formattedPace}',
+                    '${UnitPreferencesService.instance.isImperial ? 'MI' : 'KM'} ${inspectedSplit.kmNumber}: ${inspectedSplit.formattedPace}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,

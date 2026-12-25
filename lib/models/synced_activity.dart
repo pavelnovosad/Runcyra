@@ -2,6 +2,8 @@ import 'training_session.dart';
 import 'split_data.dart';
 import 'user_zones.dart';
 import 'zone_data.dart';
+import '../services/preferences/unit_preferences_service.dart';
+import '../services/training/split_derivation_service.dart';
 
 /// Represents an activity synced from Strava via the backend
 class SyncedActivity {
@@ -218,7 +220,7 @@ class SyncedActivity {
       resolvedSplits,
     );
 
-    return SplitsData(
+    final kmSplits = SplitsData(
       splits: splitRows,
       unit: SplitUnit.km,
       totalTime: movingTime,
@@ -230,6 +232,32 @@ class SyncedActivity {
       fastestSplitNumber: fastestSplitNumber,
       slowestSplitNumber: slowestSplitNumber,
     );
+
+    if (UnitPreferencesService.instance.isImperial) {
+      if (distanceBySecond != null && distanceBySecond!.isNotEmpty) {
+        final derived = const SplitDerivationService().derive(
+          TrainingSession(
+            id: 'strava_$stravaActivityId',
+            dateTime: startDate,
+            distance: distanceKm,
+            duration: elapsedTime,
+            movingTime: movingTime,
+            heartRateZone: 3,
+            paceZone: 3,
+            perceivedExertion: 5,
+            heartRateBySecond: heartRateBySecond,
+            powerBySecond: powerBySecond,
+            elevationBySecond: elevationBySecond,
+            distanceBySecond: distanceBySecond,
+          ),
+          isImperial: true,
+        );
+        if (derived != null) return derived;
+      }
+      return SplitDerivationService.convertKmSplitsToMiles(kmSplits);
+    }
+
+    return kmSplits;
   }
 
   int? _resolveSplitNumber(

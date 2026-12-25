@@ -2312,6 +2312,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     // Calculate total session + live 72h load %
     final mergedLoad = _buildLiveFatigueLoadLevels();
     double totalLoad = 0.0;

@@ -32,6 +32,7 @@ class UserZoneConfig {
   factory UserZoneConfig.withDefaults({int maxHR = 190}) {
     return UserZoneConfig(
       maxHeartRate: maxHR,
+      paceZoneConfig: PaceZoneConfig.fromUnitPreference(),
       autoCalibrate: false,
       hrZones: [
         HRZone(1, 'Recovery', 95, 114, const Color(0xFF2196F3)),

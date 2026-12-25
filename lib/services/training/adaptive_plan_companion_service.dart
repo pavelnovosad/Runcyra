@@ -269,8 +269,13 @@ class AdaptivePlanCompanionService {
     if (deltaSecPerKm == 0) return plan;
 
     final sign = deltaSecPerKm > 0 ? '+' : '';
-    final paceTag = '[Kalibrace tempa: $sign$deltaSecPerKm s/km]';
-    final tagPattern = RegExp(r'\s*\[Kalibrace tempa:[^\]]*\]');
+    final paceTag = '[Pace calibration: {sign}{delta} s/km]'.trWith({
+      'sign': sign,
+      'delta': deltaSecPerKm.toString(),
+    });
+    final tagPattern = RegExp(
+      r'\s*\[(?:Pace calibration|Kalibrace tempa|Tempo-Kalibrierung|Calibración de ritmo):[^\]]*\]',
+    );
 
     final adaptedWorkouts = plan.workouts.map((w) {
       if (w.isCompleted ||
@@ -340,11 +345,12 @@ class AdaptivePlanCompanionService {
         case PlanLifeMode.illness:
           return w.copyWith(
             type: TrainingType.rest,
-            title: 'Klid & Regenerace (Nemoc)',
+            title: 'Rest & Recovery (Illness)'.tr(),
             plannedDistance: 0.0,
             plannedDuration: Duration.zero,
             description:
-                'Režim Nemoc: vynechej trénink, hydratuj a vrať se až 48 h bez příznaků.',
+                'Illness mode: skip training, hydrate, and return after 48 h symptom-free.'
+                    .tr(),
           );
         case PlanLifeMode.injury:
           final isRun =
@@ -355,7 +361,7 @@ class AdaptivePlanCompanionService {
           if (!isRun) return w;
           return w.copyWith(
             type: TrainingType.recovery,
-            title: 'Šetrná mobilita / Kolo',
+            title: 'Gentle Mobility / Cycling'.tr(),
             plannedDistance: (w.plannedDistance ?? 5.0) * 0.4,
             plannedDuration: Duration(
               minutes: math.max(
@@ -364,7 +370,8 @@ class AdaptivePlanCompanionService {
               ),
             ),
             description:
-                'Režim Zranění: bez nárazového běhu — jen bezbolestný rozsah pohybu.',
+                'Injury mode: no impact running — pain-free range of motion only.'
+                    .tr(),
           );
         case PlanLifeMode.vacation:
           final trimmedDist = w.plannedDistance != null
@@ -386,12 +393,13 @@ class AdaptivePlanCompanionService {
           return w.copyWith(
             type: softenedType,
             title: softenedType != w.type
-                ? 'Udržovací výběh (Dovolená)'
+                ? 'Maintenance Run (Vacation)'.tr()
                 : w.title,
             plannedDistance: trimmedDist,
             plannedDuration: trimmedDur,
-            description: '${w.description ?? ''} [Dovolená: -30 % objemu]'
-                .trim(),
+            description:
+                '${w.description ?? ''} ${'[Vacation: -30% volume]'.tr()}'
+                    .trim(),
           );
         case PlanLifeMode.taperBoost:
           final trimmedDist = w.plannedDistance != null
@@ -399,8 +407,9 @@ class AdaptivePlanCompanionService {
               : null;
           return w.copyWith(
             plannedDistance: trimmedDist,
-            description: '${w.description ?? ''} [Taper: svěžest před závodem]'
-                .trim(),
+            description:
+                '${w.description ?? ''} ${'[Taper: pre-race freshness]'.tr()}'
+                    .trim(),
           );
         case PlanLifeMode.normal:
           return w;
@@ -417,7 +426,7 @@ class AdaptivePlanCompanionService {
     );
 
     return plan.copyWith(
-      name: '${plan.name} (${state.mode.czechLabel})',
+      name: '${plan.name} (${state.mode.localizedLabel})',
       workouts: adaptedWorkouts,
       totalPlannedDistance: newDist,
       totalPlannedDuration: newDur,
@@ -441,10 +450,10 @@ class AdaptivePlanCompanionService {
       generatedAt: plan.generatedAt,
       profile: plan.profile,
       snapshot: plan.snapshot,
-      headline: '${plan.headline} (${state.mode.czechLabel})',
+      headline: '${plan.headline} (${state.mode.localizedLabel})',
       subheadline: plan.subheadline,
       currentPhase: plan.currentPhase,
-      phaseSummary: '${plan.phaseSummary} • ${state.mode.czechDescription}',
+      phaseSummary: '${plan.phaseSummary} • ${state.mode.localizedDescription}',
       insights: plan.insights,
       guardrails: plan.guardrails,
       knowledgeNotes: plan.knowledgeNotes,
@@ -498,7 +507,7 @@ class AdaptivePlanCompanionService {
     return CoachWeek(
       startDate: week.startDate,
       phase: week.phase,
-      theme: '${week.theme} (${state.mode.czechLabel})',
+      theme: '${week.theme} (${state.mode.localizedLabel})',
       runningKmTarget: double.parse(runningKmTarget.toStringAsFixed(1)),
       cyclingHoursTarget: week.cyclingHoursTarget,
       strengthSessionsTarget: week.strengthSessionsTarget,
@@ -517,17 +526,18 @@ class AdaptivePlanCompanionService {
       case PlanLifeMode.illness:
         return CoachWorkout(
           id: w.id,
-          title: 'Klid & Regenerace (Nemoc)',
-          sport: 'Regenerace',
+          title: 'Rest & Recovery (Illness)'.tr(),
+          sport: 'Recovery'.tr(),
           type: TrainingType.rest,
           duration: Duration.zero,
           distanceKm: 0.0,
-          intensityLabel: 'Klid',
+          intensityLabel: 'Rest'.tr(),
           strain: CoachStrain.off,
           isKeySession: false,
           objective:
-              'Režim Nemoc: vynechej trénink, hydratuj a vrať se až 48 h bez příznaků.',
-          structure: 'Úplný klid a hydratace',
+              'Illness mode: skip training, hydrate, and return after 48 h symptom-free.'
+                  .tr(),
+          structure: 'Full rest and hydration'.tr(),
           executionCue: w.executionCue,
           fueling: w.fueling,
           fallback: w.fallback,
@@ -544,19 +554,20 @@ class AdaptivePlanCompanionService {
             : null;
         return CoachWorkout(
           id: w.id,
-          title: 'Šetrná mobilita / Kolo',
-          sport: 'Mobilita / Regenerace',
+          title: 'Gentle Mobility / Cycling'.tr(),
+          sport: 'Mobility / Recovery'.tr(),
           type: TrainingType.recovery,
           duration: Duration(
             minutes: math.max(20, (w.duration.inMinutes * 0.6).round()),
           ),
           distanceKm: scaledDist,
-          intensityLabel: 'Regenerace',
+          intensityLabel: 'Recovery'.tr(),
           strain: CoachStrain.low,
           isKeySession: false,
           objective:
-              'Režim Zranění: bez nárazového běhu — jen bezbolestný rozsah pohybu.',
-          structure: '20–35 min mobilita nebo lehké kolo bez bolesti',
+              'Injury mode: no impact running — pain-free range of motion only.'
+                  .tr(),
+          structure: '20–35 min mobility or easy pain-free cycling'.tr(),
           executionCue: w.executionCue,
           fueling: w.fueling,
           fallback: w.fallback,
@@ -572,15 +583,15 @@ class AdaptivePlanCompanionService {
             w.type == TrainingType.intervals || w.type == TrainingType.tempoRun;
         return CoachWorkout(
           id: w.id,
-          title: softened ? 'Udržovací výběh (Dovolená)' : w.title,
+          title: softened ? 'Maintenance Run (Vacation)'.tr() : w.title,
           sport: w.sport,
           type: softened ? TrainingType.easyRun : w.type,
           duration: scaledDur,
           distanceKm: scaledDist,
-          intensityLabel: softened ? 'Z2 Lehce' : w.intensityLabel,
+          intensityLabel: softened ? 'Z2 Easy'.tr() : w.intensityLabel,
           strain: softened ? CoachStrain.low : w.strain,
           isKeySession: softened ? false : w.isKeySession,
-          objective: '${w.objective} [Dovolená: -30 % objemu]'.trim(),
+          objective: '${w.objective} ${'[Vacation: -30% volume]'.tr()}'.trim(),
           structure: w.structure,
           executionCue: w.executionCue,
           fueling: w.fueling,
@@ -603,7 +614,8 @@ class AdaptivePlanCompanionService {
           intensityLabel: w.intensityLabel,
           strain: w.strain,
           isKeySession: w.isKeySession,
-          objective: '${w.objective} [Taper: svěžest před závodem]'.trim(),
+          objective: '${w.objective} ${'[Taper: pre-race freshness]'.tr()}'
+              .trim(),
           structure: w.structure,
           executionCue: w.executionCue,
           fueling: w.fueling,
@@ -738,11 +750,14 @@ class AdaptivePlanCompanionService {
         activeMode == PlanLifeMode.injury) {
       return ClosedLoopDailyDirective(
         action: 'swap_recovery',
-        titleCzech: 'Aktivní režim: ${activeMode.czechLabel}',
-        reasonCzech: activeMode.czechDescription,
+        titleCzech: 'Active mode: {mode}'.trWith({
+          'mode': activeMode.localizedLabel,
+        }),
+        reasonCzech: activeMode.localizedDescription,
         recommendedIntensityFactor: 0.3,
         nutritionSyncHint:
-            'Drž dostatek bílkovin (1.8 g/kg) a tekutin pro rychlé uzdravení.',
+            'Keep protein high (1.8 g/kg) and stay hydrated for fast recovery.'
+                .tr(),
       );
     }
 
@@ -753,38 +768,44 @@ class AdaptivePlanCompanionService {
             todayWorkout.type == TrainingType.longRun);
 
     if (isRedsRisk && isHardRunPlanned) {
-      return const ClosedLoopDailyDirective(
+      return ClosedLoopDailyDirective(
         action: 'modify_easy',
-        titleCzech: 'Pozor na energetický deficit (RED-S)',
+        titleCzech: 'Watch for energy deficit (RED-S)'.tr(),
         reasonCzech:
-            'Před dnešním kvalitním tréninkem doplň sacharidy, nebo zkrať objem o 25 %.',
+            'Top up carbs before today\'s quality session, or cut volume by 25%.'
+                .tr(),
         recommendedIntensityFactor: 0.75,
-        nutritionSyncHint: '+60 g komplexních sacharidů před tréninkem.',
+        nutritionSyncHint: '+60 g complex carbs before training.'.tr(),
       );
     }
 
     if (lowerBodyFatigue >= 0.65 && isHardRunPlanned) {
       return ClosedLoopDailyDirective(
         action: 'swap_recovery',
-        titleCzech:
-            'Těžké nohy z posilovny (${(lowerBodyFatigue * 100).round()} %)',
+        titleCzech: 'Heavy legs from strength training ({pct}%)'.trWith({
+          'pct': (lowerBodyFatigue * 100).round().toString(),
+        }),
         reasonCzech:
-            'Vyměň dnešní ${todayWorkout.title} za 35–45 min lehký Z2 klus a kvalitu posuň na zítra.',
+            'Swap today\'s {workout} for a 35–45 min easy Z2 jog and move quality to tomorrow.'
+                .trWith({'workout': todayWorkout.title}),
         recommendedIntensityFactor: 0.65,
         nutritionSyncHint:
-            'Prioritizuj 2.1 g/kg bílkovin a hořčík na regeneraci.',
+            'Prioritize 2.1 g/kg protein and magnesium for recovery.'.tr(),
       );
     }
 
     if (readinessScore != null && readinessScore < 45 && isHardRunPlanned) {
       return ClosedLoopDailyDirective(
         action: 'modify_easy',
-        titleCzech: 'Nízká ranní readiness ($readinessScore %)',
+        titleCzech: 'Low morning readiness ({score}%)'.trWith({
+          'score': readinessScore.toString(),
+        }),
         reasonCzech:
-            'HRV a spánek ukazují únavu — sniž dnešní intenzitu na volné tempo Z2.',
+            'HRV and sleep indicate fatigue — lower today\'s intensity to easy Z2.'
+                .tr(),
         recommendedIntensityFactor: 0.7,
         nutritionSyncHint:
-            'Zaměř se na hydrataci s elektrolyty a brzký spánek.',
+            'Focus on electrolyte hydration and an early bedtime.'.tr(),
       );
     }
 
@@ -794,21 +815,26 @@ class AdaptivePlanCompanionService {
         !isRedsRisk) {
       return ClosedLoopDailyDirective(
         action: 'push_harder',
-        titleCzech: 'Zelená vlna ($readinessScore % readiness)',
+        titleCzech: 'Green wave ({score}% readiness)'.trWith({
+          'score': readinessScore.toString(),
+        }),
         reasonCzech:
-            'Nohy jsou čerstvé a regenerace špičková — ideální den pro cílová tempa nebo PR.',
+            'Legs are fresh and recovery is peak — ideal day for target paces or a PR.'
+                .tr(),
         recommendedIntensityFactor: 1.05,
-        nutritionSyncHint: 'Doplň rychlé sacharidy 60–90 min před výkonem.',
+        nutritionSyncHint: 'Top up fast carbs 60–90 min before your session.'
+            .tr(),
       );
     }
 
-    return const ClosedLoopDailyDirective(
+    return ClosedLoopDailyDirective(
       action: 'proceed',
-      titleCzech: 'Plán běží podle optimálního scénáře',
-      reasonCzech:
-          'Zátěž ze síly, spánek i energetický příjem jsou v rovnováze.',
+      titleCzech: 'Plan is running on optimal track'.tr(),
+      reasonCzech: 'Strength load, sleep, and energy intake are in balance.'
+          .tr(),
       recommendedIntensityFactor: 1.0,
-      nutritionSyncHint: 'Standardní sportovní makra podle dnešního tréninku.',
+      nutritionSyncHint: 'Standard sports macros matched to today\'s workout.'
+          .tr(),
     );
   }
 }

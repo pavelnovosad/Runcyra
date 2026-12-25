@@ -3724,6 +3724,53 @@ class AppStrings {
       'Sync pending': 'Čeká na sync',
       'Backup active': 'Záloha aktivní',
       'Cloud unavailable': 'Cloud nedostupný',
+      '[Pace calibration: {sign}{delta} s/km]':
+          '[Kalibrace tempa: {sign}{delta} s/km]',
+      'Rest & Recovery (Illness)': 'Klid & Regenerace (Nemoc)',
+      'Illness mode: skip training, hydrate, and return after 48 h symptom-free.':
+          'Režim Nemoc: vynechej trénink, hydratuj a vrať se až 48 h bez příznaků.',
+      'Gentle Mobility / Cycling': 'Šetrná mobilita / Kolo',
+      'Injury mode: no impact running — pain-free range of motion only.':
+          'Režim Zranění: bez nárazového běhu — jen bezbolestný rozsah pohybu.',
+      'Maintenance Run (Vacation)': 'Udržovací výběh (Dovolená)',
+      '[Vacation: -30% volume]': '[Dovolená: -30 % objemu]',
+      '[Taper: pre-race freshness]': '[Taper: svěžest před závodem]',
+      'Rest': 'Klid',
+      'Full rest and hydration': 'Úplný klid a hydratace',
+      'Mobility / Recovery': 'Mobilita / Regenerace',
+      '20–35 min mobility or easy pain-free cycling':
+          '20–35 min mobilita nebo lehké kolo bez bolesti',
+      'Z2 Easy': 'Z2 Lehce',
+      'Active mode: {mode}': 'Aktivní režim: {mode}',
+      'Keep protein high (1.8 g/kg) and stay hydrated for fast recovery.':
+          'Drž dostatek bílkovin (1.8 g/kg) a tekutin pro rychlé uzdravení.',
+      'Watch for energy deficit (RED-S)':
+          'Pozor na energetický deficit (RED-S)',
+      "Top up carbs before today's quality session, or cut volume by 25%.":
+          'Před dnešním kvalitním tréninkem doplň sacharidy, nebo zkrať objem o 25 %.',
+      '+60 g complex carbs before training.':
+          '+60 g komplexních sacharidů před tréninkem.',
+      'Heavy legs from strength training ({pct}%)':
+          'Těžké nohy z posilovny ({pct} %)',
+      "Swap today's {workout} for a 35–45 min easy Z2 jog and move quality to tomorrow.":
+          'Vyměň dnešní {workout} za 35–45 min lehký Z2 klus a kvalitu posuň na zítra.',
+      'Prioritize 2.1 g/kg protein and magnesium for recovery.':
+          'Prioritizuj 2.1 g/kg bílkovin a hořčík na regeneraci.',
+      'Low morning readiness ({score}%)': 'Nízká ranní readiness ({score} %)',
+      "HRV and sleep indicate fatigue — lower today's intensity to easy Z2.":
+          'HRV a spánek ukazují únavu — sniž dnešní intenzitu na volné tempo Z2.',
+      'Focus on electrolyte hydration and an early bedtime.':
+          'Zaměř se na hydrataci s elektrolyty a brzký spánek.',
+      'Green wave ({score}% readiness)': 'Zelená vlna ({score} % readiness)',
+      'Legs are fresh and recovery is peak — ideal day for target paces or a PR.':
+          'Nohy jsou čerstvé a regenerace špičková — ideální den pro cílová tempa nebo PR.',
+      'Top up fast carbs 60–90 min before your session.':
+          'Doplň rychlé sacharidy 60–90 min před výkonem.',
+      'Plan is running on optimal track': 'Plán běží podle optimálního scénáře',
+      'Strength load, sleep, and energy intake are in balance.':
+          'Zátěž ze síly, spánek i energetický příjem jsou v rovnováze.',
+      "Standard sports macros matched to today's workout.":
+          'Standardní sportovní makra podle dnešního tréninku.',
       'Cloud sync is not configured in this build.':
           'Cloudová synchronizace není v tomto sestavení nastavena.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
@@ -8865,6 +8912,53 @@ class AppStrings {
       'Sync pending': 'Sync ausstehend',
       'Backup active': 'Backup aktiv',
       'Cloud unavailable': 'Cloud nicht verfügbar',
+      '[Pace calibration: {sign}{delta} s/km]':
+          '[Tempo-Kalibrierung: {sign}{delta} s/km]',
+      'Rest & Recovery (Illness)': 'Ruhe & Erholung (Krankheit)',
+      'Illness mode: skip training, hydrate, and return after 48 h symptom-free.':
+          'Krankheitsmodus: Training aussetzen, trinken und erst 48 h symptomfrei zurückkehren.',
+      'Gentle Mobility / Cycling': 'Sanfte Mobilität / Rad',
+      'Injury mode: no impact running — pain-free range of motion only.':
+          'Verletzungsmodus: kein Stoßlauf — nur schmerzfreier Bewegungsumfang.',
+      'Maintenance Run (Vacation)': 'Erhaltungslauf (Urlaub)',
+      '[Vacation: -30% volume]': '[Urlaub: -30 % Umfang]',
+      '[Taper: pre-race freshness]': '[Taper: Frische vor dem Wettkampf]',
+      'Rest': 'Ruhe',
+      'Full rest and hydration': 'Vollständige Ruhe und Flüssigkeitszufuhr',
+      'Mobility / Recovery': 'Mobilität / Erholung',
+      '20–35 min mobility or easy pain-free cycling':
+          '20–35 Min. Mobilität oder lockeres Radfahren ohne Schmerzen',
+      'Z2 Easy': 'Z2 Locker',
+      'Active mode: {mode}': 'Aktiver Modus: {mode}',
+      'Keep protein high (1.8 g/kg) and stay hydrated for fast recovery.':
+          'Achte auf ausreichend Protein (1,8 g/kg) und Flüssigkeit für eine schnelle Erholung.',
+      'Watch for energy deficit (RED-S)': 'Achtung auf Energiedefizit (RED-S)',
+      "Top up carbs before today's quality session, or cut volume by 25%.":
+          'Fülle vor der heutigen Qualitätseinheit Kohlenhydrate auf oder kürze den Umfang um 25 %.',
+      '+60 g complex carbs before training.':
+          '+60 g komplexe Kohlenhydrate vor dem Training.',
+      'Heavy legs from strength training ({pct}%)':
+          'Schwere Beine vom Krafttraining ({pct} %)',
+      "Swap today's {workout} for a 35–45 min easy Z2 jog and move quality to tomorrow.":
+          'Tausche heute {workout} gegen 35–45 Min. lockeres Z2-Joggen und verschiebe die Qualität auf morgen.',
+      'Prioritize 2.1 g/kg protein and magnesium for recovery.':
+          'Priorisiere 2,1 g/kg Protein und Magnesium für die Regeneration.',
+      'Low morning readiness ({score}%)':
+          'Niedrige Morgen-Readiness ({score} %)',
+      "HRV and sleep indicate fatigue — lower today's intensity to easy Z2.":
+          'HRV und Schlaf zeigen Ermüdung — senke die heutige Intensität auf lockeres Z2.',
+      'Focus on electrolyte hydration and an early bedtime.':
+          'Konzentriere dich auf Elektrolyt-Hydration und frühen Schlaf.',
+      'Green wave ({score}% readiness)': 'Grüne Welle ({score} % Readiness)',
+      'Legs are fresh and recovery is peak — ideal day for target paces or a PR.':
+          'Die Beine sind frisch und die Erholung top — idealer Tag für Zieltempo oder Bestzeit.',
+      'Top up fast carbs 60–90 min before your session.':
+          'Nimm 60–90 Min. vor der Einheit schnelle Kohlenhydrate zu dir.',
+      'Plan is running on optimal track': 'Der Plan läuft optimal',
+      'Strength load, sleep, and energy intake are in balance.':
+          'Kraftbelastung, Schlaf und Energieaufnahme sind im Gleichgewicht.',
+      "Standard sports macros matched to today's workout.":
+          'Standard-Sportmakros passend zum heutigen Training.',
       'Cloud sync is not configured in this build.':
           'Cloud-Sync ist in diesem Build nicht konfiguriert.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
@@ -14238,6 +14332,53 @@ class AppStrings {
       'Sync pending': 'Sync pendiente',
       'Backup active': 'Copia activa',
       'Cloud unavailable': 'Nube no disponible',
+      '[Pace calibration: {sign}{delta} s/km]':
+          '[Calibración de ritmo: {sign}{delta} s/km]',
+      'Rest & Recovery (Illness)': 'Descanso y recuperación (Enfermedad)',
+      'Illness mode: skip training, hydrate, and return after 48 h symptom-free.':
+          'Modo enfermedad: omite el entreno, hidrátate y vuelve tras 48 h sin síntomas.',
+      'Gentle Mobility / Cycling': 'Movilidad suave / Bici',
+      'Injury mode: no impact running — pain-free range of motion only.':
+          'Modo lesión: sin carrera de impacto — solo movilidad sin dolor.',
+      'Maintenance Run (Vacation)': 'Rodaje de mantenimiento (Vacaciones)',
+      '[Vacation: -30% volume]': '[Vacaciones: -30 % de volumen]',
+      '[Taper: pre-race freshness]': '[Taper: frescura precompetición]',
+      'Rest': 'Descanso',
+      'Full rest and hydration': 'Descanso total e hidratación',
+      'Mobility / Recovery': 'Movilidad / Recuperación',
+      '20–35 min mobility or easy pain-free cycling':
+          '20–35 min de movilidad o bici suave sin dolor',
+      'Z2 Easy': 'Z2 Suave',
+      'Active mode: {mode}': 'Modo activo: {mode}',
+      'Keep protein high (1.8 g/kg) and stay hydrated for fast recovery.':
+          'Mantén suficiente proteína (1,8 g/kg) e hidratación para recuperarte rápido.',
+      'Watch for energy deficit (RED-S)':
+          'Atención al déficit energético (RED-S)',
+      "Top up carbs before today's quality session, or cut volume by 25%.":
+          'Recarga carbohidratos antes de la sesión de calidad de hoy o reduce el volumen un 25 %.',
+      '+60 g complex carbs before training.':
+          '+60 g de carbohidratos complejos antes de entrenar.',
+      'Heavy legs from strength training ({pct}%)':
+          'Piernas cargadas del gimnasio ({pct} %)',
+      "Swap today's {workout} for a 35–45 min easy Z2 jog and move quality to tomorrow.":
+          'Cambia {workout} de hoy por 35–45 min de trote suave Z2 y mueve la calidad a mañana.',
+      'Prioritize 2.1 g/kg protein and magnesium for recovery.':
+          'Prioriza 2,1 g/kg de proteína y magnesio para recuperarte.',
+      'Low morning readiness ({score}%)': 'Readiness matutina baja ({score} %)',
+      "HRV and sleep indicate fatigue — lower today's intensity to easy Z2.":
+          'La VFC y el sueño indican fatiga — baja la intensidad de hoy a Z2 suave.',
+      'Focus on electrolyte hydration and an early bedtime.':
+          'Céntrate en hidratación con electrolitos y dormir temprano.',
+      'Green wave ({score}% readiness)': 'Onda verde ({score} % de readiness)',
+      'Legs are fresh and recovery is peak — ideal day for target paces or a PR.':
+          'Las piernas están frescas y la recuperación es óptima — día ideal para ritmos objetivo o marca personal.',
+      'Top up fast carbs 60–90 min before your session.':
+          'Toma carbohidratos rápidos 60–90 min antes de entrenar.',
+      'Plan is running on optimal track': 'El plan avanza de forma óptima',
+      'Strength load, sleep, and energy intake are in balance.':
+          'La carga de fuerza, el sueño y la energía están equilibrados.',
+      "Standard sports macros matched to today's workout.":
+          'Macros deportivos estándar según el entreno de hoy.',
       'Cloud sync is not configured in this build.':
           'La sincronización en la nube no está configurada en esta compilación.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':

@@ -116,6 +116,124 @@ class SplitDerivationService {
     );
   }
 
+  /// Re-buckets kilometer-based [SplitsData] into mile-based [SplitsData]
+  /// when per-second distance streams are unavailable.
+  static SplitsData convertKmSplitsToMiles(SplitsData source) {
+    if (source.unit == SplitUnit.mile || source.splits.isEmpty) {
+      return source;
+    }
+
+    const mileKm = UnitPreferencesService.milesToKm;
+    final mileSplits = <Split>[];
+
+    double bucketKm = 0.0;
+    double bucketTimeSec = 0.0;
+    double bucketActiveSec = 0.0;
+    double elevSum = 0.0;
+    bool hasElev = false;
+    double hrWeighted = 0.0;
+    double hrWeight = 0.0;
+    double powerWeighted = 0.0;
+    double powerWeight = 0.0;
+    double cadenceWeighted = 0.0;
+    double cadenceWeight = 0.0;
+
+    void flushBucket({required bool isPartial}) {
+      if (bucketKm <= 1e-6 || bucketTimeSec <= 0) return;
+      final splitNum = mileSplits.length + 1;
+      final displayDist = bucketKm / mileKm;
+      final pacePerKm = bucketTimeSec / bucketKm;
+      final label = isPartial
+          ? '${displayDist.toStringAsFixed(2)}mi'
+          : '${splitNum}mi';
+      mileSplits.add(
+        Split(
+          number: splitNum,
+          time: Duration(seconds: bucketTimeSec.round()),
+          activeTime: Duration(seconds: bucketActiveSec.round()),
+          distance: displayDist,
+          paceSecondsPerKm: pacePerKm,
+          paceSecondsPerMile: pacePerKm * mileKm,
+          avgSpeed: (bucketKm / bucketTimeSec) * 3600.0,
+          elevationChange: hasElev ? elevSum : null,
+          avgHeartRate: hrWeight > 0 ? hrWeighted / hrWeight : null,
+          avgPower: powerWeight > 0
+              ? (powerWeighted / powerWeight).round()
+              : null,
+          cadence: cadenceWeight > 0 ? cadenceWeighted / cadenceWeight : null,
+          label: label,
+        ),
+      );
+      bucketKm = 0.0;
+      bucketTimeSec = 0.0;
+      bucketActiveSec = 0.0;
+      elevSum = 0.0;
+      hasElev = false;
+      hrWeighted = 0.0;
+      hrWeight = 0.0;
+      powerWeighted = 0.0;
+      powerWeight = 0.0;
+      cadenceWeighted = 0.0;
+      cadenceWeight = 0.0;
+    }
+
+    for (final split in source.splits) {
+      if (split.distance <= 0) continue;
+      double remainingKm = split.distance;
+      final totalSplitSec = split.time.inSeconds.toDouble();
+      final totalActiveSec = (split.activeTime ?? split.time).inSeconds
+          .toDouble();
+      final totalElev = split.elevationChange;
+
+      while (remainingKm > 1e-6) {
+        final neededKm = mileKm - bucketKm;
+        final takeKm = remainingKm <= neededKm ? remainingKm : neededKm;
+        final frac = takeKm / split.distance;
+
+        bucketKm += takeKm;
+        bucketTimeSec += totalSplitSec * frac;
+        bucketActiveSec += totalActiveSec * frac;
+        if (totalElev != null) {
+          elevSum += totalElev * frac;
+          hasElev = true;
+        }
+        final segTime = totalSplitSec * frac;
+        if (split.avgHeartRate != null && segTime > 0) {
+          hrWeighted += split.avgHeartRate! * segTime;
+          hrWeight += segTime;
+        }
+        if (split.avgPower != null && segTime > 0) {
+          powerWeighted += split.avgPower! * segTime;
+          powerWeight += segTime;
+        }
+        if (split.cadence != null && segTime > 0) {
+          cadenceWeighted += split.cadence! * segTime;
+          cadenceWeight += segTime;
+        }
+
+        remainingKm -= takeKm;
+        if (bucketKm >= mileKm - 1e-6) {
+          flushBucket(isPartial: false);
+        }
+      }
+    }
+
+    if (bucketKm >= _minimumPartialSplitKm) {
+      flushBucket(isPartial: true);
+    }
+
+    if (mileSplits.isEmpty) {
+      return source;
+    }
+
+    return SplitsData.create(
+      splits: mileSplits,
+      unit: SplitUnit.mile,
+      totalTime: source.totalTime,
+      totalDistance: source.totalDistance / mileKm,
+    );
+  }
+
   /// True when the stream length matches either the moving or the elapsed
   /// time closely enough to treat the index as elapsed seconds.
   bool _isPerSecondStream(TrainingSession session, int sampleCount) {

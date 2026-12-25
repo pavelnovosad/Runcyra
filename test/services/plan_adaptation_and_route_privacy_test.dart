@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:athletics_app/localization/app_locale_controller.dart';
 import 'package:athletics_app/models/map/route_planning_models.dart';
 import 'package:athletics_app/models/privacy_zone.dart';
 import 'package:athletics_app/models/training_plan.dart';
@@ -130,15 +131,28 @@ void main() {
         expect(once.workouts[1].targetPaceSeconds, 284.0);
         expect(
           once.workouts[1].description,
-          contains('[Kalibrace tempa: -6 s/km]'),
+          contains('[Pace calibration: -6 s/km]'),
         );
 
         // Idempotent tag replacement if applied again cleanly from original vs tagged
         expect(
           RegExp(
-            r'\[Kalibrace tempa:',
+            r'\[Pace calibration:',
           ).allMatches(twice.workouts[1].description ?? '').length,
           1,
+        );
+
+        // Czech locale emits Czech calibration tag and replaces English tag idempotently
+        addTearDown(() => AppLocaleController.instance.setLocaleCode('en'));
+        await AppLocaleController.instance.setLocaleCode('cs');
+        final czechPlan = companion.applyPaceDeltaToWeekPlan(once, -6);
+        expect(
+          czechPlan.workouts[1].description,
+          contains('[Kalibrace tempa: -6 s/km]'),
+        );
+        expect(
+          czechPlan.workouts[1].description,
+          isNot(contains('[Pace calibration:')),
         );
       },
     );
