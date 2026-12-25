@@ -10,6 +10,7 @@ import '../../models/training_session.dart';
 import '../crash_reporting_service.dart';
 import '../garmin/garmin_fit_encoder.dart';
 import '../garmin/garmin_service.dart';
+import '../native/watch_connectivity_service.dart';
 import '../../utils/formatters.dart';
 
 enum WearableDeviceType {
@@ -525,10 +526,6 @@ class WearableWorkoutSyncService {
       WearableWorkoutSyncService._internal();
 
   factory WearableWorkoutSyncService() => instance;
-
-  static const MethodChannel _wearableSyncChannel = MethodChannel(
-    'com.runcyra.wearable_sync',
-  );
 
   /// Builds a [WearableStructuredWorkout] from a PlannedWorkout model
   WearableStructuredWorkout buildFromPlannedWorkout(
@@ -1141,12 +1138,10 @@ class WearableWorkoutSyncService {
         // Direct cloud sync to Garmin Connect
         return await GarminService.instance.uploadWorkout(workout);
       } else if (deviceType == WearableDeviceType.appleWatch) {
-        // Native Apple Watch / WorkoutKit bridge; returns false if unimplemented on host.
-        return await _wearableSyncChannel.invokeMethod<bool>(
-              'pushStructuredWorkout',
-              workout.toJson(),
-            ) ??
-            false;
+        // Registered native Apple Watch / WorkoutKit bridge; returns false if unimplemented on host.
+        return await WatchConnectivityService.instance.pushStructuredWorkout(
+          workout.toAppleWorkoutKitPayload(),
+        );
       }
 
       // Direct cloud push for Polar/COROS/Suunto is not configured; callers use .FIT/.TCX export.

@@ -16,7 +16,7 @@ void main() {
   const unitySecurityChannel = MethodChannel(
     'com.runcyra.unity_bridge_security',
   );
-  const wearableSyncChannel = MethodChannel('com.runcyra.wearable_sync');
+  const wearableSyncChannel = MethodChannel('runcyra/watch_connectivity');
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});

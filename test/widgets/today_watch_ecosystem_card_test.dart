@@ -25,11 +25,18 @@ void main() {
         ),
       );
 
-      expect(find.text('HODINKY & WEARABLES'), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      expect(find.text('WATCHES & WEARABLES'), findsOneWidget);
       expect(find.text('Apple Watch'), findsOneWidget);
       expect(find.text('Garmin FIT'), findsOneWidget);
       expect(find.text('Tempový běh 8 km Z3'), findsOneWidget);
-      expect(find.text('Odeslat'), findsOneWidget);
+      expect(find.text('Send'), findsOneWidget);
+      expect(find.text('NOT CONNECTED'), findsOneWidget);
+      expect(find.text('Not paired'), findsOneWidget);
+      expect(find.text('Export .FIT'), findsOneWidget);
+      expect(find.text('PŘIPRAVENO'), findsNothing);
+      expect(find.text('Plán synchronizován'), findsNothing);
     });
   });
 }

@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../models/training_plan.dart';
+import '../../services/garmin/garmin_auth_service.dart';
 import '../../services/haptic_service.dart';
+import '../../services/native/watch_connectivity_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/sync/wearable_workout_sync_service.dart';
 import '../cyra/cyra.dart';
 import '../training/send_workout_to_watch_sheet.dart';
 
 /// Flagship Apple HIG / Figma UI3 Watch Ecosystem Bento Card.
-/// Displays connected watch status (Apple Watch & Garmin) and enables
-/// one-tap structured workout sync to wrist wearables.
-class TodayWatchEcosystemCard extends StatelessWidget {
+/// Displays live watch connection status (Apple Watch & Garmin) and enables
+/// structured workout export/sync to wrist wearables.
+class TodayWatchEcosystemCard extends StatefulWidget {
   final PlannedWorkout? todayWorkout;
   final VoidCallback? onSettingsTap;
 
@@ -20,8 +25,55 @@ class TodayWatchEcosystemCard extends StatelessWidget {
   });
 
   @override
+  State<TodayWatchEcosystemCard> createState() =>
+      _TodayWatchEcosystemCardState();
+}
+
+class _TodayWatchEcosystemCardState extends State<TodayWatchEcosystemCard> {
+  WatchConnectionStatus _watchStatus =
+      const WatchConnectionStatus.unavailable();
+  bool _isGarminConnected = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isGarminConnected = GarminAuthService.instance.isConnected;
+    unawaited(_refreshConnectionStatus());
+  }
+
+  Future<void> _refreshConnectionStatus() async {
+    final status = await WatchConnectivityService.instance.getStatus();
+    if (!mounted) return;
+    setState(() {
+      _watchStatus = status;
+      _isGarminConnected = GarminAuthService.instance.isConnected;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final workout = todayWorkout;
+    final workout = widget.todayWorkout;
+    final bool isAppleWatchConnected =
+        _watchStatus.isPaired && _watchStatus.isReachable;
+    final bool anyConnected = _watchStatus.isPaired || _isGarminConnected;
+    final Color statusColor = anyConnected
+        ? const Color(0xFF15803D)
+        : const Color(0xFF52525B);
+    final Color statusBg = anyConnected
+        ? const Color(0xFF30D158).withValues(alpha: 0.12)
+        : Colors.black.withValues(alpha: 0.05);
+    final Color statusBorder = anyConnected
+        ? const Color(0xFF30D158).withValues(alpha: 0.3)
+        : Colors.black.withValues(alpha: 0.10);
+
+    final String appleWatchStatus = isAppleWatchConnected
+        ? 'Connected'.tr(context)
+        : (_watchStatus.isPaired
+              ? 'Paired'.tr(context)
+              : 'Not paired'.tr(context));
+    final String garminStatus = _isGarminConnected
+        ? 'Connected'.tr(context)
+        : 'Export .FIT'.tr(context);
 
     return TopLitSurface(
       borderRadius: 22,
@@ -35,28 +87,30 @@ class TodayWatchEcosystemCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const IconlySquircleBadge(
+                  IconlySquircleBadge(
                     glyph: IconlyGlyph.watch,
                     style: IconlyStyle.bulk,
-                    color: Color(0xFF30D158),
+                    color: anyConnected
+                        ? const Color(0xFF30D158)
+                        : const Color(0xFF8E8E93),
                     size: 32,
                     iconSize: 16,
                     radius: 10,
                   ),
                   const SizedBox(width: 8),
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'HODINKY & WEARABLES',
-                        style: TextStyle(
+                        'WATCHES & WEARABLES'.tr(context),
+                        style: const TextStyle(
                           color: Color(0xFF52525B),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.6,
                         ),
                       ),
-                      Text(
+                      const Text(
                         'Apple Watch & Garmin Connect',
                         style: TextStyle(
                           color: Color(0xFF1C1C1E),
@@ -73,26 +127,27 @@ class TodayWatchEcosystemCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF30D158).withValues(alpha: 0.12),
+                  color: statusBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF30D158).withValues(alpha: 0.3),
-                    width: 0.8,
-                  ),
+                  border: Border.all(color: statusBorder, width: 0.8),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.check_circle_rounded,
+                      anyConnected
+                          ? Icons.check_circle_rounded
+                          : Icons.watch_off_outlined,
                       size: 11,
-                      color: Color(0xFF15803D),
+                      color: statusColor,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
-                      'PŘIPRAVENO',
+                      anyConnected
+                          ? 'CONNECTED'.tr(context)
+                          : 'NOT CONNECTED'.tr(context),
                       style: TextStyle(
-                        color: Color(0xFF15803D),
+                        color: statusColor,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                       ),
@@ -111,7 +166,7 @@ class TodayWatchEcosystemCard extends StatelessWidget {
                 child: _buildDeviceTile(
                   name: 'Apple Watch',
                   badge: 'WorkoutKit',
-                  status: 'Zrcadleno & Live',
+                  status: appleWatchStatus,
                   icon: Icons.apple_rounded,
                   accentColor: const Color(0xFF5AC8FA),
                 ),
@@ -121,7 +176,7 @@ class TodayWatchEcosystemCard extends StatelessWidget {
                 child: _buildDeviceTile(
                   name: 'Garmin FIT',
                   badge: 'FIT v2',
-                  status: 'Plán synchronizován',
+                  status: garminStatus,
                   icon: Icons.watch_outlined,
                   accentColor: const Color(0xFF5AC8FA),
                 ),
@@ -151,7 +206,7 @@ class TodayWatchEcosystemCard extends StatelessWidget {
                       Text(
                         workout != null
                             ? workout.title
-                            : 'Dnešní volný běh (Open run)',
+                            : "Today's open run".tr(context),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,
@@ -163,8 +218,8 @@ class TodayWatchEcosystemCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         workout != null
-                            ? '${UnitPreferencesService.instance.formatDistance(workout.plannedDistance ?? 5.0, decimals: 1)} • Cíl ${workout.targetPaceSeconds != null ? UnitPreferencesService.instance.formatPaceSecondsPerKm(workout.targetPaceSeconds!.toDouble()) : "pacing"}'
-                            : 'Synchronizovat tempo a zóny do hodinek',
+                            ? '${UnitPreferencesService.instance.formatDistance(workout.plannedDistance ?? 5.0, decimals: 1)} • ${workout.targetPaceSeconds != null ? UnitPreferencesService.instance.formatPaceSecondsPerKm(workout.targetPaceSeconds!.toDouble()) : "pacing"}'
+                            : 'Export pace and zones to watch'.tr(context),
                         style: const TextStyle(
                           color: Color(0xFF8E8E93),
                           fontSize: 11,
@@ -197,9 +252,9 @@ class TodayWatchEcosystemCard extends StatelessWidget {
                     );
                   },
                   icon: const Icon(Icons.arrow_upward_rounded, size: 14),
-                  label: const Text(
-                    'Odeslat',
-                    style: TextStyle(
+                  label: Text(
+                    'Send'.tr(context),
+                    style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
                     ),

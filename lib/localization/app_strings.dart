@@ -3777,6 +3777,13 @@ class AppStrings {
           'DIVIZNÍ ŽEBŘÍČEK ({count} BĚŽCŮ)',
       'Earn {xp} XP to promote': 'Získej {xp} XP k postupu',
       'TOP 5 promote': 'TOP 5 postupuje',
+      'CONNECTED': 'PŘIPOJENO',
+      'NOT CONNECTED': 'NEPŘIPOJENO',
+      'Paired': 'Spárováno',
+      'Export .FIT': 'Export .FIT',
+      'WATCHES & WEARABLES': 'HODINKY & WEARABLES',
+      "Today's open run": 'Dnešní volný běh',
+      'Export pace and zones to watch': 'Exportovat tempo a zóny do hodinek',
       'Cloud sync is not configured in this build.':
           'Cloudová synchronizace není v tomto sestavení nastavena.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
@@ -8970,6 +8977,13 @@ class AppStrings {
       'DIVISION STANDINGS ({count} RUNNERS)': 'LIGATABELLE ({count} LÄUFER)',
       'Earn {xp} XP to promote': 'Sammle {xp} XP für den Aufstieg',
       'TOP 5 promote': 'TOP 5 steigen auf',
+      'CONNECTED': 'VERBUNDEN',
+      'NOT CONNECTED': 'NICHT VERBUNDEN',
+      'Paired': 'Gekoppelt',
+      'Export .FIT': 'Export .FIT',
+      'WATCHES & WEARABLES': 'UHREN & WEARABLES',
+      "Today's open run": 'Heutiger freier Lauf',
+      'Export pace and zones to watch': 'Tempo und Zonen auf Uhr exportieren',
       'Cloud sync is not configured in this build.':
           'Cloud-Sync ist in diesem Build nicht konfiguriert.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
@@ -14396,6 +14410,13 @@ class AppStrings {
           'CLASIFICACIÓN ({count} CORREDORES)',
       'Earn {xp} XP to promote': 'Consigue {xp} XP para ascender',
       'TOP 5 promote': 'TOP 5 ascienden',
+      'CONNECTED': 'CONECTADO',
+      'NOT CONNECTED': 'NO CONECTADO',
+      'Paired': 'Emparejado',
+      'Export .FIT': 'Exportar .FIT',
+      'WATCHES & WEARABLES': 'RELOJES Y WEARABLES',
+      "Today's open run": 'Carrera libre de hoy',
+      'Export pace and zones to watch': 'Exportar ritmo y zonas al reloj',
       'Cloud sync is not configured in this build.':
           'La sincronización en la nube no está configurada en esta compilación.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
