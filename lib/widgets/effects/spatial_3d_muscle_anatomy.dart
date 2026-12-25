@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Major anatomical muscle groups tracked for athletic recovery.
 enum MuscleGroupKey { deltoids, core, glutes, quadriceps, hamstrings, calves }
@@ -81,7 +82,7 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _animController.stop();
     } else if (!_animController.isAnimating) {
       _animController.repeat();

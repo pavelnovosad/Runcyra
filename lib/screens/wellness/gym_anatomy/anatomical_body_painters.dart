@@ -4844,7 +4844,7 @@ class _EmgOscilloscopeState extends State<EmgOscilloscope>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();
@@ -5709,7 +5709,7 @@ class _ExerciseAnimatorWidgetState extends State<ExerciseAnimatorWidget>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();

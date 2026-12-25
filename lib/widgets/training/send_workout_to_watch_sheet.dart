@@ -518,13 +518,19 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
           color: const Color(0xFF242426),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Center(
+        child: Center(
           child: SizedBox(
             width: 24,
             height: 24,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.cyanAccent),
+            child: Semantics(
+              liveRegion: true,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                semanticsLabel: 'Loading'.tr(),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  AppTheme.cyanAccent,
+                ),
+              ),
             ),
           ),
         ),

@@ -278,9 +278,17 @@ class _BiochemicalLabScreenState extends State<BiochemicalLabScreen>
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF020617),
-        body: Center(child: CircularProgressIndicator(color: _cyan)),
+      return Scaffold(
+        backgroundColor: const Color(0xFF020617),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(
+              color: _cyan,
+              semanticsLabel: 'Loading'.tr(),
+            ),
+          ),
+        ),
       );
     }
 

@@ -5455,6 +5455,12 @@ class AppStrings {
       'Move': 'Přesunout',
       'Workout moved': 'Trénink přesunut',
       'Workouts swapped': 'Tréninky prohozeny',
+      'Upgrade plan': 'Upgradovat tarif',
+      'Store unavailable. Please try again later.':
+          'Obchod není momentálně dostupný. Zkuste to prosím později.',
+      'Could not load store prices.': 'Nepodařilo se načíst ceny z obchodu.',
+      'Introductory offer available': 'K dispozici je zaváděcí nabídka',
+      'Free trial': 'Zkušební verze zdarma',
       'Swap with': 'Prohodit s',
       'Workout skipped': 'Trénink přeskočen',
       'Planned': 'Naplánováno',
@@ -10908,6 +10914,13 @@ class AppStrings {
       'Move': 'Verschieben',
       'Workout moved': 'Training verschoben',
       'Workouts swapped': 'Trainings getauscht',
+      'Upgrade plan': 'Tarif upgraden',
+      'Store unavailable. Please try again later.':
+          'Der Store ist derzeit nicht verfügbar. Bitte versuche es später erneut.',
+      'Could not load store prices.':
+          'Store-Preise konnten nicht geladen werden.',
+      'Introductory offer available': 'Einführungsangebot verfügbar',
+      'Free trial': 'Kostenlose Testphase',
       'Swap with': 'Tauschen mit',
       'Workout skipped': 'Training übersprungen',
       'Planned': 'Geplant',
@@ -16394,6 +16407,13 @@ class AppStrings {
       'Move': 'Mover',
       'Workout moved': 'Entrenamiento movido',
       'Workouts swapped': 'Entrenamientos intercambiados',
+      'Upgrade plan': 'Mejorar plan',
+      'Store unavailable. Please try again later.':
+          'La tienda no está disponible en este momento. Inténtalo más tarde.',
+      'Could not load store prices.':
+          'No se pudieron cargar los precios de la tienda.',
+      'Introductory offer available': 'Oferta de introducción disponible',
+      'Free trial': 'Prueba gratuita',
       'Swap with': 'Intercambiar con',
       'Workout skipped': 'Entrenamiento omitido',
       'Planned': 'Planificado',

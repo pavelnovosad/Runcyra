@@ -424,10 +424,16 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                 ),
               ),
               child: _isSaving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'Loading'.tr(),
+                        ),
+                      ),
                     )
                   : Text('Start My Athlete System'.tr()),
             ),

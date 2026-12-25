@@ -12,6 +12,8 @@ const TokenService = require('../src/services/tokenService');
 const { closeRedisClient } = require('../src/services/redisService');
 
 const storedActivities = [];
+const storedKudos = new Set();
+const storedComments = [];
 const storedBeacons = new Map();
 const storedBeaconCheers = [];
 
@@ -20,8 +22,40 @@ const mockDbPool = {
     if (sql.includes('SELECT 1')) {
       return { rows: [{ '?column?': 1 }] };
     }
+    if (sql.includes('FROM public.social_feed_comments')) {
+      const ids = Array.isArray(params[0]) ? params[0] : [];
+      return { rows: storedComments.filter((c) => ids.includes(c.activity_id)) };
+    }
+    if (sql.includes('INSERT INTO public.social_feed_kudos')) {
+      storedKudos.add(`${params[0]}:${params[1]}`);
+      return { rows: [] };
+    }
+    if (sql.includes('DELETE FROM public.social_feed_kudos')) {
+      storedKudos.delete(`${params[0]}:${params[1]}`);
+      return { rows: [] };
+    }
+    if (sql.includes('INSERT INTO public.social_feed_comments')) {
+      storedComments.push({
+        activity_id: params[0],
+        user_id: params[1],
+        author_name: params[2],
+        body: params[3],
+        created_at: new Date().toISOString(),
+      });
+      return { rows: [] };
+    }
     if (sql.includes('FROM public.social_feed_activities')) {
-      return { rows: storedActivities };
+      const callerId = params[0];
+      return {
+        rows: storedActivities.map((a) => {
+          const kudosForActivity = [...storedKudos].filter((k) => k.startsWith(`${a.id}:`));
+          return {
+            ...a,
+            kudos_count: kudosForActivity.length,
+            liked_by_me: Boolean(callerId && storedKudos.has(`${a.id}:${callerId}`)),
+          };
+        }),
+      };
     }
     if (sql.includes('INSERT INTO public.social_feed_activities')) {
       const existing = storedActivities.find((a) => a.id === params[0]);
@@ -288,6 +322,13 @@ async function run() {
       body: { authorName: 'Jana', comment: 'Skvělý výkon!' },
     });
     assert.equal(okComment.status, 201);
+
+    const feedAfterRes = await request(baseUrl, { path: '/api/social/feed', headers: authHeader });
+    assert.equal(feedAfterRes.status, 200);
+    assert.equal(feedAfterRes.json[0].kudosCount, 1);
+    assert.equal(feedAfterRes.json[0].likedByMe, true);
+    assert.deepEqual(feedAfterRes.json[0].comments, ['Jana: Skvělý výkon!']);
+    assert.equal(feedAfterRes.json[0].userId, undefined);
 
     // 4. Live Beacon server-minted create & public read + 404 unknown/client-chosen token
     const beaconPost = await request(baseUrl, {

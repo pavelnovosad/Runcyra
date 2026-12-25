@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Sprint or middle-distance event for stadium lane tactics.
 enum TrackEventPreset {
@@ -84,7 +85,7 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _animController.stop();
     } else if (!_animController.isAnimating) {
       _animController.repeat();

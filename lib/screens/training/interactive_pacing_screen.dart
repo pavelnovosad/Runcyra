@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../utils/formatters.dart';
+import '../../theme/app_motion.dart';
 
 class InteractivePacingScreen extends StatefulWidget {
   const InteractivePacingScreen({super.key});
@@ -50,7 +51,7 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _waveController.stop();
     } else if (!_waveController.isAnimating) {
       _waveController.repeat();

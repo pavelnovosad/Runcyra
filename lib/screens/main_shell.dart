@@ -1369,10 +1369,16 @@ class _MainShellState extends State<MainShell> {
                         const SizedBox(height: 14),
                         Row(
                           children: <Widget>[
-                            const SizedBox(
+                            SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  semanticsLabel: 'Loading'.tr(context),
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 12),
                             Text(
@@ -2319,9 +2325,13 @@ class _WorkspaceCoachCommandButton extends StatelessWidget {
           ? SizedBox(
               width: 14,
               height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              child: Semantics(
+                liveRegion: true,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: 'Loading'.tr(),
+                  valueColor: AlwaysStoppedAnimation<Color>(accent),
+                ),
               ),
             )
           : Icon(icon, size: 16),
@@ -2368,12 +2378,16 @@ class _ShellLoadingStageState extends State<_ShellLoadingStage> {
           opacity: _showSpinner ? 1.0 : 0.0,
           duration: AppMotion.adapt(context, AppMotion.medium),
           curve: AppMotion.standard,
-          child: const SizedBox(
+          child: SizedBox(
             width: 28,
             height: 28,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.4,
-              strokeCap: StrokeCap.round,
+            child: Semantics(
+              liveRegion: true,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                strokeCap: StrokeCap.round,
+                semanticsLabel: 'Loading'.tr(),
+              ),
             ),
           ),
         ),

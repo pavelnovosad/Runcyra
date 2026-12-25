@@ -318,29 +318,6 @@ class SocialEngagementService {
             '${weekSessions.length} session${weekSessions.length == 1 ? '' : 's'} • ${weekDistance.toStringAsFixed(weekDistance >= 100 ? 0 : 1)} km',
         isUser: true,
       ),
-      ClubMemberPulse(
-        name: 'Nova Blaze',
-        role: 'Rival captain',
-        momentumLabel: '${athlete.focusEvent} pressure',
-        contributionLabel: '${athlete.prestige} prestige carry',
-        isUser: false,
-      ),
-      ClubMemberPulse(
-        name: 'Mara Vale',
-        role: 'Recovery anchor',
-        momentumLabel: 'Sleep and reset lane',
-        contributionLabel:
-            '${math.max(2, athlete.recoveryLabLevel + 2)} recovery wins this week',
-        isUser: false,
-      ),
-      ClubMemberPulse(
-        name: 'Orion Pace',
-        role: 'Mission closer',
-        momentumLabel: '${identity.primaryGoal} push',
-        contributionLabel:
-            '${math.max(3, athlete.trainingSessions ~/ 3)} key-session closures',
-        isUser: false,
-      ),
     ];
   }
 

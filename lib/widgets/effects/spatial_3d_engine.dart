@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 /// Available 3D models rendered by the spatial engine.
 enum Spatial3DModelType {
@@ -151,7 +152,7 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _ticker.stop();
     } else if (!_ticker.isAnimating) {
       _ticker.repeat(min: 0, max: 1000000, period: const Duration(days: 1));

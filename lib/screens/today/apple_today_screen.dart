@@ -1390,12 +1390,16 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                 }
                               },
                         icon: isSpeaking
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Color(0xFF1C1C1E),
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    semanticsLabel: 'Loading'.tr(),
+                                    color: const Color(0xFF1C1C1E),
+                                  ),
                                 ),
                               )
                             : const Icon(Icons.volume_up_rounded, size: 20),

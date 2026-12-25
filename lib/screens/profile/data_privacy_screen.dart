@@ -467,7 +467,14 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: Semantics(
+                liveRegion: true,
+                child: CircularProgressIndicator(
+                  semanticsLabel: 'Loading'.tr(),
+                ),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -662,9 +669,13 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                 ? SizedBox(
                     width: 22,
                     height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: cs.error,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Loading'.tr(),
+                        color: cs.error,
+                      ),
                     ),
                   )
                 : Icon(Icons.delete_forever, color: cs.error, size: 22),

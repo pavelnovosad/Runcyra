@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../services/sensors/ble_heart_rate_service.dart';
 import '../../services/training/coach_action_service.dart';
 import '../../services/wellness/hrv_readiness_diagnostic_service.dart';
+import '../../theme/app_motion.dart';
 
 class HrvReadinessDiagnosticScreen extends StatefulWidget {
   const HrvReadinessDiagnosticScreen({super.key});
@@ -49,7 +50,7 @@ class _HrvReadinessDiagnosticScreenState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseAnimationController.stop();
       _pulseAnimationController.value = 0.0;
     } else if (!_pulseAnimationController.isAnimating) {

@@ -8,6 +8,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/weather/wind_vector_compass_painter.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../theme/app_motion.dart';
 
 class AeroWindRadarScreen extends StatefulWidget {
   final RaceRoutePreset? initialPreset;
@@ -98,7 +99,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
     final isRunningInTest = WidgetsBinding.instance.runtimeType
         .toString()
         .contains('Test');
-    if (MediaQuery.disableAnimationsOf(context) ||
+    if (AppMotion.reduced(context) ||
         !widget.autoAnimateRadar ||
         isRunningInTest) {
       _sweepController.stop();
@@ -164,7 +165,10 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
         return;
       }
       final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent) return;
+      if ((route != null && !route.isCurrent) ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       final nextKm = (_selectedKm ?? 1) + 1;
       _selectedKm = nextKm > totalKm ? 1 : nextKm;
       _selectedKmTick.value++;

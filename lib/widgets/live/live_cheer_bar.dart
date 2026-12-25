@@ -68,12 +68,17 @@ class _LiveCheerBarState extends State<LiveCheerBar>
 
     final startX = 60.0 + _random.nextDouble() * 200.0;
     final curveX = (_random.nextDouble() - 0.5) * 60.0;
+    final opacityAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.0,
+    ).animate(controller);
     final particle = _FloatingParticle(
       emoji: emoji,
       startX: startX,
       curveX: curveX,
       scale: 0.8 + _random.nextDouble() * 0.5,
       controller: controller,
+      opacityAnimation: opacityAnimation,
     );
 
     setState(() {
@@ -151,26 +156,28 @@ class _LiveCheerBarState extends State<LiveCheerBar>
   }
 
   Widget _buildParticleWidget(_FloatingParticle p) {
-    return AnimatedBuilder(
-      animation: p.controller,
-      builder: (context, child) {
-        final progress = p.controller.value;
-        final dy = -progress * 130.0;
-        final dx = p.startX + (math.sin(progress * math.pi) * p.curveX);
-        final opacity = (1.0 - progress).clamp(0.0, 1.0);
-
-        return Positioned(
-          left: dx,
-          bottom: 40 + dy.abs(),
-          child: Opacity(
-            opacity: opacity,
-            child: Transform.scale(
-              scale: p.scale * (0.8 + (progress * 0.4)),
-              child: Text(p.emoji, style: const TextStyle(fontSize: 26)),
-            ),
+    return Positioned(
+      left: p.startX,
+      bottom: 40,
+      child: FadeTransition(
+        opacity: p.opacityAnimation,
+        child: AnimatedBuilder(
+          animation: p.controller,
+          child: RepaintBoundary(
+            child: Text(p.emoji, style: const TextStyle(fontSize: 26)),
           ),
-        );
-      },
+          builder: (context, child) {
+            final progress = p.controller.value;
+            final dx = math.sin(progress * math.pi) * p.curveX;
+            final dy = -progress * 130.0;
+            final scale = p.scale * (0.8 + (progress * 0.4));
+            return Transform.translate(
+              offset: Offset(dx, dy),
+              child: Transform.scale(scale: scale, child: child),
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -181,6 +188,7 @@ class _FloatingParticle {
   final double curveX;
   final double scale;
   final AnimationController controller;
+  final Animation<double> opacityAnimation;
 
   _FloatingParticle({
     required this.emoji,
@@ -188,6 +196,7 @@ class _FloatingParticle {
     required this.curveX,
     required this.scale,
     required this.controller,
+    required this.opacityAnimation,
   });
 }
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Single elevation waypoint along the 3D route.
 class ElevationPoint {
@@ -80,7 +81,7 @@ class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) || !widget.isAnimated) {
+    if (AppMotion.reduced(context) || !widget.isAnimated) {
       _runnerController.stop();
     } else if (!_runnerController.isAnimating) {
       _runnerController.repeat();

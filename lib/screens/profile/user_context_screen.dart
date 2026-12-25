@@ -464,7 +464,15 @@ class _UserContextScreenState extends State<UserContextScreen>
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: _accentBlue))
+          ? Center(
+              child: Semantics(
+                liveRegion: true,
+                child: CircularProgressIndicator(
+                  color: _accentBlue,
+                  semanticsLabel: 'Loading'.tr(),
+                ),
+              ),
+            )
           : CyraFocusVisibilityScope(
               bottomObscuredHeight: 88,
               child: TabBarView(
@@ -484,12 +492,16 @@ class _UserContextScreenState extends State<UserContextScreen>
         foregroundColor: Colors.white,
         elevation: 2,
         icon: _isSaving
-            ? const SizedBox(
+            ? SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    semanticsLabel: 'Loading'.tr(),
+                    color: Colors.white,
+                  ),
                 ),
               )
             : const Icon(Icons.save_rounded, color: Colors.white),

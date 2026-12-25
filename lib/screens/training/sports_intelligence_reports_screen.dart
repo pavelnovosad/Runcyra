@@ -98,7 +98,15 @@ class _SportsIntelligenceReportsScreenState
       hueShift: 0.71,
       body: SafeArea(
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: _neonCyan))
+            ? Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    color: _neonCyan,
+                    semanticsLabel: 'Loading'.tr(),
+                  ),
+                ),
+              )
             : _analysis == null
             ? Center(
                 child: Text(

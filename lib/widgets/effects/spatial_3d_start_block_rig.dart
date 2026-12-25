@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Sprint block launch state simulation.
 enum BlockLaunchState { ready, set, launched }
@@ -73,7 +74,7 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _momentumTicker.stop();
     } else if (!_momentumTicker.isAnimating) {
       _momentumTicker.repeat();

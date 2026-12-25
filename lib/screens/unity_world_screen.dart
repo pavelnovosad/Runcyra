@@ -22,6 +22,7 @@ import '../services/haptic_service.dart';
 import '../services/performance/graphics_quality_service.dart';
 import '../widgets/cyra/cyra_focusable_tap.dart';
 import '../widgets/game/stadium_guide_dialog.dart';
+import '../theme/app_motion.dart';
 
 class UnityWorldScreen extends StatefulWidget {
   const UnityWorldScreen({
@@ -184,7 +185,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _hudController.stop();
     } else if (!_hudController.isAnimating) {
       _hudController.repeat();
@@ -299,17 +300,19 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
           if (!_portalTransitionCompleted)
             Positioned.fill(
               child: IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: _revealController,
-                  builder: (context, child) {
-                    return Opacity(
-                      opacity: _portalOpacityAnimation.value,
-                      child: UnityPortalLoadingView(
-                        accent: Color(_currentAthlete.runnerKitColorValue),
-                        revealValue: _portalRevealAnimation.value,
-                      ),
-                    );
-                  },
+                child: FadeTransition(
+                  opacity: _portalOpacityAnimation,
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _portalRevealAnimation,
+                      builder: (context, _) {
+                        return UnityPortalLoadingView(
+                          accent: Color(_currentAthlete.runnerKitColorValue),
+                          revealValue: _portalRevealAnimation.value,
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -975,7 +978,7 @@ class _UnityPortalLoadingViewState extends State<UnityPortalLoadingView>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _rotationController.stop();
     } else if (!_rotationController.isAnimating) {
       _rotationController.repeat();

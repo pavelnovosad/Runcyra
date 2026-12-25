@@ -418,8 +418,15 @@ class _NewsScreenState extends State<NewsScreen> {
             SliverToBoxAdapter(child: _buildMetricsStrip(_filteredArticles)),
             SliverToBoxAdapter(child: _buildStorylineRadar()),
             if (_isLoading)
-              const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
+              SliverFillRemaining(
+                child: Center(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      semanticsLabel: 'Loading'.tr(),
+                    ),
+                  ),
+                ),
               )
             else if (_error != null)
               SliverFillRemaining(child: _buildErrorState())

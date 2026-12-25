@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Jump or field flight discipline.
 enum JumpDiscipline {
@@ -90,7 +91,7 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _flightController.stop();
     } else if (!_flightController.isAnimating) {
       _flightController.repeat();

@@ -5,6 +5,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/track/track_oval_visualizer_painter.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../theme/app_motion.dart';
 
 /// Screen for World Athletics 400m track tactics, lane geometries, and curve physics
 class TrackOvalTacticsScreen extends StatefulWidget {
@@ -68,7 +69,7 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _runnerController.stop();
     } else if (_isAnimationRunning && !_runnerController.isAnimating) {
       _runnerController.repeat();
@@ -104,7 +105,7 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
         _runnerController.stop();
         _isAnimationRunning = false;
       } else {
-        if (!MediaQuery.disableAnimationsOf(context)) {
+        if (!AppMotion.reduced(context)) {
           _runnerController.repeat();
         }
         _isAnimationRunning = true;

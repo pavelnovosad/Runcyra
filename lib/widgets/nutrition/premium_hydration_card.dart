@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 class PremiumHydrationCard extends StatefulWidget {
   final double currentMl;
@@ -43,7 +44,7 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reducedMotion = MediaQuery.disableAnimationsOf(context);
+    _reducedMotion = AppMotion.reduced(context);
     _syncAnimationState();
   }
 

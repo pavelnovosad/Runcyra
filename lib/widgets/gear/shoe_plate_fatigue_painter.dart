@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../theme/app_motion.dart';
 
 class ShoePlateFatigueVisualizer extends StatefulWidget {
   const ShoePlateFatigueVisualizer({
@@ -36,7 +37,7 @@ class _ShoePlateFatigueVisualizerState extends State<ShoePlateFatigueVisualizer>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _deflectController.stop();
     } else if (!_deflectController.isAnimating) {
       _deflectController.repeat(reverse: true);

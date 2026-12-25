@@ -94,15 +94,20 @@ class _CoachDeckStagePainter extends CustomPainter {
     }
 
     final sparklePaint = Paint()..color = accent.withValues(alpha: 0.22);
-    final glowPaint = Paint()
-      ..color = accent.withValues(alpha: 0.10)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16);
+    // Layered radial glow replaces GPU MaskFilter.blur pass.
     for (final point in <Offset>[
       Offset(size.width * 0.16, size.height * 0.22),
       Offset(size.width * 0.48, size.height * 0.14),
       Offset(size.width * 0.88, size.height * 0.46),
     ]) {
-      canvas.drawCircle(point, 14, glowPaint);
+      final glowPaint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            accent.withValues(alpha: 0.12),
+            accent.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromCircle(center: point, radius: 28));
+      canvas.drawCircle(point, 28, glowPaint);
       canvas.drawCircle(point, 3.5, sparklePaint);
     }
   }

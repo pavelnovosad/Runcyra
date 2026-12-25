@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/training/exercise_models.dart';
 import '../../models/training/training_plan_scan_models.dart';
 import '../../services/haptic_service.dart';
@@ -482,13 +483,17 @@ class _WorkoutIngestionPickerSheetState
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Column(
                   children: [
-                    const SizedBox(
+                    SizedBox(
                       width: 36,
                       height: 36,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppTheme.cyanAccent,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          semanticsLabel: 'Loading'.tr(),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppTheme.cyanAccent,
+                          ),
                         ),
                       ),
                     ),

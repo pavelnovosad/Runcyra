@@ -4,6 +4,7 @@ import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_motion.dart';
 
 /// Represents a biomechanical footwear model
 class FootwearModel {
@@ -244,7 +245,7 @@ class _LegStiffnessOptimizerScreenState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       if (!_isPaused &&
-          !MediaQuery.disableAnimationsOf(context) &&
+          !AppMotion.reduced(context) &&
           (ModalRoute.of(context)?.isCurrent ?? true) &&
           !_strideController.isAnimating) {
         _strideController.repeat();
@@ -258,7 +259,7 @@ class _LegStiffnessOptimizerScreenState
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_isPaused ||
-        MediaQuery.disableAnimationsOf(context) ||
+        AppMotion.reduced(context) ||
         ModalRoute.of(context)?.isCurrent == false) {
       _strideController.stop();
     } else if (!_strideController.isAnimating) {
@@ -1075,7 +1076,7 @@ class _LegStiffnessOptimizerScreenState
                   );
                   if (!_isPaused &&
                       !_strideController.isAnimating &&
-                      !MediaQuery.disableAnimationsOf(context)) {
+                      !AppMotion.reduced(context)) {
                     _strideController.repeat();
                   }
                   setState(() {});

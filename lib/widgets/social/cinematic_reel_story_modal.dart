@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_motion.dart';
 
 class CinematicReelStoryModal extends StatefulWidget {
   const CinematicReelStoryModal({
@@ -96,7 +97,7 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseController.stop();
     } else if (!_pulseController.isAnimating) {
       _pulseController.repeat(reverse: true);
@@ -547,12 +548,16 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                   elevation: 0,
                 ),
                 icon: _isExporting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.black,
+                        child: Semantics(
+                          liveRegion: true,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            semanticsLabel: 'Loading'.tr(),
+                            color: Colors.black,
+                          ),
                         ),
                       )
                     : const Icon(Icons.share_rounded, size: 20),

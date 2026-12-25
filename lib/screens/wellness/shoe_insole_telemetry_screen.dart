@@ -87,7 +87,11 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
     _simulationTimer = Timer.periodic(const Duration(milliseconds: 250), (
       timer,
     ) {
-      if (!mounted || (ModalRoute.of(context)?.isCurrent == false)) return;
+      if (!mounted ||
+          (ModalRoute.of(context)?.isCurrent == false) ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       if (_isLiveSimulating && _calibrationStep == 3) {
         _pulseWave += 0.15;
         if (_pulseWave >= math.pi * 2) {
@@ -455,6 +459,7 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                           height: 18,
                           child: CircularProgressIndicator(
                             value: _flightTimeRatio / 100.0,
+                            semanticsLabel: 'Progress'.tr(),
                             strokeWidth: 2.5,
                             color: _neonPurple,
                             backgroundColor: Colors.white10,

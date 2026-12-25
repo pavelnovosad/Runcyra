@@ -3254,6 +3254,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                                           builder: (context, _, _) {
                                             return CircularProgressIndicator(
                                               strokeWidth: 4,
+                                              semanticsLabel: 'Progress'.tr(),
                                               valueColor:
                                                   AlwaysStoppedAnimation<Color>(
                                                     _spec.accent,

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../theme/app_motion.dart';
 
 /// An immersive 3D infinite hyperspace / sprint track tunnel portal.
 /// Renders receding perspective rings, glowing track lane lines, and warp speed particles
@@ -60,7 +61,7 @@ class _Matrix3DPortalState extends State<Matrix3DPortal>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();

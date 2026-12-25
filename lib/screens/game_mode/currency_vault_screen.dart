@@ -911,12 +911,16 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   ),
                 ),
                 icon: _isProcessingPurchase
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+                        child: Semantics(
+                          liveRegion: true,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            semanticsLabel: 'Loading'.tr(),
+                            color: Colors.white,
+                          ),
                         ),
                       )
                     : const Icon(Icons.flash_on_rounded, size: 18),

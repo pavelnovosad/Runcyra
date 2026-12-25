@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/habits/habit_impact_service.dart';
 import 'habit_impact_analytics_sheet.dart';
 import 'whoop_colors.dart';
@@ -174,12 +175,16 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                 const SizedBox(height: 18),
 
                 if (_isLoading)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 48),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 48),
                     child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Color(0xFF007AFF),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'Loading'.tr(),
+                          color: const Color(0xFF007AFF),
+                        ),
                       ),
                     ),
                   )
@@ -287,12 +292,16 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         ),
                         child: Center(
                           child: _isSaving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 20,
                                   height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.black,
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      semanticsLabel: 'Loading'.tr(),
+                                      color: Colors.black,
+                                    ),
                                   ),
                                 )
                               : Row(

@@ -8,6 +8,7 @@ import '../../services/haptic_service.dart';
 import '../../services/live/live_spectator_service.dart';
 import '../social/athlete_qr_sheet.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_motion.dart';
 
 /// Top horizontal bar displayed in the Training tab showing active runners.
 ///
@@ -46,7 +47,7 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
   void _syncTickerState() {
     if (!mounted) return;
     final hasRunners = LiveSpectatorService.instance.activeRunners.isNotEmpty;
-    if (hasRunners && !MediaQuery.disableAnimationsOf(context)) {
+    if (hasRunners && !AppMotion.reduced(context)) {
       if (!_beaconController.isAnimating) {
         _beaconController.repeat(reverse: true);
       }

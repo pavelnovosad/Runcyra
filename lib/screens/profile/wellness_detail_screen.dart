@@ -547,13 +547,19 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
             ),
             const SizedBox(height: 14),
             if (!_annotationLoaded)
-              const Center(
+              Center(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Loading'.tr(),
+                      ),
+                    ),
                   ),
                 ),
               )
@@ -667,13 +673,17 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                     ),
                   ),
                   icon: _savingAnnotation
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 14,
                           height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
+                          child: Semantics(
+                            liveRegion: true,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              semanticsLabel: 'Loading'.tr(),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
                           ),
                         )

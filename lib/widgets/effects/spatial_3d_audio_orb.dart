@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// A 3D pulsating audio-reactive & bio-harmonic holographic orb.
 /// Visualizes rhythm, heart rate, or coach audio cues through 3D spherical
@@ -64,7 +65,7 @@ class _Spatial3DAudioOrbState extends State<Spatial3DAudioOrb>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseController.stop();
     } else if (!_pulseController.isAnimating) {
       _pulseController.repeat();

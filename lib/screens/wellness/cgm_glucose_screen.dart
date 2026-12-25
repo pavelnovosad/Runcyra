@@ -469,6 +469,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               height: 100,
                               child: CircularProgressIndicator(
                                 value: (_glucoseValue / 200.0).clamp(0.0, 1.0),
+                                semanticsLabel: 'Progress'.tr(),
                                 backgroundColor: Colors.white.withValues(
                                   alpha: 0.04,
                                 ),

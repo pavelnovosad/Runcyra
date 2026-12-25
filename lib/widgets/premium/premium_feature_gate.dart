@@ -142,6 +142,9 @@ class PremiumFeatureGate extends StatelessWidget {
                               MonetizationService.instance.showPaywall(
                                 context,
                                 sourceFeature: featureTitle,
+                                initialTier: requirePro
+                                    ? SubscriptionTier.pro
+                                    : SubscriptionTier.plus,
                               );
                             },
                           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/athlete_trophy_case_models.dart';
 import '../../services/athlete/athlete_trophy_case_service.dart';
 import '../../services/haptic_service.dart';
@@ -59,9 +60,17 @@ class _AthleteHolographicTrophyScreenState
   @override
   Widget build(BuildContext context) {
     if (_isLoading || _identity == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: _bgDark,
-        body: Center(child: CircularProgressIndicator(color: _neonCyan)),
+        body: Center(
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(
+              color: _neonCyan,
+              semanticsLabel: 'Loading'.tr(),
+            ),
+          ),
+        ),
       );
     }
 

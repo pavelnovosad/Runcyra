@@ -100,13 +100,8 @@ void main() {
       // Verify user message is added
       expect(find.text('Ahoj týme!'), findsOneWidget);
 
-      // Verify typing indicator starts
-      expect(find.textContaining('is typing...'), findsOneWidget);
-
-      // Advance timer by 2 seconds to complete response simulation
+      // Advance time and verify no fake typing indicator or fabricated reply appears
       await tester.pump(const Duration(seconds: 2));
-
-      // Verify responder message is added and typing indicator disappears
       expect(find.textContaining('is typing...'), findsNothing);
       expect(find.byType(ListView), findsOneWidget);
     });

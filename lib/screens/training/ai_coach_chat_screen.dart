@@ -7,12 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../models/chat_models.dart';
+import '../../models/user_profile.dart';
 import '../../services/ai/ai_chat_service.dart';
 import '../../services/api/api_client.dart';
 import '../../services/coach/voice_coach_service.dart';
 import '../../services/haptic_service.dart';
+import '../../services/monetization/monetization_service.dart';
 import '../../widgets/cyra/cyra.dart';
-import '../../widgets/premium/pro_paywall_sheet.dart';
 
 class AiCoachChatScreen extends StatefulWidget {
   const AiCoachChatScreen({super.key});
@@ -39,6 +40,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
   final List<String> _suggestions = [];
 
   String _activePersona = 'DataNerd';
+  String? _lastBlockedPrompt;
   bool? _isBackendConnected;
   String? _playingMessageId;
   String? _copiedMessageId;
@@ -384,7 +386,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         _isSending = false;
         _isBackendConnected = e.statusCode != 503;
       });
-      _handleChatApiError(e);
+      _handleChatApiError(e, failedPrompt: firstMessageText);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -453,7 +455,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         _isSending = false;
         _isBackendConnected = e.statusCode != 503;
       });
-      _handleChatApiError(e);
+      _handleChatApiError(e, failedPrompt: text);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -479,18 +481,29 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     });
   }
 
-  void _handleChatApiError(ApiException error) {
+  void _handleChatApiError(ApiException error, {String? failedPrompt}) {
     final code = error.statusCode;
     if (code == 402 || code == 403) {
+      if (failedPrompt != null && failedPrompt.trim().isNotEmpty) {
+        _lastBlockedPrompt = failedPrompt;
+      }
       _showError(
         'AI Coach requires an active Pro subscription.'.tr(),
         actionLabel: 'Upgrade'.tr(),
         onAction: () {
-          showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (_) => ProPaywallSheet(onPurchaseCompleted: () {}),
+          MonetizationService.instance.showPaywall(
+            context,
+            sourceFeature: 'ai_coach_chat',
+            initialTier: SubscriptionTier.pro,
+            onPurchased: () {
+              final promptToRetry = _lastBlockedPrompt;
+              _lastBlockedPrompt = null;
+              if (mounted &&
+                  promptToRetry != null &&
+                  promptToRetry.isNotEmpty) {
+                unawaited(_sendMessage(promptToRetry));
+              }
+            },
           );
         },
       );
@@ -1364,7 +1377,7 @@ class _CoachThinkingPillState extends State<_CoachThinkingPill>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseController.stop();
       _pulseController.value = 0.6;
     } else if (!_pulseController.isAnimating) {
@@ -1444,7 +1457,7 @@ class _PulsingSoundwaveState extends State<_PulsingSoundwave>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _controller.stop();
       _controller.value = 0.0;
     } else if (!_controller.isAnimating) {
@@ -1548,7 +1561,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _waveController.stop();
       _waveController.value = 0.0;
     } else if (!_waveController.isAnimating) {

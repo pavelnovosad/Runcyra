@@ -71,9 +71,26 @@ router.get('/feed', authenticate, feedReadLimiter, async (req, res, next) => {
       return res.status(503).json({ error: 'Database unavailable' });
     }
     const { rows } = await db.query(
-      'WITH recent AS (SELECT id, user_id, user_name, user_avatar_url, title, activity_type, distance_km, duration_seconds, highlight_badge, tonnage_kg, average_pace_label, created_at FROM public.social_feed_activities ORDER BY created_at DESC LIMIT 50) SELECT a.id, a.user_id, a.user_name, a.user_avatar_url, a.title, a.activity_type, a.distance_km, a.duration_seconds, a.highlight_badge, a.tonnage_kg, a.average_pace_label, a.created_at, COALESCE(COUNT(DISTINCT k.user_id), 0)::int AS kudos_count FROM recent a LEFT JOIN public.social_feed_kudos k ON k.activity_id = a.id GROUP BY a.id, a.user_id, a.user_name, a.user_avatar_url, a.title, a.activity_type, a.distance_km, a.duration_seconds, a.highlight_badge, a.tonnage_kg, a.average_pace_label, a.created_at ORDER BY a.created_at DESC',
-      []
+      'WITH recent AS (SELECT id, user_id, user_name, user_avatar_url, title, activity_type, distance_km, duration_seconds, highlight_badge, tonnage_kg, average_pace_label, created_at FROM public.social_feed_activities ORDER BY created_at DESC LIMIT 50) SELECT a.id, a.user_id, a.user_name, a.user_avatar_url, a.title, a.activity_type, a.distance_km, a.duration_seconds, a.highlight_badge, a.tonnage_kg, a.average_pace_label, a.created_at, COALESCE(COUNT(DISTINCT k.user_id), 0)::int AS kudos_count, COALESCE(BOOL_OR(k.user_id = $1), false) AS liked_by_me FROM recent a LEFT JOIN public.social_feed_kudos k ON k.activity_id = a.id GROUP BY a.id, a.user_id, a.user_name, a.user_avatar_url, a.title, a.activity_type, a.distance_km, a.duration_seconds, a.highlight_badge, a.tonnage_kg, a.average_pace_label, a.created_at ORDER BY a.created_at DESC',
+      [req.userId]
     );
+    const activityIds = rows.map((r) => r.id);
+    const commentsByActivity = new Map();
+    if (activityIds.length > 0) {
+      const commentResult = await db.query(
+        'SELECT activity_id, author_name, body, created_at FROM public.social_feed_comments WHERE activity_id = ANY($1::text[]) ORDER BY created_at ASC',
+        [activityIds]
+      );
+      const commentRows = (commentResult && commentResult.rows) || [];
+      for (const c of commentRows) {
+        const list = commentsByActivity.get(c.activity_id) || [];
+        if (list.length < 50) {
+          const author = c.author_name ? `${c.author_name}: ` : '';
+          list.push(`${author}${c.body}`);
+          commentsByActivity.set(c.activity_id, list);
+        }
+      }
+    }
     const formatted = rows.map((r) => ({
       id: r.id,
       userRef: _opaqueSocialUserRef(r.user_id),
@@ -84,8 +101,9 @@ router.get('/feed', authenticate, feedReadLimiter, async (req, res, next) => {
       distanceKm: Number(r.distance_km || 0),
       durationSeconds: Number(r.duration_seconds || 0),
       kudosCount: Number(r.kudos_count || 0),
-      comments: [],
-      likedByUsers: [],
+      likedByMe: Boolean(r.liked_by_me),
+      comments: commentsByActivity.get(r.id) || [],
+      likedByUsers: r.liked_by_me ? ['me'] : [],
       timestamp: r.created_at,
       highlightBadge: r.highlight_badge,
       tonnageKg: r.tonnage_kg !== null ? Number(r.tonnage_kg) : null,

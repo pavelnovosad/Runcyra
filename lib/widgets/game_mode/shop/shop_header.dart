@@ -333,6 +333,7 @@ class _DealBannerState extends State<DealBanner> with WidgetsBindingObserver {
           _ticker = null;
           return;
         }
+        if (AppMotion.pauseLiveUpdates.value) return;
         _recompute();
       });
     } else if (!shouldRun && _ticker != null) {

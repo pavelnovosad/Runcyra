@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../theme/app_motion.dart';
 
 class AiShadowDuelScreen extends StatefulWidget {
   const AiShadowDuelScreen({super.key});
@@ -63,7 +64,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _hudController.stop();
     } else if (!_hudController.isAnimating) {
       _hudController.repeat();

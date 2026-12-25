@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/gamification/streak_wager_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/gamification/streak_wager_service.dart';
@@ -379,12 +380,16 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                 ),
               ),
               child: _isSubmitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 20,
                       width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.black,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'Loading'.tr(),
+                          color: Colors.black,
+                        ),
                       ),
                     )
                   : Text(

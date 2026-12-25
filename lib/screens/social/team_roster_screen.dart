@@ -1,9 +1,9 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 class RosterMember {
   final String id;
@@ -100,8 +100,6 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
   late final List<ChatMessage> _messages;
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  bool _isTyping = false;
-  String _typingName = '';
 
   @override
   void initState() {
@@ -147,7 +145,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _ekgController?.stop();
     } else if (_ekgController != null && !_ekgController!.isAnimating) {
       _ekgController!.repeat();
@@ -168,7 +166,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
   void _spawnKudosExplosion(Offset globalPosition, RosterMember member) {
     if (_particleController != null &&
         !_particleController!.isAnimating &&
-        !MediaQuery.disableAnimationsOf(context)) {
+        !AppMotion.reduced(context)) {
       _particleController!.repeat();
     }
     _particleTickNotifier.value++;
@@ -244,31 +242,10 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
     setState(() {
       _messages.add(userMsg);
       _messageController.clear();
-      _isTyping = true;
-      _typingName = 'Lucie K.';
     });
 
     _scrollToBottom();
     HapticService.success();
-
-    // Trigger typing response simulation
-    Timer(const Duration(seconds: 2), () {
-      if (!mounted) return;
-
-      final replyMsg = ChatMessage(
-        senderName: 'Lucie K.',
-        senderRole: 'Ultra Runner',
-        senderAvatar: 'L',
-        messageText: 'Super running! 👍'.tr(),
-        timestamp: DateTime.now(),
-      );
-
-      setState(() {
-        _messages.add(replyMsg);
-        _isTyping = false;
-      });
-      _scrollToBottom();
-    });
   }
 
   static const Color _bgGrouped = Color(0xFFF2F2F7);
@@ -769,31 +746,6 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
                   },
                 ),
         ),
-        if (_isTyping)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Row(
-              children: [
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(_accentGreen),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '$_typingName ${'is typing...'.tr()}',
-                  style: const TextStyle(
-                    color: _inkSecondary,
-                    fontSize: 11,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ],
-            ),
-          ),
         _buildChatInputRow(),
       ],
     );

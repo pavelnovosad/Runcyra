@@ -163,7 +163,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _orbController.stop();
     } else if (!_orbController.isAnimating) {
       _orbController.repeat();
@@ -973,6 +973,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                                       height: 100,
                                       child: CircularProgressIndicator(
                                         value: progress,
+                                        semanticsLabel: 'Progress'.tr(),
                                         color: _neonGreen,
                                         backgroundColor: Colors.white10,
                                         strokeWidth: 6,
@@ -1121,12 +1122,16 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                           ],
                         ),
                         if (_isSendingNotification) ...[
-                          const SizedBox(
+                          SizedBox(
                             width: 12,
                             height: 12,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: _neonCyan,
+                            child: Semantics(
+                              liveRegion: true,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                semanticsLabel: 'Loading'.tr(),
+                                color: _neonCyan,
+                              ),
                             ),
                           ),
                         ],

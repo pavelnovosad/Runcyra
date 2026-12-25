@@ -20,6 +20,7 @@ import '../../services/training/gym_workout_service.dart';
 import '../../services/training/training_service.dart';
 import '../training/live_gym_workout_screen.dart';
 import 'gym_anatomy/realistic_muscle_model_painter.dart';
+import '../../theme/app_motion.dart';
 
 part 'gym_anatomy/anatomical_body_painters.dart';
 part 'gym_anatomy/gym_anatomy_physiological_cards.dart';
@@ -98,7 +99,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   void _syncAnimationLoop() {
     if (!mounted) return;
-    if (_needsContinuousAnimation && !MediaQuery.disableAnimationsOf(context)) {
+    if (_needsContinuousAnimation && !AppMotion.reduced(context)) {
       if (!_animationController.isAnimating) {
         _animationController.repeat();
       }

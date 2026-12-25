@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../localization/app_strings.dart';
 import '../../screens/profile/device_signal_command_screen.dart';
 import '../../screens/wellness/vo2_max_estimator_screen.dart';
 import '../../services/wellness/wellness_service.dart';
@@ -161,12 +162,16 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
       ),
       padding: const EdgeInsets.all(20),
       child: _isLoading && snapshot == null
-          ? const SizedBox(
+          ? SizedBox(
               height: 240,
               child: Center(
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: WhoopColors.recoveryGreen,
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    semanticsLabel: 'Loading'.tr(),
+                    color: WhoopColors.recoveryGreen,
+                  ),
                 ),
               ),
             )
@@ -370,12 +375,16 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     ),
                   ),
                   child: _isConnectingHealth
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                          child: Semantics(
+                            liveRegion: true,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              semanticsLabel: 'Loading'.tr(),
+                              color: Colors.white,
+                            ),
                           ),
                         )
                       : Text(

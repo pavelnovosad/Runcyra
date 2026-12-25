@@ -93,10 +93,14 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
       backgroundColor: const Color(0xFF0A0B0E), // Deep OLED stage
       appBar: _buildDuolingoAppBar(tier),
       body: _isLoading && cohort == null
-          ? const Center(
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: Color(0xFFFFD700),
+          ? Center(
+              child: Semantics(
+                liveRegion: true,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  semanticsLabel: 'Loading'.tr(),
+                  color: const Color(0xFFFFD700),
+                ),
               ),
             )
           : Stack(

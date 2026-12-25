@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_motion.dart';
 
 /// Represents a competitor or place on the 3D podium.
 class PodiumPlace {
@@ -66,7 +67,7 @@ class _Spatial3DPodiumState extends State<Spatial3DPodium>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _ticker.stop();
     } else if (!_ticker.isAnimating) {
       _ticker.repeat();

@@ -84,9 +84,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
           ),
           if (data.weeks.isEmpty)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator(color: _cyan)),
+              child: Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    color: _cyan,
+                    semanticsLabel: 'Loading'.tr(),
+                  ),
+                ),
+              ),
             )
           else
             SliverPadding(

@@ -613,11 +613,14 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         child: Column(
           children: [
             if (_isRefreshing)
-              const LinearProgressIndicator(
-                minHeight: 2,
-                backgroundColor: Colors.transparent,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF30D158)),
-                semanticsLabel: 'Refreshing Command Deck',
+              Semantics(
+                liveRegion: true,
+                child: const LinearProgressIndicator(
+                  minHeight: 2,
+                  backgroundColor: Colors.transparent,
+                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF30D158)),
+                  semanticsLabel: 'Refreshing Command Deck',
+                ),
               ),
             Expanded(
               child: RefreshIndicator(

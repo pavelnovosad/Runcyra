@@ -6450,13 +6450,17 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
           color: const Color(0xFF2C1010),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Center(
+        child: Center(
           child: SizedBox(
             width: 20,
             height: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: Colors.white,
+            child: Semantics(
+              liveRegion: true,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                semanticsLabel: 'Loading'.tr(),
+                color: Colors.white,
+              ),
             ),
           ),
         ),
@@ -6733,6 +6737,7 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                                       height: 82,
                                       child: CircularProgressIndicator(
                                         value: _unlockController.value,
+                                        semanticsLabel: 'Progress'.tr(),
                                         strokeWidth: 4,
                                         backgroundColor: Colors.white
                                             .withValues(alpha: 0.14),

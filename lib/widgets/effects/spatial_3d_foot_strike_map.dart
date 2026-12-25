@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Foot strike biomechanical classification.
 enum FootStrikeType { heelStrike, midfootStrike, forefootStrike }
@@ -84,7 +85,7 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) || !widget.isAnimated) {
+    if (AppMotion.reduced(context) || !widget.isAnimated) {
       _animController.stop();
     } else if (!_animController.isAnimating) {
       _animController.repeat();
@@ -112,7 +113,7 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
       _currentPronation = widget.pronationAngleDeg;
     }
     if (widget.isAnimated != oldWidget.isAnimated) {
-      if (widget.isAnimated && !MediaQuery.disableAnimationsOf(context)) {
+      if (widget.isAnimated && !AppMotion.reduced(context)) {
         _animController.repeat();
       } else {
         _animController.stop();

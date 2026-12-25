@@ -49,7 +49,7 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseController.stop();
     } else if (!_pulseController.isAnimating) {
       _pulseController.repeat(reverse: true);

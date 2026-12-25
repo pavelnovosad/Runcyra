@@ -167,10 +167,13 @@ class _PersonalBestsProgressionHubState
 
     if (snapshots.isEmpty) {
       if (_isComputingSnapshots) {
-        return const Center(
+        return Center(
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: CircularProgressIndicator(),
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Semantics(
+              liveRegion: true,
+              child: CircularProgressIndicator(semanticsLabel: 'Loading'.tr()),
+            ),
           ),
         );
       }
@@ -505,10 +508,16 @@ class _PersonalBestsProgressionHubState
     return FilledButton.icon(
       onPressed: _isExportingStory ? null : () => _openStoryStudio(summary),
       icon: _isExportingStory
-          ? const SizedBox(
+          ? SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: Semantics(
+                liveRegion: true,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: 'Loading'.tr(),
+                ),
+              ),
             )
           : const Icon(Icons.ios_share_rounded, size: 18),
       label: Text('Share'.tr()),
@@ -1378,6 +1387,7 @@ class _PersonalBestsProgressionHubState
                                       0.05,
                                       1.0,
                                     ),
+                                    semanticsLabel: 'Progress'.tr(),
                                     strokeWidth: 6,
                                     backgroundColor: accent.withValues(
                                       alpha: 0.10,

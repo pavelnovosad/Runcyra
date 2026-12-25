@@ -1082,20 +1082,26 @@ class _ShoewiseRoutePlannerScreenState
   Widget _buildWeatherGearAdvisorCard() {
     if (_isLoadingWeather) {
       return _buildGlassmorphicCard(
-        child: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(_appleAmber),
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    semanticsLabel: 'Loading'.tr(),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      _appleAmber,
+                    ),
+                  ),
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Text(
                 'Načítám lokální počasí a doporučení vrstvení...',
                 style: TextStyle(color: _textMuted, fontSize: 12),
@@ -1559,18 +1565,22 @@ class _ShoewiseRoutePlannerScreenState
       child: Container(
         height: 180,
         alignment: Alignment.center,
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(
               width: 24,
               height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(_appleBlue),
+              child: Semantics(
+                liveRegion: true,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: 'Loading'.tr(),
+                  valueColor: const AlwaysStoppedAnimation<Color>(_appleBlue),
+                ),
               ),
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
               'Připravuji optimální trasu...',
               style: TextStyle(

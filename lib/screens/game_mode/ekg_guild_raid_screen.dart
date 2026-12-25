@@ -7,6 +7,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/app_motion.dart';
 
 class EkgGuildRaidScreen extends StatefulWidget {
   const EkgGuildRaidScreen({super.key});
@@ -76,7 +77,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _bossGlowController.stop();
       _ekgWaveController.stop();
     } else {
@@ -105,7 +106,10 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
         return;
       }
       final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent) return;
+      if ((route != null && !route.isCurrent) ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       // Boss takes periodic damage from guild members
       for (var member in _guildMembers) {
         // Adjust HR slightly

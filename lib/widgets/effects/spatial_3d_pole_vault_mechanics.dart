@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 /// World Athletics Pole Vault Preset Profile.
 class PoleVaultPreset {
@@ -162,7 +163,7 @@ class _Spatial3DPoleVaultMechanicsState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _animController.stop();
     } else if (_isPlaying && !_animController.isAnimating) {
       _animController.repeat();
@@ -190,7 +191,7 @@ class _Spatial3DPoleVaultMechanicsState
   void _togglePlay() {
     setState(() {
       _isPlaying = !_isPlaying;
-      if (_isPlaying && !MediaQuery.disableAnimationsOf(context)) {
+      if (_isPlaying && !AppMotion.reduced(context)) {
         _animController.repeat();
       } else {
         _animController.stop();

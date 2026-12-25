@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import '../../localization/app_strings.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -422,12 +423,16 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                           ? null
                           : _setCurrentLocationAsHome,
                       icon: _isLoadingGps
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Color(0xFF30D158),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  semanticsLabel: 'Loading'.tr(),
+                                  color: const Color(0xFF30D158),
+                                ),
                               ),
                             )
                           : const Icon(

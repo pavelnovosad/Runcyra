@@ -49,7 +49,7 @@ class _AiAutopilotScreenState extends State<AiAutopilotScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseController.stop();
     } else if (!_pulseController.isAnimating) {
       _pulseController.repeat(reverse: true);
@@ -202,6 +202,7 @@ class _AiAutopilotScreenState extends State<AiAutopilotScreen>
                             height: 140,
                             child: CircularProgressIndicator(
                               value: _strainBudget / 21.0,
+                              semanticsLabel: 'Progress'.tr(),
                               backgroundColor: Colors.white.withValues(
                                 alpha: 0.04,
                               ),

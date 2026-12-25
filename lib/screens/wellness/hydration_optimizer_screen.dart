@@ -88,7 +88,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _fluidController.stop();
     } else if (!_fluidController.isAnimating) {
       _fluidController.repeat();

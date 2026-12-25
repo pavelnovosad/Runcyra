@@ -76,7 +76,11 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
     );
 
     _liveDataTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted || (ModalRoute.of(context)?.isCurrent == false)) return;
+      if (!mounted ||
+          (ModalRoute.of(context)?.isCurrent == false) ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       if (!_cgmConnected && !_sweatConnected && !_moxyConnected) return;
       final rand = math.Random();
       if (_cgmConnected) {
@@ -106,7 +110,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _streamController.stop();
     } else if (!_streamController.isAnimating) {
       _streamController.repeat();
@@ -544,12 +548,16 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                           children: [
                             Row(
                               children: [
-                                const SizedBox(
+                                SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: _neonCyan,
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      semanticsLabel: 'Loading'.tr(),
+                                      color: _neonCyan,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 10),

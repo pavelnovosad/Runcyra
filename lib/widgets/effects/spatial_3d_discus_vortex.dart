@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 /// World Athletics Discus Throw Preset Profile.
 class DiscusPreset {
@@ -153,7 +154,7 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _animController.stop();
     } else if (_isPlaying && !_animController.isAnimating) {
       _animController.repeat();
@@ -181,7 +182,7 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
   void _togglePlay() {
     setState(() {
       _isPlaying = !_isPlaying;
-      if (_isPlaying && !MediaQuery.disableAnimationsOf(context)) {
+      if (_isPlaying && !AppMotion.reduced(context)) {
         _animController.repeat();
       } else {
         _animController.stop();

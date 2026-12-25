@@ -263,7 +263,15 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
   Widget _buildList(List<ChallengeData> list, {required String emptyMsg}) {
     // If all challenges are still empty (awaiting bridge response) show spinner
     if (_challenges.isEmpty) {
-      return const Center(child: CircularProgressIndicator(color: _cyan));
+      return Center(
+        child: Semantics(
+          liveRegion: true,
+          child: CircularProgressIndicator(
+            color: _cyan,
+            semanticsLabel: 'Loading'.tr(),
+          ),
+        ),
+      );
     }
     if (list.isEmpty) {
       return Center(

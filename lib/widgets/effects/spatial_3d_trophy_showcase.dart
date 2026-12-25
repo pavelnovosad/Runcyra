@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Trophy geometry design type.
 enum TrophyDesign { championshipCup, starMedal, crystalPrism, shieldAward }
@@ -76,7 +77,7 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _rotationController.stop();
     } else if (!_rotationController.isAnimating) {
       _rotationController.repeat();

@@ -92,14 +92,31 @@ class FeedService {
     try {
       final response = await _client.get('/api/social/feed');
       if (response is List) {
-        final remoteEntries = response
-            .whereType<Map>()
-            .map(
-              (m) => FeedActivityEntry.fromJson(
-                Map<String, dynamic>.from(m),
-              ).copyWith(isSyncedRemote: true),
-            )
-            .toList();
+        final localById = {for (final entry in local) entry.id: entry};
+        final remoteEntries = response.whereType<Map>().map((m) {
+          final map = Map<String, dynamic>.from(m);
+          final parsed = FeedActivityEntry.fromJson(
+            map,
+          ).copyWith(isSyncedRemote: true);
+          final localEntry = localById[parsed.id];
+          if (localEntry == null) {
+            return parsed;
+          }
+          final mergedComments = parsed.comments.isNotEmpty
+              ? parsed.comments
+              : localEntry.comments;
+          final mergedLikedByUsers = parsed.likedByUsers.isNotEmpty
+              ? parsed.likedByUsers
+              : (map['likedByMe'] == true ||
+                        (localEntry.likedByUsers.isNotEmpty &&
+                            parsed.kudosCount >= localEntry.kudosCount)
+                    ? localEntry.likedByUsers
+                    : const <String>[]);
+          return parsed.copyWith(
+            comments: mergedComments,
+            likedByUsers: mergedLikedByUsers,
+          );
+        }).toList();
         final remoteIds = remoteEntries.map((e) => e.id).toSet();
         final localOnly = local
             .where((e) => !remoteIds.contains(e.id))
@@ -199,9 +216,12 @@ class FeedService {
       CelebrationService.instance.trigger(CelebrationType.challengeClaim);
     }
 
+    final nextCount = isLiked
+        ? (entry.kudosCount > 0 ? entry.kudosCount - 1 : 0)
+        : entry.kudosCount + 1;
     final updatedEntry = entry.copyWith(
       likedByUsers: liked,
-      kudosCount: liked.length,
+      kudosCount: nextCount,
     );
 
     currentFeed[index] = updatedEntry;

@@ -868,15 +868,19 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
               ).format(_focusedMonth).toUpperCase(),
               actions: [
                 if (_isSyncing)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          StravaSportPalette.runOrange,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'Loading'.tr(),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            StravaSportPalette.runOrange,
+                          ),
                         ),
                       ),
                     ),
@@ -898,15 +902,18 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
               ],
             ),
             if (_isLoading)
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: SizedBox(
                   height: 2,
-                  child: LinearProgressIndicator(
-                    backgroundColor: Colors.transparent,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      StravaSportPalette.runOrange,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: const LinearProgressIndicator(
+                      backgroundColor: Colors.transparent,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        StravaSportPalette.runOrange,
+                      ),
+                      semanticsLabel: 'Loading training calendar',
                     ),
-                    semanticsLabel: 'Loading training calendar',
                   ),
                 ),
               ),

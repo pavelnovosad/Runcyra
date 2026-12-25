@@ -66,7 +66,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _waveController.stop();
       _waveController.value = 0.0;
     } else if (!_waveController.isAnimating) {

@@ -246,7 +246,16 @@ class _EventHubScreenState extends State<EventHubScreen> {
       variant: AppBackgroundVariant.command,
       hueShift: 0.33,
       body: _isLoadingPrefs
-          ? const SafeArea(child: Center(child: CircularProgressIndicator()))
+          ? SafeArea(
+              child: Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    semanticsLabel: 'Loading'.tr(),
+                  ),
+                ),
+              ),
+            )
           : Builder(
               builder: (context) {
                 final snapshot = _snapshot;

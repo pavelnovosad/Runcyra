@@ -1631,9 +1631,13 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   child: SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: isPrimary ? Colors.white : AppTheme.shellText,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Loading'.tr(),
+                        color: isPrimary ? Colors.white : AppTheme.shellText,
+                      ),
                     ),
                   ),
                 )
@@ -1699,12 +1703,16 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         children: [
           Row(
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppTheme.blueAccent,
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    semanticsLabel: 'Loading'.tr(),
+                    color: AppTheme.blueAccent,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1913,8 +1921,13 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   List<Widget> _buildSessionSliver() {
     if (_isLoading) {
       return [
-        const SliverFillRemaining(
-          child: Center(child: CircularProgressIndicator()),
+        SliverFillRemaining(
+          child: Center(
+            child: Semantics(
+              liveRegion: true,
+              child: CircularProgressIndicator(semanticsLabel: 'Loading'.tr()),
+            ),
+          ),
         ),
       ];
     }

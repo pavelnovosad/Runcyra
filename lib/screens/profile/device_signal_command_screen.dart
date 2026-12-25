@@ -87,7 +87,14 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
         accent: accent,
         child: SafeArea(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? Center(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      semanticsLabel: 'Loading'.tr(),
+                    ),
+                  ),
+                )
               : RefreshIndicator(
                   onRefresh: () async {
                     await _load(forceRefresh: true);

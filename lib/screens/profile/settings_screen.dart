@@ -1587,6 +1587,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 );
               },
             ),
+            if (isPlus || isPro)
+              CyraGroupedTile(
+                leading: const CyraGroupedIcon(
+                  icon: Icons.rocket_launch_rounded,
+                  backgroundColor: Color(0xFFFF5E3A),
+                ),
+                title: 'Upgrade plan'.tr(context),
+                subtitle: isPro
+                    ? 'RUNCYRA ELITE'.tr(context)
+                    : 'RUNCYRA PRO'.tr(context),
+                valueText: 'Upgrade'.tr(context),
+                onTap: () {
+                  MonetizationService.instance.showPaywall(
+                    context,
+                    sourceFeature: 'settings_upgrade_tier',
+                    initialTier: isPro
+                        ? SubscriptionTier.elite
+                        : SubscriptionTier.pro,
+                  );
+                },
+              ),
             CyraGroupedTile(
               leading: const CyraGroupedIcon(
                 icon: Icons.restore_rounded,
@@ -1600,14 +1621,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 final restored = await MonetizationService.instance
                     .restorePurchases();
                 if (!mounted) return;
+                final reason = PaymentService.instance.lastFailureReason;
+                final String message;
+                if (restored) {
+                  message = 'Purchases restored successfully!'.tr();
+                } else if (reason == PaymentFailureReason.storeUnavailable ||
+                    reason == PaymentFailureReason.unknown) {
+                  message = 'Store unavailable. Please try again later.'.tr();
+                } else if (reason == PaymentFailureReason.offlineMode) {
+                  message =
+                      'Disable Offline Mode to verify your account before restoring purchases.'
+                          .tr();
+                } else if (reason == PaymentFailureReason.accountSyncRequired) {
+                  message =
+                      'Account verification expired. Re-verify your sign-in to restore purchases.'
+                          .tr();
+                } else {
+                  message = 'No previous purchases found.'.tr();
+                }
                 messenger.showSnackBar(
                   SnackBar(
-                    content: Text(
-                      restored
-                          ? 'Purchases restored successfully!'.tr()
-                          : 'No previous purchases found.'.tr(),
-                    ),
-                    backgroundColor: restored ? Colors.green : Colors.blueGrey,
+                    content: Text(message),
+                    backgroundColor: restored
+                        ? Colors.green
+                        : (reason == PaymentFailureReason.storeUnavailable ||
+                                  reason == PaymentFailureReason.unknown
+                              ? Colors.redAccent
+                              : Colors.blueGrey),
                   ),
                 );
               },

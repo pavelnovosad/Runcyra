@@ -73,7 +73,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _waveController.stop();
     } else if (!_waveController.isAnimating) {
       _waveController.repeat();

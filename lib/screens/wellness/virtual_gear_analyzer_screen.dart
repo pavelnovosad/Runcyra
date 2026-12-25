@@ -12,6 +12,7 @@ import '../../services/equipment_intelligence_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../theme/app_motion.dart';
 
 class VirtualGearAnalyzerScreen extends StatefulWidget {
   const VirtualGearAnalyzerScreen({super.key});
@@ -92,7 +93,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _windController.stop();
     } else if (!_windController.isAnimating) {
       _windController.repeat();
@@ -580,11 +581,15 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
 
   Widget _buildLockerIntelligenceTab() {
     if (_isLoadingLocker) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(40.0),
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(_neonCyan),
+          padding: const EdgeInsets.all(40.0),
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(
+              semanticsLabel: 'Loading'.tr(),
+              valueColor: const AlwaysStoppedAnimation<Color>(_neonCyan),
+            ),
           ),
         ),
       );

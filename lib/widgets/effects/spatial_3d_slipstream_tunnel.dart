@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Wind direction relative to runner course.
 enum SlipstreamWindType { headwind, tailwind, crosswind }
@@ -65,7 +66,7 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _flowController.stop();
     } else if (!_flowController.isAnimating) {
       _flowController.repeat();

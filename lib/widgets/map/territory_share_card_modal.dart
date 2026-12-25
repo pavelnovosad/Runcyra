@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import '../../localization/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:latlong2/latlong.dart' as ll;
@@ -451,12 +452,16 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                       ),
                     ),
                     icon: _isSharing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                            child: Semantics(
+                              liveRegion: true,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                semanticsLabel: 'Loading'.tr(),
+                                color: Colors.white,
+                              ),
                             ),
                           )
                         : const Icon(Icons.ios_share_rounded, size: 18),

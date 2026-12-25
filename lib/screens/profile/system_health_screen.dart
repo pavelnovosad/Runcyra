@@ -396,8 +396,14 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
 
             Expanded(
               child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: _neonCyan),
+                  ? Center(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          color: _neonCyan,
+                          semanticsLabel: 'Loading'.tr(),
+                        ),
+                      ),
                     )
                   : SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(
@@ -528,10 +534,16 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
               child: TextButton.icon(
                 onPressed: _isClearingMetricKit ? null : _clearMetricKitOutbox,
                 icon: _isClearingMetricKit
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            semanticsLabel: 'Loading'.tr(),
+                          ),
+                        ),
                       )
                     : const Icon(Icons.cleaning_services_rounded, size: 16),
                 label: Text('Clear Outbox'.tr()),

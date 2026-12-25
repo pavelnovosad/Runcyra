@@ -935,12 +935,16 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                 ),
                 onPressed: _isSaving ? null : _savePlanToCalendar,
                 child: _isSaving
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.black,
+                        child: Semantics(
+                          liveRegion: true,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            semanticsLabel: 'Loading'.tr(),
+                            color: Colors.black,
+                          ),
                         ),
                       )
                     : const Row(
@@ -1492,10 +1496,16 @@ class _WatchExportModalState extends State<_WatchExportModal> {
             const SizedBox(height: 20),
 
             if (_isExporting)
-              const Center(
+              Center(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: CircularProgressIndicator(color: AppTheme.cyanAccent),
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      color: AppTheme.cyanAccent,
+                      semanticsLabel: 'Loading'.tr(),
+                    ),
+                  ),
                 ),
               )
             else ...[

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../localization/app_strings.dart';
 import '../../screens/wellness/gym_anatomy/realistic_muscle_model_painter.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
@@ -1029,12 +1030,16 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                 ? null
                                 : _shareToInstagramStory,
                             icon: _isExporting
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 18,
                                     height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                                    child: Semantics(
+                                      liveRegion: true,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        semanticsLabel: 'Loading'.tr(),
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   )
                                 : const Icon(Icons.ios_share_rounded, size: 18),
@@ -1062,12 +1067,16 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                         child: OutlinedButton.icon(
                           onPressed: _isSavingImage ? null : _saveCardToGallery,
                           icon: _isSavingImage
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white70,
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      semanticsLabel: 'Loading'.tr(),
+                                      color: Colors.white70,
+                                    ),
                                   ),
                                 )
                               : const Icon(Icons.download_rounded, size: 18),

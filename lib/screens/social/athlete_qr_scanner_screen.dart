@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../services/social/athlete_connection_service.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_motion.dart';
 
 /// Minimalist Apple-style QR scanner for instant trackside athlete connection.
 class AthleteQrScannerScreen extends StatefulWidget {
@@ -41,7 +42,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) || _isProcessing) {
+    if (AppMotion.reduced(context) || _isProcessing) {
       _laserController.stop();
     } else if (!_laserController.isAnimating) {
       _laserController.repeat(reverse: true);
@@ -85,7 +86,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
           Future.delayed(const Duration(seconds: 2), () {
             if (mounted) {
               setState(() => _isProcessing = false);
-              if (!MediaQuery.disableAnimationsOf(context)) {
+              if (!AppMotion.reduced(context)) {
                 _laserController.repeat(reverse: true);
               }
             }

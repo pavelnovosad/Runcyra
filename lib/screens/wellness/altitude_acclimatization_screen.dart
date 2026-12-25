@@ -7,6 +7,7 @@ import '../../widgets/cyra/cyra_card.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/app_motion.dart';
 
 class AltitudeAcclimatizationScreen extends StatefulWidget {
   const AltitudeAcclimatizationScreen({super.key});
@@ -81,7 +82,7 @@ class _AltitudeAcclimatizationScreenState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _particleController.stop();
     } else if (!_particleController.isAnimating) {
       _particleController.repeat();

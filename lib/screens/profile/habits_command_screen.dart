@@ -97,7 +97,15 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
       backgroundColor: _bgGrouped,
       body: SafeArea(
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: _accentBlue))
+            ? Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    color: _accentBlue,
+                    semanticsLabel: 'Loading'.tr(),
+                  ),
+                ),
+              )
             : RefreshIndicator(
                 color: _accentBlue,
                 backgroundColor: _cardSurface,

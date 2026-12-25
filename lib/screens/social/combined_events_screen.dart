@@ -102,7 +102,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
             _currentWind = (math.Random().nextDouble() - 0.5) * 4.0;
           });
           _animationController.reset();
-          if (!MediaQuery.disableAnimationsOf(context)) {
+          if (!AppMotion.reduced(context)) {
             _animationController.repeat(reverse: true);
           }
         }
@@ -113,7 +113,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _animationController.stop();
     } else if (!_animationController.isAnimating) {
       _animationController.repeat(reverse: true);
@@ -349,9 +349,13 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
     Widget content;
 
     if (_waitingForBridgeResponse) {
-      content = const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF9E00)),
+      content = Center(
+        child: Semantics(
+          liveRegion: true,
+          child: CircularProgressIndicator(
+            semanticsLabel: 'Loading'.tr(),
+            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFF9E00)),
+          ),
         ),
       );
     } else if (!_active) {
@@ -1176,11 +1180,17 @@ class _CombinedEventsScreenLoaderState
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF2F2F7),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
         body: Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF9E00)),
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(
+              semanticsLabel: 'Loading'.tr(),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFFFF9E00),
+              ),
+            ),
           ),
         ),
       );

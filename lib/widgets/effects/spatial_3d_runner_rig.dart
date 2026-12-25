@@ -4,6 +4,7 @@ import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
 import 'spatial_3d_engine.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_motion.dart';
 
 /// Articulated 3D joint representation in the kinematic chain.
 class Joint3D {
@@ -94,7 +95,7 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _strideController.stop();
     } else if (!_isManualScrubbing && !_strideController.isAnimating) {
       _strideController.repeat();
@@ -122,7 +123,7 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
       );
       if (!_isManualScrubbing &&
           !_strideController.isAnimating &&
-          !MediaQuery.disableAnimationsOf(context)) {
+          !AppMotion.reduced(context)) {
         _strideController.repeat();
       }
     }
@@ -173,7 +174,7 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
   void resumeAutoRun() {
     setState(() {
       _isManualScrubbing = false;
-      if (!MediaQuery.disableAnimationsOf(context)) {
+      if (!AppMotion.reduced(context)) {
         _strideController.repeat();
       }
     });

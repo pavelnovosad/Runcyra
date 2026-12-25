@@ -256,6 +256,9 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                                                         child:
                                                             CircularProgressIndicator(
                                                               value: progress,
+                                                              semanticsLabel:
+                                                                  'Progress'
+                                                                      .tr(),
                                                               color:
                                                                   _accentColor,
                                                               strokeWidth: 4.0,

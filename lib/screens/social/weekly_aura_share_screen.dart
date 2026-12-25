@@ -130,7 +130,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _rotationController.stop();
       _pulseController.stop();
     } else {
@@ -419,6 +419,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                                         child:
                                                             CircularProgressIndicator(
                                                               value: progress,
+                                                              semanticsLabel:
+                                                                  'Progress'
+                                                                      .tr(),
                                                               color:
                                                                   activeColor,
                                                               strokeWidth: 4.0,

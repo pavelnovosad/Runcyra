@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import '../theme/app_motion.dart';
 
 class ThreeDProgressRing extends StatefulWidget {
   final double progress; // 0.0 to 1.0
@@ -45,7 +46,7 @@ class _ThreeDProgressRingState extends State<ThreeDProgressRing>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();

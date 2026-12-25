@@ -141,7 +141,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
             _timingFeedback = '';
           });
           _animationController.reset();
-          if (MediaQuery.disableAnimationsOf(context)) {
+          if (AppMotion.reduced(context)) {
             _animationController.value = 0.5;
           } else {
             _animationController.repeat(reverse: true);
@@ -153,7 +153,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
     // Start pointer oscillation only when Reduce Motion is off
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (MediaQuery.disableAnimationsOf(context)) {
+      if (AppMotion.reduced(context)) {
         _animationController.value = 0.5;
       } else {
         _animationController.repeat(reverse: true);
@@ -164,7 +164,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final reduceMotion = AppMotion.reduced(context);
     if (reduceMotion) {
       if (_animationController.isAnimating) {
         _animationController.stop();
@@ -289,9 +289,13 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
     Widget content;
 
     if (_waitingForBridgeResponse) {
-      content = const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFBD00FF)),
+      content = Center(
+        child: Semantics(
+          liveRegion: true,
+          child: CircularProgressIndicator(
+            semanticsLabel: 'Loading'.tr(),
+            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFBD00FF)),
+          ),
         ),
       );
     } else if (!_relayActive) {

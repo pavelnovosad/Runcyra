@@ -123,7 +123,14 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
       backgroundColor: AppTheme.shellBackground,
       body: SafeArea(
         child: _isLoadingPrefs
-            ? const Center(child: CircularProgressIndicator())
+            ? Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    semanticsLabel: 'Loading'.tr(),
+                  ),
+                ),
+              )
             : ListView(
                 physics: const BouncingScrollPhysics(
                   parent: AlwaysScrollableScrollPhysics(),

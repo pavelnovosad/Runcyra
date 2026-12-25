@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../theme/app_motion.dart';
 
 /// A futuristic 3D holographic projection beam widget.
 /// Features a glowing projector base, volumetric light cone, animated scanlines,
@@ -64,7 +65,7 @@ class _Hologram3DBeamState extends State<Hologram3DBeam>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();

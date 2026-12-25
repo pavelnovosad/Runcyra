@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/team_challenge.dart';
 import '../../services/community/team_challenge_service.dart';
 import '../cyra/cyra_card.dart';
@@ -273,9 +274,13 @@ class _InteractiveTeamChallengeCardState
                     ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: _accentColor,
+                        child: Semantics(
+                          liveRegion: true,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            semanticsLabel: 'Loading'.tr(),
+                            color: _accentColor,
+                          ),
                         ),
                       )
                     : Icon(

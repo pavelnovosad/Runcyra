@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// 5 Cardiovascular Heart Rate Training Zones.
 enum CardioTrainingZone {
@@ -93,7 +94,7 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseController.stop();
     } else if (!_pulseController.isAnimating) {
       _pulseController.repeat();
@@ -133,8 +134,7 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
       _currentBpm = newBpm.clamp(50, 210);
       final cycleMs = (60000.0 / _currentBpm).round();
       _pulseController.duration = Duration(milliseconds: cycleMs);
-      if (!_pulseController.isAnimating &&
-          !MediaQuery.disableAnimationsOf(context)) {
+      if (!_pulseController.isAnimating && !AppMotion.reduced(context)) {
         _pulseController.repeat();
       }
     });

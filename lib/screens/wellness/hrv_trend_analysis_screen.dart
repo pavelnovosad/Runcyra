@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../widgets/app_cinematic_background.dart';
@@ -52,7 +53,7 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _waterfallController.stop();
     } else if (!_waterfallController.isAnimating) {
       _waterfallController.repeat();
@@ -584,6 +585,19 @@ class _HrvWaterfallSpectrogramPainter extends CustomPainter {
   final Color colorPurple;
   final Color colorPink;
 
+  static const int _sampleCount = 64;
+  static final Float64List _lfWeights = _buildGaussianTable(0.25, 28.0);
+  static final Float64List _hfWeights = _buildGaussianTable(0.68, 16.0);
+
+  static Float64List _buildGaussianTable(double center, double sharpness) {
+    final table = Float64List(_sampleCount + 1);
+    for (var i = 0; i <= _sampleCount; i++) {
+      final d = (i / _sampleCount) - center;
+      table[i] = math.exp(-(d * d) * sharpness);
+    }
+    return table;
+  }
+
   _HrvWaterfallSpectrogramPainter({
     required this.waterfallPhase,
     required this.recovery,
@@ -608,54 +622,39 @@ class _HrvWaterfallSpectrogramPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(width, y), gridPaint);
     }
 
+    // Hoist loop-invariant color, paints, and span outside per-layer/sample loops.
+    const int layersCount = 4;
+    final double spanWidth = width - (layersCount * 12.0);
+    if (spanWidth <= 0) return;
+    final double stepX = spanWidth / _sampleCount;
+    final Color streamColor = Color.lerp(colorPink, colorCyan, recovery)!;
+    final layerPaint = Paint()..style = PaintingStyle.fill;
+    final borderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+
     // Vykreslení 3D sleep waterfall vln (4 vrstvy s posunem perspektivy)
-    final int layersCount = 4;
     for (int l = 0; l < layersCount; l++) {
       final double yBase = height * 0.8 - (l * 18.0);
       final double xOffset = l * 12.0;
+      final double lfAmp =
+          25.0 * (1.1 - recovery) * (1.0 + 0.25 * math.sin(waterfallPhase + l));
+      final double hfAmp =
+          38.0 * recovery * (1.0 + 0.3 * math.sin(waterfallPhase * 1.5 + l));
 
-      final Path path = Path();
-      path.moveTo(xOffset, yBase);
-
-      for (
-        double x = xOffset;
-        x <= width - (layersCount * 12.0) + xOffset;
-        x++
-      ) {
-        final double relativeX = (x - xOffset) / (width - layersCount * 12.0);
-
-        // Low Frequency peak is around relativeX = 0.25 (Sympathicus)
-        // High Frequency peak is around relativeX = 0.7 (Parasympathicus)
-        final double lfAmp =
-            25.0 *
-            (1.1 - recovery) *
-            (1.0 + 0.25 * math.sin(waterfallPhase + l));
-        final double hfAmp =
-            38.0 * recovery * (1.0 + 0.3 * math.sin(waterfallPhase * 1.5 + l));
-
-        final double lfVal =
-            lfAmp * math.exp(-math.pow(relativeX - 0.25, 2) * 28.0);
-        final double hfVal =
-            hfAmp * math.exp(-math.pow(relativeX - 0.68, 2) * 16.0);
-
-        final double totalVal = lfVal + hfVal;
+      final Path path = Path()..moveTo(xOffset, yBase);
+      for (int i = 0; i <= _sampleCount; i++) {
+        final double x = xOffset + (i * stepX);
+        final double totalVal =
+            (lfAmp * _lfWeights[i]) + (hfAmp * _hfWeights[i]);
         path.lineTo(x, yBase - totalVal);
       }
 
-      path.lineTo(width - (layersCount * 12.0) + xOffset, yBase);
+      path.lineTo(xOffset + spanWidth, yBase);
       path.close();
 
-      // Color gradient transitions based on dominant band and recovery level
-      final Color streamColor = Color.lerp(colorPink, colorCyan, recovery)!;
-
-      final layerPaint = Paint()
-        ..color = streamColor.withValues(alpha: 0.12 - (l * 0.02))
-        ..style = PaintingStyle.fill;
-
-      final borderPaint = Paint()
-        ..color = streamColor.withValues(alpha: 0.6 - (l * 0.08))
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8;
+      layerPaint.color = streamColor.withValues(alpha: 0.12 - (l * 0.02));
+      borderPaint.color = streamColor.withValues(alpha: 0.6 - (l * 0.08));
 
       canvas.drawPath(path, layerPaint);
       canvas.drawPath(path, borderPaint);
@@ -683,5 +682,9 @@ class _HrvWaterfallSpectrogramPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _HrvWaterfallSpectrogramPainter oldDelegate) =>
-      true;
+      oldDelegate.waterfallPhase != waterfallPhase ||
+      oldDelegate.recovery != recovery ||
+      oldDelegate.colorCyan != colorCyan ||
+      oldDelegate.colorPurple != colorPurple ||
+      oldDelegate.colorPink != colorPink;
 }

@@ -411,11 +411,38 @@ class TrainingPlanService {
   }
 
   /// Finds the weekly plan and workout matching [workoutId] (exact or
-  /// `coach_<epoch>_`-prefixed).
+  /// `coach_<epoch>_`-prefixed). When [preferredWeekStart] is supplied, plans
+  /// matching that week's Monday start date are checked first so rolling
+  /// horizons never bind to the wrong week.
   Future<({WeeklyPlan plan, PlannedWorkout workout})?> findPlanForWorkoutId(
-    String workoutId,
-  ) async {
+    String workoutId, {
+    DateTime? preferredWeekStart,
+  }) async {
     final plans = await getAllWeeklyPlans();
+    if (preferredWeekStart != null) {
+      final normalized = DateTime(
+        preferredWeekStart.year,
+        preferredWeekStart.month,
+        preferredWeekStart.day,
+      );
+      final monday = normalized.subtract(
+        Duration(days: normalized.weekday - DateTime.monday),
+      );
+      for (final plan in plans) {
+        final pm = DateTime(
+          plan.weekStartDate.year,
+          plan.weekStartDate.month,
+          plan.weekStartDate.day,
+        );
+        if (pm == monday) {
+          for (final workout in plan.workouts) {
+            if (matchesWorkoutId(workout.id, workoutId)) {
+              return (plan: plan, workout: workout);
+            }
+          }
+        }
+      }
+    }
     for (final plan in plans) {
       for (final workout in plan.workouts) {
         if (matchesWorkoutId(workout.id, workoutId)) {
@@ -432,9 +459,13 @@ class TrainingPlanService {
   Future<bool> markWorkoutCompletedById({
     required String workoutId,
     required String actualSessionId,
+    DateTime? preferredWeekStart,
   }) async {
     final epoch = _cacheEpoch;
-    final match = await findPlanForWorkoutId(workoutId);
+    final match = await findPlanForWorkoutId(
+      workoutId,
+      preferredWeekStart: preferredWeekStart,
+    );
     if (match == null || _cacheEpoch != epoch) return false;
     final workoutIndex = match.plan.workouts.indexWhere(
       (w) => w.id == match.workout.id,
@@ -7391,18 +7422,48 @@ class TrainingPlanService {
                   .clamp(150.0, 600.0)
                   .toDouble()
             : null;
-        final List<IntervalSegment>? structuredIntervals =
-            (intervalPreset != null && intervalPreset.isDistanceBased)
-            ? List<IntervalSegment>.generate(
-                intervalPreset.repetitions,
-                (_) => IntervalSegment(
-                  distance: intervalPreset.workDistanceMeters! / 1000.0,
-                  paceSeconds: estimatedPaceSeconds?.round() ?? 240,
-                  restSeconds: intervalPreset.recoveryDuration.inSeconds,
+        final paceSec = estimatedPaceSeconds?.round() ?? 240;
+        final List<IntervalSegment>? structuredIntervals;
+        if (intervalPreset == null) {
+          structuredIntervals = null;
+        } else if (intervalPreset.segments != null &&
+            intervalPreset.segments!.isNotEmpty) {
+          structuredIntervals = intervalPreset.segments!
+              .map(
+                (s) => IntervalSegment(
+                  distance: s.distance,
+                  paceSeconds: s.paceSeconds > 0 ? s.paceSeconds : paceSec,
+                  restSeconds: s.restSeconds > 0
+                      ? s.restSeconds
+                      : intervalPreset.recoveryDuration.inSeconds,
                 ),
-                growable: false,
               )
-            : null;
+              .toList(growable: false);
+        } else if (intervalPreset.isDistanceBased) {
+          structuredIntervals = List<IntervalSegment>.generate(
+            intervalPreset.repetitions,
+            (_) => IntervalSegment(
+              distance: intervalPreset.workDistanceMeters! / 1000.0,
+              paceSeconds: paceSec,
+              restSeconds: intervalPreset.recoveryDuration.inSeconds,
+            ),
+            growable: false,
+          );
+        } else if (intervalPreset.workDuration != null &&
+            intervalPreset.workDuration!.inSeconds > 0) {
+          final estimatedKm = intervalPreset.workDuration!.inSeconds / paceSec;
+          structuredIntervals = List<IntervalSegment>.generate(
+            intervalPreset.repetitions,
+            (_) => IntervalSegment(
+              distance: estimatedKm,
+              paceSeconds: paceSec,
+              restSeconds: intervalPreset.recoveryDuration.inSeconds,
+            ),
+            growable: false,
+          );
+        } else {
+          structuredIntervals = null;
+        }
         final generated = PlannedWorkout(
           id: 'coach_${coachWeek.startDate.millisecondsSinceEpoch}_${workout.id}',
           day: weekDay,

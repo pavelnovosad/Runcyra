@@ -94,10 +94,16 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
       backgroundColor: _bgOLED,
       body: SafeArea(
         child: _isLoading
-            ? const Center(
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(_colorBuild),
+            ? Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    semanticsLabel: 'Loading'.tr(),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      _colorBuild,
+                    ),
+                  ),
                 ),
               )
             : RefreshIndicator(

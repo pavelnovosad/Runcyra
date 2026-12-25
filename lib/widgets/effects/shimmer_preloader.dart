@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import '../../theme/app_motion.dart';
 
 class ShimmerPreloader extends StatelessWidget {
   const ShimmerPreloader({
@@ -187,7 +188,7 @@ class _AdaptiveShimmer extends StatelessWidget {
     return Shimmer.fromColors(
       baseColor: baseColor,
       highlightColor: highlightColor,
-      enabled: !MediaQuery.disableAnimationsOf(context),
+      enabled: !AppMotion.reduced(context),
       child: child,
     );
   }

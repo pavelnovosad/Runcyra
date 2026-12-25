@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_motion.dart';
 
 class PulsingGlow extends StatefulWidget {
   const PulsingGlow({
@@ -40,7 +41,7 @@ class _PulsingGlowState extends State<PulsingGlow>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) || !widget.isAnimated) {
+    if (AppMotion.reduced(context) || !widget.isAnimated) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat(reverse: true);
@@ -129,7 +130,7 @@ class _GlowingBorderState extends State<GlowingBorder>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();

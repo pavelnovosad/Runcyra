@@ -123,7 +123,14 @@ class _CyraButtonState extends State<CyraButton> {
                   child: SizedBox(
                     width: iconSize,
                     height: iconSize,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                        semanticsLabel: 'Loading'.tr(),
+                      ),
+                    ),
                   ),
                 )
               else if (widget.icon != null) ...<Widget>[

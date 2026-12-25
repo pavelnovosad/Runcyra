@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/effects/particle_explosion_painter.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_motion.dart';
 
 class AudioAdventureStory {
   final String id;
@@ -149,7 +150,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) && !_isPlaying) {
+    if (AppMotion.reduced(context) && !_isPlaying) {
       _gameController.stop();
     } else if (!_gameController.isAnimating) {
       _gameController.repeat();

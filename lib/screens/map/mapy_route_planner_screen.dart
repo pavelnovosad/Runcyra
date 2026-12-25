@@ -2965,18 +2965,22 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             borderRadius: BorderRadius.circular(20),
             boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8)],
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
                 width: 14,
                 height: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Color(0xFF00A300),
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    semanticsLabel: 'Loading'.tr(),
+                    color: const Color(0xFF00A300),
+                  ),
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 'Mapy.com plánují trasu...',
                 style: TextStyle(
@@ -3141,13 +3145,17 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                   : const Color(0xFFE53935),
                             ),
                             suffixIcon: isSearching
-                                ? const Padding(
-                                    padding: EdgeInsets.all(12),
+                                ? Padding(
+                                    padding: const EdgeInsets.all(12),
                                     child: SizedBox(
                                       width: 16,
                                       height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                                      child: Semantics(
+                                        liveRegion: true,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          semanticsLabel: 'Loading'.tr(),
+                                        ),
                                       ),
                                     ),
                                   )

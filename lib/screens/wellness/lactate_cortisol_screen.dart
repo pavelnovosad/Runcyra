@@ -104,7 +104,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _breathingPulseController.stop();
       _scannerAnimationController.stop();
     } else if (!_breathingPulseController.isAnimating) {
@@ -180,7 +180,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     setState(() {
       _isScanning = true;
     });
-    if (!MediaQuery.disableAnimationsOf(context)) {
+    if (!AppMotion.reduced(context)) {
       _scannerAnimationController.repeat(reverse: true);
     }
     _scanProgressController.forward(from: 0.0);

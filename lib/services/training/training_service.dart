@@ -124,12 +124,16 @@ class TrainingService {
   static const String _userIdKey = 'user_id';
   static Future<List<TrainingSession>>? _sessionsLoadFuture;
   static Future<void>? _equipmentSyncFuture;
+  static Future<void>? _pendingPostSaveFuture;
   static List<TrainingSession>? _sessionsCache;
   static bool _sessionsCacheSynced = false;
   static int _sessionsCacheVersion = 0;
   static int _cacheEpoch = 0;
 
   static int get cacheEpoch => _cacheEpoch;
+
+  @visibleForTesting
+  static Future<void>? get pendingPostSaveFuture => _pendingPostSaveFuture;
 
   static const SplitDerivationService _splitDerivation =
       SplitDerivationService();
@@ -227,10 +231,21 @@ class TrainingService {
     return _decodeSessions(sessionsJson);
   }
 
-  Future<bool> _persistTrainingSession(
+  Future<
+    ({
+      bool saved,
+      bool isNewSession,
+      TrainingSession? normalizedSession,
+      List<TrainingSession> repairedSessions,
+      List<TrainingSession> sessions,
+      ({EquipmentItem? running, EquipmentItem? cycling})? defaults,
+      int epoch,
+      int storageEpoch,
+    })
+  >
+  _persistTrainingSession(
     TrainingSession session, {
     String? replaceSessionId,
-    bool awardXp = true,
   }) async {
     final epoch = _cacheEpoch;
     final storageEpoch = SecureStorageService.instance.clearEpoch;
@@ -238,9 +253,31 @@ class TrainingService {
     final sessions = _sessionsCache == null
         ? List<TrainingSession>.from(await _loadSessionsFromStorage())
         : List<TrainingSession>.from(_sessionsCache!);
-    if (epoch != _cacheEpoch) return false;
+    if (epoch != _cacheEpoch) {
+      return (
+        saved: false,
+        isNewSession: false,
+        normalizedSession: null,
+        repairedSessions: const <TrainingSession>[],
+        sessions: const <TrainingSession>[],
+        defaults: null,
+        epoch: epoch,
+        storageEpoch: storageEpoch,
+      );
+    }
     final normalizedSession = await _normalizeForPersistence(session);
-    if (epoch != _cacheEpoch) return false;
+    if (epoch != _cacheEpoch) {
+      return (
+        saved: false,
+        isNewSession: false,
+        normalizedSession: null,
+        repairedSessions: const <TrainingSession>[],
+        sessions: const <TrainingSession>[],
+        defaults: null,
+        epoch: epoch,
+        storageEpoch: storageEpoch,
+      );
+    }
 
     final existingIndex = sessions.indexWhere((existing) {
       if (replaceSessionId != null && existing.id == replaceSessionId) {
@@ -266,61 +303,132 @@ class TrainingService {
       defaultsPreloaded: true,
     );
     final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
-    if (epoch != _cacheEpoch) return false;
+    if (epoch != _cacheEpoch) {
+      return (
+        saved: false,
+        isNewSession: false,
+        normalizedSession: null,
+        repairedSessions: const <TrainingSession>[],
+        sessions: const <TrainingSession>[],
+        defaults: null,
+        epoch: epoch,
+        storageEpoch: storageEpoch,
+      );
+    }
     await _saveRawSessionsJson(
       sessionsJson,
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );
-    if (epoch != _cacheEpoch) return false;
+    if (epoch != _cacheEpoch) {
+      return (
+        saved: false,
+        isNewSession: false,
+        normalizedSession: null,
+        repairedSessions: const <TrainingSession>[],
+        sessions: const <TrainingSession>[],
+        defaults: null,
+        epoch: epoch,
+        storageEpoch: storageEpoch,
+      );
+    }
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     _updateSessionsCache(repairedSessions, synced: false);
-    await _syncEquipmentState(
-      repairedSessions,
-      alreadyRepaired: true,
-      preloadedDefaults: defaults,
-      expectedEpoch: epoch,
-      expectedStorageEpoch: storageEpoch,
+    return (
+      saved: true,
+      isNewSession: isNewSession,
+      normalizedSession: normalizedSession,
+      repairedSessions: repairedSessions,
+      sessions: sessions,
+      defaults: defaults,
+      epoch: epoch,
+      storageEpoch: storageEpoch,
     );
-    if (epoch != _cacheEpoch) return false;
+  }
 
-    // Queue transaction for Unity Game mode sync
+  Future<void> _runPostSaveEffects({
+    required TrainingSession normalizedSession,
+    required List<TrainingSession> repairedSessions,
+    required List<TrainingSession> sessions,
+    required ({EquipmentItem? running, EquipmentItem? cycling}) defaults,
+    required int epoch,
+    required int storageEpoch,
+    required int coachEpoch,
+    required bool awardXp,
+    required bool isNewSession,
+    required bool refreshCoach,
+    required String coachReason,
+  }) async {
     try {
-      final calories = CalorieCalculator.estimate(normalizedSession);
-      final signaturePayload =
-          '${normalizedSession.id}:$calories:${normalizedSession.distance}:${normalizedSession.dateTime.toIso8601String()}';
-
-      final keyBytes = utf8.encode(AwsConfig.hmacSecretKey);
-      final payloadBytes = utf8.encode(signaturePayload);
-      final hmacSha256 = Hmac(sha256, keyBytes);
-      final digest = hmacSha256.convert(payloadBytes);
-      final signature = digest.toString();
-
-      final transaction = PendingSyncTransaction(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        workoutId: normalizedSession.id,
-        calories: calories,
-        distance: normalizedSession.distance,
-        timestamp: DateTime.now(),
-        isProcessed: false,
-        hmacSignature: signature,
+      if (epoch != _cacheEpoch) return;
+      await _syncEquipmentState(
+        repairedSessions,
+        alreadyRepaired: true,
+        preloadedDefaults: defaults,
+        expectedEpoch: epoch,
+        expectedStorageEpoch: storageEpoch,
       );
-      await UnitySyncQueueService.instance.addTransaction(transaction);
+      if (epoch != _cacheEpoch) return;
+
+      // Queue transaction for Unity Game mode sync
+      try {
+        final calories = CalorieCalculator.estimate(normalizedSession);
+        final signaturePayload =
+            '${normalizedSession.id}:$calories:${normalizedSession.distance}:${normalizedSession.dateTime.toIso8601String()}';
+
+        final keyBytes = utf8.encode(AwsConfig.hmacSecretKey);
+        final payloadBytes = utf8.encode(signaturePayload);
+        final hmacSha256 = Hmac(sha256, keyBytes);
+        final digest = hmacSha256.convert(payloadBytes);
+        final signature = digest.toString();
+
+        final transaction = PendingSyncTransaction(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          workoutId: normalizedSession.id,
+          calories: calories,
+          distance: normalizedSession.distance,
+          timestamp: DateTime.now(),
+          isProcessed: false,
+          hmacSignature: signature,
+        );
+        await UnitySyncQueueService.instance.addTransaction(transaction);
+      } catch (e) {
+        debugPrint(
+          '[TrainingService] Failed to queue Unity sync transaction: $e',
+        );
+      }
+      if (epoch != _cacheEpoch) return;
+
+      if (awardXp && isNewSession) {
+        final profileService = UserProfileService();
+        final xpService = XpService(profileService, this);
+        await xpService.processNewWorkout(
+          normalizedSession,
+          allSessionsOverride: sessions,
+        );
+      }
+      if (epoch != _cacheEpoch ||
+          coachEpoch != TrainingPlanService.cacheEpoch) {
+        return;
+      }
+
+      final coachService = TrainingPlanService();
+      if (refreshCoach) {
+        await coachService.autoRefreshCurrentCoachWeek(reason: coachReason);
+      } else {
+        await coachService.markCoachDataChanged(
+          coachReason,
+          expectedEpoch: coachEpoch,
+        );
+      }
+      if (epoch == _cacheEpoch) {
+        AppRefreshService.instance.bump(
+          domains: const {RefreshDomain.training},
+        );
+      }
     } catch (e) {
-      debugPrint(
-        '[TrainingService] Failed to queue Unity sync transaction: $e',
-      );
+      debugPrint('[TrainingService] Post-save background effect failed: $e');
     }
-
-    if (awardXp && isNewSession) {
-      final profileService = UserProfileService();
-      final xpService = XpService(profileService, this);
-      await xpService.processNewWorkout(
-        normalizedSession,
-        allSessionsOverride: sessions,
-      );
-    }
-    return epoch == _cacheEpoch;
   }
 
   Future<({EquipmentItem? running, EquipmentItem? cycling})>
@@ -583,23 +691,33 @@ class TrainingService {
   Future<void> saveTrainingSessionWithCoachSync(
     TrainingSession session, {
     bool refreshCoach = true,
+    bool awaitPostSaveEffects = false,
   }) async {
     final coachEpoch = TrainingPlanService.cacheEpoch;
-    final saved = await _persistTrainingSession(session);
-    if (!saved) return;
-    final coachService = TrainingPlanService();
-    if (refreshCoach) {
-      await coachService.autoRefreshCurrentCoachWeek(
-        reason: 'New training session saved',
-      );
-    } else {
-      await coachService.markCoachDataChanged(
-        'New training session saved',
-        expectedEpoch: coachEpoch,
-      );
-    }
+    final persisted = await _persistTrainingSession(session);
+    if (!persisted.saved || persisted.normalizedSession == null) return;
     AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
+
+    final postSave = _runPostSaveEffects(
+      normalizedSession: persisted.normalizedSession!,
+      repairedSessions: persisted.repairedSessions,
+      sessions: persisted.sessions,
+      defaults: persisted.defaults!,
+      epoch: persisted.epoch,
+      storageEpoch: persisted.storageEpoch,
+      coachEpoch: coachEpoch,
+      awardXp: true,
+      isNewSession: persisted.isNewSession,
+      refreshCoach: refreshCoach,
+      coachReason: 'New training session saved',
+    );
+    _pendingPostSaveFuture = postSave;
+    if (awaitPostSaveEffects) {
+      await postSave;
+    } else {
+      unawaited(postSave);
+    }
   }
 
   /// Applies multiple session upserts and deletions in a single storage write
@@ -787,25 +905,39 @@ class TrainingService {
     String oldSessionId,
     TrainingSession session, {
     bool refreshCoach = true,
+    bool awaitPostSaveEffects = false,
   }) async {
     final epoch = _cacheEpoch;
     final coachEpoch = TrainingPlanService.cacheEpoch;
-    final saved = await _persistTrainingSession(
+    final persisted = await _persistTrainingSession(
       session,
       replaceSessionId: oldSessionId,
-      awardXp: false,
     );
-    if (!saved || epoch != _cacheEpoch) return;
-    final coachService = TrainingPlanService();
-    if (refreshCoach) {
-      await coachService.autoRefreshCurrentCoachWeek(
-        reason: 'Training session updated',
-      );
+    if (!persisted.saved ||
+        persisted.normalizedSession == null ||
+        epoch != _cacheEpoch) {
+      return;
+    }
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
+
+    final postSave = _runPostSaveEffects(
+      normalizedSession: persisted.normalizedSession!,
+      repairedSessions: persisted.repairedSessions,
+      sessions: persisted.sessions,
+      defaults: persisted.defaults!,
+      epoch: persisted.epoch,
+      storageEpoch: persisted.storageEpoch,
+      coachEpoch: coachEpoch,
+      awardXp: false,
+      isNewSession: false,
+      refreshCoach: refreshCoach,
+      coachReason: 'Training session updated',
+    );
+    _pendingPostSaveFuture = postSave;
+    if (awaitPostSaveEffects) {
+      await postSave;
     } else {
-      await coachService.markCoachDataChanged(
-        'Training session updated',
-        expectedEpoch: coachEpoch,
-      );
+      unawaited(postSave);
     }
   }
 

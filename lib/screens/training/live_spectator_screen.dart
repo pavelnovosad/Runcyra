@@ -12,6 +12,7 @@ import '../../services/map/map_config.dart';
 import '../../widgets/live/live_telemetry_hud.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_motion.dart';
 
 /// Fullscreen Apple Minimalist live spectator screen for tracking friends in real time.
 ///
@@ -83,7 +84,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseController.stop();
       _pulseController.value = 0.0;
     } else if (!_pulseController.isAnimating) {

@@ -1463,12 +1463,16 @@ class _MapScreenState extends State<MapScreen> {
                             ),
                           ),
                           if (_isSearching)
-                            const SizedBox(
+                            SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppTheme.blueAccent,
+                              child: Semantics(
+                                liveRegion: true,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  semanticsLabel: 'Loading'.tr(),
+                                  color: AppTheme.blueAccent,
+                                ),
                               ),
                             )
                           else if (_searchController.text.isNotEmpty)

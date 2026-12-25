@@ -335,11 +335,15 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading || _profile == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(_neonCyan),
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(
+              semanticsLabel: 'Loading'.tr(),
+              valueColor: const AlwaysStoppedAnimation<Color>(_neonCyan),
+            ),
           ),
         ),
       );

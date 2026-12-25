@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../localization/app_strings.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -546,12 +547,16 @@ class _RunFinisherStoryShareModalState
                         ? null
                         : _saveToGallery,
                     icon: _isSavingToGallery
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                            child: Semantics(
+                              liveRegion: true,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                semanticsLabel: 'Loading'.tr(),
+                                color: Colors.white,
+                              ),
                             ),
                           )
                         : const Icon(Icons.download_rounded, size: 19),
@@ -579,12 +584,16 @@ class _RunFinisherStoryShareModalState
                           ? null
                           : _shareCard,
                       icon: _isSharing
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                              child: Semantics(
+                                liveRegion: true,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  semanticsLabel: 'Loading'.tr(),
+                                  color: Colors.white,
+                                ),
                               ),
                             )
                           : const Icon(Icons.share_rounded, size: 19),

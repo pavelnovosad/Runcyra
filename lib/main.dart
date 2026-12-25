@@ -1007,7 +1007,7 @@ class _RuncyraStartupScreenState extends State<_RuncyraStartupScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat(reverse: true);
@@ -1018,6 +1018,14 @@ class _RuncyraStartupScreenState extends State<_RuncyraStartupScreen>
     parent: _controller,
     curve: Curves.easeInOutSine,
   );
+  late final Animation<double> _breathScaleAnimation = Tween<double>(
+    begin: 0.985,
+    end: 1.005,
+  ).animate(_breathAnimation);
+  late final Animation<double> _breathOpacityAnimation = Tween<double>(
+    begin: 0.92,
+    end: 1.0,
+  ).animate(_breathAnimation);
 
   @override
   void dispose() {
@@ -1062,91 +1070,85 @@ class _RuncyraStartupScreenState extends State<_RuncyraStartupScreen>
           // Central restrained top-lit obsidian monogram platter
           SafeArea(
             child: Center(
-              child: AnimatedBuilder(
-                animation: _breathAnimation,
-                builder: (context, _) {
-                  final breathScale = 0.985 + (_breathAnimation.value * 0.02);
-                  final breathOpacity = 0.92 + (_breathAnimation.value * 0.08);
-
-                  return Transform.scale(
-                    scale: breathScale,
-                    child: Opacity(
-                      opacity: breathOpacity,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          // Top-lit obsidian squircle platter (1px vertical hairline)
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(30),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: <Color>[
-                                  Colors.white.withValues(alpha: 0.16),
-                                  Colors.white.withValues(alpha: 0.04),
-                                ],
-                              ),
-                              boxShadow: <BoxShadow>[
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.48),
-                                  blurRadius: 30,
-                                  offset: const Offset(0, 14),
-                                ),
+              child: ScaleTransition(
+                scale: _breathScaleAnimation,
+                child: FadeTransition(
+                  opacity: _breathOpacityAnimation,
+                  child: RepaintBoundary(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        // Top-lit obsidian squircle platter (1px vertical hairline)
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                Colors.white.withValues(alpha: 0.16),
+                                Colors.white.withValues(alpha: 0.04),
                               ],
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(1.0),
-                              child: Container(
-                                width: 118,
-                                height: 118,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF141416),
-                                  borderRadius: BorderRadius.circular(29),
-                                ),
-                                padding: const EdgeInsets.all(20),
-                                child: Image.asset(
-                                  'assets/runcyra_monogram.png',
-                                  fit: BoxFit.contain,
-                                  cacheWidth: 256,
-                                  cacheHeight: 256,
-                                  semanticLabel: 'Runcyra logo',
-                                ),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.48),
+                                blurRadius: 30,
+                                offset: const Offset(0, 14),
+                              ),
+                            ],
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(1.0),
+                            child: Container(
+                              width: 118,
+                              height: 118,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF141416),
+                                borderRadius: BorderRadius.circular(29),
+                              ),
+                              padding: const EdgeInsets.all(20),
+                              child: Image.asset(
+                                'assets/runcyra_monogram.png',
+                                fit: BoxFit.contain,
+                                cacheWidth: 256,
+                                cacheHeight: 256,
+                                semanticLabel: 'Runcyra logo',
                               ),
                             ),
                           ),
-                          const SizedBox(height: 28),
+                        ),
+                        const SizedBox(height: 28),
 
-                          // Typography: Clean Apple SF Pro Display Wordmark
-                          const Text(
-                            'RUNCYRA',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 4.8,
-                              height: 1.1,
-                            ),
+                        // Typography: Clean Apple SF Pro Display Wordmark
+                        const Text(
+                          'RUNCYRA',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 4.8,
+                            height: 1.1,
                           ),
-                          const SizedBox(height: 8),
+                        ),
+                        const SizedBox(height: 8),
 
-                          // Subtitle: Understated Athletic Intelligence
-                          Text(
-                            'ATHLETIC INTELLIGENCE',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.42),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 3.2,
-                            ),
+                        // Subtitle: Understated Athletic Intelligence
+                        Text(
+                          'ATHLETIC INTELLIGENCE',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.42),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 3.2,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  );
-                },
+                  ),
+                ),
               ),
             ),
           ),

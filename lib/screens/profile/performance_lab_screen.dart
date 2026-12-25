@@ -97,7 +97,14 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
         accent: palette.accent,
         child: SafeArea(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? Center(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      semanticsLabel: 'Loading'.tr(),
+                    ),
+                  ),
+                )
               : RefreshIndicator(
                   onRefresh: () => _load(forceRefresh: true),
                   color: palette.accent,

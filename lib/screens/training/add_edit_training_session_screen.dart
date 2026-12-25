@@ -1507,7 +1507,14 @@ class _AddEditTrainingSessionScreenState
         isEditMode ? 'Edit Training Session'.tr() : 'Add Training Session'.tr(),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: Semantics(
+                liveRegion: true,
+                child: CircularProgressIndicator(
+                  semanticsLabel: 'Loading'.tr(),
+                ),
+              ),
+            )
           : Form(
               key: _formKey,
               child: ListView(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 /// World Athletics Hurdle Discipline.
 enum HurdleDiscipline {
@@ -139,7 +140,7 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _animController.stop();
     } else if (_isPlaying && !_animController.isAnimating) {
       _animController.repeat();
@@ -178,7 +179,7 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
     HapticService.selection();
     setState(() {
       _isPlaying = !_isPlaying;
-      if (_isPlaying && !MediaQuery.disableAnimationsOf(context)) {
+      if (_isPlaying && !AppMotion.reduced(context)) {
         _animController.forward(from: _phase);
         _animController.repeat();
       } else {

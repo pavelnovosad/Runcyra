@@ -1125,10 +1125,16 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading || _profile == null || _coachPlan == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Colors.transparent,
         body: Center(
-          child: CircularProgressIndicator(color: AppTheme.blueAccent),
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(
+              color: AppTheme.blueAccent,
+              semanticsLabel: 'Loading'.tr(),
+            ),
+          ),
         ),
       );
     }
@@ -3291,8 +3297,14 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     showDialog(
                       context: context,
                       barrierDismissible: false,
-                      builder: (context) =>
-                          const Center(child: CircularProgressIndicator()),
+                      builder: (context) => Center(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: CircularProgressIndicator(
+                            semanticsLabel: 'Loading'.tr(),
+                          ),
+                        ),
+                      ),
                     );
                     try {
                       final profileService = UserProfileService();
@@ -3463,7 +3475,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(painter: _CoachDeckStagePainter(accent: accent)),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _CoachDeckStagePainter(accent: accent),
+              ),
+            ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4164,12 +4180,34 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     );
   }
 
+  DateTime? _weekStartForCoachWorkout(CoachWorkout workout) {
+    final coachPlan = _coachPlan;
+    if (coachPlan != null) {
+      for (final week in coachPlan.weeks) {
+        for (final day in week.days) {
+          if (day.workouts.any((w) => w.id == workout.id) ||
+              day.slots.any((s) => s.workout.id == workout.id)) {
+            return week.startDate;
+          }
+        }
+      }
+    }
+    return _mondayOf(_coachTodayRecommendation?.focusDate ?? DateTime.now());
+  }
+
   Future<void> _openCoachWorkoutActions(CoachWorkout workout) async {
     HapticService.selection();
-    var match = await _planService.findPlanForWorkoutId(workout.id);
+    final targetWeekStart = _weekStartForCoachWorkout(workout);
+    var match = await _planService.findPlanForWorkoutId(
+      workout.id,
+      preferredWeekStart: targetWeekStart,
+    );
     if (match == null) {
       await _exportCurrentWeek();
-      match = await _planService.findPlanForWorkoutId(workout.id);
+      match = await _planService.findPlanForWorkoutId(
+        workout.id,
+        preferredWeekStart: targetWeekStart,
+      );
     }
     if (!mounted || match == null || match.workout.isCompleted) return;
     final activeMatch = match;
@@ -4241,10 +4279,17 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
 
   Future<void> _startCoachWorkout(CoachWorkout workout) async {
     HapticService.selection();
-    var match = await _planService.findPlanForWorkoutId(workout.id);
+    final targetWeekStart = _weekStartForCoachWorkout(workout);
+    var match = await _planService.findPlanForWorkoutId(
+      workout.id,
+      preferredWeekStart: targetWeekStart,
+    );
     if (match == null) {
       await _exportCurrentWeek();
-      match = await _planService.findPlanForWorkoutId(workout.id);
+      match = await _planService.findPlanForWorkoutId(
+        workout.id,
+        preferredWeekStart: targetWeekStart,
+      );
     }
     if (!mounted) return;
     final ActivityType activityType = switch (workout.type) {

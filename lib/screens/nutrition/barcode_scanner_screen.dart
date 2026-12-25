@@ -93,7 +93,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _scanController.stop();
     } else if (!_scanController.isAnimating) {
       _scanController.repeat(reverse: true);
@@ -103,8 +103,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_scanController.isAnimating &&
-          !MediaQuery.disableAnimationsOf(context)) {
+      if (!_scanController.isAnimating && !AppMotion.reduced(context)) {
         _scanController.repeat(reverse: true);
       }
     } else {

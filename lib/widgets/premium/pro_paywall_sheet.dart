@@ -14,9 +14,16 @@ import '../../localization/app_strings.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 class ProPaywallSheet extends StatefulWidget {
-  const ProPaywallSheet({super.key, required this.onPurchaseCompleted});
+  const ProPaywallSheet({
+    super.key,
+    required this.onPurchaseCompleted,
+    this.sourceFeature,
+    this.initialTier,
+  });
 
   final VoidCallback onPurchaseCompleted;
+  final String? sourceFeature;
+  final SubscriptionTier? initialTier;
 
   @override
   State<ProPaywallSheet> createState() => _ProPaywallSheetState();
@@ -24,10 +31,18 @@ class ProPaywallSheet extends StatefulWidget {
 
 class _ProPaywallSheetState extends State<ProPaywallSheet> {
   bool _isPurchasing = false;
-  SubscriptionTier _selectedTier =
-      SubscriptionTier.pro; // Default to upsell PRO
+  late SubscriptionTier _selectedTier;
   bool _isYearly = true; // Default to Annual subscription for better value
   bool _isLoadingOfferings = true;
+  bool _offeringsLoadFailed = false;
+  String? _currencyCode;
+
+  IntroductoryPrice? _plusMonthlyIntro;
+  IntroductoryPrice? _plusYearlyIntro;
+  IntroductoryPrice? _proMonthlyIntro;
+  IntroductoryPrice? _proYearlyIntro;
+  IntroductoryPrice? _eliteMonthlyIntro;
+  IntroductoryPrice? _eliteYearlyIntro;
 
   String? _plusMonthlyPrice;
   String? _plusYearlyPrice;
@@ -146,20 +161,52 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
     }
   }
 
+  String? get _selectedPriceString => switch (_selectedTier) {
+    SubscriptionTier.elite =>
+      _isYearly ? _eliteYearlyPrice : _eliteMonthlyPrice,
+    SubscriptionTier.pro => _isYearly ? _proYearlyPrice : _proMonthlyPrice,
+    _ => _isYearly ? _plusYearlyPrice : _plusMonthlyPrice,
+  };
+
+  IntroductoryPrice? get _selectedIntroductoryPrice => switch (_selectedTier) {
+    SubscriptionTier.elite =>
+      _isYearly ? _eliteYearlyIntro : _eliteMonthlyIntro,
+    SubscriptionTier.pro => _isYearly ? _proYearlyIntro : _proMonthlyIntro,
+    _ => _isYearly ? _plusYearlyIntro : _plusMonthlyIntro,
+  };
+
+  bool get _hasSelectedPrice => _selectedPriceString != null;
+
+  bool get _canCheckout =>
+      !_isPurchasing &&
+      !_isLoadingOfferings &&
+      !_offeringsLoadFailed &&
+      _hasSelectedPrice;
+
   @override
   void initState() {
     super.initState();
-    _loadRevenueCatOfferings();
+    _selectedTier = widget.initialTier ?? SubscriptionTier.pro;
+    _loadRevenueCatOfferings(fromInit: true);
   }
 
-  Future<void> _loadRevenueCatOfferings() async {
+  Future<void> _loadRevenueCatOfferings({bool fromInit = false}) async {
+    if (!fromInit && mounted) {
+      setState(() {
+        _isLoadingOfferings = true;
+        _offeringsLoadFailed = false;
+      });
+    }
     try {
       final offerings = await PaymentService.instance.getOfferingsSafely();
       final currentOffering = offerings?.current;
-      if (currentOffering != null) {
+      if (currentOffering != null &&
+          currentOffering.availablePackages.isNotEmpty) {
         for (final package in currentOffering.availablePackages) {
           final priceStr = package.storeProduct.priceString;
           final priceVal = package.storeProduct.price;
+          final intro = package.storeProduct.introductoryPrice;
+          _currencyCode ??= package.storeProduct.currencyCode;
           final id = package.identifier.toLowerCase();
 
           if (id.contains('elite_monthly') ||
@@ -167,31 +214,37 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                   id.contains('elite'))) {
             _eliteMonthlyPrice = priceStr;
             _eliteMonthlyValue = priceVal;
+            _eliteMonthlyIntro = intro;
           } else if (id.contains('elite_yearly') ||
               (package.packageType == PackageType.annual &&
                   id.contains('elite'))) {
             _eliteYearlyPrice = priceStr;
             _eliteYearlyValue = priceVal;
+            _eliteYearlyIntro = intro;
           } else if (id.contains('pro_monthly') ||
               (package.packageType == PackageType.monthly &&
                   id.contains('pro'))) {
             _proMonthlyPrice = priceStr;
             _proMonthlyValue = priceVal;
+            _proMonthlyIntro = intro;
           } else if (id.contains('pro_yearly') ||
               (package.packageType == PackageType.annual &&
                   id.contains('pro'))) {
             _proYearlyPrice = priceStr;
             _proYearlyValue = priceVal;
+            _proYearlyIntro = intro;
           } else if (id.contains('plus_monthly') ||
               (package.packageType == PackageType.monthly &&
                   id.contains('plus'))) {
             _plusMonthlyPrice = priceStr;
             _plusMonthlyValue = priceVal;
+            _plusMonthlyIntro = intro;
           } else if (id.contains('plus_yearly') ||
               (package.packageType == PackageType.annual &&
                   id.contains('plus'))) {
             _plusYearlyPrice = priceStr;
             _plusYearlyValue = priceVal;
+            _plusYearlyIntro = intro;
           }
         }
 
@@ -220,8 +273,11 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                 .toList();
           }
         }
+      } else {
+        _offeringsLoadFailed = true;
       }
     } catch (e) {
+      _offeringsLoadFailed = true;
       debugPrint('[ProPaywallSheet] Failed to load dynamic offerings: $e');
     } finally {
       if (mounted) {
@@ -252,7 +308,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
   }
 
   Future<void> _handlePurchase() async {
-    if (_isPurchasing) return;
+    if (!_canCheckout) return;
 
     await HapticService.light();
     setState(() => _isPurchasing = true);
@@ -400,16 +456,38 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
         return;
 
       case PaymentFailureReason.storeUnavailable:
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Store unavailable. Please try again later.'.tr(context),
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+
       case PaymentFailureReason.unknown:
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              isRestore
+                  ? 'Store unavailable. Please try again later.'.tr(context)
+                  : 'Purchase failed or was cancelled. Please try again.'.tr(
+                      context,
+                    ),
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+
       case PaymentFailureReason.none:
         messenger.showSnackBar(
           SnackBar(
             content: Text(
               isRestore
                   ? 'No previous purchases found to restore.'.tr(context)
-                  : 'Purchase failed or was cancelled. Please try again.'.tr(
-                      context,
-                    ),
+                  : 'Store unavailable. Please try again later.'.tr(context),
             ),
             backgroundColor: isRestore ? Colors.blueAccent : Colors.redAccent,
           ),
@@ -558,6 +636,18 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
   }
 
   String _effectiveMonthlyBreakdown(BuildContext context) {
+    final yearlyVal = switch (_selectedTier) {
+      SubscriptionTier.elite => _eliteYearlyValue,
+      SubscriptionTier.pro => _proYearlyValue,
+      _ => _plusYearlyValue,
+    };
+    if (yearlyVal != null && yearlyVal > 0) {
+      final monthlyEq = (yearlyVal / 12.0).toStringAsFixed(2);
+      final currency = _currencyCode?.isNotEmpty == true
+          ? ' $_currencyCode'
+          : '';
+      return '$monthlyEq$currency / ${'month'.tr(context)} • ${'Billed annually'.tr(context)}';
+    }
     return 'Billed annually'.tr(context);
   }
 
@@ -1064,7 +1154,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                   switchInCurve: Curves.easeOutCubic,
                                   child: Column(
                                     key: ValueKey<String>(
-                                      '${_selectedTier.name}_${_isYearly}_$_isLoadingOfferings',
+                                      '${_selectedTier.name}_${_isYearly}_${_isLoadingOfferings}_$_offeringsLoadFailed',
                                     ),
                                     children: [
                                       if (_isLoadingOfferings)
@@ -1080,11 +1170,16 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                               SizedBox(
                                                 width: 12,
                                                 height: 12,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 1.8,
-                                                      color: _activeColor,
-                                                    ),
+                                                child: Semantics(
+                                                  liveRegion: true,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 1.8,
+                                                        semanticsLabel:
+                                                            'Loading'.tr(),
+                                                        color: _activeColor,
+                                                      ),
+                                                ),
                                               ),
                                               const SizedBox(width: 6),
                                               Text(
@@ -1161,7 +1256,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                           );
                                         },
                                       ),
-                                      if (_isYearly) ...[
+                                      if (_isYearly && _hasSelectedPrice) ...[
                                         const SizedBox(height: 6),
                                         Text(
                                           _effectiveMonthlyBreakdown(context),
@@ -1173,6 +1268,68 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                               FontFeature.tabularFigures(),
                                             ],
                                           ),
+                                        ),
+                                      ],
+                                      if (_selectedIntroductoryPrice !=
+                                          null) ...[
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _activeColor.withValues(
+                                              alpha: 0.14,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                            border: Border.all(
+                                              color: _activeColor.withValues(
+                                                alpha: 0.35,
+                                              ),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            _selectedIntroductoryPrice!.price ==
+                                                    0
+                                                ? '${'Free trial'.tr(context)}: ${_selectedIntroductoryPrice!.periodNumberOfUnits} ${_selectedIntroductoryPrice!.periodUnit.name}'
+                                                : '${'Introductory offer available'.tr(context)}: ${_selectedIntroductoryPrice!.priceString}',
+                                            style: TextStyle(
+                                              color: _activeColor,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      if (!_isLoadingOfferings &&
+                                          (_offeringsLoadFailed ||
+                                              !_hasSelectedPrice)) ...[
+                                        const SizedBox(height: 8),
+                                        Wrap(
+                                          alignment: WrapAlignment.center,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 6,
+                                          children: [
+                                            Text(
+                                              'Could not load store prices.'.tr(
+                                                context,
+                                              ),
+                                              style: const TextStyle(
+                                                color: Colors.orangeAccent,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            TextButton(
+                                              onPressed:
+                                                  _loadRevenueCatOfferings,
+                                              child: Text('Retry'.tr(context)),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ],
@@ -1346,8 +1503,11 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                   const SizedBox(height: 10),
                                   Semantics(
                                     button: true,
+                                    enabled: _canCheckout,
                                     excludeSemantics: true,
-                                    onTap: _handlePurchase,
+                                    onTap: _canCheckout
+                                        ? _handlePurchase
+                                        : null,
                                     label:
                                         _selectedTier == SubscriptionTier.elite
                                         ? 'ACTIVATE RUNCYRA ELITE'.tr(context)
@@ -1359,37 +1519,42 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                   context,
                                                 )),
                                     child: CyraFocusableTap(
-                                      onTap: _handlePurchase,
-                                      child: Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 17,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _activeColor,
-                                          borderRadius: BorderRadius.circular(
-                                            14,
+                                      onTap: _canCheckout
+                                          ? _handlePurchase
+                                          : null,
+                                      child: Opacity(
+                                        opacity: _canCheckout ? 1.0 : 0.45,
+                                        child: Container(
+                                          width: double.infinity,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 17,
                                           ),
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            _selectedTier ==
-                                                    SubscriptionTier.elite
-                                                ? 'ACTIVATE RUNCYRA ELITE'.tr(
-                                                    context,
-                                                  )
-                                                : (_selectedTier ==
-                                                          SubscriptionTier.pro
-                                                      ? 'ACTIVATE RUNCYRA PRO'
-                                                            .tr(context)
-                                                      : 'ACTIVATE RUNCYRA PLUS'
-                                                            .tr(context)),
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              color: _activeOnColor,
-                                              fontSize: 15.5,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: 0.5,
+                                          decoration: BoxDecoration(
+                                            color: _activeColor,
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              _selectedTier ==
+                                                      SubscriptionTier.elite
+                                                  ? 'ACTIVATE RUNCYRA ELITE'.tr(
+                                                      context,
+                                                    )
+                                                  : (_selectedTier ==
+                                                            SubscriptionTier.pro
+                                                        ? 'ACTIVATE RUNCYRA PRO'
+                                                              .tr(context)
+                                                        : 'ACTIVATE RUNCYRA PLUS'
+                                                              .tr(context)),
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: _activeOnColor,
+                                                fontSize: 15.5,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: 0.5,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -1418,9 +1583,13 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                         child: Container(
                           color: Colors.black54,
                           child: Center(
-                            child: CircularProgressIndicator(
-                              color: _activeColor,
-                              strokeWidth: 3.5,
+                            child: Semantics(
+                              liveRegion: true,
+                              child: CircularProgressIndicator(
+                                color: _activeColor,
+                                strokeWidth: 3.5,
+                                semanticsLabel: 'Loading'.tr(),
+                              ),
                             ),
                           ),
                         ),

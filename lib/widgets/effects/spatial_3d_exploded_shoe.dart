@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../../theme/app_motion.dart';
 
 /// Spike pin style for the 3D outsole plate.
 enum SpikePinType {
@@ -84,7 +85,7 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _animController.stop();
     } else if (!_animController.isAnimating) {
       _animController.repeat();

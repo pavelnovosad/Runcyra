@@ -238,12 +238,16 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
           IconButton(
             tooltip: 'Refresh'.tr(),
             icon: _isScanning
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(_accentBlue),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Loading'.tr(),
+                        valueColor: AlwaysStoppedAnimation<Color>(_accentBlue),
+                      ),
                     ),
                   )
                 : const Icon(
@@ -331,10 +335,14 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
         child: SizedBox(
           width: 22,
           height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            valueColor: AlwaysStoppedAnimation<Color>(
-              _textTertiary.withValues(alpha: 0.4),
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              semanticsLabel: 'Loading'.tr(),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                _textTertiary.withValues(alpha: 0.4),
+              ),
             ),
           ),
         ),
@@ -422,6 +430,7 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
                   children: [
                     CircularProgressIndicator(
                       value: unlockedRatio,
+                      semanticsLabel: 'Progress'.tr(),
                       strokeWidth: 6,
                       strokeCap: StrokeCap.round,
                       backgroundColor: Colors.black.withValues(alpha: 0.08),

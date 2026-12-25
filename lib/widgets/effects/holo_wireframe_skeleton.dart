@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_motion.dart';
 
 class HoloWireframeSkeleton extends StatefulWidget {
   const HoloWireframeSkeleton({
@@ -36,7 +37,7 @@ class _HoloWireframeSkeletonState extends State<HoloWireframeSkeleton>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _scanController.stop();
     } else if (!_scanController.isAnimating) {
       _scanController.repeat();

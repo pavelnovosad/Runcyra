@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../utils/formatters.dart';
+import '../../theme/app_motion.dart';
 
 /// Interactive GPS Route Recording & Elevation Tracker card widget.
 /// Styled following Apple Fitness+ and WHOOP 4.0 telemetry standards:
@@ -53,7 +54,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulseController.stop();
     } else if (!_pulseController.isAnimating) {
       _pulseController.repeat(reverse: true);

@@ -19,6 +19,7 @@ class IntervalWorkoutPreset {
     this.warmupDuration = Duration.zero,
     this.cooldownDuration = Duration.zero,
     this.targetPaceLabel,
+    this.segments,
   }) : assert(
          (workDistanceMeters != null && workDistanceMeters > 0) ||
              workDuration != null,
@@ -35,9 +36,33 @@ class IntervalWorkoutPreset {
   final Duration warmupDuration;
   final Duration cooldownDuration;
   final String? targetPaceLabel;
+  final List<IntervalSegment>? segments;
 
   bool get isDistanceBased =>
-      workDistanceMeters != null && workDistanceMeters! > 0;
+      (segments != null && segments!.isNotEmpty) ||
+      (workDistanceMeters != null && workDistanceMeters! > 0);
+
+  /// Target work distance in meters for the 1-based [rep1Based] repetition.
+  int? workDistanceMetersForRep(int rep1Based) {
+    final segs = segments;
+    if (segs != null && segs.isNotEmpty) {
+      final idx = (rep1Based - 1).clamp(0, segs.length - 1);
+      final meters = (segs[idx].distance * 1000).round();
+      if (meters > 0) return meters;
+    }
+    return workDistanceMeters;
+  }
+
+  /// Target recovery duration following the 1-based [rep1Based] repetition.
+  Duration recoveryDurationForRep(int rep1Based) {
+    final segs = segments;
+    if (segs != null && segs.isNotEmpty) {
+      final idx = (rep1Based - 1).clamp(0, segs.length - 1);
+      final rest = segs[idx].restSeconds;
+      if (rest >= 0) return Duration(seconds: rest);
+    }
+    return recoveryDuration;
+  }
 
   static const List<IntervalWorkoutPreset> builtInPresets = [
     IntervalWorkoutPreset(
@@ -103,11 +128,6 @@ class IntervalWorkoutPreset {
             .map((s) => s.paceSeconds)
             .where((p) => p > 0)
             .toSet();
-        final totalMeters = workSegments.fold<int>(
-          0,
-          (sum, s) => sum + (s.distance * 1000).round(),
-        );
-        final avgMeters = (totalMeters / workSegments.length).round();
         final rests = workSegments
             .map((s) => s.restSeconds)
             .where((r) => r > 0)
@@ -147,13 +167,12 @@ class IntervalWorkoutPreset {
           name: workout.title,
           subtitle: subtitle,
           repetitions: workSegments.length,
-          workDistanceMeters: distinctMeters.length == 1
-              ? distinctMeters.first
-              : avgMeters,
+          workDistanceMeters: (workSegments.first.distance * 1000).round(),
           recoveryDuration: Duration(seconds: recoverySeconds),
           warmupDuration: warmupFromText,
           cooldownDuration: cooldownFromText,
           targetPaceLabel: paceLabel,
+          segments: List<IntervalSegment>.unmodifiable(workSegments),
         );
       }
     }
@@ -230,8 +249,9 @@ class IntervalWorkoutPreset {
       r'(\d{1,2})\s*[x×X]\s*(\d+(?:[.,]\d+)?)\s*(km|m|min|sec|sek|s)\b',
       caseSensitive: false,
     );
-    final match = pattern.firstMatch(combined);
-    if (match == null) return null;
+    final matches = pattern.allMatches(combined).toList(growable: false);
+    if (matches.isEmpty) return null;
+    final match = matches.first;
 
     final reps = int.tryParse(match.group(1) ?? '');
     final valueRaw = (match.group(2) ?? '').replaceAll(',', '.');
@@ -253,42 +273,104 @@ class IntervalWorkoutPreset {
     );
 
     // Strip any cool-down clause from the trailing text before looking for recovery.
-    var tail = combined.substring(match.end);
-    tail = tail.replaceAll(
-      RegExp(
-        r'(?:cool[\s-]?down|cooldown|výklus|vyklus|zklidnění)[^.;,]{0,28}',
+    Duration parseRecoveryFrom(String tailText) {
+      var cleaned = tailText.replaceAll(
+        RegExp(
+          r'(?:cool[\s-]?down|cooldown|výklus|vyklus|zklidnění)[^.;,]{0,28}',
+          caseSensitive: false,
+        ),
+        ' ',
+      );
+      cleaned = cleaned.replaceAll(
+        RegExp(
+          r'\d{1,3}\s*(?:min|m|s|sec|sek)\b[^.;,]{0,20}(?:cool[\s-]?down|cooldown|výklus|vyklus|zklidnění)',
+          caseSensitive: false,
+        ),
+        ' ',
+      );
+      var parsed = const Duration(seconds: 90);
+      final restBefore = RegExp(
+        r'(\d{1,3})\s*(s|sec|sek|min)\b[^.;,]{0,20}(?:rest|recovery|rec|jog|easy|meziklus|pauza|volně|odpočinek)',
         caseSensitive: false,
-      ),
-      ' ',
-    );
-    tail = tail.replaceAll(
-      RegExp(
-        r'\d{1,3}\s*(?:min|m|s|sec|sek)\b[^.;,]{0,20}(?:cool[\s-]?down|cooldown|výklus|vyklus|zklidnění)',
+      ).firstMatch(cleaned);
+      final restAfter = RegExp(
+        r'(?:rest|recovery|rec|jog|easy|meziklus|pauza|volně|odpočinek)[^.;,\d]{0,16}(\d{1,3})\s*(s|sec|sek|min)\b',
         caseSensitive: false,
-      ),
-      ' ',
-    );
+      ).firstMatch(cleaned);
+      final restMatch = restBefore ?? restAfter;
+      if (restMatch != null) {
+        final restVal = int.tryParse(restMatch.group(1) ?? '');
+        final restUnit = (restMatch.group(2) ?? '').toLowerCase();
+        if (restVal != null && restVal > 0) {
+          parsed = restUnit.startsWith('min')
+              ? Duration(minutes: restVal)
+              : Duration(seconds: restVal);
+        }
+      }
+      return parsed;
+    }
 
-    // Only accept recovery durations paired with explicit recovery keywords.
-    var recovery = const Duration(seconds: 90);
-    final restBefore = RegExp(
-      r'(\d{1,3})\s*(s|sec|sek|min)\b[^.;,]{0,20}(?:rest|recovery|rec|jog|easy|meziklus|pauza|volně|odpočinek)',
-      caseSensitive: false,
-    ).firstMatch(tail);
-    final restAfter = RegExp(
-      r'(?:rest|recovery|rec|jog|easy|meziklus|pauza|volně|odpočinek)[^.;,\d]{0,16}(\d{1,3})\s*(s|sec|sek|min)\b',
-      caseSensitive: false,
-    ).firstMatch(tail);
-    final restMatch = restBefore ?? restAfter;
-    if (restMatch != null) {
-      final restVal = int.tryParse(restMatch.group(1) ?? '');
-      final restUnit = (restMatch.group(2) ?? '').toLowerCase();
-      if (restVal != null && restVal > 0) {
-        recovery = restUnit.startsWith('min')
-            ? Duration(minutes: restVal)
-            : Duration(seconds: restVal);
+    final globalRecovery = parseRecoveryFrom(combined.substring(match.end));
+
+    // Preserve multi-block distance ladders (e.g. "2x1km + 4x400m").
+    if (matches.length > 1) {
+      final distanceSegments = <IntervalSegment>[];
+      final blockLabels = <String>[];
+      for (var i = 0; i < matches.length; i++) {
+        final m = matches[i];
+        final mReps = int.tryParse(m.group(1) ?? '');
+        final mVal = double.tryParse((m.group(2) ?? '').replaceAll(',', '.'));
+        final mUnit = (m.group(3) ?? '').toLowerCase();
+        if (mReps == null ||
+            mReps <= 0 ||
+            mVal == null ||
+            mVal <= 0 ||
+            (mUnit != 'km' && mUnit != 'm')) {
+          continue;
+        }
+        final meters = (mUnit == 'km' ? mVal * 1000 : mVal).round();
+        if (meters <= 0) continue;
+        final nextStart = i + 1 < matches.length
+            ? matches[i + 1].start
+            : combined.length;
+        final localTail = combined.substring(m.end, nextStart);
+        final hasLocalRest = RegExp(
+          r'rest|recovery|rec|jog|easy|meziklus|pauza|volně|odpočinek',
+          caseSensitive: false,
+        ).hasMatch(localTail);
+        final segRecovery = hasLocalRest
+            ? parseRecoveryFrom(localTail)
+            : globalRecovery;
+        blockLabels.add('$mReps×${meters}m');
+        for (var r = 0; r < mReps; r++) {
+          distanceSegments.add(
+            IntervalSegment(
+              distance: meters / 1000.0,
+              paceSeconds: 0,
+              restSeconds: segRecovery.inSeconds,
+            ),
+          );
+        }
+      }
+      if (distanceSegments.length > 1) {
+        return IntervalWorkoutPreset(
+          id: id,
+          name: title,
+          subtitle: blockLabels.join(' + '),
+          repetitions: distanceSegments.length,
+          workDistanceMeters: (distanceSegments.first.distance * 1000).round(),
+          recoveryDuration: Duration(
+            seconds: distanceSegments.first.restSeconds,
+          ),
+          warmupDuration: warmup,
+          cooldownDuration: cooldown,
+          targetPaceLabel: targetPaceLabel,
+          segments: List<IntervalSegment>.unmodifiable(distanceSegments),
+        );
       }
     }
+
+    final recovery = globalRecovery;
 
     if (unit == 'km' || unit == 'm') {
       final meters = (unit == 'km' ? value * 1000 : value).round();
@@ -423,7 +505,9 @@ class LiveIntervalController extends ChangeNotifier {
     if (_phase == IntervalPhase.completed) return 1.0;
 
     if (_phase == IntervalPhase.work && preset.isDistanceBased) {
-      final target = preset.workDistanceMeters!.toDouble();
+      final target = preset
+          .workDistanceMetersForRep(_currentRepetition)!
+          .toDouble();
       return (_phaseDistanceDoneMeters / target).clamp(0.0, 1.0);
     }
 
@@ -443,7 +527,7 @@ class LiveIntervalController extends ChangeNotifier {
     if (_phase == IntervalPhase.completed) return '00:00';
 
     if (_phase == IntervalPhase.work && preset.isDistanceBased) {
-      final target = preset.workDistanceMeters!;
+      final target = preset.workDistanceMetersForRep(_currentRepetition)!;
       final remaining = math.max(
         0,
         (target - _phaseDistanceDoneMeters).round(),
@@ -523,7 +607,8 @@ class LiveIntervalController extends ChangeNotifier {
 
     final bool phaseDone;
     if (_phase == IntervalPhase.work && preset.isDistanceBased) {
-      phaseDone = _phaseDistanceDoneMeters >= preset.workDistanceMeters!;
+      final targetMeters = preset.workDistanceMetersForRep(_currentRepetition)!;
+      phaseDone = _phaseDistanceDoneMeters + 1e-6 >= targetMeters;
     } else {
       final targetDuration = _currentTargetDuration(preset);
       phaseDone = targetDuration != null && _phaseElapsed >= targetDuration;
@@ -531,7 +616,9 @@ class LiveIntervalController extends ChangeNotifier {
 
     if (!phaseDone) {
       if (_phase == IntervalPhase.work && preset.isDistanceBased) {
-        final targetMeters = preset.workDistanceMeters!;
+        final targetMeters = preset.workDistanceMetersForRep(
+          _currentRepetition,
+        )!;
         final remainingMeters = targetMeters - _phaseDistanceDoneMeters;
         if (targetMeters >= 100 &&
             remainingMeters <= 50.0 &&
@@ -585,7 +672,7 @@ class LiveIntervalController extends ChangeNotifier {
     } else if (prev == IntervalPhase.work) {
       shouldMarkLap = true;
       if (_currentRepetition < preset.repetitions) {
-        if (preset.recoveryDuration > Duration.zero) {
+        if (preset.recoveryDurationForRep(_currentRepetition) > Duration.zero) {
           _phase = IntervalPhase.recovery;
         } else {
           _currentRepetition += 1;
@@ -629,7 +716,7 @@ class LiveIntervalController extends ChangeNotifier {
       case IntervalPhase.work:
         return preset.workDuration;
       case IntervalPhase.recovery:
-        return preset.recoveryDuration;
+        return preset.recoveryDurationForRep(_currentRepetition);
       case IntervalPhase.cooldown:
         return preset.cooldownDuration;
       case IntervalPhase.completed:
@@ -643,11 +730,11 @@ class LiveIntervalController extends ChangeNotifier {
         return 'Rozklus ${_formatDurationText(preset.warmupDuration)}.';
       case IntervalPhase.work:
         final workLabel = preset.isDistanceBased
-            ? '${preset.workDistanceMeters} metrů'
+            ? '${preset.workDistanceMetersForRep(_currentRepetition)} metrů'
             : _formatDurationText(preset.workDuration!);
         return 'Úsek $_currentRepetition z ${preset.repetitions} ($workLabel). Jdeme!';
       case IntervalPhase.recovery:
-        return 'Meziklus ${_formatDurationText(preset.recoveryDuration)}. Zvolni.';
+        return 'Meziklus ${_formatDurationText(preset.recoveryDurationForRep(_currentRepetition))}. Zvolni.';
       case IntervalPhase.cooldown:
         return 'Výklus ${_formatDurationText(preset.cooldownDuration)}.';
       case IntervalPhase.completed:
@@ -692,7 +779,8 @@ class LiveIntervalController extends ChangeNotifier {
         return IntervalPhase.work;
       case IntervalPhase.work:
         if (_currentRepetition < preset.repetitions) {
-          return preset.recoveryDuration > Duration.zero
+          return preset.recoveryDurationForRep(_currentRepetition) >
+                  Duration.zero
               ? IntervalPhase.recovery
               : IntervalPhase.work;
         }

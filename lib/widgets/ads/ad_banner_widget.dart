@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../localization/app_strings.dart';
+import '../../models/user_profile.dart';
 import '../../services/monetization/monetization_service.dart';
 import '../../services/monetization/release_config_guard.dart';
 import '../cyra/cyra_focusable_tap.dart';
@@ -160,6 +161,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
             onTap: () => MonetizationService.instance.showPaywall(
               context,
               sourceFeature: 'banner_ad_cta',
+              initialTier: SubscriptionTier.plus,
             ),
             child: Text(
               'REMOVE ADS WITH PLUS'.tr(context),

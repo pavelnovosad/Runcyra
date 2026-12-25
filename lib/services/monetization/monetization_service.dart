@@ -184,18 +184,59 @@ class MonetizationService {
     return success;
   }
 
+  /// Resolves the initial paywall tier from explicit caller intent, feature
+  /// source context, or the athlete's current active tier (upselling one step).
+  static SubscriptionTier resolveInitialPaywallTier({
+    String? sourceFeature,
+    SubscriptionTier? explicitTier,
+    SubscriptionTier currentTier = SubscriptionTier.free,
+  }) {
+    if (explicitTier != null && explicitTier != SubscriptionTier.free) {
+      return explicitTier;
+    }
+    final normalized = (sourceFeature ?? '').toLowerCase();
+    if (normalized.contains('elite') ||
+        normalized.contains('lactate') ||
+        normalized.contains('bioenergetic')) {
+      return SubscriptionTier.elite;
+    }
+    if (normalized.contains('banner_ad') ||
+        normalized.contains('ad_banner') ||
+        normalized.contains('remove_ads') ||
+        normalized.contains('plus')) {
+      return SubscriptionTier.plus;
+    }
+    if (currentTier == SubscriptionTier.plus) {
+      return SubscriptionTier.pro;
+    }
+    if (currentTier == SubscriptionTier.pro) {
+      return SubscriptionTier.elite;
+    }
+    return SubscriptionTier.pro;
+  }
+
   /// Presents the conversion-optimized Pro Paywall bottom sheet modal.
   Future<void> showPaywall(
     BuildContext context, {
     String? sourceFeature,
+    SubscriptionTier? initialTier,
     VoidCallback? onPurchased,
   }) async {
-    debugPrint('[MonetizationService] Showing paywall for: $sourceFeature');
+    final resolvedTier = resolveInitialPaywallTier(
+      sourceFeature: sourceFeature,
+      explicitTier: initialTier,
+      currentTier: currentTier,
+    );
+    debugPrint(
+      '[MonetizationService] Showing paywall for: $sourceFeature (tier: ${resolvedTier.name})',
+    );
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => ProPaywallSheet(
+        sourceFeature: sourceFeature,
+        initialTier: resolvedTier,
         onPurchaseCompleted: () {
           refreshSubscriptionStatus();
           if (onPurchased != null) onPurchased();

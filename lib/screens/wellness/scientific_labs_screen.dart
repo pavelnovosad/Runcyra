@@ -1519,10 +1519,16 @@ class _TalentTreeScreenLoaderState extends State<TalentTreeScreenLoader> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: CircularProgressIndicator(color: Color(0xFFFFB703)),
+          child: Semantics(
+            liveRegion: true,
+            child: CircularProgressIndicator(
+              color: const Color(0xFFFFB703),
+              semanticsLabel: 'Loading'.tr(),
+            ),
+          ),
         ),
       );
     }

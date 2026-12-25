@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_motion.dart';
 
 /// Implement types for field event throwing aerodynamics.
 enum ThrowImplementType {
@@ -91,7 +92,7 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _flowController.stop();
     } else if (!_flowController.isAnimating) {
       _flowController.repeat();

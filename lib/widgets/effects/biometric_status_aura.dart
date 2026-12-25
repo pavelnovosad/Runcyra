@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../theme/app_motion.dart';
 
 enum BiometricAuraState {
   peakReadiness, // 85-100% - Emerald Green
@@ -45,7 +46,7 @@ class _BiometricStatusAuraState extends State<BiometricStatusAura>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _auraController.stop();
     } else if (!_auraController.isAnimating) {
       _auraController.repeat();

@@ -60,7 +60,7 @@ class _CyraBadgeState extends State<CyraBadge>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) || !widget.isLive) {
+    if (AppMotion.reduced(context) || !widget.isLive) {
       _pulseController.stop();
       _pulseController.value = 1.0;
     } else if (!_pulseController.isAnimating) {
@@ -72,7 +72,7 @@ class _CyraBadgeState extends State<CyraBadge>
   void didUpdateWidget(covariant CyraBadge oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isLive != oldWidget.isLive) {
-      if (widget.isLive && !MediaQuery.disableAnimationsOf(context)) {
+      if (widget.isLive && !AppMotion.reduced(context)) {
         _pulseController.repeat(reverse: true);
       } else {
         _pulseController.stop();

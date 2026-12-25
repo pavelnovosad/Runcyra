@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../theme/app_motion.dart';
 
 class P2PWagerDuelsScreen extends StatefulWidget {
   const P2PWagerDuelsScreen({super.key});
@@ -62,7 +63,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _radarAnimationController.stop();
     }
   }
@@ -76,7 +77,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
       _terminalLogs.clear();
     });
 
-    if (!MediaQuery.disableAnimationsOf(context)) {
+    if (!AppMotion.reduced(context)) {
       _radarAnimationController.repeat();
     }
 

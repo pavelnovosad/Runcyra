@@ -178,10 +178,16 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 _buildHeader(),
                 const SizedBox(height: 16),
                 if (_isLoading)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 80),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 80),
                     child: Center(
-                      child: CircularProgressIndicator(color: _neonCyan),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          color: _neonCyan,
+                          semanticsLabel: 'Loading'.tr(),
+                        ),
+                      ),
                     ),
                   )
                 else if (_loadError != null)

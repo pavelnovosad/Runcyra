@@ -53,7 +53,14 @@ class _AdaptiveAlertCommandScreenState
         decoration: const BoxDecoration(color: Colors.black),
         child: SafeArea(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? Center(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      semanticsLabel: 'Loading'.tr(),
+                    ),
+                  ),
+                )
               : RefreshIndicator(
                   onRefresh: () => _load(forceRefresh: true),
                   child: ListView(

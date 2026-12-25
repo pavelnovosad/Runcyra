@@ -224,8 +224,14 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
 
             Expanded(
               child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: _neonCyan),
+                  ? Center(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          color: _neonCyan,
+                          semanticsLabel: 'Loading'.tr(),
+                        ),
+                      ),
                     )
                   : SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(
@@ -295,6 +301,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                       height: 70,
                       child: CircularProgressIndicator(
                         value: _productHealthScore / 100.0,
+                        semanticsLabel: 'Progress'.tr(),
                         strokeWidth: 6,
                         backgroundColor: Colors.white10,
                         valueColor: AlwaysStoppedAnimation<Color>(healthColor),

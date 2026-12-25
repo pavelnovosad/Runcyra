@@ -155,10 +155,16 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
                   child: FilledButton.icon(
                     onPressed: _isSharingCard ? null : _shareAthleteCard,
                     icon: _isSharingCard
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                semanticsLabel: 'Loading'.tr(),
+                              ),
+                            ),
                           )
                         : const Icon(Icons.ios_share_rounded),
                     label: Text(
