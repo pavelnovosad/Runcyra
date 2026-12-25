@@ -15,6 +15,20 @@ String _encodeFeedIsolate(List<FeedActivityEntry> entries) {
   return jsonEncode(entries.map((e) => e.toJson()).toList(growable: false));
 }
 
+List<FeedActivityEntry> _decodeFeedIsolate(String raw) {
+  final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
+  final parsed =
+      decoded
+          .map(
+            (item) => FeedActivityEntry.fromJson(item as Map<String, dynamic>),
+          )
+          .toList()
+        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+  return parsed.length > FeedService.maxCachedEntries
+      ? parsed.sublist(0, FeedService.maxCachedEntries)
+      : parsed;
+}
+
 class FeedService {
   static const String _cacheKey = 'social_feed_activities_v1';
   static const int maxCachedEntries = 100;
@@ -52,31 +66,36 @@ class FeedService {
       return _inMemoryCache;
     }
 
+    final epoch = _cacheEpoch;
     final prefs = await _prefs();
+    if (_cacheEpoch != epoch) {
+      return const <FeedActivityEntry>[];
+    }
     final raw = prefs.getString(_cacheKey);
     if (raw == null || raw.isEmpty) {
+      if (_cacheEpoch != epoch) {
+        return const <FeedActivityEntry>[];
+      }
       _inMemoryCache = [];
       _hasLoadedFromStorage = true;
       return _inMemoryCache;
     }
 
     try {
-      final List<dynamic> decoded = jsonDecode(raw);
-      final parsed =
-          decoded
-              .map(
-                (item) =>
-                    FeedActivityEntry.fromJson(item as Map<String, dynamic>),
-              )
-              .toList()
-            ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-      _inMemoryCache = parsed.length > maxCachedEntries
-          ? parsed.sublist(0, maxCachedEntries)
-          : parsed;
+      final parsed = raw.length >= 4096
+          ? await compute(_decodeFeedIsolate, raw)
+          : _decodeFeedIsolate(raw);
+      if (_cacheEpoch != epoch) {
+        return const <FeedActivityEntry>[];
+      }
+      _inMemoryCache = parsed;
       _hasLoadedFromStorage = true;
       return _inMemoryCache;
     } catch (e) {
       debugPrint("[FeedService] Cache parse error: $e");
+      if (_cacheEpoch != epoch) {
+        return const <FeedActivityEntry>[];
+      }
       _inMemoryCache = [];
       _hasLoadedFromStorage = true;
       return _inMemoryCache;

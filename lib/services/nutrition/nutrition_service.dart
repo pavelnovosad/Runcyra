@@ -156,7 +156,7 @@ class NutritionService {
     final committed = List<FoodEntry>.unmodifiable(entries);
     final wrote = await _writeList(
       _mealsKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       notifyRefresh: false,
       scheduleBackup: false,
       expectedEpoch: epoch,
@@ -182,7 +182,7 @@ class NutritionService {
     final committed = List<FoodEntry>.unmodifiable(entries);
     final wrote = await _writeList(
       _mealsKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodEntriesCache[_mealsKey] = (raw: raw, items: committed);
@@ -208,7 +208,7 @@ class NutritionService {
     final cappedRecent = updatedRecent.take(40).toList(growable: false);
     if (!await _writeList(
       _recentItemsKey,
-      cappedRecent.map((f) => f.toJson()).toList(),
+      cappedRecent,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodsCache[_recentItemsKey] = (raw: raw, items: cappedRecent);
@@ -231,7 +231,7 @@ class NutritionService {
     final committed = List<FoodEntry>.unmodifiable(entries);
     if (await _writeList(
       _mealsKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodEntriesCache[_mealsKey] = (raw: raw, items: committed);
@@ -249,7 +249,7 @@ class NutritionService {
     final committed = List<FoodEntry>.unmodifiable(entries);
     if (await _writeList(
       _mealsKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodEntriesCache[_mealsKey] = (raw: raw, items: committed);
@@ -278,7 +278,7 @@ class NutritionService {
     final committed = List<NutritionGoal>.unmodifiable(goals);
     if (await _writeList(
       _goalsKey,
-      goals.map((g) => g.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _goalsCache[_goalsKey] = (raw: raw, items: committed);
@@ -305,7 +305,7 @@ class NutritionService {
     final committed = List<NutritionGoal>.unmodifiable(goals);
     if (await _writeList(
       _goalsKey,
-      goals.map((g) => g.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _goalsCache[_goalsKey] = (raw: raw, items: committed);
@@ -354,7 +354,7 @@ class NutritionService {
     final committed = List<Food>.unmodifiable(updated);
     await _writeList(
       _myFoodsKey,
-      updated.map((f) => f.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodsCache[_myFoodsKey] = (raw: raw, items: committed);
@@ -377,7 +377,7 @@ class NutritionService {
     final committed = List<Food>.unmodifiable(updated);
     await _writeList(
       _favoritesKey,
-      updated.map((f) => f.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodsCache[_favoritesKey] = (raw: raw, items: committed);
@@ -408,7 +408,7 @@ class NutritionService {
     final committed = List<HydrationEntry>.unmodifiable(entries);
     if (await _writeList(
       _hydrationKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _hydrationCache[_hydrationKey] = (raw: raw, items: committed);
@@ -432,7 +432,7 @@ class NutritionService {
     final committed = List<HydrationEntry>.unmodifiable(entries);
     if (await _writeList(
       _hydrationKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _hydrationCache[_hydrationKey] = (raw: raw, items: committed);
@@ -461,7 +461,7 @@ class NutritionService {
     final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
     if (await _writeList(
       _supplementsKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _supplementsCache[_supplementsKey] = (raw: raw, items: committed);
@@ -482,7 +482,7 @@ class NutritionService {
     final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
     final wrote = await _writeList(
       _supplementsKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       notifyRefresh: sourceFood == null,
       scheduleBackup: sourceFood == null,
       expectedEpoch: epoch,
@@ -515,7 +515,7 @@ class NutritionService {
     final committed = List<SupplementRoutineEntry>.unmodifiable(entries);
     await _writeList(
       _supplementsKey,
-      entries.map((e) => e.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _supplementsCache[_supplementsKey] = (raw: raw, items: committed);
@@ -531,7 +531,7 @@ class NutritionService {
     final committed = List<Food>.unmodifiable(updated);
     await _writeList(
       _personalLibraryKey,
-      updated.map((f) => f.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodsCache[_personalLibraryKey] = (raw: raw, items: committed);
@@ -554,7 +554,7 @@ class NutritionService {
     final committed = List<Food>.unmodifiable(library);
     await _writeList(
       _personalLibraryKey,
-      library.map((f) => f.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodsCache[_personalLibraryKey] = (raw: raw, items: committed);
@@ -573,7 +573,7 @@ class NutritionService {
     final updated = [food, ...withoutCurrent].take(40).toList(growable: false);
     await _writeList(
       _recentItemsKey,
-      updated.map((f) => f.toJson()).toList(),
+      updated,
       notifyRefresh: notifyRefresh,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
@@ -747,7 +747,7 @@ class NutritionService {
     final committed = List<Food>.unmodifiable(foods);
     await _writeList(
       key,
-      foods.map((item) => item.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _foodsCache[key] = (raw: raw, items: committed);
@@ -757,7 +757,7 @@ class NutritionService {
 
   Future<bool> _writeList(
     String key,
-    List<Map<String, dynamic>> value, {
+    List<Object> value, {
     bool notifyRefresh = true,
     bool scheduleBackup = true,
     int? expectedEpoch,
@@ -787,7 +787,7 @@ class NutritionService {
     final committed = List<GlucoseReading>.unmodifiable(readings);
     if (await _writeList(
       _glucoseKey,
-      readings.map((r) => r.toJson()).toList(),
+      committed,
       expectedEpoch: epoch,
       onCommittedCache: (raw) {
         _glucoseCache[_glucoseKey] = (raw: raw, items: committed);

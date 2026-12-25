@@ -17,14 +17,12 @@ const storedComments = [];
 const storedBeacons = new Map();
 const storedBeaconCheers = [];
 
+const queryLog = [];
 const mockDbPool = {
   query: async (sql, params = []) => {
+    queryLog.push(sql);
     if (sql.includes('SELECT 1')) {
       return { rows: [{ '?column?': 1 }] };
-    }
-    if (sql.includes('FROM public.social_feed_comments')) {
-      const ids = Array.isArray(params[0]) ? params[0] : [];
-      return { rows: storedComments.filter((c) => ids.includes(c.activity_id)) };
     }
     if (sql.includes('INSERT INTO public.social_feed_kudos')) {
       storedKudos.add(`${params[0]}:${params[1]}`);
@@ -49,10 +47,15 @@ const mockDbPool = {
       return {
         rows: storedActivities.map((a) => {
           const kudosForActivity = [...storedKudos].filter((k) => k.startsWith(`${a.id}:`));
+          const commentsForActivity = storedComments
+            .filter((c) => c.activity_id === a.id)
+            .slice(0, 50)
+            .map((c) => ({ author_name: c.author_name, body: c.body }));
           return {
             ...a,
             kudos_count: kudosForActivity.length,
             liked_by_me: Boolean(callerId && storedKudos.has(`${a.id}:${callerId}`)),
+            comments_json: commentsForActivity,
           };
         }),
       };
@@ -503,6 +506,17 @@ async function run() {
       path: `/api/social/beacon/${beaconToken}/cheers`,
     });
     assert.equal(stoppedBeaconCheers.status, 404, 'Stopped beacon cheers must return 404');
+
+    // 8. Batch 481: GET /api/social/feed executes a single bounded LATERAL query (LIMIT 50 comments)
+    queryLog.length = 0;
+    const singleQueryFeed = await request(baseUrl, {
+      path: '/api/social/feed',
+      headers: authHeader,
+    });
+    assert.equal(singleQueryFeed.status, 200);
+    assert.equal(queryLog.length, 1, 'GET /api/social/feed must issue exactly 1 SQL query');
+    assert.match(queryLog[0], /LEFT JOIN LATERAL/i);
+    assert.match(queryLog[0], /FROM public\.social_feed_comments[\s\S]*LIMIT 50/i);
 
     console.log('✓ All socialRoutes & live beacon API tests passed!');
   } finally {
