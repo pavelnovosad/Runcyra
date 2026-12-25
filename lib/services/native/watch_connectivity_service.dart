@@ -256,6 +256,26 @@ class WatchConnectivityService {
     }
   }
 
+  /// Clears merged watch context, cancels queued workout transfers, ends active
+  /// gym rest timer Live Activities, and instructs watchOS to wipe its App
+  /// Group snapshot on sign-out or account deletion.
+  Future<bool> clearUserContextOnSignOut() async {
+    ensureListening();
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'clearUserContextOnSignOut',
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (e) {
+      debugPrint(
+        '[WatchConnectivityService] clearUserContextOnSignOut failed: $e',
+      );
+      return false;
+    }
+  }
+
   /// Attempts direct native WorkoutKit push of a structured workout payload to Apple Watch.
   Future<bool> pushStructuredWorkout(
     Map<String, dynamic> workoutKitPayload,

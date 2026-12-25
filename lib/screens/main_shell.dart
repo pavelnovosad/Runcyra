@@ -20,6 +20,8 @@ import '../models/nutrition_command_models.dart';
 import '../models/challenge_hub_models.dart';
 import '../models/wellness_snapshot.dart';
 import '../services/app_refresh_service.dart';
+import '../services/aws/aws_auth_service.dart';
+import '../services/aws/aws_backup_service.dart';
 import '../services/sync/aws_sync_service.dart';
 import '../models/user_profile.dart';
 import '../models/athlete_identity_profile.dart';
@@ -326,13 +328,29 @@ class _MainShellState extends State<MainShell> {
         }
         break;
       case WatchCommandType.completedWorkout:
+        final authUser = AwsAuthService.instance.currentUser;
+        if (!AwsAuthService.instance.isSignedIn || authUser == null) {
+          return;
+        }
+        final userId = authUser.id;
+        final wipeEpoch = AwsBackupService.instance.wipeEpoch;
         final session = WatchConnectivityService.buildStandaloneSession(
           command,
         );
         if (session == null) return;
         final existing = await _trainingService.getAllTrainingSessions();
+        if (wipeEpoch != AwsBackupService.instance.wipeEpoch ||
+            !AwsAuthService.instance.isSignedIn ||
+            AwsAuthService.instance.currentUser?.id != userId) {
+          return;
+        }
         if (existing.any((s) => s.id == session.id)) return;
         await _trainingService.saveTrainingSessionWithCoachSync(session);
+        if (wipeEpoch != AwsBackupService.instance.wipeEpoch ||
+            !AwsAuthService.instance.isSignedIn ||
+            AwsAuthService.instance.currentUser?.id != userId) {
+          return;
+        }
         AppRefreshService.instance.bump();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(

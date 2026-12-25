@@ -17,7 +17,11 @@ class _TestProfileService extends UserProfileService {
   Future<UserProfile> getProfile() async => _profile;
 
   @override
-  Future<void> addXpTransaction(XpTransaction transaction) async {
+  Future<void> addXpTransaction(
+    XpTransaction transaction, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
     _profile = _profile.copyWith(
       totalXp: _profile.totalXp + transaction.amount,
       xpHistory: <XpTransaction>[..._profile.xpHistory, transaction],

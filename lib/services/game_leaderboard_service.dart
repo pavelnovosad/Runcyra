@@ -28,8 +28,11 @@ class LeaderboardFilters {
 class GameLeaderboardService {
   static const String _cacheKey = 'game_mode_leaderboard_cache_v2';
   static GameLeaderboardSnapshot? _snapshotCache;
+  static int _cacheEpoch = 0;
+  static int get cacheEpoch => _cacheEpoch;
 
   static void clearCache() {
+    _cacheEpoch++;
     _snapshotCache = null;
   }
 
@@ -42,6 +45,8 @@ class GameLeaderboardService {
     required GameModeAthlete athlete,
     LeaderboardFilters? filters,
   }) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final currentUser = _buildCurrentUserEntry(
       profile: profile,
       athlete: athlete,
@@ -61,12 +66,20 @@ class GameLeaderboardService {
     // 2. Fetch Live online rankings directly from AWS Serverless API Gateway
     try {
       final liveRaw = await AwsSyncService.instance.fetchGlobalLeaderboard();
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return GameLeaderboardSnapshot.pending(currentUser: currentUser);
+      }
       if (liveRaw.isNotEmpty) {
         // The server no longer publishes user ids, only an opaque ref, so this
         // is how the athlete finds themselves in the table.
         final myRef = await AwsSyncService.instance.currentUserRef(
           currentUser.userId,
         );
+        if (_cacheEpoch != epoch ||
+            AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+          return GameLeaderboardSnapshot.pending(currentUser: currentUser);
+        }
         final List<GameLeaderboardEntry> liveEntries = liveRaw.map((item) {
           final ref = item['user_ref']?.toString() ?? '';
           final isMe = ref.isNotEmpty && ref == myRef;
@@ -109,18 +122,36 @@ class GameLeaderboardService {
 
         // Cache the live snapshot for offline-first backup support
         _snapshotCache = liveSnapshot;
-        unawaited(cacheSnapshot(liveSnapshot));
+        unawaited(
+          cacheSnapshot(
+            liveSnapshot,
+            expectedEpoch: epoch,
+            expectedWipeEpoch: wipeEpoch,
+          ),
+        );
 
         rawSnapshot = _mergeCurrentUser(
           snapshot: liveSnapshot,
           currentUser: currentUser,
         );
       } else {
-        rawSnapshot = await _getFallbackSnapshot(currentUser);
+        rawSnapshot = await _getFallbackSnapshot(
+          currentUser,
+          expectedEpoch: epoch,
+          expectedWipeEpoch: wipeEpoch,
+        );
       }
     } catch (e) {
       debugPrint("AWS Online Leaderboards offline fallback: $e");
-      rawSnapshot = await _getFallbackSnapshot(currentUser);
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return GameLeaderboardSnapshot.pending(currentUser: currentUser);
+      }
+      rawSnapshot = await _getFallbackSnapshot(
+        currentUser,
+        expectedEpoch: epoch,
+        expectedWipeEpoch: wipeEpoch,
+      );
     }
 
     // Apply segmented filtering and local re-ranking if filters are specified
@@ -136,8 +167,16 @@ class GameLeaderboardService {
   }
 
   Future<GameLeaderboardSnapshot> _getFallbackSnapshot(
-    GameLeaderboardEntry currentUser,
-  ) async {
+    GameLeaderboardEntry currentUser, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return GameLeaderboardSnapshot.pending(currentUser: currentUser);
+    }
     final cachedSnapshot = _snapshotCache;
     if (cachedSnapshot != null) {
       return _mergeCurrentUser(
@@ -147,6 +186,10 @@ class GameLeaderboardService {
     }
 
     final prefs = await _prefs();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return GameLeaderboardSnapshot.pending(currentUser: currentUser);
+    }
     final raw = prefs.getString(_cacheKey);
     if (raw == null) {
       return GameLeaderboardSnapshot.pending(currentUser: currentUser);
@@ -155,7 +198,10 @@ class GameLeaderboardService {
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       final snapshot = GameLeaderboardSnapshot.fromJson(decoded);
-      _snapshotCache = snapshot;
+      if (_cacheEpoch == epoch &&
+          AwsBackupService.instance.wipeEpoch == wipeEpoch) {
+        _snapshotCache = snapshot;
+      }
       return _mergeCurrentUser(snapshot: snapshot, currentUser: currentUser);
     } catch (_) {
       return GameLeaderboardSnapshot.pending(currentUser: currentUser);
@@ -219,11 +265,30 @@ class GameLeaderboardService {
     );
   }
 
-  Future<void> cacheSnapshot(GameLeaderboardSnapshot snapshot) async {
+  Future<void> cacheSnapshot(
+    GameLeaderboardSnapshot snapshot, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
+    final encoded = jsonEncode(snapshot.toJson());
     final prefs = await _prefs();
-    await prefs.setString(_cacheKey, jsonEncode(snapshot.toJson()));
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
+    await prefs.setString(_cacheKey, encoded);
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     _snapshotCache = snapshot;
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   GameLeaderboardSnapshot _mergeCurrentUser({

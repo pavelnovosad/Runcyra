@@ -292,6 +292,10 @@ final class WatchSessionController: NSObject, ObservableObject {
   private func applyPayload(_ payload: [String: Any]) {
     guard !payload.isEmpty else { return }
     DispatchQueue.main.async {
+      if payload["signedOut"] as? Bool == true {
+        self.resetForSignOut()
+        return
+      }
       if let liveActive = payload["liveActive"] as? Bool {
         self.liveActive = liveActive
       }
@@ -369,6 +373,37 @@ final class WatchSessionController: NSObject, ObservableObject {
     }
   }
 
+  private func resetForSignOut() {
+    liveActive = false
+    isPaused = false
+    if !isStandaloneRunning {
+      distanceKm = 0.0
+      pace = "--:--"
+      formattedDuration = "00:00"
+      heartRate = 0
+      heartRateZone = 1
+      lastCompletedKmSplit = 0
+      lastSplitNotice = ""
+    }
+    recoveryScore = nil
+    weeklyDistanceKm = 0.0
+    priorityLabel = NSLocalizedString("watch.default.priority", comment: "")
+    summary = NSLocalizedString("watch.default.summary", comment: "")
+    scheduledWorkoutTitle = nil
+    scheduledWorkoutSummary = nil
+    targetZoneMin = nil
+    targetZoneMax = nil
+    currentIntervalLabel = nil
+    zoneDriftAlert = ""
+
+    if let defaults = UserDefaults(suiteName: Self.appGroupSuite) {
+      defaults.removeObject(forKey: Self.watchSnapshotDefaultsKey)
+    }
+    #if canImport(WidgetKit)
+    WidgetCenter.shared.reloadAllTimelines()
+    #endif
+  }
+
   private func persistSharedWatchSnapshot() {
     guard let defaults = UserDefaults(suiteName: Self.appGroupSuite) else { return }
     let snapshot: [String: Any] = [
@@ -428,6 +463,10 @@ extension WatchSessionController: WCSessionDelegate {
     didReceiveApplicationContext applicationContext: [String: Any]
   ) {
     applyPayload(applicationContext)
+  }
+
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    applyPayload(userInfo)
   }
 }
 

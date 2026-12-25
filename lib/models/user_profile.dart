@@ -2131,6 +2131,8 @@ class UserProfileService {
   static Future<UserProfile>? _inFlightProfileLoad;
   static int _cacheEpoch = 0;
 
+  static int get cacheEpoch => _cacheEpoch;
+
   static void clearCache() {
     _cacheEpoch++;
     _profileCache = null;
@@ -2182,10 +2184,25 @@ class UserProfileService {
     }
   }
 
-  Future<void> saveProfile(UserProfile profile) async {
-    final epoch = _cacheEpoch;
+  Future<void> saveProfile(
+    UserProfile profile, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch ||
+        SecureStorageService.instance.clearEpoch != storageEpoch) {
+      return;
+    }
     await SecureStorageService.instance.init();
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch ||
+        SecureStorageService.instance.clearEpoch != storageEpoch) {
+      return;
+    }
     final totalItems =
         profile.xpHistory.length +
         profile.disciplineRecords.length +
@@ -2195,11 +2212,23 @@ class UserProfileService {
     final encoded = totalItems >= 30
         ? await compute(_encodeUserProfileIsolate, map)
         : _encodeUserProfileIsolate(map);
-    if (_cacheEpoch != epoch) return;
-    await SecureStorageService.instance.put(_profileKey, encoded);
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch ||
+        SecureStorageService.instance.clearEpoch != storageEpoch) {
+      return;
+    }
+    await SecureStorageService.instance.put(
+      _profileKey,
+      encoded,
+      expectedEpoch: storageEpoch,
+    );
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch ||
+        SecureStorageService.instance.clearEpoch != storageEpoch) {
+      return;
+    }
     _profileCache = profile;
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   Future<void> updateEquipmentDistance(
@@ -2374,10 +2403,22 @@ class UserProfileService {
     }
   }
 
-  Future<void> addXpTransaction(XpTransaction transaction) async {
-    final epoch = _cacheEpoch;
+  Future<void> addXpTransaction(
+    XpTransaction transaction, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final profile = await getProfile();
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     // Unique check to prevent double-award during rapid clicks if for some reason IDs match
     if (profile.xpHistory.any((t) => t.id == transaction.id)) return;
 
@@ -2385,6 +2426,8 @@ class UserProfileService {
     final updatedXp = profile.totalXp + transaction.amount;
     await saveProfile(
       profile.copyWith(totalXp: updatedXp, xpHistory: updatedHistory),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
     );
   }
 
@@ -2425,14 +2468,28 @@ class UserProfileService {
     return true;
   }
 
-  Future<void> unlockChallenge(String challengeId) async {
-    final epoch = _cacheEpoch;
+  Future<void> unlockChallenge(
+    String challengeId, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final profile = await getProfile();
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     if (!profile.unlockedChallenges.contains(challengeId)) {
       final updatedChallenges = [...profile.unlockedChallenges, challengeId];
       await saveProfile(
         profile.copyWith(unlockedChallenges: updatedChallenges),
+        expectedEpoch: epoch,
+        expectedWipeEpoch: wipeEpoch,
       );
     }
   }
@@ -2442,12 +2499,22 @@ class UserProfileService {
   Future<void> applyXpBatch({
     List<XpTransaction> transactions = const [],
     Iterable<String> unlockedChallenges = const [],
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
   }) async {
     if (transactions.isEmpty && unlockedChallenges.isEmpty) return;
 
-    final epoch = _cacheEpoch;
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final profile = await getProfile();
-    if (_cacheEpoch != epoch) return;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final existingTxIds = profile.xpHistory.map((t) => t.id).toSet();
     final addedTransactions = <XpTransaction>[];
     var addedXp = 0;
@@ -2478,6 +2545,8 @@ class UserProfileService {
             ? profile.unlockedChallenges
             : [...profile.unlockedChallenges, ...addedChallenges],
       ),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
     );
   }
 

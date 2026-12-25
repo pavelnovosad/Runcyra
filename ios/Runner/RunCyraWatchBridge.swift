@@ -86,6 +86,9 @@ final class RunCyraWatchBridge: NSObject {
       ]
       result(updateMergedContext(with: payload, sendRealtimeIfReachable: true))
 
+    case "clearUserContextOnSignOut":
+      result(clearUserContextOnSignOut())
+
     case "pushStructuredWorkout":
       guard let args = call.arguments as? [String: Any] else {
         result(false)
@@ -135,6 +138,62 @@ final class RunCyraWatchBridge: NSObject {
     #endif
 
     return updated
+  }
+
+  private func clearUserContextOnSignOut() -> Bool {
+    contextLock.lock()
+    mergedContext.removeAll()
+    contextLock.unlock()
+
+    endAllGymRestTimerActivities()
+
+    #if canImport(WatchConnectivity)
+    guard WCSession.isSupported() else { return false }
+    start()
+
+    let session = WCSession.default
+    let payload: [String: Any] = [
+      "signedOut": true,
+      "liveActive": false,
+      "isPaused": false,
+      "updatedAt": ISO8601DateFormatter().string(from: Date()),
+    ]
+    guard session.activationState == .activated else { return false }
+
+    for transfer in session.outstandingUserInfoTransfers {
+      if (transfer.userInfo["command"] as? String) == "scheduled_workout" {
+        transfer.cancel()
+      }
+    }
+
+    try? session.updateApplicationContext(payload)
+    if session.isReachable {
+      session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
+    }
+    session.transferUserInfo(payload)
+    return true
+    #else
+    return false
+    #endif
+  }
+
+  private func endAllGymRestTimerActivities() {
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+      Task {
+        for activity in Activity<GymRestTimerAttributes>.activities {
+          let endedState = GymRestTimerAttributes.ContentState(
+            secondsRemaining: 0,
+            isCompleted: true
+          )
+          await activity.end(
+            ActivityContent(state: endedState, staleDate: nil),
+            dismissalPolicy: .immediate
+          )
+        }
+      }
+    }
+    #endif
   }
 
   private func handleGymRestTimerActivity(_ args: [String: Any]) -> Bool {

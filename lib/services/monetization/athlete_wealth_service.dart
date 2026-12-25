@@ -117,6 +117,7 @@ class AthleteWealthService {
 
   bool _initialized = false;
   int _stateEpoch = 0;
+  int get stateEpoch => _stateEpoch;
 
   /// Clears in-memory wealth balances and initialization flag on sign-out so a
   /// subsequent account never inherits the previous user's balances.
@@ -129,9 +130,13 @@ class AthleteWealthService {
   Future<void> initialize() async {
     if (_initialized) return;
     final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (epoch != _stateEpoch) return;
+      if (epoch != _stateEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return;
+      }
       final today = AthleteWealthState._formatDate(DateTime.now());
       final storedResetDate = prefs.getString(_keyResetDate) ?? today;
 
@@ -151,7 +156,10 @@ class AthleteWealthService {
           prefs.setInt(_keyAiQuestions, 0),
           prefs.setInt(_keyAdsWatched, 0),
         ]);
-        if (epoch != _stateEpoch) return;
+        if (epoch != _stateEpoch ||
+            wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+          return;
+        }
       }
 
       stateNotifier.value = AthleteWealthState(
@@ -172,8 +180,14 @@ class AthleteWealthService {
   /// Adds diamond gems (e.g., from an IAP purchase or rewarded video).
   Future<void> addGems(int amount, {String? reason}) async {
     if (amount <= 0) return;
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final nextGems = state.diamondGems + amount;
-    await _commitState(state.copyWith(diamondGems: nextGems));
+    await _commitState(
+      state.copyWith(diamondGems: nextGems),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     debugPrint(
       '[AthleteWealthService] Added $amount gems ($reason). Total: $nextGems',
     );
@@ -185,15 +199,27 @@ class AthleteWealthService {
     int gems = 0,
     int credits = 0,
     String? reason,
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
   }) async {
     if (gems <= 0 && credits <= 0) return;
+    final epoch = expectedEpoch ?? _stateEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_stateEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final next = state.copyWith(
       diamondGems: gems > 0 ? state.diamondGems + gems : state.diamondGems,
       energyCredits: credits > 0
           ? state.energyCredits + credits
           : state.energyCredits,
     );
-    await _commitState(next);
+    await _commitState(
+      next,
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     debugPrint(
       '[AthleteWealthService] Granted +$gems gems, +$credits credits ($reason).',
     );
@@ -204,8 +230,14 @@ class AthleteWealthService {
     if (amount <= 0) return true;
     if (state.diamondGems < amount) return false;
 
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final nextGems = state.diamondGems - amount;
-    await _commitState(state.copyWith(diamondGems: nextGems));
+    await _commitState(
+      state.copyWith(diamondGems: nextGems),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     debugPrint('[AthleteWealthService] Spent $amount gems. Total: $nextGems');
     return true;
   }
@@ -213,8 +245,14 @@ class AthleteWealthService {
   /// Adds Energy Credits (e.g., converted from gems or earned from real workouts).
   Future<void> addEnergyCredits(int amount, {String? reason}) async {
     if (amount <= 0) return;
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final nextCredits = state.energyCredits + amount;
-    await _commitState(state.copyWith(energyCredits: nextCredits));
+    await _commitState(
+      state.copyWith(energyCredits: nextCredits),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     debugPrint(
       '[AthleteWealthService] Added $amount credits ($reason). Total: $nextCredits',
     );
@@ -225,8 +263,14 @@ class AthleteWealthService {
     if (amount <= 0) return true;
     if (state.energyCredits < amount) return false;
 
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final nextCredits = state.energyCredits - amount;
-    await _commitState(state.copyWith(energyCredits: nextCredits));
+    await _commitState(
+      state.copyWith(energyCredits: nextCredits),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     debugPrint(
       '[AthleteWealthService] Spent $amount credits. Total: $nextCredits',
     );
@@ -238,12 +282,16 @@ class AthleteWealthService {
     if (gemsToConvert <= 0) return false;
     if (state.diamondGems < gemsToConvert) return false;
 
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final creditsGained = gemsToConvert * 1500;
     await _commitState(
       state.copyWith(
         diamondGems: state.diamondGems - gemsToConvert,
         energyCredits: state.energyCredits + creditsGained,
       ),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
     );
     debugPrint(
       '[AthleteWealthService] Converted $gemsToConvert gems to $creditsGained credits.',
@@ -258,6 +306,8 @@ class AthleteWealthService {
 
   /// Grants a bonus after watching a rewarded video ad.
   Future<bool> grantRewardedAdBonus(String rewardType) async {
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final today = AthleteWealthState._formatDate(DateTime.now());
     final base = state.lastResetDate != today
         ? state.copyWith(
@@ -268,7 +318,11 @@ class AthleteWealthService {
         : state;
     if (base.rewardedAdsWatchedToday >= dailyRewardedAdsMax) {
       if (!identical(base, state)) {
-        await _commitState(base);
+        await _commitState(
+          base,
+          expectedEpoch: epoch,
+          expectedWipeEpoch: wipeEpoch,
+        );
       }
       return false;
     }
@@ -296,15 +350,25 @@ class AthleteWealthService {
       ),
     };
 
-    await _commitState(next);
+    await _commitState(
+      next,
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     return true;
   }
 
   /// Adds Streak Shields to protect training consistency.
   Future<void> addStreakShields(int count, {String? reason}) async {
     if (count <= 0) return;
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final nextShields = state.streakShields + count;
-    await _commitState(state.copyWith(streakShields: nextShields));
+    await _commitState(
+      state.copyWith(streakShields: nextShields),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     debugPrint(
       '[AthleteWealthService] Added $count streak shield(s) ($reason). Total: $nextShields',
     );
@@ -314,8 +378,14 @@ class AthleteWealthService {
   Future<bool> spendStreakShields(int count, {String? reason}) async {
     if (count <= 0) return true;
     if (state.streakShields < count) return false;
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final nextShields = state.streakShields - count;
-    await _commitState(state.copyWith(streakShields: nextShields));
+    await _commitState(
+      state.copyWith(streakShields: nextShields),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     debugPrint(
       '[AthleteWealthService] Consumed $count streak shield(s) ($reason). Remaining: $nextShields',
     );
@@ -329,11 +399,15 @@ class AthleteWealthService {
   /// Purchases a Streak Shield with Diamond Gems (25 gems).
   Future<bool> buyStreakShieldWithGems() async {
     if (state.diamondGems < streakShieldGemCost) return false;
+    final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     await _commitState(
       state.copyWith(
         diamondGems: state.diamondGems - streakShieldGemCost,
         streakShields: state.streakShields + 1,
       ),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
     );
     debugPrint(
       '[AthleteWealthService] Bought 1 streak shield for $streakShieldGemCost gems.',
@@ -342,14 +416,27 @@ class AthleteWealthService {
   }
 
   /// Claims the Starter Pack bonus (150 gems, 35,000 EC, 1 Streak Shield).
-  Future<void> claimStarterPack() async {
+  Future<void> claimStarterPack({
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _stateEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_stateEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final next = state.copyWith(
       diamondGems: state.diamondGems + 150,
       energyCredits: state.energyCredits + 35000,
       streakShields: state.streakShields + 1,
       isStarterPackClaimed: true,
     );
-    await _commitState(next);
+    await _commitState(
+      next,
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
     debugPrint('[AthleteWealthService] Starter pack claimed successfully!');
   }
 
@@ -360,12 +447,22 @@ class AthleteWealthService {
   Future<bool> claimSponsorDividendIfEligible(
     SubscriptionTier tier, {
     DateTime? now,
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
   }) async {
     if (!tier.isProOrHigher) return false;
-    final epoch = _stateEpoch;
+    final epoch = expectedEpoch ?? _stateEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (epoch != _stateEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+      return false;
+    }
     final currentTime = now ?? DateTime.now();
     final prefs = await SharedPreferences.getInstance();
-    if (epoch != _stateEpoch) return false;
+    if (epoch != _stateEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+      return false;
+    }
     final lastMs = prefs.getInt(_lastDividendKey);
     final requiredInterval = tier.isElite
         ? const Duration(days: 30)
@@ -384,29 +481,58 @@ class AthleteWealthService {
         diamondGems: state.diamondGems + gemsGain,
         energyCredits: state.energyCredits + creditsGain,
       ),
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
       extraWrites: (p) => [
         p.setInt(_lastDividendKey, currentTime.millisecondsSinceEpoch),
       ],
     );
-    return true;
+    return epoch == _stateEpoch &&
+        wipeEpoch == AwsBackupService.instance.wipeEpoch;
   }
 
   Future<void> _commitState(
     AthleteWealthState next, {
     List<Future<bool>> Function(SharedPreferences prefs)? extraWrites,
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
   }) async {
+    final epoch = expectedEpoch ?? _stateEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_stateEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final prev = state;
     stateNotifier.value = next;
-    await _persistDelta(prev, next, extraWrites: extraWrites);
+    await _persistDelta(
+      prev,
+      next,
+      extraWrites: extraWrites,
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
   }
 
   Future<void> _persistDelta(
     AthleteWealthState prev,
     AthleteWealthState next, {
     List<Future<bool>> Function(SharedPreferences prefs)? extraWrites,
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
   }) async {
+    final epoch = expectedEpoch ?? _stateEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_stateEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_stateEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return;
+      }
       final writes = <Future<bool>>[];
       if (prev.diamondGems != next.diamondGems) {
         writes.add(prefs.setInt(_keyGems, next.diamondGems));
@@ -438,7 +564,11 @@ class AthleteWealthService {
       }
       if (writes.isEmpty) return;
       await Future.wait(writes);
-      AwsBackupService.instance.scheduleSync();
+      if (_stateEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return;
+      }
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     } catch (e) {
       debugPrint('[AthleteWealthService] Persist error: $e');
     }

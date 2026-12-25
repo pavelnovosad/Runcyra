@@ -10,12 +10,18 @@ import 'training/training_service.dart';
 import 'effects/celebration_service.dart';
 
 class _XpBatchContext {
-  _XpBatchContext({required this.profile, required this.remainingUnlocksToday})
-    : unlockedChallenges = profile.unlockedChallenges.toSet(),
-      nowMicros = DateTime.now().microsecondsSinceEpoch;
+  _XpBatchContext({
+    required this.profile,
+    required this.remainingUnlocksToday,
+    required this.wipeEpoch,
+    required this.profileEpoch,
+  }) : unlockedChallenges = profile.unlockedChallenges.toSet(),
+       nowMicros = DateTime.now().microsecondsSinceEpoch;
 
   final UserProfile profile;
   final Set<String> unlockedChallenges;
+  final int wipeEpoch;
+  final int profileEpoch;
   int remainingUnlocksToday;
   int unlocksUsed = 0;
   int nowMicros;
@@ -58,13 +64,22 @@ class XpService {
 
   _XpBatchContext? _activeBatch;
 
+  bool _isEpochCurrent(int wipeEpoch, int profileEpoch) =>
+      AwsBackupService.instance.wipeEpoch == wipeEpoch &&
+      UserProfileService.cacheEpoch == profileEpoch;
+
   Future<void> _flushBatch(_XpBatchContext batch) async {
+    if (!_isEpochCurrent(batch.wipeEpoch, batch.profileEpoch)) return;
     await _profileService.applyXpBatch(
       transactions: batch.pendingTransactions,
       unlockedChallenges: batch.pendingUnlocks,
+      expectedEpoch: batch.profileEpoch,
+      expectedWipeEpoch: batch.wipeEpoch,
     );
+    if (!_isEpochCurrent(batch.wipeEpoch, batch.profileEpoch)) return;
     if (batch.unlocksUsed > 0) {
       final prefs = await SharedPreferences.getInstance();
+      if (!_isEpochCurrent(batch.wipeEpoch, batch.profileEpoch)) return;
       final today = _ymd(DateTime.now());
       final storedDay = prefs.getString('challenge_unlock_day') ?? '';
       final baseUsed = storedDay == today
@@ -72,39 +87,55 @@ class XpService {
           : 0;
       if (storedDay != today) {
         await prefs.setString('challenge_unlock_day', today);
+        if (!_isEpochCurrent(batch.wipeEpoch, batch.profileEpoch)) return;
       }
       await prefs.setInt('challenge_unlock_used', baseUsed + batch.unlocksUsed);
-      AwsBackupService.instance.scheduleSync();
+      if (!_isEpochCurrent(batch.wipeEpoch, batch.profileEpoch)) return;
+      AwsBackupService.instance.scheduleSync(
+        expectedWipeEpoch: batch.wipeEpoch,
+      );
     }
   }
 
   Future<void> processNewWorkout(
     TrainingSession newSession, {
     List<TrainingSession>? allSessionsOverride,
-  }) => processNewWorkoutsBatch([
-    newSession,
-  ], allSessionsOverride: allSessionsOverride);
+    int? expectedWipeEpoch,
+    int? expectedProfileEpoch,
+  }) => processNewWorkoutsBatch(
+    [newSession],
+    allSessionsOverride: allSessionsOverride,
+    expectedWipeEpoch: expectedWipeEpoch,
+    expectedProfileEpoch: expectedProfileEpoch,
+  );
 
   /// Processes XP transactions, streaks, PRs, and global challenge checks for
   /// one or more newly saved workouts with a single profile write.
   Future<void> processNewWorkoutsBatch(
     List<TrainingSession> newSessions, {
     List<TrainingSession>? allSessionsOverride,
+    int? expectedWipeEpoch,
+    int? expectedProfileEpoch,
   }) async {
     if (newSessions.isEmpty) return;
-    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    final profileEpoch = expectedProfileEpoch ?? UserProfileService.cacheEpoch;
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
 
     final profileFuture = _profileService.getProfile();
     final sessionsFuture = allSessionsOverride != null
         ? Future.value(allSessionsOverride)
         : _trainingService.getAllTrainingSessions();
-    final remainingFuture = _remainingUnlocksToday();
+    final remainingFuture = _remainingUnlocksToday(
+      expectedWipeEpoch: wipeEpoch,
+      expectedProfileEpoch: profileEpoch,
+    );
     final loaded = await Future.wait([
       profileFuture,
       sessionsFuture,
       remainingFuture,
     ]);
-    if (AwsBackupService.instance.wipeEpoch != wipeEpoch) return;
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
     final profile = loaded[0] as UserProfile;
     final sessions = loaded[1] as List<TrainingSession>;
     final remainingUnlocks = loaded[2] as int;
@@ -112,6 +143,8 @@ class XpService {
     final batch = _XpBatchContext(
       profile: profile,
       remainingUnlocksToday: remainingUnlocks,
+      wipeEpoch: wipeEpoch,
+      profileEpoch: profileEpoch,
     );
     _activeBatch = batch;
     try {
@@ -190,8 +223,10 @@ class XpService {
         sessionsOverride: sessions,
         dailyStreakOverride: dailyStreak,
         weeklyStreakOverride: weeklyStreak,
+        expectedWipeEpoch: wipeEpoch,
+        expectedProfileEpoch: profileEpoch,
       );
-      if (AwsBackupService.instance.wipeEpoch != wipeEpoch) return;
+      if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
       await _flushBatch(batch);
     } finally {
       _activeBatch = null;
@@ -206,20 +241,41 @@ class XpService {
     List<TrainingSession>? sessionsOverride,
     int? dailyStreakOverride,
     int? weeklyStreakOverride,
+    int? expectedWipeEpoch,
+    int? expectedProfileEpoch,
   }) async {
     final ownsBatch = _activeBatch == null;
+    final wipeEpoch =
+        expectedWipeEpoch ??
+        _activeBatch?.wipeEpoch ??
+        AwsBackupService.instance.wipeEpoch;
+    final profileEpoch =
+        expectedProfileEpoch ??
+        _activeBatch?.profileEpoch ??
+        UserProfileService.cacheEpoch;
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
+
     final profile =
         profileOverride ??
         _activeBatch?.profile ??
         await _profileService.getProfile();
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
     final sessions =
         sessionsOverride ?? await _trainingService.getAllTrainingSessions();
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
 
     _XpBatchContext? localBatch;
     if (ownsBatch) {
+      final remainingUnlocks = await _remainingUnlocksToday(
+        expectedWipeEpoch: wipeEpoch,
+        expectedProfileEpoch: profileEpoch,
+      );
+      if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
       localBatch = _XpBatchContext(
         profile: profile,
-        remainingUnlocksToday: await _remainingUnlocksToday(),
+        remainingUnlocksToday: remainingUnlocks,
+        wipeEpoch: wipeEpoch,
+        profileEpoch: profileEpoch,
       );
       _activeBatch = localBatch;
     }
@@ -317,6 +373,7 @@ class XpService {
       }
 
       if (ownsBatch && localBatch != null) {
+        if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
         await _flushBatch(localBatch);
       }
     } finally {
@@ -506,13 +563,32 @@ class XpService {
       return;
     }
 
-    if (await _remainingUnlocksToday() <= 0) return;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final profileEpoch = UserProfileService.cacheEpoch;
+    if (await _remainingUnlocksToday(
+          expectedWipeEpoch: wipeEpoch,
+          expectedProfileEpoch: profileEpoch,
+        ) <=
+        0) {
+      return;
+    }
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
 
     final profile = await _profileService.getProfile();
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
     if (profile.unlockedChallenges.contains(id)) return;
 
-    await _profileService.unlockChallenge(id);
-    await _recordUnlockUsed();
+    await _profileService.unlockChallenge(
+      id,
+      expectedEpoch: profileEpoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
+    await _recordUnlockUsed(
+      expectedWipeEpoch: wipeEpoch,
+      expectedProfileEpoch: profileEpoch,
+    );
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
 
     // Trigger celebration animation overlay
     CelebrationService.instance.trigger(CelebrationType.challengeClaim);
@@ -526,18 +602,35 @@ class XpService {
         timestamp: DateTime.now(),
         type: XpTransactionType.other,
       ),
+      expectedEpoch: profileEpoch,
+      expectedWipeEpoch: wipeEpoch,
     );
   }
 
-  Future<int> _remainingUnlocksToday() async {
+  Future<int> _remainingUnlocksToday({
+    int? expectedWipeEpoch,
+    int? expectedProfileEpoch,
+  }) async {
+    final wipeEpoch =
+        expectedWipeEpoch ??
+        _activeBatch?.wipeEpoch ??
+        AwsBackupService.instance.wipeEpoch;
+    final profileEpoch =
+        expectedProfileEpoch ??
+        _activeBatch?.profileEpoch ??
+        UserProfileService.cacheEpoch;
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return 0;
     final prefs = await SharedPreferences.getInstance();
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return 0;
     final today = _ymd(DateTime.now());
     final storedDay = prefs.getString('challenge_unlock_day') ?? '';
     final storedUsed = prefs.getInt('challenge_unlock_used') ?? 0;
     if (storedDay != today) {
       await prefs.setString('challenge_unlock_day', today);
+      if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return 0;
       await prefs.setInt('challenge_unlock_used', 0);
-      AwsBackupService.instance.scheduleSync();
+      if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return 0;
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
       return _dailyChallengeUnlockLimit;
     }
     return (_dailyChallengeUnlockLimit - storedUsed).clamp(
@@ -546,19 +639,35 @@ class XpService {
     );
   }
 
-  Future<void> _recordUnlockUsed() async {
+  Future<void> _recordUnlockUsed({
+    int? expectedWipeEpoch,
+    int? expectedProfileEpoch,
+  }) async {
+    final wipeEpoch =
+        expectedWipeEpoch ??
+        _activeBatch?.wipeEpoch ??
+        AwsBackupService.instance.wipeEpoch;
+    final profileEpoch =
+        expectedProfileEpoch ??
+        _activeBatch?.profileEpoch ??
+        UserProfileService.cacheEpoch;
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
     final prefs = await SharedPreferences.getInstance();
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
     final today = _ymd(DateTime.now());
     final storedDay = prefs.getString('challenge_unlock_day') ?? '';
     if (storedDay != today) {
       await prefs.setString('challenge_unlock_day', today);
+      if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
       await prefs.setInt('challenge_unlock_used', 1);
-      AwsBackupService.instance.scheduleSync();
+      if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
       return;
     }
     final storedUsed = prefs.getInt('challenge_unlock_used') ?? 0;
     await prefs.setInt('challenge_unlock_used', storedUsed + 1);
-    AwsBackupService.instance.scheduleSync();
+    if (!_isEpochCurrent(wipeEpoch, profileEpoch)) return;
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   String _ymd(DateTime date) {

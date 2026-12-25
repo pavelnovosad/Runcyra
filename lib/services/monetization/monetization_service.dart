@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import '../../models/user_profile.dart';
+import '../aws/aws_backup_service.dart';
 import '../payment/payment_service.dart';
 import '../ads/rewarded_ad_service.dart';
 import '../ads/interstitial_ad_service.dart';
@@ -43,6 +44,7 @@ class MonetizationService {
     _stateEpoch++;
     _initialized = false;
     _inFlightInit = null;
+    _paymentService.resetSessionEpoch();
     subscriptionTierNotifier.value = SubscriptionTier.free;
   }
 
@@ -75,24 +77,41 @@ class MonetizationService {
 
   Future<void> _doInitialize() async {
     final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     try {
       // 1. Initialize Wealth & RevenueCat Payments in parallel (never blocked by ATT/AdMob)
       await Future.wait([
         _wealthService.initialize(),
         _paymentService.initialize(),
       ]);
-      if (epoch != _stateEpoch) return;
+      if (epoch != _stateEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return;
+      }
 
       // 2. Resolve active subscription tier immediately & credit recurring sponsor dividend
+      final wealthEpoch = _wealthService.stateEpoch;
       final tier = await _paymentService.checkSubscriptionTier();
-      if (epoch != _stateEpoch) return;
+      if (epoch != _stateEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return;
+      }
       subscriptionTierNotifier.value = tier;
-      unawaited(_wealthService.claimSponsorDividendIfEligible(tier));
+      unawaited(
+        _wealthService.claimSponsorDividendIfEligible(
+          tier,
+          expectedEpoch: wealthEpoch,
+          expectedWipeEpoch: wipeEpoch,
+        ),
+      );
 
       // 3. Kick off single deduplicated ATT + AdMob initialization without blocking tier UI
       unawaited(() async {
         await _initializeMobileAdsOnce();
-        if (epoch != _stateEpoch) return;
+        if (epoch != _stateEpoch ||
+            wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+          return;
+        }
         if (!isAdFree) {
           unawaited(_rewardedAdService.loadAd());
           unawaited(_interstitialAdService.loadAd());
@@ -115,11 +134,22 @@ class MonetizationService {
   /// Refreshes user subscription entitlement from the payment gateway.
   Future<SubscriptionTier> refreshSubscriptionStatus() async {
     final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final wealthEpoch = _wealthService.stateEpoch;
     try {
       final tier = await _paymentService.checkSubscriptionTier();
-      if (epoch != _stateEpoch) return currentTier;
+      if (epoch != _stateEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return currentTier;
+      }
       subscriptionTierNotifier.value = tier;
-      unawaited(_wealthService.claimSponsorDividendIfEligible(tier));
+      unawaited(
+        _wealthService.claimSponsorDividendIfEligible(
+          tier,
+          expectedEpoch: wealthEpoch,
+          expectedWipeEpoch: wipeEpoch,
+        ),
+      );
       return tier;
     } catch (e) {
       debugPrint('[MonetizationService] Refresh subscription error: $e');
@@ -156,8 +186,11 @@ class MonetizationService {
     bool yearly = false,
   }) async {
     final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final success = await _paymentService.purchaseTier(tier, yearly: yearly);
-    if (success && epoch == _stateEpoch) {
+    if (success &&
+        epoch == _stateEpoch &&
+        wipeEpoch == AwsBackupService.instance.wipeEpoch) {
       subscriptionTierNotifier.value = tier;
     }
     return success;
@@ -200,9 +233,15 @@ class MonetizationService {
   /// Restores past purchases and synchronizes entitlements.
   Future<bool> restorePurchases() async {
     final epoch = _stateEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final success = await _paymentService.restorePurchases();
+    if (epoch != _stateEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+      return false;
+    }
     final tier = await _paymentService.checkSubscriptionTier();
-    if (epoch == _stateEpoch) {
+    if (epoch == _stateEpoch &&
+        wipeEpoch == AwsBackupService.instance.wipeEpoch) {
       subscriptionTierNotifier.value = tier;
     }
     return success;

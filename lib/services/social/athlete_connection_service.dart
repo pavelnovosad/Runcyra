@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/social/athlete_connection_models.dart';
+import '../aws/aws_backup_service.dart';
 import '../haptic_service.dart';
 
 /// Service managing athlete connections, discovery, QR code links and live training permissions.
@@ -22,12 +23,23 @@ class AthleteConnectionService extends ChangeNotifier {
   final Map<String, AthleteConnection> _activeConnections = {};
 
   bool _initialized = false;
+  int _cacheEpoch = 0;
+  int get cacheEpoch => _cacheEpoch;
 
   /// Initialize local catalog from local cache
   Future<void> init(String currentUserId) async {
     if (_initialized) return;
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     _initLocalCatalog();
-    await _loadFromLocalCache();
+    await _loadFromLocalCache(
+      expectedEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+    );
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     _initialized = true;
   }
 
@@ -249,15 +261,36 @@ class AthleteConnectionService extends ChangeNotifier {
     return null;
   }
 
-  Future<void> _loadFromLocalCache() async {
+  Future<void> _loadFromLocalCache({
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return;
+      }
       // Purge legacy v1 cache key that contained fake demo connections
       await prefs.remove('runcyra_cached_connections_v1');
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return;
+      }
 
       final list = prefs.getStringList(_prefCacheKey);
       if (list != null && list.isNotEmpty) {
         for (final item in list) {
+          if (_cacheEpoch != epoch ||
+              AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+            return;
+          }
           try {
             if (item.startsWith('{')) {
               final json = jsonDecode(item) as Map<String, dynamic>;
@@ -301,13 +334,26 @@ class AthleteConnectionService extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveToLocalCache() async {
+  Future<void> _saveToLocalCache({
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     try {
-      final prefs = await SharedPreferences.getInstance();
       final list = _directory
           .where((a) => a.isFollowing || a.isFollower || a.isPending)
           .map((a) => jsonEncode(a.toJson()))
           .toList();
+      final prefs = await SharedPreferences.getInstance();
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return;
+      }
       await prefs.setStringList(_prefCacheKey, list);
     } catch (e) {
       debugPrint('[AthleteConnectionService] Error writing cache: $e');
@@ -316,6 +362,7 @@ class AthleteConnectionService extends ChangeNotifier {
 
   /// Clears cached social directory, active connections, and initialized flag on sign-out.
   void clearCache() {
+    _cacheEpoch++;
     _directory.clear();
     _activeConnections.clear();
     _initialized = false;
@@ -324,6 +371,7 @@ class AthleteConnectionService extends ChangeNotifier {
 
   @visibleForTesting
   void resetForTesting({bool withTestData = true}) {
+    _cacheEpoch++;
     _directory.clear();
     _activeConnections.clear();
     _initialized = false;

@@ -1337,7 +1337,7 @@ class AwsBackupService {
       LiveBeaconService.instance.resetForSignOut(),
       LiveBroadcastService.instance.resetForSignOut(),
       LiveActivityService.instance.resetForSignOut(),
-      WatchConnectivityService.instance.clearLiveWorkoutTelemetry(),
+      WatchConnectivityService.instance.clearUserContextOnSignOut(),
       WatchExportBridge.clearExportedFiles(),
       clearUnityLocalSaves(),
       clearTemporaryExportFiles(),

@@ -361,6 +361,7 @@ class TrainingService {
     required String coachReason,
   }) async {
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final profileEpoch = UserProfileService.cacheEpoch;
     try {
       if (epoch != _cacheEpoch ||
           wipeEpoch != AwsBackupService.instance.wipeEpoch) {
@@ -420,6 +421,8 @@ class TrainingService {
         await xpService.processNewWorkout(
           normalizedSession,
           allSessionsOverride: sessions,
+          expectedWipeEpoch: wipeEpoch,
+          expectedProfileEpoch: profileEpoch,
         );
       }
       if (epoch != _cacheEpoch ||

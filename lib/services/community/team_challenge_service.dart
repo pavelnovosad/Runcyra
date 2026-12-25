@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/team_challenge.dart';
 import '../aws/aws_auth_service.dart';
+import '../aws/aws_backup_service.dart';
 import '../aws/aws_config.dart';
 import '../security/spki_pinning_service.dart';
 import '../offline/offline_mode_service.dart';
@@ -25,11 +26,14 @@ class TeamChallengeService {
 
   // ── In-memory state ─────────────────────────────────────────────────────────
   List<TeamChallenge> _challenges = [];
+  int _cacheEpoch = 0;
+  int get cacheEpoch => _cacheEpoch;
   final StreamController<List<TeamChallenge>> _challengeController =
       StreamController<List<TeamChallenge>>.broadcast();
 
   /// Clears cached team challenges on sign-out.
   void clearCache() {
+    _cacheEpoch++;
     _challenges = [];
     if (!_challengeController.isClosed) {
       _challengeController.add(const <TeamChallenge>[]);
@@ -67,9 +71,23 @@ class TeamChallengeService {
 
   /// Fetches active team challenges for a given club from the API.
   Future<List<TeamChallenge>> fetchActiveChallenges(String clubId) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     if (OfflineModeService.instance.isOfflineMode || !AwsConfig.isConfigured) {
-      _challenges = await _loadFromCache() ?? const <TeamChallenge>[];
-      _challengeController.add(_challenges);
+      final cached =
+          await _loadFromCache(
+            expectedEpoch: epoch,
+            expectedWipeEpoch: wipeEpoch,
+          ) ??
+          const <TeamChallenge>[];
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return const <TeamChallenge>[];
+      }
+      _challenges = cached;
+      if (!_challengeController.isClosed) {
+        _challengeController.add(_challenges);
+      }
       return _challenges;
     }
     try {
@@ -81,24 +99,55 @@ class TeamChallengeService {
             body: body,
           )
           .timeout(const Duration(seconds: 8));
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return const <TeamChallenge>[];
+      }
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body) as List<dynamic>;
-        _challenges = data
+        final active = data
             .map((e) => TeamChallenge.fromJson(e as Map<String, dynamic>))
             .where((c) => c.isActive)
             .toList();
-        _challengeController.add(_challenges);
-        await _cacheLocally(_challenges);
+        if (_cacheEpoch != epoch ||
+            AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+          return const <TeamChallenge>[];
+        }
+        _challenges = active;
+        if (!_challengeController.isClosed) {
+          _challengeController.add(_challenges);
+        }
+        await _cacheLocally(
+          active,
+          expectedEpoch: epoch,
+          expectedWipeEpoch: wipeEpoch,
+        );
         return _challenges;
       }
     } catch (e) {
       debugPrint('[TeamChallengeService] Fetch error: $e');
     }
 
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return const <TeamChallenge>[];
+    }
     // Fallback: try local cache
-    _challenges = await _loadFromCache() ?? const <TeamChallenge>[];
-    _challengeController.add(_challenges);
+    final cached =
+        await _loadFromCache(
+          expectedEpoch: epoch,
+          expectedWipeEpoch: wipeEpoch,
+        ) ??
+        const <TeamChallenge>[];
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return const <TeamChallenge>[];
+    }
+    _challenges = cached;
+    if (!_challengeController.isClosed) {
+      _challengeController.add(_challenges);
+    }
     return _challenges;
   }
 
@@ -111,6 +160,8 @@ class TeamChallengeService {
     required String displayName,
     String? sessionId,
   }) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     if (OfflineModeService.instance.isOfflineMode || !AwsConfig.isConfigured) {
       final idx = _challenges.indexWhere((c) => c.id == challengeId);
       if (idx >= 0) {
@@ -140,8 +191,16 @@ class TeamChallengeService {
             ),
           ],
         );
-        _challengeController.add(_challenges);
-        unawaited(_cacheLocally(_challenges));
+        if (!_challengeController.isClosed) {
+          _challengeController.add(_challenges);
+        }
+        unawaited(
+          _cacheLocally(
+            List<TeamChallenge>.of(_challenges),
+            expectedEpoch: epoch,
+            expectedWipeEpoch: wipeEpoch,
+          ),
+        );
       }
       return true;
     }
@@ -151,11 +210,12 @@ class TeamChallengeService {
       debugPrint('[TeamChallengeService] Cannot contribute — not signed in');
       return false;
     }
+    final userId = auth.currentUser!.id;
 
     try {
       final body = jsonEncode({
         'challenge_id': challengeId,
-        'user_id': auth.currentUser!.id,
+        'user_id': userId,
         'display_name': displayName,
         'value': value,
         'session_id': sessionId,
@@ -167,6 +227,10 @@ class TeamChallengeService {
             body: body,
           )
           .timeout(const Duration(seconds: 8));
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return false;
+      }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         debugPrint('[TeamChallengeService] Contribution recorded: $value');
@@ -192,7 +256,7 @@ class TeamChallengeService {
               ChallengeContribution(
                 id: DateTime.now().millisecondsSinceEpoch.toString(),
                 challengeId: challengeId,
-                userId: auth.currentUser!.id,
+                userId: userId,
                 displayName: displayName,
                 value: value,
                 sessionId: sessionId,
@@ -200,7 +264,9 @@ class TeamChallengeService {
               ),
             ],
           );
-          _challengeController.add(_challenges);
+          if (!_challengeController.isClosed) {
+            _challengeController.add(_challenges);
+          }
         }
         return true;
       }
@@ -245,19 +311,46 @@ class TeamChallengeService {
 
   // ── Local caching ───────────────────────────────────────────────────────────
 
-  Future<void> _cacheLocally(List<TeamChallenge> challenges) async {
+  Future<void> _cacheLocally(
+    List<TeamChallenge> challenges, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     try {
+      final encoded = jsonEncode(challenges.map((c) => c.toJson()).toList());
       final prefs = await SharedPreferences.getInstance();
-      final jsonList = challenges.map((c) => c.toJson()).toList();
-      await prefs.setString(_cacheKey, jsonEncode(jsonList));
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return;
+      }
+      await prefs.setString(_cacheKey, encoded);
     } catch (e) {
       debugPrint('[TeamChallengeService] Cache write error: $e');
     }
   }
 
-  Future<List<TeamChallenge>?> _loadFromCache() async {
+  Future<List<TeamChallenge>?> _loadFromCache({
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return null;
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return null;
+      }
       final raw = prefs.getString(_cacheKey);
       if (raw == null) return null;
       final List<dynamic> data = jsonDecode(raw) as List<dynamic>;
