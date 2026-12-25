@@ -27,8 +27,10 @@ class WeeklyLeagueService {
 
   LeagueCohort? _cachedCohort;
   String? _cachedCohortRaw;
+  int _cacheEpoch = 0;
 
   void clearCache() {
+    _cacheEpoch++;
     _cachedCohort = null;
     _cachedCohortRaw = null;
   }
@@ -41,20 +43,48 @@ class WeeklyLeagueService {
   }
 
   /// Sets the runner's tier.
-  Future<void> setCurrentTier(LeagueTier tier) async {
+  Future<void> setCurrentTier(
+    LeagueTier tier, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     await prefs.setInt(_userTierKey, tier.index);
-    _cachedCohort = null;
+    if (_cacheEpoch == epoch) {
+      _cachedCohort = null;
+    }
   }
 
   /// Builds or loads the current 30-member cohort for the ongoing week.
   Future<LeagueCohort> getCohort({required UserProfile profile}) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final now = DateTime.now();
     final monday = _getWeekStartMonday(now);
     final sunday = _getWeekEndSunday(now);
     final weekId = _formatWeekId(monday);
 
     final prefs = await SharedPreferences.getInstance();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return _generateCohort(
+        weekId: weekId,
+        tier: LeagueTier.bronze,
+        weekStart: monday,
+        weekEnd: sunday,
+        profile: profile,
+      );
+    }
     final raw = prefs.getString(_cohortKey);
     if (raw != _cachedCohortRaw) {
       _cachedCohort = null;
@@ -63,6 +93,16 @@ class WeeklyLeagueService {
 
     // Check if Sunday cutoff needs evaluation for a previously unresolved week
     await checkAndResolveSundayCut(profile: profile);
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return _generateCohort(
+        weekId: weekId,
+        tier: LeagueTier.bronze,
+        weekStart: monday,
+        weekEnd: sunday,
+        profile: profile,
+      );
+    }
 
     final sessionsFuture = TrainingService().getSessionsForWeek(monday);
     final streakFuture = StreakService().getCurrentStreak();
@@ -141,6 +181,16 @@ class WeeklyLeagueService {
 
     // Otherwise, generate a cohort for this week
     final userTier = await getCurrentTier();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return _generateCohort(
+        weekId: weekId,
+        tier: userTier,
+        weekStart: monday,
+        weekEnd: sunday,
+        profile: profile,
+      );
+    }
     final newCohort = _generateCohort(
       weekId: weekId,
       tier: userTier,
@@ -155,8 +205,11 @@ class WeeklyLeagueService {
 
     final encoded = jsonEncode(newCohort.toJson());
     await prefs.setString(_cohortKey, encoded);
-    _cachedCohort = newCohort;
-    _cachedCohortRaw = encoded;
+    if (_cacheEpoch == epoch &&
+        AwsBackupService.instance.wipeEpoch == wipeEpoch) {
+      _cachedCohort = newCohort;
+      _cachedCohortRaw = encoded;
+    }
     return newCohort;
   }
 
@@ -243,7 +296,13 @@ class WeeklyLeagueService {
     required UserProfile profile,
     DateTime? now,
   }) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final prefs = await SharedPreferences.getInstance();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
     final raw = prefs.getString(_cohortKey);
     if (raw == null) return false;
 
@@ -292,7 +351,15 @@ class WeeklyLeagueService {
         // PROMOTION!
         if (currentTier.nextTier != null) {
           newTier = currentTier.nextTier!;
-          await setCurrentTier(newTier);
+          await setCurrentTier(
+            newTier,
+            expectedEpoch: epoch,
+            expectedWipeEpoch: wipeEpoch,
+          );
+          if (_cacheEpoch != epoch ||
+              AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+            return false;
+          }
         }
         final bonusXp = currentTier.promotionXpBonus;
         await profileService.addXpTransaction(
@@ -304,21 +371,43 @@ class WeeklyLeagueService {
             type: XpTransactionType.other,
           ),
         );
+        if (_cacheEpoch != epoch ||
+            AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+          return false;
+        }
         HapticService.success();
       } else if (shouldRelegate) {
         // RELEGATION (with Bronze rookie protection)
         if (currentTier != LeagueTier.bronze &&
             currentTier.previousTier != null) {
           newTier = currentTier.previousTier!;
-          await setCurrentTier(newTier);
+          await setCurrentTier(
+            newTier,
+            expectedEpoch: epoch,
+            expectedWipeEpoch: wipeEpoch,
+          );
+          if (_cacheEpoch != epoch ||
+              AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+            return false;
+          }
         }
         HapticService.warning();
       }
 
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return false;
+      }
       await prefs.setString(_lastResolvedWeekKey, cohort.id);
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return false;
+      }
       await prefs.remove(_cohortKey); // Ready for new week
-      _cachedCohort = null;
-      AwsBackupService.instance.scheduleSync();
+      if (_cacheEpoch == epoch) {
+        _cachedCohort = null;
+      }
+      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
       return true;
     } catch (e) {
       debugPrint('[WeeklyLeagueService] Sunday cut resolution error: $e');

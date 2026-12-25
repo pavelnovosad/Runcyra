@@ -72,22 +72,40 @@ class StreakWagerService {
   }) async {
     if (amount <= 0 || targetWorkouts <= 0) return false;
 
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final currentTime = now ?? DateTime.now();
 
     // Check if there is already an active wager for this week.
     // Auto-resolve expired wagers from previous weeks so they never block new ones.
     var existing = await getActiveWager();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
     if (existing != null &&
         existing.isActive &&
         currentTime.isAfter(existing.endDate)) {
       final sessions =
           existingSessions ?? await TrainingService().getAllTrainingSessions();
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return false;
+      }
       await syncWagerProgress(
         sessions: sessions,
         profileService: profileService,
         now: currentTime,
       );
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return false;
+      }
       existing = await getActiveWager();
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return false;
+      }
     }
     if (existing != null && existing.isActive) {
       debugPrint('[StreakWagerService] Active wager already in progress.');
@@ -96,6 +114,10 @@ class StreakWagerService {
     }
 
     final profile = await profileService.getProfile();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
     if (profile.totalXp < amount) {
       debugPrint('[StreakWagerService] Insufficient XP ($amount required).');
       HapticService.error();
@@ -116,6 +138,10 @@ class StreakWagerService {
         type: XpTransactionType.other,
       ),
     );
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
 
     // 2. Create wager record
     final wager = StreakWager(
@@ -130,13 +156,21 @@ class StreakWagerService {
     );
 
     final prefs = await SharedPreferences.getInstance();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
     final encoded = jsonEncode(wager.toJson());
     await prefs.setString(_activeWagerKey, encoded);
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
     _cachedWager = wager;
     _cachedWagerRaw = encoded;
 
     HapticService.heavy();
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     return true;
   }
 
@@ -146,8 +180,14 @@ class StreakWagerService {
     required UserProfileService profileService,
     DateTime? now,
   }) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final wager = await getActiveWager();
-    if (wager == null) return null;
+    if (wager == null ||
+        _cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return null;
+    }
 
     final currentTime = now ?? DateTime.now();
 
@@ -178,6 +218,10 @@ class StreakWagerService {
             type: XpTransactionType.other,
           ),
         );
+        if (_cacheEpoch != epoch ||
+            AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+          return null;
+        }
         CelebrationService.instance.trigger(CelebrationType.streakMilestone);
         HapticService.success();
       } else {
@@ -189,8 +233,15 @@ class StreakWagerService {
         HapticService.error();
       }
 
-      await _archiveWager(updatedWager);
-      return updatedWager;
+      await _archiveWager(
+        updatedWager,
+        expectedEpoch: epoch,
+        expectedWipeEpoch: wipeEpoch,
+      );
+      return (_cacheEpoch == epoch &&
+              AwsBackupService.instance.wipeEpoch == wipeEpoch)
+          ? updatedWager
+          : null;
     }
 
     // Still ongoing in active week: skip redundant write when progress is unchanged.
@@ -198,8 +249,16 @@ class StreakWagerService {
       return wager;
     }
     final prefs = await SharedPreferences.getInstance();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return null;
+    }
     final encoded = jsonEncode(updatedWager.toJson());
     await prefs.setString(_activeWagerKey, encoded);
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return null;
+    }
     _cachedWager = updatedWager;
     _cachedWagerRaw = encoded;
     return updatedWager;
@@ -207,7 +266,13 @@ class StreakWagerService {
 
   /// Cancels an active wager before any workouts start (emergency refund).
   Future<bool> cancelActiveWager(UserProfileService profileService) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final wager = await getActiveWager();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
     if (wager == null || !wager.isActive || wager.completedWorkouts > 0) {
       return false;
     }
@@ -222,18 +287,46 @@ class StreakWagerService {
         type: XpTransactionType.other,
       ),
     );
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
 
     final prefs = await SharedPreferences.getInstance();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return false;
+    }
     await prefs.remove(_activeWagerKey);
-    _cachedWager = null;
-    _cachedWagerRaw = null;
+    if (_cacheEpoch == epoch) {
+      _cachedWager = null;
+      _cachedWagerRaw = null;
+    }
     HapticService.medium();
     return true;
   }
 
-  Future<void> _archiveWager(StreakWager wager) async {
+  Future<void> _archiveWager(
+    StreakWager wager, {
+    int? expectedEpoch,
+    int? expectedWipeEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     await prefs.remove(_activeWagerKey);
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     _cachedWager = null;
     _cachedWagerRaw = null;
 

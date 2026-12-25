@@ -104,12 +104,22 @@ class FeedService {
 
   /// Refreshes feed from multi-user backend when configured, merging unsynced local posts.
   Future<List<FeedActivityEntry>> refreshFromRemote() async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final local = await getFeed();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return const <FeedActivityEntry>[];
+    }
     if (!ApiConfig.isBackendConfigured || ApiConfig.isOfflineMode) {
       return local;
     }
     try {
       final response = await _client.get('/api/social/feed');
+      if (_cacheEpoch != epoch ||
+          AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+        return const <FeedActivityEntry>[];
+      }
       if (response is List) {
         final localById = {for (final entry in local) entry.id: entry};
         final remoteEntries = response.whereType<Map>().map((m) {
@@ -145,29 +155,50 @@ class FeedService {
         final capped = merged.length > maxCachedEntries
             ? merged.sublist(0, maxCachedEntries)
             : merged;
+        if (_cacheEpoch != epoch ||
+            AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+          return const <FeedActivityEntry>[];
+        }
         _inMemoryCache = capped;
         _hasLoadedFromStorage = true;
-        await cacheFeed(capped);
+        await cacheFeed(capped, expectedEpoch: epoch);
+        if (_cacheEpoch != epoch ||
+            AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+          return const <FeedActivityEntry>[];
+        }
         return capped;
       }
     } catch (e) {
       debugPrint('[FeedService] Remote refresh skipped: $e');
     }
-    return local;
+    return (_cacheEpoch != epoch ||
+            AwsBackupService.instance.wipeEpoch != wipeEpoch)
+        ? const <FeedActivityEntry>[]
+        : local;
   }
 
   /// Publishes a new activity to the feed (optimistic local + optional remote sync).
   Future<void> publishActivity(FeedActivityEntry entry) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final currentFeed = await getFeed();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final updated = [entry, ...currentFeed];
     final capped = updated.length > maxCachedEntries
         ? updated.sublist(0, maxCachedEntries)
         : updated;
     _inMemoryCache = capped;
     _hasLoadedFromStorage = true;
-    await cacheFeed(capped);
+    await cacheFeed(capped, expectedEpoch: epoch);
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
 
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     if (ApiConfig.isBackendConfigured && !ApiConfig.isOfflineMode) {
       unawaited(
         _client
@@ -220,7 +251,13 @@ class FeedService {
 
   /// Toggles kudos on an activity, triggering celebration particles if liked by self.
   Future<void> toggleKudos(String activityId, String currentUserId) async {
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final currentFeed = await getFeed();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final index = currentFeed.indexWhere((entry) => entry.id == activityId);
     if (index == -1) return;
 
@@ -245,9 +282,13 @@ class FeedService {
 
     currentFeed[index] = updatedEntry;
     _inMemoryCache = currentFeed;
-    await cacheFeed(currentFeed);
+    await cacheFeed(currentFeed, expectedEpoch: epoch);
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
 
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     if (ApiConfig.isBackendConfigured && !ApiConfig.isOfflineMode) {
       unawaited(
         _client
@@ -267,7 +308,13 @@ class FeedService {
   Future<void> addComment(String activityId, String commentText) async {
     if (commentText.trim().isEmpty) return;
 
+    final epoch = _cacheEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final currentFeed = await getFeed();
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final index = currentFeed.indexWhere((entry) => entry.id == activityId);
     if (index == -1) return;
 
@@ -278,9 +325,13 @@ class FeedService {
     final updatedEntry = entry.copyWith(comments: comments);
     currentFeed[index] = updatedEntry;
     _inMemoryCache = currentFeed;
-    await cacheFeed(currentFeed);
+    await cacheFeed(currentFeed, expectedEpoch: epoch);
+    if (_cacheEpoch != epoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
 
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
     if (ApiConfig.isBackendConfigured && !ApiConfig.isOfflineMode) {
       unawaited(
         _client
@@ -297,8 +348,12 @@ class FeedService {
   }
 
   /// Save activities list to local shared prefs (capped and isolate-encoded for larger feeds).
-  Future<void> cacheFeed(List<FeedActivityEntry> feed) async {
-    final epoch = _cacheEpoch;
+  Future<void> cacheFeed(
+    List<FeedActivityEntry> feed, {
+    int? expectedEpoch,
+  }) async {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    if (epoch != _cacheEpoch) return;
     final capped = List<FeedActivityEntry>.from(
       feed.length > maxCachedEntries ? feed.sublist(0, maxCachedEntries) : feed,
       growable: false,

@@ -360,8 +360,12 @@ class TrainingService {
     required bool refreshCoach,
     required String coachReason,
   }) async {
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     try {
-      if (epoch != _cacheEpoch) return;
+      if (epoch != _cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return;
+      }
       await _syncEquipmentState(
         repairedSessions,
         alreadyRepaired: true,
@@ -369,7 +373,10 @@ class TrainingService {
         expectedEpoch: epoch,
         expectedStorageEpoch: storageEpoch,
       );
-      if (epoch != _cacheEpoch) return;
+      if (epoch != _cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return;
+      }
 
       // Queue transaction for Unity Game mode sync
       try {
@@ -392,13 +399,20 @@ class TrainingService {
           isProcessed: false,
           hmacSignature: signature,
         );
+        if (epoch != _cacheEpoch ||
+            wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+          return;
+        }
         await UnitySyncQueueService.instance.addTransaction(transaction);
       } catch (e) {
         debugPrint(
           '[TrainingService] Failed to queue Unity sync transaction: $e',
         );
       }
-      if (epoch != _cacheEpoch) return;
+      if (epoch != _cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return;
+      }
 
       if (awardXp && isNewSession) {
         final profileService = UserProfileService();
@@ -407,6 +421,10 @@ class TrainingService {
           normalizedSession,
           allSessionsOverride: sessions,
         );
+      }
+      if (epoch != _cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch) {
+        return;
       }
       try {
         await StreakWagerService.instance.syncWagerProgress(
@@ -419,6 +437,7 @@ class TrainingService {
         );
       }
       if (epoch != _cacheEpoch ||
+          wipeEpoch != AwsBackupService.instance.wipeEpoch ||
           coachEpoch != TrainingPlanService.cacheEpoch) {
         return;
       }

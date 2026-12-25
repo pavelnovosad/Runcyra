@@ -92,6 +92,7 @@ class XpService {
     List<TrainingSession>? allSessionsOverride,
   }) async {
     if (newSessions.isEmpty) return;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
 
     final profileFuture = _profileService.getProfile();
     final sessionsFuture = allSessionsOverride != null
@@ -103,6 +104,7 @@ class XpService {
       sessionsFuture,
       remainingFuture,
     ]);
+    if (AwsBackupService.instance.wipeEpoch != wipeEpoch) return;
     final profile = loaded[0] as UserProfile;
     final sessions = loaded[1] as List<TrainingSession>;
     final remainingUnlocks = loaded[2] as int;
@@ -189,6 +191,7 @@ class XpService {
         dailyStreakOverride: dailyStreak,
         weeklyStreakOverride: weeklyStreak,
       );
+      if (AwsBackupService.instance.wipeEpoch != wipeEpoch) return;
       await _flushBatch(batch);
     } finally {
       _activeBatch = null;
