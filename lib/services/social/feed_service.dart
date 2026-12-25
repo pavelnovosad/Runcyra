@@ -11,8 +11,8 @@ import '../api/api_config.dart';
 import '../effects/celebration_service.dart';
 import '../aws/aws_backup_service.dart';
 
-String _encodeFeedIsolate(List<Map<String, dynamic>> payloads) {
-  return jsonEncode(payloads);
+String _encodeFeedIsolate(List<FeedActivityEntry> entries) {
+  return jsonEncode(entries.map((e) => e.toJson()).toList(growable: false));
 }
 
 class FeedService {
@@ -260,13 +260,13 @@ class FeedService {
   /// Save activities list to local shared prefs (capped and isolate-encoded for larger feeds).
   Future<void> cacheFeed(List<FeedActivityEntry> feed) async {
     final epoch = _cacheEpoch;
-    final capped = feed.length > maxCachedEntries
-        ? feed.sublist(0, maxCachedEntries)
-        : feed;
-    final payloads = capped.map((e) => e.toJson()).toList(growable: false);
-    final raw = payloads.length >= 10
-        ? await compute(_encodeFeedIsolate, payloads)
-        : _encodeFeedIsolate(payloads);
+    final capped = List<FeedActivityEntry>.from(
+      feed.length > maxCachedEntries ? feed.sublist(0, maxCachedEntries) : feed,
+      growable: false,
+    );
+    final raw = capped.length >= 10
+        ? await compute(_encodeFeedIsolate, capped)
+        : _encodeFeedIsolate(capped);
     if (epoch != _cacheEpoch) return;
     final prefs = await _prefs();
     if (epoch != _cacheEpoch) return;

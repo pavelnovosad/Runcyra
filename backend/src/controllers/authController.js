@@ -471,16 +471,27 @@ const oidcHttpClient = axios.create({
   headers: { Accept: 'application/json' },
 });
 
+const OIDC_JWKS_FORCE_REFRESH_COOLDOWN_MS = 60 * 1000;
+
 function createJwksFetcher({ url, ttlMs = OIDC_JWKS_TTL_MS }) {
   let cachedKeys = null;
   let fetchedAt = 0;
+  let lastForceRefreshAt = 0;
   let inFlight = null;
   const keyObjects = new Map();
 
   async function getKeys(forceRefresh = false) {
     const now = Date.now();
-    if (!forceRefresh && cachedKeys && now - fetchedAt < ttlMs) {
-      return cachedKeys;
+    if (cachedKeys) {
+      if (!forceRefresh && now - fetchedAt < ttlMs) {
+        return cachedKeys;
+      }
+      if (forceRefresh && now - lastForceRefreshAt < OIDC_JWKS_FORCE_REFRESH_COOLDOWN_MS) {
+        return cachedKeys;
+      }
+    }
+    if (forceRefresh) {
+      lastForceRefreshAt = now;
     }
     if (!inFlight) {
       inFlight = (async () => {

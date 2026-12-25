@@ -15,11 +15,11 @@ import '../security/secure_storage_service.dart';
 import '../../utils/formatters.dart';
 import 'live_interval_controller.dart';
 
-List<String> _encodeWeeklyPlansIsolate(List<Map<String, dynamic>> payloads) =>
-    payloads.map(jsonEncode).toList(growable: false);
+List<String> _encodeWeeklyPlansIsolate(List<WeeklyPlan> plans) =>
+    plans.map((p) => jsonEncode(p.toJson())).toList(growable: false);
 
-String _encodeSingleWeeklyPlanIsolate(Map<String, dynamic> payload) =>
-    jsonEncode(payload);
+String _encodeSingleWeeklyPlanIsolate(WeeklyPlan plan) =>
+    jsonEncode(plan.toJson());
 
 ({List<WeeklyPlan> plans, Map<String, String> encodedById})
 _decodeAndSortPlansIsolate(List<String> rawPlans) {
@@ -217,10 +217,9 @@ class TrainingPlanService {
             return decoded is Map && decoded['id'] == plan.id;
           });
 
-    final payload = plan.toJson();
     final planJson = plan.workouts.length >= 4
-        ? await compute(_encodeSingleWeeklyPlanIsolate, payload)
-        : jsonEncode(payload);
+        ? await compute(_encodeSingleWeeklyPlanIsolate, plan)
+        : _encodeSingleWeeklyPlanIsolate(plan);
     if (epoch != _cacheEpoch) return;
     if (existingIndex >= 0) {
       plansJson[existingIndex] = planJson;
@@ -277,10 +276,10 @@ class TrainingPlanService {
       for (final p in cachedDecoded) p.id: p,
     };
 
-    final payloads = plans.map((p) => p.toJson()).toList(growable: false);
-    final encodedList = plans.length >= 3
-        ? await compute(_encodeWeeklyPlansIsolate, payloads)
-        : payloads.map(jsonEncode).toList(growable: false);
+    final snapshot = List<WeeklyPlan>.from(plans, growable: false);
+    final encodedList = snapshot.length >= 3
+        ? await compute(_encodeWeeklyPlansIsolate, snapshot)
+        : _encodeWeeklyPlansIsolate(snapshot);
     if (epoch != _cacheEpoch) return;
 
     for (var i = 0; i < plans.length; i++) {

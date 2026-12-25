@@ -22,8 +22,11 @@ List<RecoveryCheckIn> _decodeRecoveryCheckInsIsolate(String raw) {
     ..sort((a, b) => a.date.compareTo(b.date));
 }
 
-String _encodeHabitJsonListIsolate(List<Map<String, dynamic>> items) =>
-    jsonEncode(items);
+String _encodeHabitLogsIsolate(List<HabitLogEntry> items) =>
+    jsonEncode(items.map((entry) => entry.toJson()).toList(growable: false));
+
+String _encodeRecoveryCheckInsIsolate(List<RecoveryCheckIn> items) =>
+    jsonEncode(items.map((entry) => entry.toJson()).toList(growable: false));
 
 class HabitService {
   static const String _habitsKey = 'habit_definitions_v1';
@@ -346,10 +349,10 @@ class HabitService {
   Future<void> _saveHabitLogs(List<HabitLogEntry> logs) async {
     _invalidateDashboard();
     final epoch = _cacheEpoch;
-    final maps = logs.map((entry) => entry.toJson()).toList(growable: false);
-    final encoded = maps.length >= 30
-        ? await compute(_encodeHabitJsonListIsolate, maps)
-        : _encodeHabitJsonListIsolate(maps);
+    final snapshot = List<HabitLogEntry>.from(logs, growable: false);
+    final encoded = snapshot.length >= 30
+        ? await compute(_encodeHabitLogsIsolate, snapshot)
+        : _encodeHabitLogsIsolate(snapshot);
     if (_cacheEpoch != epoch) return;
     await SecureStorageService.instance.putAndPurgeLegacy(
       _habitLogsKey,
@@ -366,10 +369,9 @@ class HabitService {
     final epoch = _cacheEpoch;
     final sorted = List<RecoveryCheckIn>.from(checkIns)
       ..sort((a, b) => a.date.compareTo(b.date));
-    final maps = sorted.map((entry) => entry.toJson()).toList(growable: false);
-    final encoded = maps.length >= 30
-        ? await compute(_encodeHabitJsonListIsolate, maps)
-        : _encodeHabitJsonListIsolate(maps);
+    final encoded = sorted.length >= 30
+        ? await compute(_encodeRecoveryCheckInsIsolate, sorted)
+        : _encodeRecoveryCheckInsIsolate(sorted);
     if (_cacheEpoch != epoch) return;
     await SecureStorageService.instance.putAndPurgeLegacy(
       _checkInsKey,

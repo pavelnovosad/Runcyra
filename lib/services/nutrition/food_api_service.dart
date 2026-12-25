@@ -166,19 +166,24 @@ class FoodApiService {
     _cachedSearchFoods = const [];
   }
 
+  static final RegExp _validBarcodeRe = RegExp(r'^[A-Za-z0-9_-]{4,32}$');
+
   Future<List<Food>> searchFoods(
     String query, {
     NutritionCategory? category,
   }) async {
+    final epoch = _cacheEpoch;
     final normalizedQuery = _normalizeSearchText(query);
     final localMatches = await _searchLocalDatabaseAsync(
       normalizedQuery,
       category: category,
     );
+    if (_cacheEpoch != epoch) return const <Food>[];
     final cached = await _getSearchFromCacheAsync(
       normalizedQuery,
       category: category,
     );
+    if (_cacheEpoch != epoch) return const <Food>[];
     if (cached != null && cached.isNotEmpty) {
       return _rankFoods(_mergeFoods(localMatches, cached), normalizedQuery);
     }
@@ -195,6 +200,7 @@ class FoodApiService {
       );
       const chunkSize = 3;
       for (var i = 0; i < variants.length; i += chunkSize) {
+        if (_cacheEpoch != epoch) return const <Food>[];
         final end = (i + chunkSize < variants.length)
             ? i + chunkSize
             : variants.length;
@@ -210,11 +216,13 @@ class FoodApiService {
                 .timeout(_requestTimeout),
           ),
         );
+        if (_cacheEpoch != epoch) return const <Food>[];
         final decodedBodies = await Future.wait(
           responses
               .where((r) => r.statusCode == 200)
               .map((r) => compute(_decodeFoodApiJsonIsolate, r.body)),
         );
+        if (_cacheEpoch != epoch) return const <Food>[];
         for (final data in decodedBodies) {
           final List<dynamic> products =
               (data is Map ? data['products'] : null) ?? [];
@@ -229,6 +237,7 @@ class FoodApiService {
         }
       }
 
+      if (_cacheEpoch != epoch) return const <Food>[];
       final filtered = _rankFoods(
         _filterByCategory(_dedupeFoods(onlineResults), category),
         normalizedQuery,
@@ -241,7 +250,12 @@ class FoodApiService {
         ),
         normalizedQuery,
       );
-      _saveSearchToCache(normalizedQuery, mergedResults, category: category);
+      _saveSearchToCache(
+        normalizedQuery,
+        mergedResults,
+        category: category,
+        expectedEpoch: epoch,
+      );
       return mergedResults;
     } catch (e, st) {
       CrashReportingService.instance.recordError(
@@ -330,8 +344,13 @@ class FoodApiService {
     String barcode, {
     NutritionCategory? category,
   }) async {
+    final cleanBarcode = barcode.trim();
+    if (!_validBarcodeRe.hasMatch(cleanBarcode)) {
+      return null;
+    }
+    final epoch = _cacheEpoch;
     final local = _localDatabase.firstWhere(
-      (food) => food.barcode == barcode,
+      (food) => food.barcode == cleanBarcode,
       orElse: () =>
           Food(id: '', name: '', calories: 0, protein: 0, carbs: 0, fat: 0),
     );
@@ -340,7 +359,8 @@ class FoodApiService {
       return local;
     }
 
-    final cached = await _getBarcodeFromCacheAsync(barcode);
+    final cached = await _getBarcodeFromCacheAsync(cleanBarcode);
+    if (_cacheEpoch != epoch) return null;
     if (cached != null && (category == null || cached.category == category)) {
       return cached;
     }
@@ -350,17 +370,22 @@ class FoodApiService {
     }
 
     try {
+      final encodedBarcode = Uri.encodeComponent(cleanBarcode);
       final response = await _client
-          .get(Uri.parse('$_productUrl/$barcode.json?fields=$_offFields'))
+          .get(
+            Uri.parse('$_productUrl/$encodedBarcode.json?fields=$_offFields'),
+          )
           .timeout(_requestTimeout);
+      if (_cacheEpoch != epoch) return null;
       if (response.statusCode == 200) {
         final data = await compute(_decodeFoodApiJsonIsolate, response.body);
+        if (_cacheEpoch != epoch) return null;
         if (data is Map && data['status'] == 1 && data['product'] is Map) {
           final food = _mapApiToFood(
             Map<String, dynamic>.from(data['product'] as Map),
           );
           if (food != null) {
-            _saveBarcodeToCache(barcode, food);
+            _saveBarcodeToCache(cleanBarcode, food, expectedEpoch: epoch);
             if (category == null || food.category == category) {
               return food;
             }
@@ -371,7 +396,7 @@ class FoodApiService {
       CrashReportingService.instance.recordError(
         e,
         st,
-        reason: 'FoodApiService barcode lookup failed for $barcode',
+        reason: 'FoodApiService barcode lookup failed for $cleanBarcode',
       );
     }
 
@@ -510,12 +535,13 @@ class FoodApiService {
         ? await compute(_decodeFoodApiJsonIsolate, cacheData)
         : jsonDecode(cacheData);
     final decoded = Map<String, dynamic>.from(rawDecoded as Map);
-    if (_cacheEpoch == epoch) {
-      _lastRawSearchCache = cacheData;
-      _decodedSearchCache = decoded;
-      _cachedSearchFoodsByKey.clear();
-      _cachedSearchFoodsSource = null;
+    if (_cacheEpoch != epoch) {
+      return <String, dynamic>{};
     }
+    _lastRawSearchCache = cacheData;
+    _decodedSearchCache = decoded;
+    _cachedSearchFoodsByKey.clear();
+    _cachedSearchFoodsSource = null;
     return decoded;
   }
 
@@ -559,10 +585,11 @@ class FoodApiService {
         ? await compute(_decodeFoodApiJsonIsolate, cacheData)
         : jsonDecode(cacheData);
     final decoded = Map<String, dynamic>.from(rawDecoded as Map);
-    if (_cacheEpoch == epoch) {
-      _lastRawBarcodeCache = cacheData;
-      _decodedBarcodeCache = decoded;
+    if (_cacheEpoch != epoch) {
+      return <String, dynamic>{};
     }
+    _lastRawBarcodeCache = cacheData;
+    _decodedBarcodeCache = decoded;
     return decoded;
   }
 
@@ -589,7 +616,10 @@ class FoodApiService {
     String query,
     List<Food> results, {
     NutritionCategory? category,
+    int? expectedEpoch,
   }) {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    if (epoch != _cacheEpoch) return;
     final cache = Map<String, dynamic>.from(_readDecodedSearchCacheSync());
     final key = _cacheKey(query, category);
     cache[key] = results.map((food) => food.toJson()).toList();
@@ -607,7 +637,6 @@ class FoodApiService {
     _cachedSearchFoods = _cachedSearchFoodsByKey.values
         .expand((items) => items)
         .toList(growable: false);
-    final epoch = _cacheEpoch;
     unawaited(
       _persistCacheAsync(_searchCacheKey, cache, isSearch: true, epoch: epoch),
     );
@@ -618,15 +647,26 @@ class FoodApiService {
     String query,
     List<Food> results, {
     NutritionCategory? category,
+    int? expectedEpoch,
   }) {
-    _saveSearchToCache(query, results, category: category);
+    _saveSearchToCache(
+      query,
+      results,
+      category: category,
+      expectedEpoch: expectedEpoch,
+    );
   }
+
+  @visibleForTesting
+  static int get cacheEpoch => _cacheEpoch;
 
   Future<List<Food>?> _getSearchFromCacheAsync(
     String query, {
     NutritionCategory? category,
   }) async {
+    final epoch = _cacheEpoch;
     final cache = await _readDecodedSearchCacheAsync();
+    if (_cacheEpoch != epoch) return null;
     final key = _cacheKey(query, category);
     if (!cache.containsKey(key)) return null;
 
@@ -636,11 +676,15 @@ class FoodApiService {
     final items = list
         .map((item) => Food.fromJson(item as Map<String, dynamic>))
         .toList(growable: false);
-    _cachedSearchFoodsByKey[key] = items;
+    if (_cacheEpoch == epoch) {
+      _cachedSearchFoodsByKey[key] = items;
+    }
     return List<Food>.of(items);
   }
 
-  void _saveBarcodeToCache(String barcode, Food food) {
+  void _saveBarcodeToCache(String barcode, Food food, {int? expectedEpoch}) {
+    final epoch = expectedEpoch ?? _cacheEpoch;
+    if (epoch != _cacheEpoch) return;
     final cache = Map<String, dynamic>.from(_readDecodedBarcodeCacheSync());
     cache[barcode] = food.toJson();
 
@@ -650,7 +694,6 @@ class FoodApiService {
 
     _decodedBarcodeCache = cache;
     _barcodeCacheDirty = true;
-    final epoch = _cacheEpoch;
     unawaited(
       _persistCacheAsync(
         _barcodeCacheKey,
@@ -696,7 +739,9 @@ class FoodApiService {
   }
 
   Future<List<Food>> _searchCacheFoodsAsync() async {
+    final epoch = _cacheEpoch;
     final cache = await _readDecodedSearchCacheAsync();
+    if (_cacheEpoch != epoch) return const [];
     if (cache.isEmpty) {
       _cachedSearchFoodsSource = cache;
       _cachedSearchFoods = const [];
@@ -717,9 +762,12 @@ class FoodApiService {
       final parsed = list
           .map((item) => Food.fromJson(item as Map<String, dynamic>))
           .toList(growable: false);
-      _cachedSearchFoodsByKey[entry.key] = parsed;
+      if (_cacheEpoch == epoch) {
+        _cachedSearchFoodsByKey[entry.key] = parsed;
+      }
       foods.addAll(parsed);
     }
+    if (_cacheEpoch != epoch) return const [];
     _cachedSearchFoodsSource = cache;
     _cachedSearchFoods = foods;
     return foods;

@@ -968,6 +968,27 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             replay_res = self.mod.lambda_handler(login_event, None)
             self.assertEqual(replay_res["statusCode"], 401)
 
+            # Invalid OIDC token must NOT consume the nonce (prevents pre-auth write amplification).
+            unauth_nonce = "login-nonce-batch-442-invalid-oidc"
+            orig_fn = self.mod.verify_google_identity_token
+            self.mod.verify_google_identity_token = lambda _t, _a: (_ for _ in ()).throw(
+                ValueError("bad token")
+            )
+            bad_event = {
+                "requestContext": {"http": {"method": "POST", "path": "/login"}},
+                "headers": {"X-Timestamp": ts, "X-Nonce": unauth_nonce},
+                "body": login_body,
+            }
+            self.assertEqual(self.mod.lambda_handler(bad_event, None)["statusCode"], 401)
+            self.mod.verify_google_identity_token = orig_fn
+            # Same nonce must still succeed once a valid OIDC token is supplied.
+            good_after_bad = {
+                "requestContext": {"http": {"method": "POST", "path": "/login"}},
+                "headers": {"X-Timestamp": ts, "X-Nonce": unauth_nonce},
+                "body": login_body,
+            }
+            self.assertEqual(self.mod.lambda_handler(good_after_bad, None)["statusCode"], 200)
+
             # Stale timestamp is rejected with HTTP 401 even with a fresh nonce.
             stale_event = {
                 "requestContext": {"http": {"method": "POST", "path": "/login"}},
@@ -985,6 +1006,31 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
                 os.environ.pop("GOOGLE_CLIENT_IDS", None)
             else:
                 os.environ["GOOGLE_CLIENT_IDS"] = orig_google_env
+
+
+    def test_get_jwks_enforces_force_refresh_cooldown(self):
+        orig_http = self.mod._http_request_json
+        calls = 0
+
+        def _fake_http(method, url, timeout=5.0):
+            nonlocal calls
+            calls += 1
+            return 200, {"keys": [{"kid": f"k-{calls}"}]}
+
+        cache = {"keys": None, "fetched_at": 0.0}
+        self.mod._http_request_json = _fake_http
+        try:
+            first = self.mod._get_jwks("https://example.test/jwks", cache, "Test", force_refresh=False)
+            self.assertEqual(calls, 1)
+            self.assertEqual(first[0]["kid"], "k-1")
+            # Second force refresh immediately inside 60s cooldown returns cached keys without HTTP fetch.
+            second = self.mod._get_jwks("https://example.test/jwks", cache, "Test", force_refresh=True)
+            self.assertEqual(calls, 2)
+            third = self.mod._get_jwks("https://example.test/jwks", cache, "Test", force_refresh=True)
+            self.assertEqual(calls, 2)
+            self.assertEqual(third, second)
+        finally:
+            self.mod._http_request_json = orig_http
 
 
 if __name__ == "__main__":

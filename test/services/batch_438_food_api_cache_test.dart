@@ -55,4 +55,32 @@ void main() {
       expect(FoodApiService.debugFoodFromJsonRebuildCount, 0);
     },
   );
+
+  test(
+    'stale expectedEpoch aborts cache write and invalid barcode returns null',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      final service = FoodApiService(prefs);
+      final staleEpoch = FoodApiService.cacheEpoch;
+      FoodApiService.clearCache();
+
+      service.saveSearchToCacheForTesting('secret_meal', [
+        Food(
+          id: 'secret1',
+          name: 'Private Meal',
+          calories: 500,
+          protein: 30,
+          carbs: 40,
+          fat: 20,
+        ),
+      ], expectedEpoch: staleEpoch);
+      final afterStale = await service.searchFoods('secret_meal');
+      expect(afterStale.any((f) => f.id == 'secret1'), isFalse);
+
+      // Malformed / traversal barcode strings are rejected before any HTTP/cache lookup.
+      expect(await service.getFoodByBarcode('../../admin'), isNull);
+      expect(await service.getFoodByBarcode('a/b?c=1'), isNull);
+      expect(await service.getFoodByBarcode('12'), isNull);
+    },
+  );
 }

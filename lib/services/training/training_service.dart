@@ -87,16 +87,36 @@ class SportsIntelligenceAnalysis {
   });
 }
 
+bool _exceedsJsonCharThreshold(List<String> items, int threshold) {
+  var total = 0;
+  for (final s in items) {
+    total += s.length;
+    if (total >= threshold) return true;
+  }
+  return false;
+}
+
+bool _shouldOffloadSessionEncode(List<TrainingSession> sessions) {
+  if (sessions.length >= 10) return true;
+  var points = 0;
+  for (final s in sessions) {
+    final len = s.route?.length ?? 0;
+    points += len;
+    if (points >= 200) return true;
+  }
+  return false;
+}
+
 List<String> _encodeTrainingSessionsInBackground(
-  List<Map<String, dynamic>> rawMaps,
-) => rawMaps.map((m) => jsonEncode(m)).toList(growable: false);
+  List<TrainingSession> sessions,
+) => sessions.map((s) => jsonEncode(s.toJson())).toList(growable: false);
 
 Future<List<String>> _encodeSessionsForStorage(List<TrainingSession> sessions) {
-  final rawMaps = sessions.map((s) => s.toJson()).toList(growable: false);
-  if (sessions.length >= 10) {
-    return compute(_encodeTrainingSessionsInBackground, rawMaps);
+  final snapshot = List<TrainingSession>.from(sessions, growable: false);
+  if (_shouldOffloadSessionEncode(snapshot)) {
+    return compute(_encodeTrainingSessionsInBackground, snapshot);
   }
-  return Future.value(_encodeTrainingSessionsInBackground(rawMaps));
+  return Future.value(_encodeTrainingSessionsInBackground(snapshot));
 }
 
 class TrainingService {
@@ -141,7 +161,8 @@ class TrainingService {
   Future<List<TrainingSession>> _decodeSessions(
     List<String> sessionsJson,
   ) async {
-    if (sessionsJson.length >= 40) {
+    if (sessionsJson.length >= 40 ||
+        _exceedsJsonCharThreshold(sessionsJson, 32768)) {
       return compute(_decodeTrainingSessionsInBackground, sessionsJson);
     }
     return _decodeTrainingSessionsInBackground(sessionsJson);

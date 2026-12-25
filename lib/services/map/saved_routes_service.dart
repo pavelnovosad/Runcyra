@@ -151,8 +151,8 @@ List<SavedRoute> _decodeSavedRoutesIsolate(List<String> rawList) {
   return routes;
 }
 
-List<String> _encodeSavedRoutesIsolate(List<Map<String, dynamic>> payloads) {
-  return payloads.map(jsonEncode).toList(growable: false);
+List<String> _encodeSavedRoutesIsolate(List<SavedRoute> routes) {
+  return routes.map((r) => jsonEncode(r.toJson())).toList(growable: false);
 }
 
 String _buildGpxXmlIsolate(Map<String, dynamic> payload) {
@@ -250,10 +250,10 @@ class SavedRoutesService {
     final storageEpoch =
         expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
     if (epoch != _cacheEpoch) return;
-    final payloads = routes.map((r) => r.toJson()).toList(growable: false);
-    final encoded = _shouldOffloadEncode(routes)
-        ? await compute(_encodeSavedRoutesIsolate, payloads)
-        : _encodeSavedRoutesIsolate(payloads);
+    final snapshot = List<SavedRoute>.from(routes, growable: false);
+    final encoded = _shouldOffloadEncode(snapshot)
+        ? await compute(_encodeSavedRoutesIsolate, snapshot)
+        : _encodeSavedRoutesIsolate(snapshot);
     if (epoch != _cacheEpoch) return;
     await SecureStorageService.instance.putAndPurgeLegacy(
       storageKey,

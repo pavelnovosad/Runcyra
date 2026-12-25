@@ -36,8 +36,8 @@ class HealthRecordsService {
         .toList(growable: false);
   }
 
-  static String _encodePanelsIsolate(List<Map<String, dynamic>> rawMaps) =>
-      jsonEncode(rawMaps);
+  static String _encodePanelsIsolate(List<HealthRecordPanel> records) =>
+      jsonEncode(records.map((item) => item.toJson()).toList(growable: false));
 
   static const _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -233,12 +233,10 @@ class HealthRecordsService {
   }) async {
     final epoch = expectedEpoch ?? _cacheEpoch;
     if (epoch != _cacheEpoch) return;
-    final rawMaps = records
-        .map((item) => item.toJson())
-        .toList(growable: false);
-    final rawJson = rawMaps.length >= 16
-        ? await compute(_encodePanelsIsolate, rawMaps)
-        : _encodePanelsIsolate(rawMaps);
+    final snapshot = List<HealthRecordPanel>.from(records, growable: false);
+    final rawJson = snapshot.length >= 16
+        ? await compute(_encodePanelsIsolate, snapshot)
+        : _encodePanelsIsolate(snapshot);
     if (epoch != _cacheEpoch) return;
     await _secureStorage.write(key: _storageKey, value: rawJson);
     if (epoch == _cacheEpoch) {

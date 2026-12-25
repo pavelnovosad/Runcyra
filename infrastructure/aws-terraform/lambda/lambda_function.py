@@ -399,10 +399,19 @@ def _b64url_decode(data):
     return base64.urlsafe_b64decode(padded.encode('ascii'))
 
 
+_JWKS_FORCE_REFRESH_COOLDOWN_SECONDS = 60
+
+
 def _get_jwks(url, cache, provider_label, force_refresh=False):
     now = time.time()
-    if not force_refresh and cache['keys'] and (now - cache['fetched_at'] < 3600):
-        return cache['keys']
+    if cache['keys']:
+        if not force_refresh and (now - cache['fetched_at'] < 3600):
+            return cache['keys']
+        last_force = cache.get('last_force_refresh_at', 0.0)
+        if force_refresh and (now - last_force < _JWKS_FORCE_REFRESH_COOLDOWN_SECONDS):
+            return cache['keys']
+    if force_refresh:
+        cache['last_force_refresh_at'] = now
     status_code, data = _http_request_json('GET', url, timeout=5.0)
     if not (200 <= status_code < 300) or not isinstance(data, dict):
         raise ValueError(f'Failed to fetch {provider_label} JWKS: HTTP {status_code}')
@@ -586,8 +595,8 @@ def verify_login_request(event, parsed_body_out=None):
         print("Login Verification Failed: Missing X-Timestamp header.")
         return False
 
-    if not client_nonce:
-        print("Login Verification Failed: Missing X-Nonce header.")
+    if not client_nonce or len(client_nonce) > 128:
+        print("Login Verification Failed: Missing or invalid X-Nonce header.")
         return False
 
     try:
@@ -602,15 +611,14 @@ def verify_login_request(event, parsed_body_out=None):
         print("Login Verification Failed: Invalid timestamp header.")
         return False
 
-    if not _consume_request_nonce(client_nonce):
-        return False
-
     body_str = event.get('body', '')
-    if isinstance(parsed_body_out, dict) and body_str:
-        try:
-            parsed_body_out['body'] = json.loads(body_str, parse_float=Decimal)
-        except Exception:
-            pass
+    if isinstance(parsed_body_out, dict):
+        parsed_body_out['nonce'] = client_nonce
+        if body_str:
+            try:
+                parsed_body_out['body'] = json.loads(body_str, parse_float=Decimal)
+            except Exception:
+                pass
     return True
 
 
@@ -1107,6 +1115,10 @@ def lambda_handler(event, context):
 
             if not google_uid:
                 return reply(400, {'error': 'Failed to retrieve verified user ID from token'})
+
+            login_nonce = parsed_post_holder.get('nonce')
+            if not login_nonce or not _consume_request_nonce(login_nonce):
+                return reply(401, {'error': 'Unauthorized: Replayed or missing login nonce.'})
 
             now_ts = int(time.time())
             expires_at = now_ts + 86400

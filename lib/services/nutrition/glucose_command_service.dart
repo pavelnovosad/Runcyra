@@ -26,8 +26,8 @@ List<GlucoseCheckpoint> _decodeAndSortGlucoseCheckpointsIsolate(
   return items;
 }
 
-List<String> _encodeGlucoseCheckpointsIsolate(List<Map<String, dynamic>> maps) {
-  return maps.map(jsonEncode).toList(growable: false);
+List<String> _encodeGlucoseCheckpointsIsolate(List<GlucoseCheckpoint> items) {
+  return items.map((item) => jsonEncode(item.toJson())).toList(growable: false);
 }
 
 enum GlucoseTemplateKind { fastingCheck, steadyDay, postMealCheck }
@@ -346,10 +346,9 @@ class GlucoseCommandService {
     final epoch = _cacheEpoch;
     final sorted = List<GlucoseCheckpoint>.from(next)
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    final maps = sorted.map((item) => item.toJson()).toList(growable: false);
-    final encoded = maps.length >= 25
-        ? await compute(_encodeGlucoseCheckpointsIsolate, maps)
-        : _encodeGlucoseCheckpointsIsolate(maps);
+    final encoded = sorted.length >= 25
+        ? await compute(_encodeGlucoseCheckpointsIsolate, sorted)
+        : _encodeGlucoseCheckpointsIsolate(sorted);
     if (_cacheEpoch != epoch) return false;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();

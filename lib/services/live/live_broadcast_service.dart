@@ -26,8 +26,12 @@ class LiveBroadcastService extends ChangeNotifier {
 
   Timer? _heartbeatTimer;
 
+  static const int maxBreadcrumbs = 240;
+  static const double _minCoordDeltaDegrees = 1e-6;
+
   LiveRunnerState? _latestState;
   final List<LiveRoutePoint> _accumulatedBreadcrumbs = [];
+  List<LiveRoutePoint> _cachedBreadcrumbsSnapshot = const [];
   final StreamController<LiveCheerEvent> _cheerStreamController =
       StreamController<LiveCheerEvent>.broadcast();
   bool _hasInitializedGeofenceSession = false;
@@ -84,6 +88,7 @@ class LiveBroadcastService extends ChangeNotifier {
     _currentUserAvatar = avatarUrl;
     _currentWorkoutName = workoutName;
     _accumulatedBreadcrumbs.clear();
+    _cachedBreadcrumbsSnapshot = const [];
     _hasInitializedGeofenceSession = false;
     await PrivacyGeofenceService.instance.init();
 
@@ -207,15 +212,31 @@ class LiveBroadcastService extends ChangeNotifier {
       );
     }
 
-    final point = LiveRoutePoint(
-      latitude: latitude,
-      longitude: longitude,
-      isFastInterval: isFastInterval,
-      paceSecondsPerKm: paceSecondsPerKm,
-      heartRate: heartRate,
-      timestamp: DateTime.now(),
-    );
-    _accumulatedBreadcrumbs.add(point);
+    final lastPoint = _accumulatedBreadcrumbs.isNotEmpty
+        ? _accumulatedBreadcrumbs.last
+        : null;
+    final moved =
+        lastPoint == null ||
+        (lastPoint.latitude - latitude).abs() >= _minCoordDeltaDegrees ||
+        (lastPoint.longitude - longitude).abs() >= _minCoordDeltaDegrees;
+    if (moved) {
+      final point = LiveRoutePoint(
+        latitude: latitude,
+        longitude: longitude,
+        isFastInterval: isFastInterval,
+        paceSecondsPerKm: paceSecondsPerKm,
+        heartRate: heartRate,
+        timestamp: DateTime.now(),
+      );
+      _accumulatedBreadcrumbs.add(point);
+      if (_accumulatedBreadcrumbs.length > maxBreadcrumbs) {
+        _accumulatedBreadcrumbs.removeRange(
+          0,
+          _accumulatedBreadcrumbs.length - maxBreadcrumbs,
+        );
+      }
+      _cachedBreadcrumbsSnapshot = List.unmodifiable(_accumulatedBreadcrumbs);
+    }
 
     final state = LiveRunnerState(
       userId: _currentUserId!,
@@ -240,7 +261,7 @@ class LiveBroadcastService extends ChangeNotifier {
       isFastInterval: isFastInterval,
       workoutName: _currentWorkoutName,
       planSteps: planSteps,
-      recentBreadcrumbs: List.unmodifiable(_accumulatedBreadcrumbs),
+      recentBreadcrumbs: _cachedBreadcrumbsSnapshot,
       timestamp: DateTime.now(),
     );
 
@@ -262,6 +283,7 @@ class LiveBroadcastService extends ChangeNotifier {
     _hasInitializedGeofenceSession = false;
     _latestState = null;
     _accumulatedBreadcrumbs.clear();
+    _cachedBreadcrumbsSnapshot = const [];
     _currentUserId = null;
     notifyListeners();
   }
@@ -283,6 +305,7 @@ class LiveBroadcastService extends ChangeNotifier {
 
     _latestState = null;
     _accumulatedBreadcrumbs.clear();
+    _cachedBreadcrumbsSnapshot = const [];
     _currentUserId = null;
 
     notifyListeners();

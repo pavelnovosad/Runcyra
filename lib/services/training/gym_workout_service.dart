@@ -24,8 +24,8 @@ List<ScannedGymWorkout> _decodeGymHistoryIsolate(String raw) {
     ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
 }
 
-String _encodeGymHistoryIsolate(List<Map<String, dynamic>> rawMaps) =>
-    jsonEncode(rawMaps);
+String _encodeGymHistoryIsolate(List<ScannedGymWorkout> workouts) =>
+    jsonEncode(workouts.map((w) => w.toJson()).toList(growable: false));
 
 List<GymRoutineTemplate> _decodeGymRoutinesIsolate(String raw) {
   final decoded = jsonDecode(raw) as List<dynamic>;
@@ -35,8 +35,8 @@ List<GymRoutineTemplate> _decodeGymRoutinesIsolate(String raw) {
       .toList();
 }
 
-String _encodeGymRoutinesIsolate(List<Map<String, dynamic>> rawMaps) =>
-    jsonEncode(rawMaps);
+String _encodeGymRoutinesIsolate(List<GymRoutineTemplate> routines) =>
+    jsonEncode(routines.map((r) => r.toJson()).toList(growable: false));
 
 /// Pre-indexed previous sets and best e1RM per lowercased exercise name / Czech name.
 @immutable
@@ -225,10 +225,9 @@ class GymWorkoutService {
     if (epoch != _cacheEpoch) return;
     final sorted = List<ScannedGymWorkout>.from(workouts)
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    final rawMaps = sorted.map((w) => w.toJson()).toList(growable: false);
     final encoded = sorted.length >= 20
-        ? await compute(_encodeGymHistoryIsolate, rawMaps)
-        : _encodeGymHistoryIsolate(rawMaps);
+        ? await compute(_encodeGymHistoryIsolate, sorted)
+        : _encodeGymHistoryIsolate(sorted);
     if (epoch != _cacheEpoch) return;
     await prefs.setString(_historyKey, encoded);
     if (epoch == _cacheEpoch) {
@@ -301,10 +300,10 @@ class GymWorkoutService {
     if (epoch != _cacheEpoch) return;
     final prefs = await _prefs();
     if (epoch != _cacheEpoch) return;
-    final rawMaps = routines.map((r) => r.toJson()).toList(growable: false);
-    final encoded = routines.length >= 20
-        ? await compute(_encodeGymRoutinesIsolate, rawMaps)
-        : _encodeGymRoutinesIsolate(rawMaps);
+    final snapshot = List<GymRoutineTemplate>.from(routines, growable: false);
+    final encoded = snapshot.length >= 20
+        ? await compute(_encodeGymRoutinesIsolate, snapshot)
+        : _encodeGymRoutinesIsolate(snapshot);
     if (epoch != _cacheEpoch) return;
     await prefs.setString(_routinesKey, encoded);
     if (epoch == _cacheEpoch) {

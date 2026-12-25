@@ -10,8 +10,18 @@ import 'security/secure_storage_service.dart';
 import 'training/training_service.dart';
 import 'crash_reporting_service.dart';
 
-List<String> _encodeGpsRoutesIsolate(List<Map<String, dynamic>> rawMaps) =>
-    rawMaps.map((m) => jsonEncode(m)).toList(growable: false);
+bool _shouldOffloadRouteEncode(List<GpsRoute> routes) {
+  if (routes.length >= 10) return true;
+  var points = 0;
+  for (final r in routes) {
+    points += r.points.length;
+    if (points >= 200) return true;
+  }
+  return false;
+}
+
+List<String> _encodeGpsRoutesIsolate(List<GpsRoute> routes) =>
+    routes.map((r) => jsonEncode(r.toJson())).toList(growable: false);
 
 ({List<GpsRoute> routes, int corruptCount, String? firstError})
 _decodeGpsRoutesIsolate(List<String> routesJson) {
@@ -171,10 +181,10 @@ class MapService {
         expectedStorageEpoch ?? SecureStorageService.instance.clearEpoch;
     final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
     if (epoch != _cacheEpoch) return;
-    final rawMaps = routes.map((r) => r.toJson()).toList(growable: false);
-    final routesJson = routes.length >= 10
-        ? await compute(_encodeGpsRoutesIsolate, rawMaps)
-        : _encodeGpsRoutesIsolate(rawMaps);
+    final snapshot = List<GpsRoute>.from(routes, growable: false);
+    final routesJson = _shouldOffloadRouteEncode(snapshot)
+        ? await compute(_encodeGpsRoutesIsolate, snapshot)
+        : _encodeGpsRoutesIsolate(snapshot);
     if (epoch != _cacheEpoch) return;
     await SecureStorageService.instance.putAndPurgeLegacy(
       _gpsRoutesKey,

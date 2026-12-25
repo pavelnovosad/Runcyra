@@ -407,8 +407,11 @@ class OfflineMutationQueue {
   static List<dynamic> _decodeJsonListIsolate(String raw) =>
       json.decode(raw) as List<dynamic>;
 
-  static String _encodeJsonListIsolate(List<Map<String, dynamic>> rawMaps) =>
-      json.encode(rawMaps);
+  static String _encodeMutationsIsolate(List<OfflineMutation> items) =>
+      json.encode(items.map((m) => m.toJson()).toList(growable: false));
+
+  static String _encodeConflictsIsolate(List<ConflictRecord> items) =>
+      json.encode(items.map((c) => c.toJson()).toList(growable: false));
 
   Future<void> _doInit() async {
     try {
@@ -775,10 +778,10 @@ class OfflineMutationQueue {
     try {
       final epoch = _cacheEpoch;
       final storageEpoch = SecureStorageService.instance.clearEpoch;
-      final jsonList = _queue.map((m) => m.toJson()).toList(growable: false);
-      final encoded = jsonList.length >= 20
-          ? await compute(_encodeJsonListIsolate, jsonList)
-          : json.encode(jsonList);
+      final snapshot = List<OfflineMutation>.from(_queue, growable: false);
+      final encoded = snapshot.length >= 20
+          ? await compute(_encodeMutationsIsolate, snapshot)
+          : _encodeMutationsIsolate(snapshot);
       if (epoch != _cacheEpoch) return;
       await SecureStorageService.instance.putAndPurgeLegacy(
         kQueuePrefKey,
@@ -794,12 +797,10 @@ class OfflineMutationQueue {
     try {
       final epoch = _cacheEpoch;
       final storageEpoch = SecureStorageService.instance.clearEpoch;
-      final jsonList = _conflictLog
-          .map((c) => c.toJson())
-          .toList(growable: false);
-      final encoded = jsonList.length >= 20
-          ? await compute(_encodeJsonListIsolate, jsonList)
-          : json.encode(jsonList);
+      final snapshot = List<ConflictRecord>.from(_conflictLog, growable: false);
+      final encoded = snapshot.length >= 20
+          ? await compute(_encodeConflictsIsolate, snapshot)
+          : _encodeConflictsIsolate(snapshot);
       if (epoch != _cacheEpoch) return;
       await SecureStorageService.instance.putAndPurgeLegacy(
         kConflictsPrefKey,

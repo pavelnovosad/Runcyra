@@ -93,7 +93,11 @@ class AiChatService {
         .toList();
   }
 
-  static String _encodeJsonIsolate(Object payload) => jsonEncode(payload);
+  static String _encodeSessionsIsolate(List<ChatSession> sessions) =>
+      jsonEncode(sessions.map((s) => s.toJson()).toList(growable: false));
+
+  static String _encodeMessagesIsolate(List<ChatMessage> messages) =>
+      jsonEncode(messages.map((m) => m.toJson()).toList(growable: false));
 
   static void _storeMessagesInMemory(
     String sessionId,
@@ -369,10 +373,10 @@ class AiChatService {
     try {
       final epoch = _cacheEpoch;
       final storageEpoch = SecureStorageService.instance.clearEpoch;
-      final maps = sessions.map((s) => s.toJson()).toList(growable: false);
-      final String rawJson = maps.length >= 20
-          ? await compute(_encodeJsonIsolate, maps)
-          : jsonEncode(maps);
+      final snapshot = List<ChatSession>.from(sessions, growable: false);
+      final String rawJson = snapshot.length >= 20
+          ? await compute(_encodeSessionsIsolate, snapshot)
+          : _encodeSessionsIsolate(snapshot);
       if (epoch != _cacheEpoch) return;
       await SecureStorageService.instance.putAndPurgeLegacy(
         _sessionsCacheKey,
@@ -419,13 +423,17 @@ class AiChatService {
     try {
       final epoch = _cacheEpoch;
       final storageEpoch = SecureStorageService.instance.clearEpoch;
-      final capped = messages.length > _maxPersistedMessagesPerSession
-          ? messages.sublist(messages.length - _maxPersistedMessagesPerSession)
-          : messages;
-      final maps = capped.map((m) => m.toJson()).toList(growable: false);
-      final String rawJson = maps.length >= 25
-          ? await compute(_encodeJsonIsolate, maps)
-          : jsonEncode(maps);
+      final capped = List<ChatMessage>.from(
+        messages.length > _maxPersistedMessagesPerSession
+            ? messages.sublist(
+                messages.length - _maxPersistedMessagesPerSession,
+              )
+            : messages,
+        growable: false,
+      );
+      final String rawJson = capped.length >= 25
+          ? await compute(_encodeMessagesIsolate, capped)
+          : _encodeMessagesIsolate(capped);
       if (epoch != _cacheEpoch) return;
       final cacheKey = '$_messagesCacheKeyPrefix$sessionId';
       await SecureStorageService.instance.putAndPurgeLegacy(
