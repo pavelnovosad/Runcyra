@@ -9,6 +9,7 @@ import '../../models/xp_transaction.dart';
 import '../effects/celebration_service.dart';
 import '../haptic_service.dart';
 import '../aws/aws_backup_service.dart';
+import '../training/training_service.dart';
 
 /// Service managing discipline streak wagers (Loss Aversion commitment device).
 class StreakWagerService {
@@ -66,11 +67,28 @@ class StreakWagerService {
     required int amount,
     required int targetWorkouts,
     required UserProfileService profileService,
+    List<TrainingSession>? existingSessions,
+    DateTime? now,
   }) async {
     if (amount <= 0 || targetWorkouts <= 0) return false;
 
-    // Check if there is already an active wager for this week
-    final existing = await getActiveWager();
+    final currentTime = now ?? DateTime.now();
+
+    // Check if there is already an active wager for this week.
+    // Auto-resolve expired wagers from previous weeks so they never block new ones.
+    var existing = await getActiveWager();
+    if (existing != null &&
+        existing.isActive &&
+        currentTime.isAfter(existing.endDate)) {
+      final sessions =
+          existingSessions ?? await TrainingService().getAllTrainingSessions();
+      await syncWagerProgress(
+        sessions: sessions,
+        profileService: profileService,
+        now: currentTime,
+      );
+      existing = await getActiveWager();
+    }
     if (existing != null && existing.isActive) {
       debugPrint('[StreakWagerService] Active wager already in progress.');
       HapticService.warning();
@@ -84,10 +102,9 @@ class StreakWagerService {
       return false;
     }
 
-    final now = DateTime.now();
-    final monday = _getWeekStartMonday(now);
-    final sunday = _getWeekEndSunday(now);
-    final wagerId = 'wager_${now.millisecondsSinceEpoch}';
+    final monday = _getWeekStartMonday(currentTime);
+    final sunday = _getWeekEndSunday(currentTime);
+    final wagerId = 'wager_${currentTime.millisecondsSinceEpoch}';
 
     // 1. Deduct XP transaction
     await profileService.addXpTransaction(
@@ -95,7 +112,7 @@ class StreakWagerService {
         id: '${wagerId}_stake',
         amount: -amount,
         title: 'Sázka na disciplínu: $targetWorkouts tréninků',
-        timestamp: now,
+        timestamp: currentTime,
         type: XpTransactionType.other,
       ),
     );
@@ -109,7 +126,7 @@ class StreakWagerService {
       startDate: monday,
       endDate: sunday,
       status: StreakWagerStatus.active,
-      createdAt: now,
+      createdAt: currentTime,
     );
 
     final prefs = await SharedPreferences.getInstance();
@@ -127,28 +144,28 @@ class StreakWagerService {
   Future<StreakWager?> syncWagerProgress({
     required List<TrainingSession> sessions,
     required UserProfileService profileService,
+    DateTime? now,
   }) async {
     final wager = await getActiveWager();
     if (wager == null) return null;
 
-    final now = DateTime.now();
+    final currentTime = now ?? DateTime.now();
 
-    // Count qualifying sessions completed since wager start date
+    // Count qualifying sessions completed inclusively from Monday 00:00:00 to Sunday 23:59:59
     final weekWorkouts = sessions.where((s) {
-      return s.dateTime.isAfter(wager.startDate) &&
-          (s.dateTime.isBefore(wager.endDate) ||
-              s.dateTime.isAtSameMomentAs(wager.endDate));
+      return !s.dateTime.isBefore(wager.startDate) &&
+          !s.dateTime.isAfter(wager.endDate);
     }).length;
 
     var updatedWager = wager.copyWith(completedWorkouts: weekWorkouts);
 
     // If wager is still active but the week period has concluded (Sunday 23:59:59 passed)
-    if (wager.isActive && now.isAfter(wager.endDate)) {
+    if (wager.isActive && currentTime.isAfter(wager.endDate)) {
       if (weekWorkouts >= wager.targetWorkouts) {
         // WON! Double the XP returned!
         updatedWager = updatedWager.copyWith(
           status: StreakWagerStatus.won,
-          resolvedAt: now,
+          resolvedAt: currentTime,
         );
         final payout = wager.potentialReward;
         await profileService.addXpTransaction(
@@ -157,7 +174,7 @@ class StreakWagerService {
             amount: payout,
             title:
                 'Výhra ze sázky na disciplínu (${wager.targetWorkouts}/${wager.targetWorkouts})!',
-            timestamp: now,
+            timestamp: currentTime,
             type: XpTransactionType.other,
           ),
         );
@@ -167,7 +184,7 @@ class StreakWagerService {
         // LOST! Forfeited
         updatedWager = updatedWager.copyWith(
           status: StreakWagerStatus.lost,
-          resolvedAt: now,
+          resolvedAt: currentTime,
         );
         HapticService.error();
       }
@@ -191,7 +208,9 @@ class StreakWagerService {
   /// Cancels an active wager before any workouts start (emergency refund).
   Future<bool> cancelActiveWager(UserProfileService profileService) async {
     final wager = await getActiveWager();
-    if (wager == null || !wager.isActive) return false;
+    if (wager == null || !wager.isActive || wager.completedWorkouts > 0) {
+      return false;
+    }
 
     // Refund staked XP
     await profileService.addXpTransaction(

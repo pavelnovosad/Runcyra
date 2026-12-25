@@ -3771,6 +3771,12 @@ class AppStrings {
           'Zátěž ze síly, spánek i energetický příjem jsou v rovnováze.',
       "Standard sports macros matched to today's workout.":
           'Standardní sportovní makra podle dnešního tréninku.',
+      'Cancel wager & refund XP': 'Zrušit sázku a vrátit XP',
+      'SOLO WEEKLY TARGET': 'SOLO TÝDENNÍ CÍL',
+      'DIVISION STANDINGS ({count} RUNNERS)':
+          'DIVIZNÍ ŽEBŘÍČEK ({count} BĚŽCŮ)',
+      'Earn {xp} XP to promote': 'Získej {xp} XP k postupu',
+      'TOP 5 promote': 'TOP 5 postupuje',
       'Cloud sync is not configured in this build.':
           'Cloudová synchronizace není v tomto sestavení nastavena.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
@@ -8959,6 +8965,11 @@ class AppStrings {
           'Kraftbelastung, Schlaf und Energieaufnahme sind im Gleichgewicht.',
       "Standard sports macros matched to today's workout.":
           'Standard-Sportmakros passend zum heutigen Training.',
+      'Cancel wager & refund XP': 'Wette stornieren & XP erstatten',
+      'SOLO WEEKLY TARGET': 'SOLO-WOCHENZIEL',
+      'DIVISION STANDINGS ({count} RUNNERS)': 'LIGATABELLE ({count} LÄUFER)',
+      'Earn {xp} XP to promote': 'Sammle {xp} XP für den Aufstieg',
+      'TOP 5 promote': 'TOP 5 steigen auf',
       'Cloud sync is not configured in this build.':
           'Cloud-Sync ist in diesem Build nicht konfiguriert.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
@@ -14379,6 +14390,12 @@ class AppStrings {
           'La carga de fuerza, el sueño y la energía están equilibrados.',
       "Standard sports macros matched to today's workout.":
           'Macros deportivos estándar según el entreno de hoy.',
+      'Cancel wager & refund XP': 'Cancelar apuesta y recuperar XP',
+      'SOLO WEEKLY TARGET': 'OBJETIVO SEMANAL EN SOLITARIO',
+      'DIVISION STANDINGS ({count} RUNNERS)':
+          'CLASIFICACIÓN ({count} CORREDORES)',
+      'Earn {xp} XP to promote': 'Consigue {xp} XP para ascender',
+      'TOP 5 promote': 'TOP 5 ascienden',
       'Cloud sync is not configured in this build.':
           'La sincronización en la nube no está configurada en esta compilación.',
       'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':

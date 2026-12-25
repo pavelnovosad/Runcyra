@@ -221,16 +221,36 @@ class WeeklyLeagueService {
     );
   }
 
+  /// Minimum weekly XP required to promote from [tier] when competing solo
+  /// without a live multi-runner cohort.
+  static int soloPromotionXpThreshold(LeagueTier tier) {
+    switch (tier) {
+      case LeagueTier.bronze:
+        return 150;
+      case LeagueTier.silver:
+        return 250;
+      case LeagueTier.gold:
+        return 400;
+      case LeagueTier.tartan:
+        return 600;
+      case LeagueTier.diamond:
+        return 800;
+    }
+  }
+
   /// Evaluates promotion, retention, or relegation if a week has ended.
-  Future<bool> checkAndResolveSundayCut({required UserProfile profile}) async {
+  Future<bool> checkAndResolveSundayCut({
+    required UserProfile profile,
+    DateTime? now,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_cohortKey);
     if (raw == null) return false;
 
-    final now = DateTime.now();
+    final currentTime = now ?? DateTime.now();
     if (_cachedCohort != null &&
         _cachedCohortRaw == raw &&
-        now.isBefore(_cachedCohort!.weekEndDate)) {
+        currentTime.isBefore(_cachedCohort!.weekEndDate)) {
       return false;
     }
 
@@ -239,7 +259,7 @@ class WeeklyLeagueService {
       final cohort = LeagueCohort.fromJson(decoded);
 
       // If week hasn't ended yet, nothing to resolve
-      if (now.isBefore(cohort.weekEndDate)) {
+      if (currentTime.isBefore(cohort.weekEndDate)) {
         _cachedCohort = cohort;
         _cachedCohortRaw = raw;
         return false;
@@ -254,8 +274,21 @@ class WeeklyLeagueService {
       final currentTier = cohort.tier;
       var newTier = currentTier;
       final profileService = UserProfileService();
+      final resolvedXp = math.max(
+        user.weeklyPoints,
+        calculateUserWeeklyXp(profile, cohort.weekStartDate),
+      );
+      final isSoloCohort = cohort.participants.length <= 1;
 
-      if (user.rank <= LeagueCohort.promotionCutoff) {
+      final shouldPromote = isSoloCohort
+          ? resolvedXp >= soloPromotionXpThreshold(currentTier)
+          : resolvedXp > 0 && user.rank <= LeagueCohort.promotionCutoff;
+      final shouldRelegate =
+          !isSoloCohort &&
+          cohort.participants.length >= LeagueCohort.relegationCutoff &&
+          user.rank >= LeagueCohort.relegationCutoff;
+
+      if (shouldPromote) {
         // PROMOTION!
         if (currentTier.nextTier != null) {
           newTier = currentTier.nextTier!;
@@ -264,15 +297,15 @@ class WeeklyLeagueService {
         final bonusXp = currentTier.promotionXpBonus;
         await profileService.addXpTransaction(
           XpTransaction(
-            id: '${DateTime.now().millisecondsSinceEpoch}_league_promotion',
+            id: '${currentTime.millisecondsSinceEpoch}_league_promotion',
             amount: bonusXp,
             title: 'Postup do ${newTier.displayName}!',
-            timestamp: DateTime.now(),
+            timestamp: currentTime,
             type: XpTransactionType.other,
           ),
         );
         HapticService.success();
-      } else if (user.rank >= LeagueCohort.relegationCutoff) {
+      } else if (shouldRelegate) {
         // RELEGATION (with Bronze rookie protection)
         if (currentTier != LeagueTier.bronze &&
             currentTier.previousTier != null) {

@@ -10,6 +10,7 @@ import '../../models/user_profile.dart';
 import '../../services/gamification/streak_wager_service.dart';
 import '../../services/gamification/weekly_league_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../services/training/training_service.dart';
 import '../../widgets/gamification/streak_wager_modal.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
@@ -61,11 +62,14 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      final wagerFuture = _wagerService.getActiveWager();
-      final profile = _profile ?? await _profileService.getProfile();
-      final cohortFuture = _leagueService.getCohort(profile: profile);
-      final cohort = await cohortFuture;
-      final wager = await wagerFuture;
+      final sessions = await TrainingService().getAllTrainingSessions();
+      await _wagerService.syncWagerProgress(
+        sessions: sessions,
+        profileService: _profileService,
+      );
+      final profile = await _profileService.getProfile();
+      final cohort = await _leagueService.getCohort(profile: profile);
+      final wager = await _wagerService.getActiveWager();
 
       if (mounted) {
         setState(() {
@@ -634,6 +638,35 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
             ),
           ],
         ),
+        if (done == 0) ...[
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () async {
+                final cancelled = await _wagerService.cancelActiveWager(
+                  _profileService,
+                );
+                if (cancelled && mounted) {
+                  await _loadData();
+                }
+              },
+              icon: const Icon(
+                Icons.undo_rounded,
+                size: 16,
+                color: Color(0xFFFF9F0A),
+              ),
+              label: Text(
+                'Cancel wager & refund XP'.tr(context),
+                style: const TextStyle(
+                  color: Color(0xFFFF9F0A),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1058,9 +1091,13 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'DIVIZNÍ ŽEBŘÍČEK (30 BĚŽCŮ)',
-                  style: TextStyle(
+                Text(
+                  cohort.participants.length <= 1
+                      ? 'SOLO WEEKLY TARGET'.tr(context)
+                      : 'DIVISION STANDINGS ({count} RUNNERS)'.trWith({
+                          'count': cohort.participants.length.toString(),
+                        }, context),
+                  style: const TextStyle(
                     color: Color(0xFF8E8E93),
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -1068,9 +1105,15 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                   ),
                 ),
                 Text(
-                  'TOP 5 postupuje ⬆️',
-                  style: TextStyle(
-                    color: const Color(0xFF30D158),
+                  cohort.participants.length <= 1
+                      ? 'Earn {xp} XP to promote'.trWith({
+                          'xp': WeeklyLeagueService.soloPromotionXpThreshold(
+                            tier,
+                          ).toString(),
+                        }, context)
+                      : 'TOP 5 promote'.tr(context),
+                  style: const TextStyle(
+                    color: Color(0xFF30D158),
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                   ),

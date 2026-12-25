@@ -17,6 +17,7 @@ import '../app_refresh_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../security/secure_storage_service.dart';
 import '../aws/aws_config.dart';
+import '../gamification/streak_wager_service.dart';
 import '../xp_service.dart';
 import '../wellness/wellness_service.dart';
 import '../wellness/biometrics_analyzer_service.dart';
@@ -405,6 +406,16 @@ class TrainingService {
         await xpService.processNewWorkout(
           normalizedSession,
           allSessionsOverride: sessions,
+        );
+      }
+      try {
+        await StreakWagerService.instance.syncWagerProgress(
+          sessions: sessions,
+          profileService: UserProfileService(),
+        );
+      } catch (e) {
+        debugPrint(
+          '[TrainingService] Failed to sync streak wager progress: $e',
         );
       }
       if (epoch != _cacheEpoch ||
