@@ -2692,12 +2692,15 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                             CyraFocusableTap(
                               semanticLabel: 'Delete meal'.tr(context),
                               onTap: () => widget.onMealDelete!(item),
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: Icon(
-                                  Icons.close_rounded,
-                                  size: 15,
-                                  color: Color(0xFF8E8E93),
+                              child: const SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: Center(
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 15,
+                                    color: Color(0xFF8E8E93),
+                                  ),
                                 ),
                               ),
                             ),

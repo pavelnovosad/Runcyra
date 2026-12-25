@@ -408,16 +408,18 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Teplota vzduchu (°C)',
-                            style: TextStyle(
+                          Text(
+                            'Teplota vzduchu (${UnitPreferencesService.instance.temperatureUnit})',
+                            style: const TextStyle(
                               color: AppTheme.shellText,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
-                            '${_temperatureC.toStringAsFixed(0)} °C',
+                            UnitPreferencesService.instance.formatTemperature(
+                              _temperatureC,
+                            ),
                             style: const TextStyle(
                               color: _accentCoral,
                               fontSize: 14,
@@ -688,8 +690,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         const SizedBox(height: 10),
                         Text(
                           _temperatureC > 25.0 || _altitudeMeters > 800.0
-                              ? 'Pozor na vysoký klimatický stres! Běh v teplotě ${_temperatureC.toStringAsFixed(0)} °C a výšce ${_altitudeMeters.toStringAsFixed(0)} m vyžaduje posun svalových i kardiovaskulárních prahů o +${adjustedPenaltyPct.toStringAsFixed(1)} % (korekční faktor: ${_climatePenaltyFactor.toStringAsFixed(3)}x). Pokud bys v těchto podmínkách běžel své standardní prahové tempo (${_formatPace(_thresholdPaceSec)}), zátěž pro srdce by odpovídala intervalovému VO2max úsilí, což povede k rychlému zakyselení a přetížení. Pro zachování správného tréninkového přínosu uprav své tempové prahy na doporučených ${_formatPace(_thresholdPaceSec * _climatePenaltyFactor)}.'
-                              : 'Optimální klimatické podmínky pro trénink. Teplota ${_temperatureC.toStringAsFixed(0)} °C a minimální nadmořská výška ti umožňují plně využít baseline tempo zón bez penalizace. Užívej si maximální dodávku kyslíku do svalů a plnou oběhovou stabilitu.',
+                              ? 'Pozor na vysoký klimatický stres! Běh v teplotě ${UnitPreferencesService.instance.formatTemperature(_temperatureC)} a výšce ${UnitPreferencesService.instance.formatElevation(_altitudeMeters)} vyžaduje posun svalových i kardiovaskulárních prahů o +${adjustedPenaltyPct.toStringAsFixed(1)} % (korekční faktor: ${_climatePenaltyFactor.toStringAsFixed(3)}x). Pokud bys v těchto podmínkách běžel své standardní prahové tempo (${_formatPace(_thresholdPaceSec)}), zátěž pro srdce by odpovídala intervalovému VO2max úsilí, což povede k rychlému zakyselení a přetížení. Pro zachování správného tréninkového přínosu uprav své tempové prahy na doporučených ${_formatPace(_thresholdPaceSec * _climatePenaltyFactor)}.'
+                              : 'Optimální klimatické podmínky pro trénink. Teplota ${UnitPreferencesService.instance.formatTemperature(_temperatureC)} a minimální nadmořská výška ti umožňují plně využít baseline tempo zón bez penalizace. Užívej si maximální dodávku kyslíku do svalů a plnou oběhovou stabilitu.',
                           style: const TextStyle(
                             color: AppTheme.shellMuted,
                             fontSize: 12,

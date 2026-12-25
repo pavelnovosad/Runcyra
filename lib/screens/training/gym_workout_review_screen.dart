@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -178,7 +179,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Trénink uložen (${_currentWorkout.totalVolumeKg.toStringAsFixed(0)} kg, ${_currentWorkout.totalSetsCount} sérií)',
+                'Trénink uložen (${UnitPreferencesService.instance.formatWeight(_currentWorkout.totalVolumeKg, decimals: 0)}, ${_currentWorkout.totalSetsCount} sérií)',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
@@ -382,9 +383,14 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
         Expanded(
           child: _buildMetricCard(
             label: 'OBJEM VÁHY',
-            value: workout.totalVolumeKg >= 1000
-                ? '${(workout.totalVolumeKg / 1000).toStringAsFixed(1)} t'
-                : '${workout.totalVolumeKg.toStringAsFixed(0)} kg',
+            value: UnitPreferencesService.instance.isImperial
+                ? UnitPreferencesService.instance.formatWeight(
+                    workout.totalVolumeKg,
+                    decimals: 0,
+                  )
+                : (workout.totalVolumeKg >= 1000
+                      ? '${(workout.totalVolumeKg / 1000).toStringAsFixed(1)} t'
+                      : '${workout.totalVolumeKg.toStringAsFixed(0)} kg'),
             color: AppTheme.cyanAccent,
           ),
         ),
@@ -671,7 +677,12 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                 children: [
                                   Semantics(
                                     button: true,
-                                    label: 'Snížit váhu o 2,5 kg',
+                                    label:
+                                        UnitPreferencesService
+                                            .instance
+                                            .isImperial
+                                        ? 'Snížit váhu o 5 lb'
+                                        : 'Snížit váhu o 2,5 kg',
                                     child: CyraFocusableTap(
                                       onTap: () => _updateSetWeight(
                                         exIndex,
@@ -689,7 +700,18 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '${setItem.weight.toStringAsFixed(setItem.weight % 1 == 0 ? 0 : 1)} kg',
+                                    UnitPreferencesService.instance
+                                        .formatWeight(
+                                          setItem.weight,
+                                          decimals:
+                                              UnitPreferencesService
+                                                  .instance
+                                                  .isImperial
+                                              ? 1
+                                              : (setItem.weight % 1 == 0
+                                                    ? 0
+                                                    : 1),
+                                        ),
                                     style: const TextStyle(
                                       color: AppTheme.shellText,
                                       fontSize: 13,
@@ -698,7 +720,12 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                   ),
                                   Semantics(
                                     button: true,
-                                    label: 'Zvýšit váhu o 2,5 kg',
+                                    label:
+                                        UnitPreferencesService
+                                            .instance
+                                            .isImperial
+                                        ? 'Zvýšit váhu o 5 lb'
+                                        : 'Zvýšit váhu o 2,5 kg',
                                     child: CyraFocusableTap(
                                       onTap: () => _updateSetWeight(
                                         exIndex,

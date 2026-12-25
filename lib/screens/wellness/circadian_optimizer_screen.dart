@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
+import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
 
 class CircadianOptimizerScreen extends StatefulWidget {
@@ -172,6 +173,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SimulatedLabBanner(),
+              const SizedBox(height: 12),
               // Header description
               const Text(
                 'CIRKADIÁNNÍ JET LAG ENGINE & SLEEP HYGIENE',

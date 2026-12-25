@@ -190,13 +190,16 @@ class _ShoewiseRoutePlannerScreenState
         ),
         title: Column(
           children: [
-            Text(
-              'AI Shoewise Route Planner'.tr(),
-              style: const TextStyle(
-                color: _textWhite,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                letterSpacing: -0.3,
+            Semantics(
+              header: true,
+              child: Text(
+                'AI Shoewise Route Planner'.tr(),
+                style: const TextStyle(
+                  color: _textWhite,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  letterSpacing: -0.3,
+                ),
               ),
             ),
             const SizedBox(height: 2),
@@ -859,7 +862,9 @@ class _ShoewiseRoutePlannerScreenState
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     Text(
-                      dist.toStringAsFixed(1),
+                      UnitPreferencesService.instance
+                          .distanceInPreferredUnit(dist)
+                          .toStringAsFixed(1),
                       style: const TextStyle(
                         color: _textWhite,
                         fontSize: 20,
@@ -869,9 +874,9 @@ class _ShoewiseRoutePlannerScreenState
                       ),
                     ),
                     const SizedBox(width: 3),
-                    const Text(
-                      'km',
-                      style: TextStyle(
+                    Text(
+                      UnitPreferencesService.instance.distanceUnit,
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1187,7 +1192,10 @@ class _ShoewiseRoutePlannerScreenState
             child: Row(
               children: [
                 Text(
-                  '${weather.temperature.toStringAsFixed(1)}°C',
+                  UnitPreferencesService.instance.formatTemperature(
+                    weather.temperature,
+                    decimals: 1,
+                  ),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,
@@ -1211,7 +1219,7 @@ class _ShoewiseRoutePlannerScreenState
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        'Pocitová při běhu: ~${plan.perceivedRunningTemp.round()}°C (metabolický záhřev)',
+                        'Pocitová při běhu: ~${UnitPreferencesService.instance.formatTemperature(plan.perceivedRunningTemp)} (metabolický záhřev)',
                         style: const TextStyle(
                           color: _appleCyan,
                           fontSize: 11,
@@ -1657,7 +1665,7 @@ class _ShoewiseRoutePlannerScreenState
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '+${route.elevationGainMeters.toStringAsFixed(0)} m',
+                          '+${UnitPreferencesService.instance.formatElevation(route.elevationGainMeters)}',
                           style: const TextStyle(
                             color: _appleCyan,
                             fontSize: 11,

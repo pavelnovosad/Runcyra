@@ -18,6 +18,7 @@ import '../../models/training/exercise_models.dart';
 import '../../models/training_session.dart';
 import '../../services/training/gym_workout_service.dart';
 import '../../services/training/training_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../training/live_gym_workout_screen.dart';
 import 'gym_anatomy/realistic_muscle_model_painter.dart';
 import '../../theme/app_motion.dart';
@@ -261,9 +262,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         final sets = w['loggedSets'] ?? 3;
         final ton = w['loggedTonnage'];
         if (weight != null && reps != null) {
-          final tonStr = ton is num ? ' = ${ton.toInt()} kg' : '';
+          final tonStr = ton is num
+              ? ' = ${UnitPreferencesService.instance.formatWeight(ton.toDouble(), decimals: 0)}'
+              : '';
           list.add(
-            '$name ($sets×$reps op. • ${(weight as num).toInt()} kg$tonStr)',
+            '$name ($sets×$reps op. • ${UnitPreferencesService.instance.formatWeight((weight as num).toDouble(), decimals: 0)}$tonStr)',
           );
         } else {
           list.add('$name ($sets série)');
@@ -3811,7 +3814,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${_currentWorkoutTonnage.toInt()} kg ($_currentWorkoutSets sérií • $_currentWorkoutReps op.)',
+                        '${UnitPreferencesService.instance.formatWeight(_currentWorkoutTonnage, decimals: 0)} ($_currentWorkoutSets sérií • $_currentWorkoutReps op.)',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12.5,
@@ -4568,7 +4571,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             ),
                           ),
                           Text(
-                            '${wt.toInt()} kg  ➜  ${ton.toInt()} kg',
+                            '${UnitPreferencesService.instance.formatWeight(wt.toDouble(), decimals: 0)}  ➜  ${UnitPreferencesService.instance.formatWeight(ton.toDouble(), decimals: 0)}',
                             style: const TextStyle(
                               color: Color(0xFFFFD60A),
                               fontSize: 11,

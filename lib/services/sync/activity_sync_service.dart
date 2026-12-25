@@ -222,7 +222,9 @@ class ActivitySyncService {
           result.upgradedCount > 0 ||
           result.removedDuplicatesCount > 0;
       if (hasChanges) {
-        AppRefreshService.instance.bump();
+        AppRefreshService.instance.bump(
+          domains: const {RefreshDomain.training, RefreshDomain.athletics},
+        );
       }
       return result;
     } catch (e, st) {

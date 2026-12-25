@@ -293,7 +293,9 @@ class _RouteElevationProfileSheetState
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '${extremes.totalAscentM.round()} m',
+                    UnitPreferencesService.instance.formatElevation(
+                      extremes.totalAscentM,
+                    ),
                     style: const TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
@@ -313,7 +315,9 @@ class _RouteElevationProfileSheetState
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '${extremes.totalDescentM.round()} m',
+                    UnitPreferencesService.instance.formatElevation(
+                      extremes.totalDescentM,
+                    ),
                     style: const TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
@@ -402,78 +406,85 @@ class _RouteElevationProfileSheetState
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child:
-                  ValueListenableBuilder<
-                    ({double? fraction, RouteElevationPoint? point})
-                  >(
-                    valueListenable: _scrubNotifier,
-                    builder: (context, scrub, _) {
-                      final scrubFraction = scrub.fraction;
-                      final activeScrubPoint = scrub.point;
-                      return Stack(
-                        children: [
-                          RepaintBoundary(
-                            child: CustomPaint(
-                              size: Size(width, height),
-                              painter: _ElevationProfilePainter(
-                                route: route,
-                                scrubFraction: scrubFraction,
-                              ),
+              child: ValueListenableBuilder<({double? fraction, RouteElevationPoint? point})>(
+                valueListenable: _scrubNotifier,
+                builder: (context, scrub, _) {
+                  final scrubFraction = scrub.fraction;
+                  final activeScrubPoint = scrub.point;
+                  return Stack(
+                    children: [
+                      RepaintBoundary(
+                        child: Semantics(
+                          image: true,
+                          label:
+                              'Elevation profile, ${UnitPreferencesService.instance.formatDistance(route.totalDistanceKm, decimals: 1)}, '
+                              'ascent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalAscentM)}, '
+                              'descent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalDescentM)}, '
+                              'peak ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.maxAltitudeM)}',
+                          child: CustomPaint(
+                            size: Size(width, height),
+                            painter: _ElevationProfilePainter(
+                              route: route,
+                              scrubFraction: scrubFraction,
+                              isImperial:
+                                  UnitPreferencesService.instance.isImperial,
                             ),
                           ),
+                        ),
+                      ),
 
-                          // Scrubber tooltip bubble
-                          if (activeScrubPoint != null && scrubFraction != null)
-                            Positioned(
-                              left: (scrubFraction * width - 60).clamp(
-                                6.0,
-                                width - 126.0,
-                              ),
-                              top: 6,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1C1C1E),
-                                  borderRadius: BorderRadius.circular(8),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 6,
-                                      offset: Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '${activeScrubPoint.elevationMeters.round()} m n. m.',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${UnitPreferencesService.instance.formatDistance(activeScrubPoint.distanceKm, decimals: 1)} | '
-                                      '${activeScrubPoint.slopePercent > 0 ? "+" : ""}${activeScrubPoint.slopePercent.toStringAsFixed(1)}%',
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        color: Colors.grey.shade300,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                      // Scrubber tooltip bubble
+                      if (activeScrubPoint != null && scrubFraction != null)
+                        Positioned(
+                          left: (scrubFraction * width - 60).clamp(
+                            6.0,
+                            width - 126.0,
+                          ),
+                          top: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                        ],
-                      );
-                    },
-                  ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1C1C1E),
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Colors.black26,
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${activeScrubPoint.elevationMeters.round()} m n. m.',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  '${UnitPreferencesService.instance.formatDistance(activeScrubPoint.distanceKm, decimals: 1)} | '
+                                  '${activeScrubPoint.slopePercent > 0 ? "+" : ""}${activeScrubPoint.slopePercent.toStringAsFixed(1)}%',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    color: Colors.grey.shade300,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         );
@@ -865,8 +876,13 @@ class _ElevationProfilePainter extends CustomPainter {
 
   final PlannedRoute route;
   final double? scrubFraction;
+  final bool isImperial;
 
-  _ElevationProfilePainter({required this.route, required this.scrubFraction});
+  _ElevationProfilePainter({
+    required this.route,
+    required this.scrubFraction,
+    required this.isImperial,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -916,7 +932,9 @@ class _ElevationProfilePainter extends CustomPainter {
       }
 
       final labelPainter = _cachedTextPainter(
-        '${guideAlt.round()} m',
+        isImperial
+            ? '${(guideAlt * UnitPreferencesService.metersToFeet).round()} ft'
+            : '${guideAlt.round()} m',
         TextStyle(
           fontSize: 10,
           color: Colors.grey.shade600,
@@ -1019,7 +1037,9 @@ class _ElevationProfilePainter extends CustomPainter {
 
     // Text for summit peak
     final summitPainter = _cachedTextPainter(
-      '${extremes.maxAltitudeM.round()} m',
+      isImperial
+          ? '${(extremes.maxAltitudeM * UnitPreferencesService.metersToFeet).round()} ft'
+          : '${extremes.maxAltitudeM.round()} m',
       const TextStyle(
         fontSize: 10,
         fontWeight: FontWeight.w800,
@@ -1078,7 +1098,9 @@ class _ElevationProfilePainter extends CustomPainter {
           baselinePaint,
         );
         final tp = _cachedTextPainter(
-          '$km km',
+          isImperial
+              ? '${(km * UnitPreferencesService.kmToMiles).toStringAsFixed(1)} mi'
+              : '$km km',
           TextStyle(
             fontSize: 10,
             color: Colors.grey.shade700,
@@ -1170,6 +1192,7 @@ class _ElevationProfilePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ElevationProfilePainter oldDelegate) {
     return oldDelegate.scrubFraction != scrubFraction ||
-        oldDelegate.route != route;
+        oldDelegate.route != route ||
+        oldDelegate.isImperial != isImperial;
   }
 }

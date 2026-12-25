@@ -333,30 +333,36 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                       Row(
                         children: [
                           Expanded(
-                            child: TextField(
-                              controller: amountController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              style: const TextStyle(
-                                color: AppTheme.shellText,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
-                              ),
-                              decoration: InputDecoration(
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
-                                border: InputBorder.none,
-                                hintText: '0',
-                                hintStyle: TextStyle(
-                                  color: AppTheme.shellMuted.withValues(
-                                    alpha: 0.5,
+                            child: Semantics(
+                              label: 'Amount'.tr(),
+                              textField: true,
+                              child: TextField(
+                                controller: amountController,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                style: const TextStyle(
+                                  color: AppTheme.shellText,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  border: InputBorder.none,
+                                  hintText: '0',
+                                  hintStyle: TextStyle(
+                                    color: AppTheme.shellMuted.withValues(
+                                      alpha: 0.5,
+                                    ),
                                   ),
                                 ),
+                                onChanged: (_) => setDialogState(() {}),
                               ),
-                              onChanged: (_) => setDialogState(() {}),
                             ),
                           ),
                           Row(

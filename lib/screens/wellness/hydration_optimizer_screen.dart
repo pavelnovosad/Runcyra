@@ -3,7 +3,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
+import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 
 class HydrationOptimizerScreen extends StatefulWidget {
   const HydrationOptimizerScreen({super.key});
@@ -187,6 +189,8 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SimulatedLabBanner(),
+              const SizedBox(height: 12),
               // Header title
               const Text(
                 'METABOLICKÁ ROVNOVÁHA A HYDRO-DIAL',
@@ -366,16 +370,20 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Vnější okolní teplota (°C)',
-                                style: TextStyle(
+                              Text(
+                                'Vnější okolní teplota (${UnitPreferencesService.instance.temperatureUnit})',
+                                style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               Text(
-                                '${_ambientTemperature.toStringAsFixed(1)} °C',
+                                UnitPreferencesService.instance
+                                    .formatTemperature(
+                                      _ambientTemperature,
+                                      decimals: 1,
+                                    ),
                                 style: const TextStyle(
                                   color: _neonGold,
                                   fontSize: 12,
@@ -731,7 +739,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               },
                             ),
                             Text(
-                              '${_userWeightKg.toStringAsFixed(0)} kg',
+                              UnitPreferencesService.instance.formatWeight(
+                                _userWeightKg,
+                                decimals: 0,
+                              ),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -796,8 +807,8 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text(
+                        children: [
+                          const Text(
                             'KOFEINOVÝ ZÁVODNÍ ROZPIS',
                             style: TextStyle(
                               color: _neonCyan,
@@ -805,8 +816,8 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(height: 6),
-                          Text(
+                          const SizedBox(height: 6),
+                          const Text(
                             '150mg 45 min před',
                             style: TextStyle(
                               color: Colors.white,
@@ -814,17 +825,17 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
-                            '+ 50mg každých 10km',
-                            style: TextStyle(
+                            '+ 50mg každých ${UnitPreferencesService.instance.formatDistance(10, decimals: 0)}',
+                            style: const TextStyle(
                               color: _neonGold,
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(height: 4),
-                          Text(
+                          const SizedBox(height: 4),
+                          const Text(
                             'Zvyšuje svalovou excitaci a potlačuje RPE.',
                             style: TextStyle(color: _textMuted, fontSize: 8),
                           ),

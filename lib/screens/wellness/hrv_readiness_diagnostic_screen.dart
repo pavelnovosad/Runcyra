@@ -607,11 +607,15 @@ class _HrvReadinessDiagnosticScreenState
               alignment: Alignment.center,
               children: [
                 RepaintBoundary(
-                  child: CustomPaint(
-                    size: const Size(176, 176),
-                    painter: _ReadinessDialPainter(
-                      score: score.toDouble(),
-                      tierColor: tierColor,
+                  child: Semantics(
+                    image: true,
+                    label: 'Readiness gauge: $score out of 100',
+                    child: CustomPaint(
+                      size: const Size(176, 176),
+                      painter: _ReadinessDialPainter(
+                        score: score.toDouble(),
+                        tierColor: tierColor,
+                      ),
                     ),
                   ),
                 ),
@@ -1031,10 +1035,15 @@ class _HrvReadinessDiagnosticScreenState
             height: 170,
             width: double.infinity,
             child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _PoincarePlotPainter(
-                  rrIntervals: sample.rrIntervalsMs,
-                  accentColor: sample.tier.color,
+              child: Semantics(
+                image: true,
+                label:
+                    'Poincare HRV scatter plot, ${sample.rrIntervalsMs.length} RR intervals',
+                child: CustomPaint(
+                  painter: _PoincarePlotPainter(
+                    rrIntervals: sample.rrIntervalsMs,
+                    accentColor: sample.tier.color,
+                  ),
                 ),
               ),
             ),

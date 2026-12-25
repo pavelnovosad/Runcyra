@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/aws/aws_auth_service.dart';
 import '../../services/aws/aws_backup_service.dart';
+import '../../services/aws/aws_config.dart';
 import '../../services/haptic_service.dart';
 import '../../services/app_refresh_service.dart';
 import '../../screens/profile/privacy_policy_screen.dart';
@@ -716,7 +717,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
     return CyraGroupedSection(
       header: 'PROFILE & CLOUD ACCOUNT'.tr(context),
       footer:
-          'Workout data, personal records, and biometrics are encrypted in the cloud.'
+          'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.'
               .tr(context),
       children: [
         // 1. Profile Banner Tile
@@ -813,21 +814,28 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                         // Dynamic sync status pill (reflects real errors and pending changes)
                         Builder(
                           builder: (_) {
+                            final isCloudConfigured = AwsConfig.isConfigured;
                             final err = (_syncStatus?.lastError ?? '').trim();
                             final hasError = err.isNotEmpty;
                             final isPending =
                                 _syncStatus?.pendingChanges == true;
-                            final Color badgeColor = hasError
+                            final Color badgeColor = !isCloudConfigured
+                                ? const Color(0xFF64748B)
+                                : hasError
                                 ? const Color(0xFFB91C1C)
                                 : isPending
                                 ? const Color(0xFF92400E)
                                 : const Color(0xFF166534);
-                            final IconData badgeIcon = hasError
+                            final IconData badgeIcon = !isCloudConfigured
+                                ? Icons.cloud_off_rounded
+                                : hasError
                                 ? Icons.error_outline_rounded
                                 : isPending
                                 ? Icons.sync_problem_rounded
                                 : Icons.check_circle_rounded;
-                            final String badgeLabel = hasError
+                            final String badgeLabel = !isCloudConfigured
+                                ? 'Cloud unavailable'.tr(context)
+                                : hasError
                                 ? 'Backup error'.tr(context)
                                 : isPending
                                 ? 'Sync pending'.tr(context)
@@ -879,7 +887,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             backgroundColor: Color(0xFF007AFF),
           ),
           title: 'Sync now'.tr(context),
-          subtitle: 'Upload latest workouts to cloud'.tr(context),
+          subtitle: AwsConfig.isConfigured
+              ? 'Upload profile, plans, and settings to cloud'.tr(context)
+              : 'Cloud sync is not configured in this build.'.tr(context),
           trailing: _isSyncing
               ? SizedBox(
                   width: 20,
@@ -893,7 +903,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                   ),
                 )
               : null,
-          onTap: _isSyncing ? null : _handleManualSync,
+          onTap: (!AwsConfig.isConfigured || _isSyncing)
+              ? null
+              : _handleManualSync,
         ),
 
         // 3. Action: Cloud Restore
@@ -903,7 +915,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             backgroundColor: Color(0xFF34C759),
           ),
           title: 'Restore from backup'.tr(context),
-          subtitle: 'Download workouts and PRs from cloud'.tr(context),
+          subtitle: AwsConfig.isConfigured
+              ? 'Download profile, plans, and settings from cloud'.tr(context)
+              : 'Cloud sync is not configured in this build.'.tr(context),
           trailing: _isRestoring
               ? SizedBox(
                   width: 20,
@@ -917,7 +931,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                   ),
                 )
               : null,
-          onTap: _isRestoring ? null : _handleManualRestore,
+          onTap: (!AwsConfig.isConfigured || _isRestoring)
+              ? null
+              : _handleManualRestore,
         ),
 
         // 4. Action: Diagnostics Sheet
@@ -1050,7 +1066,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
     return CyraGroupedSection(
       header: 'CLOUD BACKUP & SYNC'.tr(context),
       footer:
-          'Sign in for automatic encrypted backup of workouts, biometrics, and cross-device sync.'
+          'Sign in to sync your profile, training plans, and settings. Workouts, GPS routes, and health/nutrition logs remain device-only.'
               .tr(context),
       children: [
         Padding(
@@ -1070,7 +1086,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Sign in with Google or Apple to keep your training data, personal records, and biomechanics safe.'
+                'Sign in with Google or Apple to keep your athlete profile, plans, and preferences synced across devices.'
                     .tr(context),
                 style: const TextStyle(
                   color: Color(0xFF48484A),

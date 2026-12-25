@@ -1285,6 +1285,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: Text('Edit Name'.tr()),
         content: TextField(
           controller: controller,
+          autofillHints: const [AutofillHints.name],
           decoration: InputDecoration(
             labelText: 'Name'.tr(),
             border: OutlineInputBorder(),

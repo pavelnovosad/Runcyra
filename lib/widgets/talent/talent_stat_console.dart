@@ -515,7 +515,9 @@ class _StatRail extends StatelessWidget {
                 onTap: canSpend ? onAllocate : null,
                 borderRadius: BorderRadius.circular(7),
                 child: Container(
-                  padding: const EdgeInsets.all(3),
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(7),

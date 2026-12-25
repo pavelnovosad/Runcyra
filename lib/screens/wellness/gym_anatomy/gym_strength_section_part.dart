@@ -294,12 +294,16 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
   }
 
   String _formatKg(double kg) {
-    final rounded = kg.round();
+    final rounded = UnitPreferencesService.instance
+        .weightInPreferredUnit(kg)
+        .round();
     return rounded.toString().replaceAllMapped(
       RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
       (m) => '${m[1]} ',
     );
   }
+
+  String _weightUnit() => UnitPreferencesService.instance.weightUnit;
 
   String _formatShortDate(DateTime dt) {
     final now = DateTime.now();
@@ -473,7 +477,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 Expanded(
                   child: _buildDarkStatColumn(
                     label: 'TONÁŽ (7 D)',
-                    value: '${_formatKg(weeklyTonnage)} kg',
+                    value: '${_formatKg(weeklyTonnage)} ${_weightUnit()}',
                   ),
                 ),
                 Container(
@@ -496,7 +500,10 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   child: _buildDarkStatColumn(
                     label: topPr != null ? 'TOP e1RM' : 'NOHY READY',
                     value: topPr != null
-                        ? '${topPr.bestEstimated1RM.toStringAsFixed(0)} kg'
+                        ? UnitPreferencesService.instance.formatWeight(
+                            topPr.bestEstimated1RM,
+                            decimals: 0,
+                          )
                         : '${100 - fatiguePct} %',
                     highlight: topPr != null
                         ? const Color(0xFF30D158)
@@ -683,7 +690,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                '${_formatShortDate(w.timestamp)} · ${w.totalSetsCount} sérií · ${_formatKg(w.totalVolumeKg)} kg',
+                                                '${_formatShortDate(w.timestamp)} · ${w.totalSetsCount} sérií · ${_formatKg(w.totalVolumeKg)} ${_weightUnit()}',
                                                 style: const TextStyle(
                                                   color: AppTheme.shellMuted,
                                                   fontSize: 11.5,
@@ -879,61 +886,65 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
           ),
-          child: TextField(
-            controller: _exerciseSearchController,
-            onChanged: (v) {
-              _exerciseSearchDebounce?.cancel();
-              if (v.isEmpty) {
-                _setAtlasState(() => _exerciseSearchQuery = '');
-                return;
-              }
-              _exerciseSearchDebounce = Timer(
-                const Duration(milliseconds: 180),
-                () {
-                  if (!mounted) return;
-                  _setAtlasState(() => _exerciseSearchQuery = v);
-                },
-              );
-            },
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w500,
-            ),
-            decoration: InputDecoration(
-              hintText: 'Hledat cvik, sval nebo přínos pro běh…',
-              hintStyle: const TextStyle(
-                color: AppTheme.shellMuted,
-                fontSize: 13,
+          child: Semantics(
+            label: 'Hledat cvik, sval nebo přínos pro běh',
+            textField: true,
+            child: TextField(
+              controller: _exerciseSearchController,
+              onChanged: (v) {
+                _exerciseSearchDebounce?.cancel();
+                if (v.isEmpty) {
+                  _setAtlasState(() => _exerciseSearchQuery = '');
+                  return;
+                }
+                _exerciseSearchDebounce = Timer(
+                  const Duration(milliseconds: 180),
+                  () {
+                    if (!mounted) return;
+                    _setAtlasState(() => _exerciseSearchQuery = v);
+                  },
+                );
+              },
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
               ),
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                color: AppTheme.shellMuted,
-                size: 19,
-              ),
-              suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _exerciseSearchController,
-                builder: (context, value, _) {
-                  if (value.text.isEmpty) return const SizedBox.shrink();
-                  return IconButton(
-                    tooltip: 'Clear'.tr(context),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: AppTheme.shellMuted,
-                    ),
-                    onPressed: () {
-                      _exerciseSearchDebounce?.cancel();
-                      _exerciseSearchController.clear();
-                      _setAtlasState(() => _exerciseSearchQuery = '');
-                    },
-                  );
-                },
-              ),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 11,
+              decoration: InputDecoration(
+                hintText: 'Hledat cvik, sval nebo přínos pro běh…',
+                hintStyle: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 13,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: AppTheme.shellMuted,
+                  size: 19,
+                ),
+                suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _exerciseSearchController,
+                  builder: (context, value, _) {
+                    if (value.text.isEmpty) return const SizedBox.shrink();
+                    return IconButton(
+                      tooltip: 'Clear'.tr(context),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: AppTheme.shellMuted,
+                      ),
+                      onPressed: () {
+                        _exerciseSearchDebounce?.cancel();
+                        _exerciseSearchController.clear();
+                        _setAtlasState(() => _exerciseSearchQuery = '');
+                      },
+                    );
+                  },
+                ),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
               ),
             ),
           ),
@@ -1321,9 +1332,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       [
                         if (prevSets.isNotEmpty)
                           'Naposledy: ${prevSets.length}×${prevSets.first.reps}'
-                              '${prevSets.first.weight > 0 ? " • ${prevSets.first.weight.toStringAsFixed(prevSets.first.weight % 1 == 0 ? 0 : 1)} kg" : ""}',
+                              '${prevSets.first.weight > 0 ? " • ${UnitPreferencesService.instance.formatWeight(prevSets.first.weight, decimals: UnitPreferencesService.instance.isImperial ? 1 : (prevSets.first.weight % 1 == 0 ? 0 : 1))}" : ""}',
                         if (pr != null && pr.bestEstimated1RM > 0)
-                          'PR e1RM: ${pr.bestEstimated1RM.toStringAsFixed(1)} kg',
+                          'PR e1RM: ${UnitPreferencesService.instance.formatWeight(pr.bestEstimated1RM)}',
                       ].join('  ·  '),
                       style: const TextStyle(
                         color: Color(0xFF1B6E30),
@@ -1727,7 +1738,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   if (pr != null && pr.bestEstimated1RM > 0) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Dosavadní rekord: max ${pr.maxWeightKg.toStringAsFixed(1)} kg · e1RM ${pr.bestEstimated1RM.toStringAsFixed(1)} kg',
+                      'Dosavadní rekord: max ${UnitPreferencesService.instance.formatWeight(pr.maxWeightKg)} · e1RM ${UnitPreferencesService.instance.formatWeight(pr.bestEstimated1RM)}',
                       style: const TextStyle(
                         color: Color(0xFF248A3D),
                         fontSize: 11.5,
@@ -1779,11 +1790,17 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       const SizedBox(width: 8),
                       Expanded(
                         child: _buildNumberInputTile(
-                          title: 'VÁHA (KG)',
-                          value: weight.toStringAsFixed(
-                            weight.truncateToDouble() == weight ? 0 : 1,
-                          ),
-                          unit: weight <= 0 ? 'vlastní' : 'kg',
+                          title: 'VÁHA (${_weightUnit().toUpperCase()})',
+                          value: UnitPreferencesService.instance
+                              .weightInPreferredUnit(weight)
+                              .toStringAsFixed(
+                                UnitPreferencesService.instance.isImperial
+                                    ? 1
+                                    : (weight.truncateToDouble() == weight
+                                          ? 0
+                                          : 1),
+                              ),
+                          unit: weight <= 0 ? 'vlastní' : _weightUnit(),
                           onDecrement: () {
                             if (weight >= 2.5) {
                               setModalState(() => weight -= 2.5);
@@ -1835,7 +1852,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                             children: [
                               Text(
                                 weight > 0
-                                    ? 'TONÁŽ DO TRÉNINKU ($sets × $reps × ${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg)'
+                                    ? 'TONÁŽ DO TRÉNINKU ($sets × $reps × ${UnitPreferencesService.instance.formatWeight(weight, decimals: UnitPreferencesService.instance.isImperial ? 1 : (weight % 1 == 0 ? 0 : 1))})'
                                     : 'OBJEM S VLASTNÍ VÁHOU ($sets × $reps ${isIso ? "s" : "opak."})',
                                 style: const TextStyle(
                                   color: Color(0xFFFF5E3A),
@@ -1847,7 +1864,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                               const SizedBox(height: 2),
                               Text(
                                 weight > 0
-                                    ? '+ ${_formatKg(totalTonnage)} kg${est1RM > 0 ? "  ·  e1RM ${est1RM.toStringAsFixed(1)} kg" : ""}'
+                                    ? '+ ${_formatKg(totalTonnage)} ${_weightUnit()}${est1RM > 0 ? "  ·  e1RM ${UnitPreferencesService.instance.formatWeight(est1RM)}" : ""}'
                                     : '${sets * reps} ${isIso ? "sekund celkem" : "opakování celkem"}',
                                 style: const TextStyle(
                                   color: AppTheme.shellText,
@@ -1934,7 +1951,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                               messenger.showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    'Uloženo: ${_shortExerciseName(fullName)} ($sets×$reps${weight > 0 ? " @ ${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg" : ""})$prText',
+                                    'Uloženo: ${_shortExerciseName(fullName)} ($sets×$reps${weight > 0 ? " @ ${UnitPreferencesService.instance.formatWeight(weight, decimals: UnitPreferencesService.instance.isImperial ? 1 : (weight % 1 == 0 ? 0 : 1))}" : ""})$prText',
                                   ),
                                 ),
                               );
@@ -1944,7 +1961,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                         isSaving
                             ? 'Ukládám…'
                             : (weight > 0
-                                  ? 'Uložit do tréninku (${_formatKg(totalTonnage)} kg)'
+                                  ? 'Uložit do tréninku (${_formatKg(totalTonnage)} ${_weightUnit()})'
                                   : 'Uložit do tréninku'),
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,

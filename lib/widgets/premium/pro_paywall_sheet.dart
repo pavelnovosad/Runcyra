@@ -198,7 +198,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
       });
     }
     try {
-      final offerings = await PaymentService.instance.getOfferingsSafely();
+      final offerings = await MonetizationService.instance.getOfferingsSafely();
       final currentOffering = offerings?.current;
       if (currentOffering != null &&
           currentOffering.availablePackages.isNotEmpty) {
@@ -314,13 +314,12 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
     setState(() => _isPurchasing = true);
 
     try {
-      final success = await PaymentService.instance.purchaseTier(
+      final success = await MonetizationService.instance.purchaseTier(
         _selectedTier,
         yearly: _isYearly,
       );
 
       if (success) {
-        await MonetizationService.instance.refreshSubscriptionStatus();
         widget.onPurchaseCompleted();
         if (mounted) {
           Navigator.of(context).pop();
@@ -343,11 +342,9 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
     setState(() => _isPurchasing = true);
 
     try {
-      final success = await PaymentService.instance.restorePurchases();
+      final success = await MonetizationService.instance.restorePurchases();
       if (success) {
-        final restoredTier = await PaymentService.instance
-            .checkSubscriptionTier();
-        await MonetizationService.instance.refreshSubscriptionStatus();
+        final restoredTier = MonetizationService.instance.currentTier;
         widget.onPurchaseCompleted();
         if (mounted) {
           Navigator.of(context).pop();
@@ -366,7 +363,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
   }
 
   void _showPaymentFailureSnackBar({required bool isRestore}) {
-    final reason = PaymentService.instance.lastFailureReason;
+    final reason = MonetizationService.instance.lastFailureReason;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
 
@@ -1398,7 +1395,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                               // Direct portal to Subscription Management
                               Center(
                                 child: TextButton.icon(
-                                  onPressed: () => PaymentService.instance
+                                  onPressed: () => MonetizationService.instance
                                       .openSubscriptionManagement(),
                                   icon: const Icon(
                                     Icons.settings_outlined,

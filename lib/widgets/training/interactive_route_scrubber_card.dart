@@ -264,14 +264,19 @@ class _InteractiveRouteScrubberCardState
                   width: width,
                   height: height,
                   child: RepaintBoundary(
-                    child: CustomPaint(
-                      size: Size(width, height),
-                      painter: _ElevationScrubberPainter(
-                        elevations: _downsampledElevations,
-                        minElevation: session.minElevation ?? 180.0,
-                        maxElevation: session.maxElevation ?? 320.0,
-                        progress: effectiveProgress,
-                        isScrubbing: _isScrubbing || hasExternalScrub,
+                    child: Semantics(
+                      image: true,
+                      label:
+                          'Interactive route elevation profile, range ${(session.minElevation ?? 180.0).round()} to ${(session.maxElevation ?? 320.0).round()} meters',
+                      child: CustomPaint(
+                        size: Size(width, height),
+                        painter: _ElevationScrubberPainter(
+                          elevations: _downsampledElevations,
+                          minElevation: session.minElevation ?? 180.0,
+                          maxElevation: session.maxElevation ?? 320.0,
+                          progress: effectiveProgress,
+                          isScrubbing: _isScrubbing || hasExternalScrub,
+                        ),
                       ),
                     ),
                   ),

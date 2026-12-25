@@ -5,6 +5,7 @@ import '../../models/athlete_trophy_case_models.dart';
 import '../../services/athlete/athlete_trophy_case_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/effects/spatial_3d_tilt_card.dart';
 import '../../widgets/effects/spatial_3d_trophy_showcase.dart';
 import '../../widgets/social/cinematic_reel_story_modal.dart';
@@ -21,11 +22,11 @@ class AthleteHolographicTrophyScreen extends StatefulWidget {
 
 class _AthleteHolographicTrophyScreenState
     extends State<AthleteHolographicTrophyScreen> {
-  static const Color _bgDark = Colors.black;
-  static const Color _cardBg = Color(0xFF0F1118);
-  static const Color _neonCyan = Color(0xFF0A84FF);
-  static const Color _neonGold = Color(0xFFFF9F0A);
-  static const Color _neonPurple = Color(0xFFBF5AF2);
+  static const Color _bgDark = AppTheme.shellBackground;
+  static const Color _cardBg = AppTheme.shellSurface;
+  static const Color _neonCyan = Color(0xFF0056CC);
+  static const Color _neonGold = Color(0xFFB45309);
+  static const Color _neonPurple = Color(0xFF7E22CE);
 
   final AthleteTrophyCaseService _service = AthleteTrophyCaseService.instance;
 
@@ -87,7 +88,7 @@ class _AthleteHolographicTrophyScreenState
           tooltip: 'Zpět',
           icon: const Icon(
             Icons.arrow_back_ios_new,
-            color: Colors.white,
+            color: AppTheme.shellText,
             size: 20,
           ),
           onPressed: () => Navigator.of(context).pop(),
@@ -126,7 +127,7 @@ class _AthleteHolographicTrophyScreenState
               child: Text(
                 'Síň Slávy & 3D Karta',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontWeight: FontWeight.w900,
                   fontSize: 16,
                 ),
@@ -195,7 +196,7 @@ class _AthleteHolographicTrophyScreenState
             const Text(
               '3D HOLOGRAFICKÁ KARTA ATLETA',
               style: TextStyle(
-                color: Colors.white54,
+                color: AppTheme.shellMuted,
                 fontSize: 10,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 1.0,
@@ -229,9 +230,9 @@ class _AthleteHolographicTrophyScreenState
                     center: Alignment(-0.6, -0.6),
                     radius: 1.2,
                     colors: [
-                      Color(0xFF1E1B4B),
-                      Color(0xFF1C1C1E),
-                      Color(0xFF141416),
+                      AppTheme.shellSurfaceAlt,
+                      AppTheme.shellSurface,
+                      AppTheme.shellBackground,
                     ],
                   ),
                 ),
@@ -279,7 +280,7 @@ class _AthleteHolographicTrophyScreenState
                                 Text(
                                   identity.fullName.toUpperCase(),
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 0.6,
@@ -329,9 +330,9 @@ class _AthleteHolographicTrophyScreenState
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
+                        color: AppTheme.shellSurfaceAlt,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white12),
+                        border: Border.all(color: AppTheme.hairline),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -380,7 +381,7 @@ class _AthleteHolographicTrophyScreenState
                       child: Text(
                         identity.divisionTier,
                         style: const TextStyle(
-                          color: Color(0xFFE879F9),
+                          color: _neonPurple,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 0.8,
@@ -389,8 +390,8 @@ class _AthleteHolographicTrophyScreenState
                     ),
                     Text(
                       identity.licenseCode,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.4),
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
                         fontSize: 9,
                         letterSpacing: 1.2,
                         fontFamily: 'monospace',
@@ -413,7 +414,7 @@ class _AthleteHolographicTrophyScreenState
         Text(
           value,
           style: const TextStyle(
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
             fontSize: 13,
           ),
@@ -421,8 +422,8 @@ class _AthleteHolographicTrophyScreenState
         const SizedBox(height: 2),
         Text(
           label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.55),
+          style: const TextStyle(
+            color: AppTheme.shellMuted,
             fontSize: 9,
             fontWeight: FontWeight.bold,
           ),
@@ -437,10 +438,10 @@ class _AthleteHolographicTrophyScreenState
       decoration: BoxDecoration(
         color: _cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: AppTheme.hairline),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -463,7 +464,7 @@ class _AthleteHolographicTrophyScreenState
                   Text(
                     trophy.title,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
                     ),
@@ -490,10 +491,7 @@ class _AthleteHolographicTrophyScreenState
           const SizedBox(height: 4),
           Text(
             trophy.subtitle,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.6),
-              fontSize: 11,
-            ),
+            style: const TextStyle(color: AppTheme.shellMuted, fontSize: 11),
           ),
           const SizedBox(height: 12),
 
@@ -503,7 +501,7 @@ class _AthleteHolographicTrophyScreenState
             child: Container(
               height: 280,
               width: double.infinity,
-              color: const Color(0xFF141416),
+              color: AppTheme.shellSurfaceAlt,
               child: Spatial3DTrophyShowcase(
                 design: trophy.design,
                 material: _activeMaterial,
@@ -551,8 +549,8 @@ class _AthleteHolographicTrophyScreenState
           const SizedBox(height: 10),
           Text(
             trophy.loreDescription,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.65),
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
               fontSize: 11,
               fontStyle: FontStyle.italic,
             ),
@@ -576,18 +574,18 @@ class _AthleteHolographicTrophyScreenState
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? accent.withValues(alpha: 0.2)
-              : Colors.white.withValues(alpha: 0.05),
+              ? accent.withValues(alpha: 0.14)
+              : AppTheme.shellSurfaceAlt,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? accent : Colors.white12,
+            color: isSelected ? accent : AppTheme.hairline,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? accent : Colors.white70,
+            color: isSelected ? accent : AppTheme.shellText,
             fontSize: 10,
             fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
           ),
@@ -603,7 +601,7 @@ class _AthleteHolographicTrophyScreenState
         const Text(
           'VITRÍNA MEDAILÍ & SEGMENTOVÝCH TROFEJÍ',
           style: TextStyle(
-            color: Colors.white54,
+            color: AppTheme.shellMuted,
             fontSize: 10,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.0,
@@ -636,7 +634,7 @@ class _AthleteHolographicTrophyScreenState
                             : _cardBg,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: isSelected ? _neonGold : Colors.white10,
+                          color: isSelected ? _neonGold : AppTheme.hairline,
                           width: isSelected ? 1.5 : 1.0,
                         ),
                       ),
@@ -668,15 +666,15 @@ class _AthleteHolographicTrophyScreenState
                                 Text(
                                   t.title,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
                                   '${t.eventCategory} • +${t.xpReward} XP',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.55),
+                                  style: const TextStyle(
+                                    color: AppTheme.shellMuted,
                                     fontSize: 11,
                                   ),
                                 ),
@@ -710,7 +708,7 @@ class _AthleteHolographicTrophyScreenState
       decoration: BoxDecoration(
         color: _cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: AppTheme.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -721,7 +719,7 @@ class _AthleteHolographicTrophyScreenState
               const Text(
                 'HISTORICKÉ OSOBNÍ REKORDY (PR)',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.8,
@@ -772,7 +770,7 @@ class _AthleteHolographicTrophyScreenState
         Text(
           time,
           style: const TextStyle(
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontWeight: FontWeight.bold,
             fontSize: 13,
           ),
@@ -780,10 +778,7 @@ class _AthleteHolographicTrophyScreenState
         const SizedBox(height: 2),
         Text(
           distance,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.5),
-            fontSize: 10,
-          ),
+          style: const TextStyle(color: AppTheme.shellMuted, fontSize: 10),
         ),
       ],
     );

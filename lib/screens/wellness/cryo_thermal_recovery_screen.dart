@@ -8,6 +8,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 
 /// Represents a stage inside a contrast therapy session
 class ContrastStage {
@@ -551,7 +552,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                     ),
                   ),
                   Text(
-                    'Cílová teplota: ${stage.targetTempCelsius.toStringAsFixed(0)}°C | Doba trvání: ${(stage.durationSeconds / 60).floor()} min',
+                    'Cílová teplota: ${UnitPreferencesService.instance.formatTemperature(stage.targetTempCelsius)} | Doba trvání: ${(stage.durationSeconds / 60).floor()} min',
                     style: const TextStyle(color: Colors.white70, fontSize: 10),
                   ),
                 ],
@@ -754,14 +755,22 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                               children: [
                                 _buildMetricCard(
                                   'TEPLOTA JÁDRA',
-                                  '${_coreTemp.toStringAsFixed(2)} °C',
+                                  UnitPreferencesService.instance
+                                      .formatTemperature(
+                                        _coreTemp,
+                                        decimals: 2,
+                                      ),
                                   'Orgány a mozek',
                                   _coreTemp > 37.5 ? _neonFire : Colors.white,
                                 ),
                                 const SizedBox(height: 10),
                                 _buildMetricCard(
                                   'TEPLOTA POKOŽKY',
-                                  '${_skinTemp.toStringAsFixed(1)} °C',
+                                  UnitPreferencesService.instance
+                                      .formatTemperature(
+                                        _skinTemp,
+                                        decimals: 1,
+                                      ),
                                   'Periferní kožní film',
                                   _skinTemp < 18.0 ? _neonIce : Colors.white,
                                 ),
@@ -1055,7 +1064,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                   ),
                 ),
                 child: Text(
-                  'CÍL: ${stage.targetTempCelsius.toStringAsFixed(0)}°C',
+                  'CÍL: ${UnitPreferencesService.instance.formatTemperature(stage.targetTempCelsius)}',
                   style: TextStyle(
                     color: stage.isCold ? _neonIce : _neonFire,
                     fontSize: 11,

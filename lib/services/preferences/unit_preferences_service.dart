@@ -18,6 +18,9 @@ class UnitPreferencesService {
   static const double milesToKm = 1.609344;
   static const double metersToFeet = 3.28084;
   static const double feetToMeters = 0.3048;
+  static const double kgToLbs = 2.20462262185;
+  static const double lbsToKg = 0.45359237;
+  static const double metersToYards = 1.0936132983;
 
   final ValueNotifier<bool> isImperialNotifier = ValueNotifier<bool>(false);
 
@@ -27,6 +30,9 @@ class UnitPreferencesService {
   String get paceUnit => isImperial ? 'min/mi' : 'min/km';
   String get speedUnit => isImperial ? 'mph' : 'km/h';
   String get elevationUnit => isImperial ? 'ft' : 'm';
+  String get weightUnit => isImperial ? 'lb' : 'kg';
+  String get temperatureUnit => isImperial ? '°F' : '°C';
+  String get shortDistanceUnit => isImperial ? 'ft' : 'm';
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -80,9 +86,46 @@ class UnitPreferencesService {
     return isImperial ? kmh * kmToMiles : kmh;
   }
 
+  double weightInPreferredUnit(double kg) {
+    return isImperial ? kg * kgToLbs : kg;
+  }
+
+  double weightToKg(double displayValue) {
+    return isImperial ? displayValue * lbsToKg : displayValue;
+  }
+
+  double temperatureInPreferredUnit(double celsius) {
+    return isImperial ? (celsius * 9.0 / 5.0) + 32.0 : celsius;
+  }
+
   String formatDistance(double km, {int decimals = 2}) {
     final value = distanceInPreferredUnit(km);
     return '${value.toStringAsFixed(decimals)} $distanceUnit';
+  }
+
+  String formatElevation(double meters, {int decimals = 0}) {
+    final value = elevationInPreferredUnit(meters);
+    return '${value.toStringAsFixed(decimals)} $elevationUnit';
+  }
+
+  String formatShortDistanceMeters(double meters) {
+    final value = isImperial ? meters * metersToFeet : meters;
+    return '${value.round()} $shortDistanceUnit';
+  }
+
+  String formatSpeed(double kmh, {int decimals = 1}) {
+    final value = speedInPreferredUnit(kmh);
+    return '${value.toStringAsFixed(decimals)} $speedUnit';
+  }
+
+  String formatWeight(double kg, {int decimals = 1}) {
+    final value = weightInPreferredUnit(kg);
+    return '${value.toStringAsFixed(decimals)} $weightUnit';
+  }
+
+  String formatTemperature(double celsius, {int decimals = 0}) {
+    final value = temperatureInPreferredUnit(celsius);
+    return '${value.toStringAsFixed(decimals)}$temperatureUnit';
   }
 
   String formatPaceSecondsPerKm(double secondsPerKm) {

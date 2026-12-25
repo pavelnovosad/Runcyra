@@ -8,6 +8,7 @@ import '../../models/training/exercise_models.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/native/watch_connectivity_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../services/training/gym_workout_service.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
@@ -236,7 +237,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           SnackBar(
             backgroundColor: const Color(0xFF1E293B),
             content: Text(
-              '🏆 Nové e1RM PR: ${ex.displayName} — ${set.estimated1RM.toStringAsFixed(1)} kg!',
+              '🏆 Nové e1RM PR: ${ex.displayName} — ${UnitPreferencesService.instance.formatWeight(set.estimated1RM)}!',
               style: const TextStyle(
                 color: Color(0xFFFBBF24),
                 fontWeight: FontWeight.w700,
@@ -357,9 +358,23 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                         ),
                       ),
                       SegmentedButton<double>(
-                        segments: const [
-                          ButtonSegment(value: 20.0, label: Text('20 kg')),
-                          ButtonSegment(value: 15.0, label: Text('15 kg')),
+                        segments: [
+                          ButtonSegment(
+                            value: 20.0,
+                            label: Text(
+                              UnitPreferencesService.instance.isImperial
+                                  ? '45 lb'
+                                  : '20 kg',
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: 15.0,
+                            label: Text(
+                              UnitPreferencesService.instance.isImperial
+                                  ? '35 lb'
+                                  : '15 kg',
+                            ),
+                          ),
                         ],
                         selected: {bar},
                         onSelectionChanged: (val) {
@@ -370,7 +385,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Cíl: ${target.toStringAsFixed(1)} kg (reálně ${breakdown.achievedWeightKg.toStringAsFixed(1)} kg)',
+                    'Cíl: ${UnitPreferencesService.instance.formatWeight(target)} (reálně ${UnitPreferencesService.instance.formatWeight(breakdown.achievedWeightKg)})',
                     style: const TextStyle(
                       color: Color(0xFF38BDF8),
                       fontSize: 15,
@@ -602,7 +617,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Tonáž: ${result.workout.totalVolumeKg.round()} kg • '
+              'Tonáž: ${UnitPreferencesService.instance.formatWeight(result.workout.totalVolumeKg, decimals: 0)} • '
               '${result.workout.totalSetsCount} sérií • ${_formatDuration(_elapsedNotifier.value)}',
               style: const TextStyle(
                 color: Color(0xFF38BDF8),
@@ -684,16 +699,22 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           icon: const Icon(Icons.close_rounded, color: Colors.white),
           onPressed: () => Navigator.of(context).pop(false),
         ),
-        title: TextField(
-          controller: _titleController,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 16,
-          ),
-          decoration: const InputDecoration(
-            border: InputBorder.none,
-            isDense: true,
+        title: Semantics(
+          label: 'Název tréninku',
+          textField: true,
+          child: TextField(
+            controller: _titleController,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+            ),
+            decoration: const InputDecoration(
+              hintText: 'Název tréninku',
+              hintStyle: TextStyle(color: Colors.white54),
+              border: InputBorder.none,
+              isDense: true,
+            ),
           ),
         ),
         actions: [
@@ -736,7 +757,10 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   ),
                   _KpiTile(
                     label: 'TONÁŽ',
-                    value: '${_completedVolumeKg.round()} kg',
+                    value: UnitPreferencesService.instance.formatWeight(
+                      _completedVolumeKg,
+                      decimals: 0,
+                    ),
                     accent: const Color(0xFF38BDF8),
                   ),
                   _KpiTile(
@@ -914,19 +938,26 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   children: [
                     _KpiTile(
                       label: 'MAX VÁHA',
-                      value: '${pr.maxWeightKg.toStringAsFixed(1)} kg',
+                      value: UnitPreferencesService.instance.formatWeight(
+                        pr.maxWeightKg,
+                      ),
                       accent: const Color(0xFF38BDF8),
                     ),
                     const SizedBox(width: 20),
                     _KpiTile(
                       label: 'NEJLEPŠÍ e1RM',
-                      value: '${pr.bestEstimated1RM.toStringAsFixed(1)} kg',
+                      value: UnitPreferencesService.instance.formatWeight(
+                        pr.bestEstimated1RM,
+                      ),
                       accent: const Color(0xFFFBBF24),
                     ),
                     const SizedBox(width: 20),
                     _KpiTile(
                       label: 'MAX TONÁŽ',
-                      value: '${pr.maxSessionVolumeKg.round()} kg',
+                      value: UnitPreferencesService.instance.formatWeight(
+                        pr.maxSessionVolumeKg,
+                        decimals: 0,
+                      ),
                       accent: const Color(0xFF34D399),
                     ),
                   ],
@@ -944,7 +975,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 Semantics(
                   image: true,
                   label:
-                      'Estimated 1RM trend chart, ${points.length} workouts, latest ${points.last.bestEstimated1RM.toStringAsFixed(1)} kg',
+                      'Estimated 1RM trend chart, ${points.length} workouts, latest ${UnitPreferencesService.instance.formatWeight(points.last.bestEstimated1RM)}',
                   child: SizedBox(
                     height: 170,
                     child: LineChart(
@@ -1071,7 +1102,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${ex.primaryMuscle.shortLabel} • e1RM ${ex.bestEstimated1RM.toStringAsFixed(1)} kg',
+                      '${ex.primaryMuscle.shortLabel} • e1RM ${UnitPreferencesService.instance.formatWeight(ex.bestEstimated1RM)}',
                       style: TextStyle(
                         color: ex.primaryMuscle.accentColor,
                         fontSize: 11.5,
@@ -1439,7 +1470,9 @@ class _MiniStepButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(6),
         child: Container(
-          padding: const EdgeInsets.all(3),
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(6),

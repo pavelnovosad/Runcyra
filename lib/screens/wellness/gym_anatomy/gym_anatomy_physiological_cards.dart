@@ -522,10 +522,10 @@ extension _GymAnatomyPhysiologicalCards on _GymAnatomyAtlasScreenState {
                     color: Colors.white.withValues(alpha: 0.02),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'AKTIVNÍ HYPERTERMIE:',
                         style: TextStyle(
                           color: Color(0xFFFF3D00),
@@ -533,17 +533,20 @@ extension _GymAnatomyPhysiologicalCards on _GymAnatomyAtlasScreenState {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        '39.2 °C',
-                        style: TextStyle(
+                        UnitPreferencesService.instance.formatTemperature(
+                          39.2,
+                          decimals: 1,
+                        ),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
                           fontFamily: 'monospace',
                         ),
                       ),
-                      Text(
+                      const Text(
                         'Hydrolýza ATP',
                         style: TextStyle(color: _textMuted, fontSize: 6.5),
                       ),

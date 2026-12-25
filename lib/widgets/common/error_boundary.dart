@@ -325,7 +325,7 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                         widget.errorDetail!,
                         style: const TextStyle(
                           fontFamily: 'monospace',
-                          color: Color(0xFFDC2626),
+                          color: Color(0xFFB91C1C),
                           fontSize: 11,
                         ),
                       ),
@@ -373,7 +373,7 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                             : Icons.bug_report_rounded,
                         size: 18,
                         color: widget.isReported
-                            ? const Color(0xFF16A34A)
+                            ? const Color(0xFF15803D)
                             : AppTheme.shellMuted,
                       ),
                       label: Text(
@@ -383,8 +383,8 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                         foregroundColor: AppTheme.shellText,
                         side: BorderSide(
                           color: widget.isReported
-                              ? const Color(0xFF16A34A).withValues(alpha: 0.5)
-                              : AppTheme.shellBorder,
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFF64748B),
                         ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,

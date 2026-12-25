@@ -3723,6 +3723,19 @@ class AppStrings {
       'Backup error': 'Chyba zálohy',
       'Sync pending': 'Čeká na sync',
       'Backup active': 'Záloha aktivní',
+      'Cloud unavailable': 'Cloud nedostupný',
+      'Cloud sync is not configured in this build.':
+          'Cloudová synchronizace není v tomto sestavení nastavena.',
+      'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
+          'Profil, plány a nastavení jsou šifrovány v cloudu. Tréninky, GPS trasy a zdravotní/výživové záznamy zůstávají jen v zařízení.',
+      'Upload profile, plans, and settings to cloud':
+          'Nahrát profil, plány a nastavení do cloudu',
+      'Download profile, plans, and settings from cloud':
+          'Stáhnout profil, plány a nastavení z cloudu',
+      'Sign in to sync your profile, training plans, and settings. Workouts, GPS routes, and health/nutrition logs remain device-only.':
+          'Přihlaste se pro synchronizaci profilu, tréninkových plánů a nastavení. Tréninky, GPS trasy a zdravotní/výživové záznamy zůstávají jen v zařízení.',
+      'Sign in with Google or Apple to keep your athlete profile, plans, and preferences synced across devices.':
+          'Přihlaste se přes Google nebo Apple, aby byl váš profil sportovce, plány a předvolby synchronizované mezi zařízeními.',
       'Sync now': 'Synchronizovat nyní',
       'Upload latest workouts to cloud':
           'Odeslat nejnovější tréninky do cloudu',
@@ -5207,6 +5220,21 @@ class AppStrings {
       'Race Pacing Strategizer': 'Plánovač tempa závodu',
       'Race pace strategy': 'Strategie tempa závodu',
       'Recommended lifespan (km)': 'Doporučená životnost (km)',
+      'Recommended lifespan ({unit})': 'Doporučená životnost ({unit})',
+      '{dist} left in interval': 'Zbývá {dist} v intervalu',
+      '{dist} remaining!': 'Zbývá {dist}!',
+      'Resumed unfinished workout ({dist}). Tap Resume.':
+          'Obnoven nedokončený trénink ({dist}). Klepněte na Pokračovat.',
+      'Off route ({dist}). Return to line.':
+          'Mimo trasu ({dist}). Vraťte se na čáru.',
+      '+{dist} added to {name}': '+{dist} přidáno k {name}',
+      'Stops GPS recording and saves the workout to your journal ({dist}, {duration}).':
+          'Zastaví záznam GPS a uloží trénink do deníku ({dist}, {duration}).',
+      'Guided route "{name}" active ({dist})':
+          'Navigovaná trasa „{name}“ aktivní ({dist})',
+      'Route export {name} ({dist}) from RUNCYRA.':
+          'Export trasy {name} ({dist}) z RUNCYRA.',
+      'Remaining {rem} of {tot}': 'Zbývá {rem} z {tot}',
       'Remaining {rem} km of {tot} km': 'Zbývá {rem} km z {tot} km',
       'Rename': 'Přejmenovat',
       'Rename route': 'Přejmenovat trasu',
@@ -8836,6 +8864,19 @@ class AppStrings {
       'Backup error': 'Backup-Fehler',
       'Sync pending': 'Sync ausstehend',
       'Backup active': 'Backup aktiv',
+      'Cloud unavailable': 'Cloud nicht verfügbar',
+      'Cloud sync is not configured in this build.':
+          'Cloud-Sync ist in diesem Build nicht konfiguriert.',
+      'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
+          'Profil, Pläne und Einstellungen sind in der Cloud verschlüsselt. Workouts, GPS-Routen und Gesundheits-/Ernährungsdaten bleiben nur auf dem Gerät.',
+      'Upload profile, plans, and settings to cloud':
+          'Profil, Pläne und Einstellungen in die Cloud hochladen',
+      'Download profile, plans, and settings from cloud':
+          'Profil, Pläne und Einstellungen aus der Cloud laden',
+      'Sign in to sync your profile, training plans, and settings. Workouts, GPS routes, and health/nutrition logs remain device-only.':
+          'Melde dich an, um Profil, Trainingspläne und Einstellungen zu synchronisieren. Workouts, GPS-Routen und Gesundheits-/Ernährungsdaten bleiben nur auf dem Gerät.',
+      'Sign in with Google or Apple to keep your athlete profile, plans, and preferences synced across devices.':
+          'Melde dich mit Google oder Apple an, um Athletenprofil, Pläne und Einstellungen geräteübergreifend zu synchronisieren.',
       'Sync now': 'Jetzt synchronisieren',
       'Upload latest workouts to cloud':
           'Neueste Trainings in die Cloud hochladen',
@@ -10663,6 +10704,21 @@ class AppStrings {
       'Race Pacing Strategizer': 'Wettkampf-Tempoplaner',
       'Race pace strategy': 'Wettkampf-Tempostrategie',
       'Recommended lifespan (km)': 'Empfohlene Laufleistung (km)',
+      'Recommended lifespan ({unit})': 'Empfohlene Laufleistung ({unit})',
+      '{dist} left in interval': 'Noch {dist} im Intervall',
+      '{dist} remaining!': 'Noch {dist} übrig!',
+      'Resumed unfinished workout ({dist}). Tap Resume.':
+          'Unvollendetes Training fortgesetzt ({dist}). Tippe auf Fortsetzen.',
+      'Off route ({dist}). Return to line.':
+          'Abseits der Route ({dist}). Zurück zur Linie.',
+      '+{dist} added to {name}': '+{dist} zu {name} hinzugefügt',
+      'Stops GPS recording and saves the workout to your journal ({dist}, {duration}).':
+          'Beendet die GPS-Aufzeichnung und speichert das Training im Tagebuch ({dist}, {duration}).',
+      'Guided route "{name}" active ({dist})':
+          'Geführte Route „{name}“ aktiv ({dist})',
+      'Route export {name} ({dist}) from RUNCYRA.':
+          'Routenexport {name} ({dist}) von RUNCYRA.',
+      'Remaining {rem} of {tot}': 'Noch {rem} von {tot}',
       'Remaining {rem} km of {tot} km': 'Noch {rem} km von {tot} km',
       'Rename': 'Umbenennen',
       'Rename route': 'Route umbenennen',
@@ -14181,6 +14237,19 @@ class AppStrings {
       'Backup error': 'Error de copia',
       'Sync pending': 'Sync pendiente',
       'Backup active': 'Copia activa',
+      'Cloud unavailable': 'Nube no disponible',
+      'Cloud sync is not configured in this build.':
+          'La sincronización en la nube no está configurada en esta compilación.',
+      'Profile, plans, and settings are encrypted in the cloud. Workouts, GPS routes, and health/nutrition logs stay device-only.':
+          'El perfil, los planes y los ajustes se cifran en la nube. Los entrenamientos, rutas GPS y registros de salud/nutrición permanecen solo en el dispositivo.',
+      'Upload profile, plans, and settings to cloud':
+          'Subir perfil, planes y ajustes a la nube',
+      'Download profile, plans, and settings from cloud':
+          'Descargar perfil, planes y ajustes de la nube',
+      'Sign in to sync your profile, training plans, and settings. Workouts, GPS routes, and health/nutrition logs remain device-only.':
+          'Inicia sesión para sincronizar tu perfil, planes y ajustes. Los entrenamientos, rutas GPS y registros de salud/nutrición permanecen solo en el dispositivo.',
+      'Sign in with Google or Apple to keep your athlete profile, plans, and preferences synced across devices.':
+          'Inicia sesión con Google o Apple para mantener tu perfil de atleta, planes y preferencias sincronizados entre dispositivos.',
       'Sync now': 'Sincronizar ahora',
       'Upload latest workouts to cloud':
           'Subir los últimos entrenamientos a la nube',
@@ -16158,6 +16227,21 @@ class AppStrings {
       'Race Pacing Strategizer': 'Estratega de ritmo de carrera',
       'Race pace strategy': 'Estrategia de ritmo de carrera',
       'Recommended lifespan (km)': 'Vida útil recomendada (km)',
+      'Recommended lifespan ({unit})': 'Vida útil recomendada ({unit})',
+      '{dist} left in interval': 'Quedan {dist} en el intervalo',
+      '{dist} remaining!': '¡Quedan {dist}!',
+      'Resumed unfinished workout ({dist}). Tap Resume.':
+          'Entrenamiento inacabado reanudado ({dist}). Toca Reanudar.',
+      'Off route ({dist}). Return to line.':
+          'Fuera de ruta ({dist}). Vuelve a la línea.',
+      '+{dist} added to {name}': '+{dist} añadido a {name}',
+      'Stops GPS recording and saves the workout to your journal ({dist}, {duration}).':
+          'Detiene la grabación GPS y guarda el entrenamiento en tu diario ({dist}, {duration}).',
+      'Guided route "{name}" active ({dist})':
+          'Ruta guiada "{name}" activa ({dist})',
+      'Route export {name} ({dist}) from RUNCYRA.':
+          'Exportación de ruta {name} ({dist}) de RUNCYRA.',
+      'Remaining {rem} of {tot}': 'Restan {rem} de {tot}',
       'Remaining {rem} km of {tot} km': 'Restan {rem} km de {tot} km',
       'Rename': 'Renombrar',
       'Rename route': 'Renombrar ruta',

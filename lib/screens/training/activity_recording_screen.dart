@@ -405,14 +405,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     };
     _intervalController.onDistanceWarning = (metersRemaining) {
       HapticFeedback.mediumImpact();
+      final distText = UnitPreferencesService.instance
+          .formatShortDistanceMeters(metersRemaining.toDouble());
       _showCoachCue(
-        '{meters} m left in interval'.trWith({'meters': '$metersRemaining'}),
+        '{dist} left in interval'.trWith({'dist': distText}),
         duration: const Duration(seconds: 2),
       );
       if (_isVoiceCoachEnabled) {
         unawaited(
           AiPaceAudioCoachService.instance.speakWithDucking(
-            '{meters} meters remaining!'.trWith({'meters': '$metersRemaining'}),
+            '{dist} remaining!'.trWith({'dist': distText}),
             eventType: AudioCoachEventType.midIntervalMilestone,
             speechDuration: const Duration(milliseconds: 1400),
           ),
@@ -557,8 +559,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     });
     unawaited(_loadGearCatalog(forType: checkpoint.activityType));
     _showCoachCue(
-      'Resumed unfinished workout ({km} km). Tap Resume.'.trWith({
-        'km': checkpoint.distanceKm.toStringAsFixed(2),
+      'Resumed unfinished workout ({dist}). Tap Resume.'.trWith({
+        'dist': UnitPreferencesService.instance.formatDistance(
+          checkpoint.distanceKm,
+        ),
       }),
     );
   }
@@ -924,8 +928,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             if (progress.shouldAlertOffRoute) {
               HapticFeedback.heavyImpact();
               _showCoachCue(
-                'Off route ({meters} m). Return to line.'.trWith({
-                  'meters': '${progress.distanceToRouteMeters.round()}',
+                'Off route ({dist}). Return to line.'.trWith({
+                  'dist': UnitPreferencesService.instance
+                      .formatShortDistanceMeters(
+                        progress.distanceToRouteMeters,
+                      ),
                 }),
               );
               if (_isVoiceCoachEnabled) {
@@ -1517,8 +1524,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              '+{km} km added to {name}'.trWith({
-                'km': session.distance.toStringAsFixed(2),
+              '+{dist} added to {name}'.trWith({
+                'dist': UnitPreferencesService.instance.formatDistance(
+                  session.distance,
+                ),
                 'name': assigned.name,
               }, context),
             ),
@@ -1672,9 +1681,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Stops GPS recording and saves the workout to your journal ({km} km, {duration}).'
+                  'Stops GPS recording and saves the workout to your journal ({dist}, {duration}).'
                       .trWith({
-                        'km': _recordingService.distanceKm.toStringAsFixed(2),
+                        'dist': UnitPreferencesService.instance.formatDistance(
+                          _recordingService.distanceKm,
+                        ),
                         'duration': _formatDuration(_recordingService.elapsed),
                       }, ctx),
                   textAlign: TextAlign.center,
@@ -2700,7 +2711,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             ),
             const SizedBox(height: 4),
             Text(
-              '${_localizedActivityTitle(checkpoint.activityType)} • ${checkpoint.distanceKm.toStringAsFixed(2)} km • $elapsedStr',
+              '${_localizedActivityTitle(checkpoint.activityType)} • ${UnitPreferencesService.instance.formatDistance(checkpoint.distanceKm)} • $elapsedStr',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -2923,7 +2934,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       ),
                     ),
                     subtitle: Text(
-                      '${item.totalDistance.toStringAsFixed(0)} / ${item.effectiveMaxDistanceKm.toStringAsFixed(0)} km${item.isDefault ? ' • ${'Default'.tr(ctx)}' : ''}',
+                      '${UnitPreferencesService.instance.distanceInPreferredUnit(item.totalDistance).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(item.effectiveMaxDistanceKm, decimals: 0)}${item.isDefault ? ' • ${'Default'.tr(ctx)}' : ''}',
                       style: const TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 12,
@@ -3139,9 +3150,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       }
     }
     _showCoachCue(
-      'Guided route "{name}" active ({km} km)'.trWith({
+      'Guided route "{name}" active ({dist})'.trWith({
         'name': route.name,
-        'km': tracker.totalKm.toStringAsFixed(1),
+        'dist': UnitPreferencesService.instance.formatDistance(
+          tracker.totalKm,
+          decimals: 1,
+        ),
       }),
     );
   }
@@ -3355,7 +3369,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                     ),
                                   ),
                                   subtitle: Text(
-                                    '${item.distanceKm.toStringAsFixed(1)} km • +${item.elevationGainMeters.round()} m',
+                                    '${UnitPreferencesService.instance.formatDistance(item.distanceKm, decimals: 1)} • +${UnitPreferencesService.instance.formatElevation(item.elevationGainMeters)}',
                                     style: const TextStyle(
                                       color: Color(0xFF6C6C70),
                                       fontSize: 12,
@@ -3557,9 +3571,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         await Share.shareXFiles(
           <XFile>[XFile(gpxFile.path, mimeType: 'application/gpx+xml')],
           subject: 'GPX route: {name}'.trWith({'name': route.name}),
-          text: 'Route export {name} ({km} km) from RUNCYRA.'.trWith({
+          text: 'Route export {name} ({dist}) from RUNCYRA.'.trWith({
             'name': route.name,
-            'km': route.distanceKm.toStringAsFixed(1),
+            'dist': UnitPreferencesService.instance.formatDistance(
+              route.distanceKm,
+              decimals: 1,
+            ),
           }),
         );
       } finally {
@@ -4154,21 +4171,14 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           ),
           const SizedBox(height: 6),
           Text(
-            UnitPreferencesService.instance.isImperial
-                ? 'Remaining {rem} km of {tot} km'
-                      .trWith({
-                        'rem': UnitPreferencesService.instance
-                            .distanceInPreferredUnit(progress.remainingKm)
-                            .toStringAsFixed(2),
-                        'tot': UnitPreferencesService.instance
-                            .distanceInPreferredUnit(progress.totalKm)
-                            .toStringAsFixed(2),
-                      }, context)
-                      .replaceAll('km', 'mi')
-                : 'Remaining {rem} km of {tot} km'.trWith({
-                    'rem': progress.remainingKm.toStringAsFixed(2),
-                    'tot': progress.totalKm.toStringAsFixed(2),
-                  }, context),
+            'Remaining {rem} of {tot}'.trWith({
+              'rem': UnitPreferencesService.instance.formatDistance(
+                progress.remainingKm,
+              ),
+              'tot': UnitPreferencesService.instance.formatDistance(
+                progress.totalKm,
+              ),
+            }, context),
             style: const TextStyle(
               color: Color(0xFF6C6C70),
               fontSize: 11.5,
@@ -5554,7 +5564,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Ambient: ${tempC.toStringAsFixed(0)}°C',
+                                'Ambient: ${UnitPreferencesService.instance.formatTemperature(tempC)}',
                                 style: const TextStyle(
                                   color: Color(0xFF6C6C70),
                                   fontSize: 12,
@@ -5622,7 +5632,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'NOAA Heat Index: ${plan.effectiveTemperatureC.toStringAsFixed(1)}°C (${plan.heatRisk.label})',
+                                  'NOAA Heat Index: ${UnitPreferencesService.instance.formatTemperature(plan.effectiveTemperatureC, decimals: 1)} (${plan.heatRisk.label})',
                                   style: TextStyle(
                                     color: riskColor,
                                     fontWeight: FontWeight.bold,
@@ -5802,7 +5812,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     Row(
                       children: [
                         _buildDistanceChoice(
-                          label: '5 km',
+                          label: UnitPreferencesService.instance.isImperial
+                              ? '3.1 mi'
+                              : '5 km',
                           km: 5.0,
                           selected: distanceKm == 5.0,
                           onTap: () => setModalState(() {
@@ -5812,7 +5824,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         ),
                         const SizedBox(width: 8),
                         _buildDistanceChoice(
-                          label: '10 km',
+                          label: UnitPreferencesService.instance.isImperial
+                              ? '6.2 mi'
+                              : '10 km',
                           km: 10.0,
                           selected: distanceKm == 10.0,
                           onTap: () => setModalState(() {
@@ -5822,7 +5836,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         ),
                         const SizedBox(width: 8),
                         _buildDistanceChoice(
-                          label: '21.1 km',
+                          label: UnitPreferencesService.instance.isImperial
+                              ? '13.1 mi'
+                              : '21.1 km',
                           km: 21.0975,
                           selected: (distanceKm - 21.0975).abs() < 0.1,
                           onTap: () => setModalState(() {
@@ -5832,7 +5848,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         ),
                         const SizedBox(width: 8),
                         _buildDistanceChoice(
-                          label: '42.2 km',
+                          label: UnitPreferencesService.instance.isImperial
+                              ? '26.2 mi'
+                              : '42.2 km',
                           km: 42.195,
                           selected: (distanceKm - 42.195).abs() < 0.1,
                           onTap: () => setModalState(() {
@@ -6808,9 +6826,11 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
   void initState() {
     super.initState();
     _nameController = TextEditingController();
-    _limitController = TextEditingController(
-      text: widget.isCycling ? '5000' : '650',
-    );
+    final defaultKm = widget.isCycling ? 5000.0 : 650.0;
+    final defaultDisplay = UnitPreferencesService.instance
+        .distanceInPreferredUnit(defaultKm)
+        .round();
+    _limitController = TextEditingController(text: '$defaultDisplay');
   }
 
   @override
@@ -6828,8 +6848,11 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
     }
 
     final parsedLimit = double.tryParse(_limitController.text.trim());
-    final maxKm = (parsedLimit != null && parsedLimit >= 50)
-        ? parsedLimit
+    final parsedKm = parsedLimit != null
+        ? UnitPreferencesService.instance.distanceToKm(parsedLimit)
+        : null;
+    final maxKm = (parsedKm != null && parsedKm >= 50)
+        ? parsedKm
         : (widget.isCycling ? 5000.0 : 650.0);
 
     setState(() {
@@ -6932,7 +6955,9 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
               keyboardType: TextInputType.number,
               style: const TextStyle(color: Color(0xFF1C1C1E)),
               decoration: InputDecoration(
-                labelText: 'Recommended lifespan (km)'.tr(context),
+                labelText: 'Recommended lifespan ({unit})'.trWith({
+                  'unit': UnitPreferencesService.instance.distanceUnit,
+                }, context),
                 labelStyle: const TextStyle(color: Color(0xFF6C6C70)),
                 filled: true,
                 fillColor: Colors.white,

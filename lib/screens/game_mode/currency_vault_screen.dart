@@ -6,7 +6,6 @@ import '../../models/user_profile.dart';
 import '../../services/haptic_service.dart';
 import '../../services/monetization/athlete_wealth_service.dart';
 import '../../services/monetization/monetization_service.dart';
-import '../../services/payment/payment_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/ads/ad_banner_widget.dart';
 
@@ -36,7 +35,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
   }
 
   Future<void> _loadStorePrices() async {
-    final offerings = await PaymentService.instance.getOfferingsSafely();
+    final offerings = await MonetizationService.instance.getOfferingsSafely();
     final packages = offerings?.current?.availablePackages;
     if (packages == null || packages.isEmpty) return;
     final resolved = <String, String>{};

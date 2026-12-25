@@ -95,20 +95,25 @@ class _ThreeDProgressRingState extends State<ThreeDProgressRing>
             alignment: Alignment.center,
             children: [
               RepaintBoundary(
-                child: CustomPaint(
-                  size: Size(widget.size, widget.size),
-                  isComplex: true,
-                  willChange: true,
-                  painter: _ThreeDProgressRingPainter(
-                    progress: widget.progress.clamp(0.0, 1.0),
-                    accentColor: widget.accentColor,
-                    gradientColors: colors,
-                    strokeWidth: widget.strokeWidth,
-                    showTicks: widget.showTicks,
-                    showLiquid: widget.showLiquid,
-                    pulse: pulse,
-                    shimmerProgress: shimmerProgress,
-                    wavePhase: wavePhase,
+                child: Semantics(
+                  image: true,
+                  label:
+                      'Progress ring: ${(widget.progress.clamp(0.0, 1.0) * 100).round()}%',
+                  child: CustomPaint(
+                    size: Size(widget.size, widget.size),
+                    isComplex: true,
+                    willChange: true,
+                    painter: _ThreeDProgressRingPainter(
+                      progress: widget.progress.clamp(0.0, 1.0),
+                      accentColor: widget.accentColor,
+                      gradientColors: colors,
+                      strokeWidth: widget.strokeWidth,
+                      showTicks: widget.showTicks,
+                      showLiquid: widget.showLiquid,
+                      pulse: pulse,
+                      shimmerProgress: shimmerProgress,
+                      wavePhase: wavePhase,
+                    ),
                   ),
                 ),
               ),

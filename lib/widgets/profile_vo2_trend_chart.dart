@@ -107,16 +107,23 @@ class _ProfileVo2TrendChartState extends State<ProfileVo2TrendChart> {
                   );
                   setState(() => _selectedIndex = index);
                 },
-                child: CustomPaint(
-                  size: const Size(double.infinity, 140),
-                  painter: _ProfileVo2TrendPainter(
-                    points: points,
-                    minValue: (minValue - 1.5)
-                        .clamp(0, double.infinity)
-                        .toDouble(),
-                    maxValue: maxValue + 1.5,
-                    lineColor: widget.lineColor,
-                    selectedIndex: selectedIndex,
+                child: Semantics(
+                  image: true,
+                  label:
+                      'VO2 max trend chart, ${points.length} readings, '
+                      'range ${minValue.toStringAsFixed(1)} to ${maxValue.toStringAsFixed(1)}, '
+                      'selected ${points[selectedIndex].vo2max.toStringAsFixed(1)}',
+                  child: CustomPaint(
+                    size: const Size(double.infinity, 140),
+                    painter: _ProfileVo2TrendPainter(
+                      points: points,
+                      minValue: (minValue - 1.5)
+                          .clamp(0, double.infinity)
+                          .toDouble(),
+                      maxValue: maxValue + 1.5,
+                      lineColor: widget.lineColor,
+                      selectedIndex: selectedIndex,
+                    ),
                   ),
                 ),
               );

@@ -1205,11 +1205,16 @@ class ZoneDonutChart extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          CustomPaint(
-            size: Size(size, size),
-            painter: _DonutPainter(
-              segments: segments,
-              strokeWidth: strokeWidth,
+          Semantics(
+            image: true,
+            label:
+                'Zone distribution donut chart, ${segments.length} active zones, total ${totalTime.inMinutes} minutes',
+            child: CustomPaint(
+              size: Size(size, size),
+              painter: _DonutPainter(
+                segments: segments,
+                strokeWidth: strokeWidth,
+              ),
             ),
           ),
           Column(

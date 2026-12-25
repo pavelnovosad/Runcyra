@@ -5,6 +5,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 
 class SweatSodiumScreen extends StatefulWidget {
   const SweatSodiumScreen({super.key});
@@ -476,16 +477,17 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Teplota okolního vzduchu (°C):',
-                                style: TextStyle(
+                              Text(
+                                'Teplota okolního vzduchu (${UnitPreferencesService.instance.temperatureUnit}):',
+                                style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               Text(
-                                '${_airTemperatureC.toStringAsFixed(0)} °C',
+                                UnitPreferencesService.instance
+                                    .formatTemperature(_airTemperatureC),
                                 style: const TextStyle(
                                   color: _neonPink,
                                   fontSize: 12,
@@ -551,7 +553,10 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                                 ),
                               ),
                               Text(
-                                '${_runningPaceMinKm.floor()}:${((_runningPaceMinKm - _runningPaceMinKm.floor()) * 60).toInt().toString().padLeft(2, '0')} min/km',
+                                UnitPreferencesService.instance
+                                    .formatPaceSecondsPerKm(
+                                      _runningPaceMinKm * 60.0,
+                                    ),
                                 style: const TextStyle(
                                   color: _neonCyan,
                                   fontSize: 12,
@@ -907,9 +912,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Váha před (kg):',
-                                style: TextStyle(
+                              Text(
+                                'Váha před (${UnitPreferencesService.instance.weightUnit}):',
+                                style: const TextStyle(
                                   color: _textMuted,
                                   fontSize: 9,
                                 ),
@@ -927,7 +932,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                                         setState(() => _preRunWeightKg -= 0.1),
                                   ),
                                   Text(
-                                    _preRunWeightKg.toStringAsFixed(1),
+                                    UnitPreferencesService.instance
+                                        .weightInPreferredUnit(_preRunWeightKg)
+                                        .toStringAsFixed(1),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 12,
@@ -953,9 +960,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Váha po (kg):',
-                                style: TextStyle(
+                              Text(
+                                'Váha po (${UnitPreferencesService.instance.weightUnit}):',
+                                style: const TextStyle(
                                   color: _textMuted,
                                   fontSize: 9,
                                 ),
@@ -973,7 +980,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                                         setState(() => _postRunWeightKg -= 0.1),
                                   ),
                                   Text(
-                                    _postRunWeightKg.toStringAsFixed(1),
+                                    UnitPreferencesService.instance
+                                        .weightInPreferredUnit(_postRunWeightKg)
+                                        .toStringAsFixed(1),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 12,
@@ -1297,7 +1306,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           const SizedBox(height: 6),
                           Text(
                             _sweatRateLh > 1.2
-                                ? 'Extrémní pocení detekováno! Běh v teplotě ${_airTemperatureC.toStringAsFixed(0)} °C vyžaduje rychlou gastrickou evakuaci vody. Krevní plazma ztrácí sodík rychlostí ${_sodiumLossMgh.toStringAsFixed(0)} mg za hodinu. Pití čisté vody je nebezpečné a může vyvolat diluční hyponatrémii (otok mozkových buněk). Doporučujeme hypotonický nápoj o osmolalitě ${_targetOsmolalityMiosm.toStringAsFixed(0)} mOsm/kg obsahující 700 - 900 mg sodíku na litr a maximálně 3-4 % sacharidů (maltodextrin). To zajistí maximální transport přes sodíkovo-glukózový kotransportér SGLT1 v tenkém střevě bez žaludečních křečí.'
+                                ? 'Extrémní pocení detekováno! Běh v teplotě ${UnitPreferencesService.instance.formatTemperature(_airTemperatureC)} vyžaduje rychlou gastrickou evakuaci vody. Krevní plazma ztrácí sodík rychlostí ${_sodiumLossMgh.toStringAsFixed(0)} mg za hodinu. Pití čisté vody je nebezpečné a může vyvolat diluční hyponatrémii (otok mozkových buněk). Doporučujeme hypotonický nápoj o osmolalitě ${_targetOsmolalityMiosm.toStringAsFixed(0)} mOsm/kg obsahující 700 - 900 mg sodíku na litr a maximálně 3-4 % sacharidů (maltodextrin). To zajistí maximální transport přes sodíkovo-glukózový kotransportér SGLT1 v tenkém střevě bez žaludečních křečí.'
                                 : 'Standardní potní profil. Ztráta sodíku dosahuje mírných ${_sodiumLossMgh.toStringAsFixed(0)} mg/h. Pro udržení osmotického tlaku a svalových kontrakcí postačí klasický izotonický roztok s koncentrací sodíku okolo 400 - 500 mg/L. Dbejte na průběžné doplňování tekutin v malých doušcích každých 15 minut.',
                             style: const TextStyle(
                               color: _textMuted,

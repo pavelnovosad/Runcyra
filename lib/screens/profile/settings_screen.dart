@@ -1577,7 +1577,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () {
                 if (tier.isPaid) {
                   unawaited(
-                    PaymentService.instance.openSubscriptionManagement(),
+                    MonetizationService.instance.openSubscriptionManagement(),
                   );
                   return;
                 }
@@ -1621,7 +1621,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 final restored = await MonetizationService.instance
                     .restorePurchases();
                 if (!mounted) return;
-                final reason = PaymentService.instance.lastFailureReason;
+                final reason = MonetizationService.instance.lastFailureReason;
                 final String message;
                 if (restored) {
                   message = 'Purchases restored successfully!'.tr();

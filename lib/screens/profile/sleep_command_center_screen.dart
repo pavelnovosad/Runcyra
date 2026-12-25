@@ -295,10 +295,16 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                     valueListenable: _anchorTick,
                     builder: (context, _, _) {
                       final active = _settings ?? settings;
-                      return CustomPaint(
-                        painter: CircadianTimelinePainter(
-                          targetWakeMinutes: active.targetWakeMinutes,
-                          flexibilityMinutes: active.flexibilityMinutes,
+                      return Semantics(
+                        image: true,
+                        label:
+                            'Circadian wake window chart, target ${active.targetWakeMinutes ~/ 60}:${(active.targetWakeMinutes % 60).toString().padLeft(2, '0')}, '
+                            'flexibility ${active.flexibilityMinutes} minutes',
+                        child: CustomPaint(
+                          painter: CircadianTimelinePainter(
+                            targetWakeMinutes: active.targetWakeMinutes,
+                            flexibilityMinutes: active.flexibilityMinutes,
+                          ),
                         ),
                       );
                     },

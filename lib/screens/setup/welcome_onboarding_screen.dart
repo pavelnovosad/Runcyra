@@ -276,7 +276,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: 'Your athlete name',
-                        hintStyle: const TextStyle(color: AppTheme.shellMuted),
+                        hintStyle: const TextStyle(color: Color(0xFF52525B)),
                         filled: true,
                         fillColor: AppTheme.shellSurfaceAlt,
                         border: OutlineInputBorder(
@@ -694,7 +694,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
               'Google account connected. Please complete your profile to continue.'
                   .tr(context),
             ),
-            backgroundColor: const Color(0xFF007AFF),
+            backgroundColor: const Color(0xFF0056CC),
           ),
         );
         setState(() {});
@@ -754,7 +754,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
               'Apple account connected. Please complete your profile to continue.'
                   .tr(context),
             ),
-            backgroundColor: const Color(0xFF007AFF),
+            backgroundColor: const Color(0xFF0056CC),
           ),
         );
         setState(() {});

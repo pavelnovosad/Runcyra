@@ -68,7 +68,7 @@ class _CyraButtonState extends State<CyraButton> {
     final Color fg = isPrimary
         ? (isLightAccent ? const Color(0xFF1C1C1E) : Colors.white)
         : (isDanger
-              ? const Color(0xFFC62828)
+              ? const Color(0xFFB91C1C)
               : (isLightAccent ? const Color(0xFF1C1C1E) : aaAccent));
 
     final EdgeInsetsGeometry effectivePadding =
@@ -98,14 +98,14 @@ class _CyraButtonState extends State<CyraButton> {
                 : (isSecondary
                       ? accent.withValues(alpha: 0.14)
                       : (isDanger
-                            ? const Color(0xFFC62828).withValues(alpha: 0.10)
+                            ? const Color(0xFFB91C1C).withValues(alpha: 0.10)
                             : accent.withValues(alpha: 0.05))),
             border: Border.all(
               color: _focused && enabled
                   ? const Color(0xFF005FC6)
                   : (isPrimary
                         ? Colors.white.withValues(alpha: 0.18)
-                        : (isDanger ? const Color(0xFFC62828) : aaAccent)),
+                        : (isDanger ? const Color(0xFFB91C1C) : aaAccent)),
               width: _focused && enabled ? 2.0 : 1.2,
             ),
             boxShadow: isPrimary && enabled

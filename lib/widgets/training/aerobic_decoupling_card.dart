@@ -136,7 +136,9 @@ class AerobicDecouplingCard extends StatelessWidget {
                   _showScienceExplainerModal(context);
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(4),
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.05),
                     shape: BoxShape.circle,

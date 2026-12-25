@@ -272,12 +272,17 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      CustomPaint(
-                        size: const Size(108, 108),
-                        painter: _WhoopStrainDialPainter(
-                          strain: strain,
-                          targetMin: targetMin,
-                          targetMax: targetMax,
+                      Semantics(
+                        image: true,
+                        label:
+                            'Strain dial: ${strain.toStringAsFixed(1)} of 21, target ${targetMin.toStringAsFixed(1)} to ${targetMax.toStringAsFixed(1)}',
+                        child: CustomPaint(
+                          size: const Size(108, 108),
+                          painter: _WhoopStrainDialPainter(
+                            strain: strain,
+                            targetMin: targetMin,
+                            targetMax: targetMax,
+                          ),
                         ),
                       ),
                       Column(

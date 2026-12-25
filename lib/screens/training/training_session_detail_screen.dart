@@ -1976,12 +1976,21 @@ class _TrainingSessionDetailScreenState
           SizedBox(
             height: 140,
             width: double.infinity,
-            child: CustomPaint(
-              painter: _FootstrikeHeatmapPainter(
-                footstrikeType: _selectedFootstrikeType,
-                colorCyan: neonCyan,
-                colorPink: neonPink,
-                colorGold: neonGold,
+            child: Semantics(
+              image: true,
+              label:
+                  'Footstrike pressure heatmap, ${_selectedFootstrikeType == 0
+                      ? 'heel'
+                      : _selectedFootstrikeType == 1
+                      ? 'midfoot'
+                      : 'forefoot'} strike pattern',
+              child: CustomPaint(
+                painter: _FootstrikeHeatmapPainter(
+                  footstrikeType: _selectedFootstrikeType,
+                  colorCyan: neonCyan,
+                  colorPink: neonPink,
+                  colorGold: neonGold,
+                ),
               ),
             ),
           ),
@@ -5992,14 +6001,20 @@ class _Vo2TrendChartState extends State<_Vo2TrendChart> {
                   );
                   setState(() => _selectedIndex = index);
                 },
-                child: CustomPaint(
-                  size: const Size(double.infinity, 140),
-                  painter: _Vo2TrendPainter(
-                    points: points,
-                    minValue: paddedMin,
-                    maxValue: paddedMax,
-                    lineColor: widget.lineColor,
-                    selectedIndex: selectedIndex,
+                child: Semantics(
+                  image: true,
+                  label:
+                      'VO2 max trend chart, ${points.length} readings, '
+                      'selected ${points[selectedIndex].vo2max.toStringAsFixed(1)}',
+                  child: CustomPaint(
+                    size: const Size(double.infinity, 140),
+                    painter: _Vo2TrendPainter(
+                      points: points,
+                      minValue: paddedMin,
+                      maxValue: paddedMax,
+                      lineColor: widget.lineColor,
+                      selectedIndex: selectedIndex,
+                    ),
                   ),
                 ),
               );
@@ -6289,7 +6304,9 @@ class _TrainingStoryShareCard extends StatelessWidget {
                 ),
               ),
               Positioned.fill(
-                child: CustomPaint(painter: _TrainingStoryGrid()),
+                child: ExcludeSemantics(
+                  child: CustomPaint(painter: _TrainingStoryGrid()),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),

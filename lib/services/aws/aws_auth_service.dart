@@ -17,7 +17,7 @@ import '../api/api_client.dart';
 import '../api/api_config.dart';
 import 'aws_backup_service.dart';
 import 'aws_config.dart';
-import '../payment/payment_service.dart';
+import '../monetization/monetization_service.dart';
 import '../privacy/privacy_consent_service.dart';
 import '../sync/aws_sync_service.dart';
 import '../training/training_service.dart';
@@ -185,7 +185,7 @@ class AwsAuthService {
     final revenueCatUuid = _resolveCanonicalUuid(_backendUserId, _userId);
     if (_isSignedIn && revenueCatUuid != null) {
       unawaited(
-        PaymentService.instance.identifyUser(
+        MonetizationService.instance.identifyUser(
           userId: revenueCatUuid,
           email: _email,
         ),
@@ -389,7 +389,7 @@ class AwsAuthService {
     final revenueCatUuid = _resolveCanonicalUuid(canonicalUuid, user.id);
     if (revenueCatUuid != null) {
       unawaited(
-        PaymentService.instance.identifyUser(
+        MonetizationService.instance.identifyUser(
           userId: revenueCatUuid,
           email: user.email,
         ),
@@ -586,7 +586,7 @@ class AwsAuthService {
       final revenueCatUuid = _resolveCanonicalUuid(canonicalUuid, user.id);
       if (revenueCatUuid != null) {
         unawaited(
-          PaymentService.instance.identifyUser(
+          MonetizationService.instance.identifyUser(
             userId: revenueCatUuid,
             email: user.email,
           ),
@@ -652,7 +652,7 @@ class AwsAuthService {
       }(),
       () async {
         try {
-          await PaymentService.instance.logOutUser();
+          await MonetizationService.instance.logOutUser();
         } catch (e, st) {
           unawaited(
             CrashReportingService.instance.recordError(
@@ -908,7 +908,7 @@ class AwsAuthService {
       }(),
       () async {
         try {
-          await PaymentService.instance.logOutUser();
+          await MonetizationService.instance.logOutUser();
         } catch (e, st) {
           unawaited(
             CrashReportingService.instance.recordError(
@@ -1034,7 +1034,7 @@ class AwsAuthService {
       allowOfflineOverride: allowOfflineOverride,
     );
     if (_isSignedIn && canonicalUuid != null) {
-      await PaymentService.instance.identifyUser(
+      await MonetizationService.instance.identifyUser(
         userId: canonicalUuid,
         email: _email,
       );

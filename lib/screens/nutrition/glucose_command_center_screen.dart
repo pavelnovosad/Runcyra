@@ -1008,7 +1008,7 @@ class _GlucoseCommandCenterScreenState
           decoration: BoxDecoration(
             color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.shellBorder),
+            border: Border.all(color: const Color(0xFF64748B)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

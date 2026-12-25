@@ -10,7 +10,7 @@ import '../api/api_config.dart';
 import '../api/endpoints.dart';
 import '../aws/aws_auth_service.dart';
 import '../crash_reporting_service.dart';
-import '../payment/payment_service.dart';
+import '../monetization/monetization_service.dart';
 
 /// Service for handling Strava authentication with automatic deep link handling
 class StravaAuthService {
@@ -684,7 +684,7 @@ class StravaAuthService {
       r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
     );
     if (uuidPattern.hasMatch(userId)) {
-      unawaited(PaymentService.instance.identifyUser(userId: userId));
+      unawaited(MonetizationService.instance.identifyUser(userId: userId));
     }
     await _secureStorage.delete(key: _stateKey);
     await _secureStorage.delete(key: _codeKey);

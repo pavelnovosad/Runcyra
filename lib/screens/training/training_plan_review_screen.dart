@@ -666,6 +666,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                 fontFamily: 'monospace',
               ),
               decoration: InputDecoration(
+                labelText: 'Text plánu',
                 filled: true,
                 fillColor: AppTheme.shellBackground,
                 border: OutlineInputBorder(
@@ -733,6 +734,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
           autofocus: true,
           style: const TextStyle(color: AppTheme.shellText),
           decoration: InputDecoration(
+            labelText: 'Název plánu',
             filled: true,
             fillColor: AppTheme.shellBackground,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

@@ -111,21 +111,26 @@ class WhoopRadialRing extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               // Radial Ring Painter
-              CustomPaint(
-                size: Size(size, size),
-                painter: _WhoopDialPainter(
-                  progress: animatedProgress,
-                  strokeWidth: resolvedStroke,
-                  trackStrokeWidth: resolvedTrackStroke,
-                  gradientColors: resolvedGradient,
-                  glowColor: resolvedGlow,
-                  enableGlow: enableGlow,
-                  targetRange: targetRange != null
-                      ? RangeValues(
-                          (targetRange!.start / maxValue).clamp(0.0, 1.0),
-                          (targetRange!.end / maxValue).clamp(0.0, 1.0),
-                        )
-                      : null,
+              Semantics(
+                image: true,
+                label:
+                    '${label ?? 'Metric'}: ${valueFormatter != null ? valueFormatter!(value) : value.toStringAsFixed(maxValue == 21.0 ? 1 : 0)}${unitText != null ? ' $unitText' : ''} of ${maxValue.toStringAsFixed(maxValue % 1 == 0 ? 0 : 1)}',
+                child: CustomPaint(
+                  size: Size(size, size),
+                  painter: _WhoopDialPainter(
+                    progress: animatedProgress,
+                    strokeWidth: resolvedStroke,
+                    trackStrokeWidth: resolvedTrackStroke,
+                    gradientColors: resolvedGradient,
+                    glowColor: resolvedGlow,
+                    enableGlow: enableGlow,
+                    targetRange: targetRange != null
+                        ? RangeValues(
+                            (targetRange!.start / maxValue).clamp(0.0, 1.0),
+                            (targetRange!.end / maxValue).clamp(0.0, 1.0),
+                          )
+                        : null,
+                  ),
                 ),
               ),
 
@@ -478,15 +483,20 @@ class WhoopConcentricTriDial extends StatelessWidget {
                 ),
 
               // 2. Tri-Dial Canvas Painter
-              CustomPaint(
-                size: Size(size, size),
-                painter: _WhoopConcentricDialPainter(
-                  recoveryProgress: recoveryProgress * anim,
-                  strainProgress: strainProgress * anim,
-                  sleepProgress: sleepProgress * anim,
-                  recoveryColor: recoveryColor,
-                  strainColor: strainColor,
-                  sleepColor: sleepColor,
+              Semantics(
+                image: true,
+                label:
+                    'Recovery ${recoveryPercent.round()}%, strain ${dayStrain.toStringAsFixed(1)} of 21, sleep ${sleepPercent.round()}%',
+                child: CustomPaint(
+                  size: Size(size, size),
+                  painter: _WhoopConcentricDialPainter(
+                    recoveryProgress: recoveryProgress * anim,
+                    strainProgress: strainProgress * anim,
+                    sleepProgress: sleepProgress * anim,
+                    recoveryColor: recoveryColor,
+                    strainColor: strainColor,
+                    sleepColor: sleepColor,
+                  ),
                 ),
               ),
 

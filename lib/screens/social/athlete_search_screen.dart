@@ -117,6 +117,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                         textField: true,
                         child: TextField(
                           controller: _searchController,
+                          autofillHints: const [AutofillHints.name],
                           onChanged: _onSearchChanged,
                           style: const TextStyle(
                             color: _inkPrimary,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 import '../../models/user_profile.dart';
 import '../payment/payment_service.dart';
 import '../ads/rewarded_ad_service.dart';
@@ -126,6 +127,29 @@ class MonetizationService {
     }
   }
 
+  /// Reason recorded for the most recent failed purchase or restore attempt.
+  PaymentFailureReason get lastFailureReason =>
+      _paymentService.lastFailureReason;
+
+  /// Fetches RevenueCat offerings safely without exposing [PaymentService] directly.
+  Future<Offerings?> getOfferingsSafely() =>
+      _paymentService.getOfferingsSafely();
+
+  /// Identifies the signed-in user in RevenueCat and refreshes the active
+  /// subscription tier so [subscriptionTierNotifier] stays synchronized.
+  Future<void> identifyUser({required String userId, String? email}) async {
+    final epoch = _stateEpoch;
+    await _paymentService.identifyUser(userId: userId, email: email);
+    if (epoch != _stateEpoch) return;
+    await refreshSubscriptionStatus();
+  }
+
+  /// Clears in-memory subscription state and logs out of RevenueCat.
+  Future<void> logOutUser() async {
+    resetInMemoryState();
+    await _paymentService.logOutUser();
+  }
+
   /// Launches the purchase flow for a subscription tier.
   Future<bool> purchaseTier(
     SubscriptionTier tier, {
@@ -238,7 +262,6 @@ class MonetizationService {
         sourceFeature: sourceFeature,
         initialTier: resolvedTier,
         onPurchaseCompleted: () {
-          refreshSubscriptionStatus();
           if (onPurchased != null) onPurchased();
         },
       ),

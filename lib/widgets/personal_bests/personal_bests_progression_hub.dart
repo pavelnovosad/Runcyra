@@ -1878,9 +1878,16 @@ class _TrendCard extends StatelessWidget {
           const SizedBox(height: 10),
           SizedBox(
             height: 92,
-            child: CustomPaint(
-              painter: _TrendPainter(snapshot.progression, accent),
-              child: Container(),
+            child: Semantics(
+              image: true,
+              label: snapshot.progression.isEmpty
+                  ? 'Progression timeline chart'
+                  : 'Progression timeline chart, ${snapshot.progression.length} entries, '
+                        'latest ${snapshot.progression.last.entry.performance}',
+              child: CustomPaint(
+                painter: _TrendPainter(snapshot.progression, accent),
+                child: Container(),
+              ),
             ),
           ),
           const SizedBox(height: 8),

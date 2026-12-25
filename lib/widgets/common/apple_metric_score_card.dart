@@ -98,12 +98,16 @@ class AppleScoreOrb extends StatelessWidget {
           ),
 
           // Custom Apple Progress Ring Painter
-          CustomPaint(
-            size: Size(size, size),
-            painter: _AppleRingPainter(
-              progress: progress,
-              accent: accent,
-              strokeWidth: strokeWidth,
+          Semantics(
+            image: true,
+            label: '$label: $clampedScore / 100 (${tier.stageBadge})',
+            child: CustomPaint(
+              size: Size(size, size),
+              painter: _AppleRingPainter(
+                progress: progress,
+                accent: accent,
+                strokeWidth: strokeWidth,
+              ),
             ),
           ),
 

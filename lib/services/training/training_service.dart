@@ -152,7 +152,7 @@ class TrainingService {
     _sessionsCacheSynced = true;
     _sessionsCacheVersion++;
     await _saveRawSessionsJson([]);
-    AppRefreshService.instance.bump();
+    AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
   }
 
   // In a real app, this would connect to Firebase or other backend

@@ -416,17 +416,15 @@ class _Special3DEffectsShowcaseScreenState
     return ChoiceChip(
       label: Text(label),
       selected: isSel,
-      selectedColor: const Color(0xFF10B981).withValues(alpha: 0.25),
-      backgroundColor: const Color(0xFF1E293B),
+      selectedColor: const Color(0xFF047857).withValues(alpha: 0.14),
+      backgroundColor: AppTheme.shellSurfaceAlt,
       labelStyle: TextStyle(
-        color: isSel ? const Color(0xFF10B981) : Colors.white70,
+        color: isSel ? const Color(0xFF047857) : AppTheme.shellText,
         fontSize: 11.0,
         fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
       ),
       side: BorderSide(
-        color: isSel
-            ? const Color(0xFF10B981)
-            : Colors.white.withValues(alpha: 0.1),
+        color: isSel ? const Color(0xFF047857) : AppTheme.hairline,
       ),
       onSelected: (selected) {
         if (selected) {
@@ -449,12 +447,12 @@ class _Special3DEffectsShowcaseScreenState
       icon: Icon(icon, size: 14.0),
       label: Text(label, style: const TextStyle(fontSize: 11.0)),
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF1E293B),
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.shellSurfaceAlt,
+        foregroundColor: AppTheme.shellText,
         padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
-          side: const BorderSide(color: Colors.white12),
+          side: const BorderSide(color: AppTheme.hairline),
         ),
       ),
     );
@@ -928,9 +926,9 @@ class _Special3DEffectsShowcaseScreenState
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Color(0xFF1E1B4B),
-                      Color(0xFF1C1C1E),
-                      Color(0xFF141416),
+                      AppTheme.shellSurfaceAlt,
+                      AppTheme.shellSurface,
+                      AppTheme.shellBackground,
                     ],
                   ),
                 ),
@@ -966,7 +964,7 @@ class _Special3DEffectsShowcaseScreenState
                               Text(
                                 'ATHLETE PASSPORT'.tr(),
                                 style: const TextStyle(
-                                  color: Color(0xFF00D1FA),
+                                  color: Color(0xFF0056CC),
                                   fontSize: 13.0,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 1.0,
@@ -975,7 +973,7 @@ class _Special3DEffectsShowcaseScreenState
                               const Text(
                                 'Olympic Bio-Passport ID #9921',
                                 style: TextStyle(
-                                  color: Colors.white54,
+                                  color: AppTheme.shellMuted,
                                   fontSize: 10.0,
                                 ),
                                 maxLines: 1,
@@ -1578,14 +1576,14 @@ class _Special3DEffectsShowcaseScreenState
       margin: const EdgeInsets.only(bottom: 16.0),
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray.withValues(alpha: 0.85),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(20.0),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        boxShadow: const [
+        border: Border.all(color: AppTheme.hairline),
+        boxShadow: [
           BoxShadow(
-            color: Colors.black45,
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 16.0,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -1595,7 +1593,7 @@ class _Special3DEffectsShowcaseScreenState
           Text(
             title,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 15.0,
               fontWeight: FontWeight.bold,
             ),
@@ -1603,7 +1601,7 @@ class _Special3DEffectsShowcaseScreenState
           const SizedBox(height: 2.0),
           Text(
             subtitle,
-            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.0),
+            style: const TextStyle(color: AppTheme.shellMuted, fontSize: 11.0),
           ),
           const SizedBox(height: 14.0),
           child,

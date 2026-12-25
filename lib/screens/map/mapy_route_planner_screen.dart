@@ -918,8 +918,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         weatherText =
             '${units.speedInPreferredUnit(w.windSpeedKmH).round()} ${units.speedUnit}';
       } else {
-        weatherText =
-            '${w.temperatureC.toStringAsFixed(1).replaceAll('.', ',')}°C';
+        final units = UnitPreferencesService.instance;
+        weatherText = units.isImperial
+            ? units.formatTemperature(w.temperatureC, decimals: 1)
+            : '${w.temperatureC.toStringAsFixed(1).replaceAll('.', ',')}°C';
       }
 
       return Marker(
@@ -1065,17 +1067,18 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           ValueListenableBuilder<double>(
             valueListenable: _currentZoomNotifier,
             builder: (context, zoom, child) {
-              String scaleText = '200 m';
+              final isImperial = UnitPreferencesService.instance.isImperial;
+              String scaleText = isImperial ? '650 ft' : '200 m';
               if (zoom >= 16) {
-                scaleText = '100 m';
+                scaleText = isImperial ? '330 ft' : '100 m';
               } else if (zoom >= 14) {
-                scaleText = '200 m';
+                scaleText = isImperial ? '650 ft' : '200 m';
               } else if (zoom >= 12) {
-                scaleText = '500 m';
+                scaleText = isImperial ? '1640 ft' : '500 m';
               } else if (zoom >= 10) {
-                scaleText = '1 km';
+                scaleText = isImperial ? '0.6 mi' : '1 km';
               } else {
-                scaleText = '5 km';
+                scaleText = isImperial ? '3.1 mi' : '5 km';
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2632,7 +2635,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       ),
                     ),
                     child: Text(
-                      '▲ ${route.elevationExtremes.totalAscentM.round()} m  ▼ ${route.elevationExtremes.totalDescentM.round()} m',
+                      '▲ ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalAscentM)}  ▼ ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalDescentM)}',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -3848,7 +3851,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Uloží dlaždice Outdoor mapy v koridoru 2 km podél trasy (${_currentRoute!.formattedDistance}) '
+                  'Uloží dlaždice Outdoor mapy v koridoru ${UnitPreferencesService.instance.formatDistance(2, decimals: 0)} podél trasy (${_currentRoute!.formattedDistance}) '
                   'pro bezproblémovou navigaci v horách bez signálu.',
                   style: TextStyle(
                     fontSize: 13,
@@ -3993,7 +3996,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Cílová vzdálenost: ${loopDist.round()} km',
+                  'Cílová vzdálenost: ${UnitPreferencesService.instance.formatDistance(loopDist, decimals: 0)}',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,

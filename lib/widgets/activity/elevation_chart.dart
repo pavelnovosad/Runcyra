@@ -203,13 +203,18 @@ class _ElevationChartState extends State<ElevationChart> {
                 child: Stack(
                   children: [
                     RepaintBoundary(
-                      child: CustomPaint(
-                        size: Size(chartWidth, 120),
-                        painter: _ElevationPainter(
-                          elevationBySecond: widget.elevationBySecond,
-                          dataMin: _cachedDataMin,
-                          dataMax: _cachedDataMax,
-                          isInverted: widget.isInverted,
+                      child: Semantics(
+                        image: true,
+                        label:
+                            'Elevation chart, range ${_cachedDataMin.round()} to ${_cachedDataMax.round()} meters',
+                        child: CustomPaint(
+                          size: Size(chartWidth, 120),
+                          painter: _ElevationPainter(
+                            elevationBySecond: widget.elevationBySecond,
+                            dataMin: _cachedDataMin,
+                            dataMax: _cachedDataMax,
+                            isInverted: widget.isInverted,
+                          ),
                         ),
                       ),
                     ),
@@ -217,14 +222,16 @@ class _ElevationChartState extends State<ElevationChart> {
                         widget.elevationBySecond != null &&
                         widget.elevationBySecond!.isNotEmpty)
                       IgnorePointer(
-                        child: CustomPaint(
-                          size: Size(chartWidth, 120),
-                          painter: _ElevationScrubOverlayPainter(
-                            elevationBySecond: widget.elevationBySecond!,
-                            dataMin: _cachedDataMin,
-                            dataMax: _cachedDataMax,
-                            touchX: effectiveTouchX,
-                            isInverted: widget.isInverted,
+                        child: ExcludeSemantics(
+                          child: CustomPaint(
+                            size: Size(chartWidth, 120),
+                            painter: _ElevationScrubOverlayPainter(
+                              elevationBySecond: widget.elevationBySecond!,
+                              dataMin: _cachedDataMin,
+                              dataMax: _cachedDataMax,
+                              touchX: effectiveTouchX,
+                              isInverted: widget.isInverted,
+                            ),
                           ),
                         ),
                       ),

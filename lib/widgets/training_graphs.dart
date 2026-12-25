@@ -225,36 +225,45 @@ class _TrainingGraphState extends State<TrainingGraph> {
                   return Stack(
                     children: [
                       RepaintBoundary(
-                        child: CustomPaint(
-                          size: const Size(double.infinity, 120),
-                          painter: _GraphPainter(
-                            data: displayData,
-                            minX: minX,
-                            maxX: maxX,
-                            minY: minY,
-                            maxY: maxY,
-                            color: baseColor,
-                            avgY: widget.avgValue,
-                            zones: widget.zones,
-                            type: widget.type,
-                            isCycling: widget.isCycling,
-                            useTimeXAxis: widget.useTimeXAxis,
-                          ),
-                        ),
-                      ),
-                      if (effectiveTouchX != null)
-                        IgnorePointer(
+                        child: Semantics(
+                          image: true,
+                          label:
+                              '${widget.type.toUpperCase()} graph, ${displayData.length} samples, '
+                              'range ${minY.toStringAsFixed(widget.metricDecimals)} to ${maxY.toStringAsFixed(widget.metricDecimals)}'
+                              '${widget.metricUnit != null ? ' ${widget.metricUnit}' : ''}',
                           child: CustomPaint(
                             size: const Size(double.infinity, 120),
-                            painter: _GraphScrubOverlayPainter(
+                            painter: _GraphPainter(
                               data: displayData,
                               minX: minX,
                               maxX: maxX,
                               minY: minY,
                               maxY: maxY,
                               color: baseColor,
-                              touchX: effectiveTouchX,
+                              avgY: widget.avgValue,
+                              zones: widget.zones,
                               type: widget.type,
+                              isCycling: widget.isCycling,
+                              useTimeXAxis: widget.useTimeXAxis,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (effectiveTouchX != null)
+                        IgnorePointer(
+                          child: ExcludeSemantics(
+                            child: CustomPaint(
+                              size: const Size(double.infinity, 120),
+                              painter: _GraphScrubOverlayPainter(
+                                data: displayData,
+                                minX: minX,
+                                maxX: maxX,
+                                minY: minY,
+                                maxY: maxY,
+                                color: baseColor,
+                                touchX: effectiveTouchX,
+                                type: widget.type,
+                              ),
                             ),
                           ),
                         ),

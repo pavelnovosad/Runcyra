@@ -299,16 +299,21 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
                           animation: _waterfallController,
                           builder: (context, child) {
                             return RepaintBoundary(
-                              child: CustomPaint(
-                                painter: _HrvWaterfallSpectrogramPainter(
-                                  waterfallPhase:
-                                      _waterfallController.value *
-                                      2.0 *
-                                      math.pi,
-                                  recovery: _recoveryLevel,
-                                  colorCyan: _neonCyan,
-                                  colorPurple: _neonPurple,
-                                  colorPink: _neonPink,
+                              child: Semantics(
+                                image: true,
+                                label:
+                                    'HRV sleep spectrogram chart, recovery level ${(_recoveryLevel * 100).round()}%',
+                                child: CustomPaint(
+                                  painter: _HrvWaterfallSpectrogramPainter(
+                                    waterfallPhase:
+                                        _waterfallController.value *
+                                        2.0 *
+                                        math.pi,
+                                    recovery: _recoveryLevel,
+                                    colorCyan: _neonCyan,
+                                    colorPurple: _neonPurple,
+                                    colorPink: _neonPink,
+                                  ),
                                 ),
                               ),
                             );
