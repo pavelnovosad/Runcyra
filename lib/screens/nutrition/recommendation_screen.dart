@@ -8,6 +8,7 @@ import '../../models/nutrition_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../services/nutrition/recommendation_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
@@ -218,13 +219,30 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                           children: [
                             _buildSlider(
                               'Weight'.tr(),
-                              _weight,
-                              40,
-                              150,
-                              'kg',
-                              divisions: 110,
+                              UnitPreferencesService.instance
+                                  .weightInPreferredUnit(_weight)
+                                  .clamp(
+                                    UnitPreferencesService.instance.isImperial
+                                        ? 88.0
+                                        : 40.0,
+                                    UnitPreferencesService.instance.isImperial
+                                        ? 330.0
+                                        : 150.0,
+                                  ),
+                              UnitPreferencesService.instance.isImperial
+                                  ? 88
+                                  : 40,
+                              UnitPreferencesService.instance.isImperial
+                                  ? 330
+                                  : 150,
+                              UnitPreferencesService.instance.weightUnit,
+                              divisions:
+                                  UnitPreferencesService.instance.isImperial
+                                  ? 242
+                                  : 110,
                               onChanged: (v) {
-                                _weight = v;
+                                _weight = UnitPreferencesService.instance
+                                    .weightToKg(v);
                                 _computeTargets();
                                 _draftTick.value++;
                               },

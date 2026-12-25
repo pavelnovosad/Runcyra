@@ -13,6 +13,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import '../../models/map/territory_models.dart';
 import '../../models/map_area.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/map/map_config.dart';
 import '../../services/map/personal_heatmap_service.dart';
 import '../../services/map/territory_capture_service.dart';
@@ -1726,7 +1727,7 @@ class _MapScreenState extends State<MapScreen> {
                         Text(
                           _isLoadingRoutes
                               ? 'Načítám trasy...'
-                              : '${filteredRoutes.length} tras • ${stats.estimatedTotalDistanceKm.toStringAsFixed(1)} km',
+                              : '${filteredRoutes.length} tras • ${UnitPreferencesService.instance.formatDistance(stats.estimatedTotalDistanceKm, decimals: 1)}',
                           style: TextStyle(
                             color: _chromeMuted,
                             fontSize: 12,

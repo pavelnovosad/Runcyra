@@ -9,6 +9,7 @@ import '../../models/user_profile.dart';
 import '../../models/wellness_snapshot.dart';
 import '../../services/performance/performance_center_service.dart';
 import '../../services/analytics/performance_lab_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/space_command_surfaces.dart';
 import '../../localization/app_strings.dart';
@@ -1806,7 +1807,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${_formatDuration(projections[index].averagePace)} /km',
+                                '${_formatDuration(Duration(seconds: (projections[index].averagePace.inSeconds * (UnitPreferencesService.instance.isImperial ? UnitPreferencesService.milesToKm : 1.0)).round()))} ${UnitPreferencesService.instance.isImperial ? '/mi' : '/km'}',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.5),
                                   fontSize: 11,

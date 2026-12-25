@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../localization/app_strings.dart';
 import '../../screens/wellness/gym_anatomy/realistic_muscle_model_painter.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 /// Luxury Apple-style Instagram Story & Social Media sharing modal for Gym Workouts & Tonnage.
@@ -316,10 +317,12 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
       final moreCount = _currentExercises.length > 5
           ? ' a dalších ${_currentExercises.length - 5}'
           : '';
+      final units = UnitPreferencesService.instance;
+      final displayTonnage = units.weightInPreferredUnit(_tonnage);
       final shareText =
           'Můj trénink v Cyra: $_currentTitle\n'
           'Rozpis cviků: $exerciseSummary$moreCount\n'
-          'Celkem: ${_formatKgExact(_tonnage)} kg • ${_calculateTotalSets()} sérií\n'
+          'Celkem: ${_formatKgExact(displayTonnage)} ${units.weightUnit} • ${_calculateTotalSets()} sérií\n'
           '#CyraAthlete #GymWorkout #Tonnage';
 
       final result = await Share.shareXFiles(
@@ -1192,7 +1195,10 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            _formatKgExact(_tonnage),
+                            _formatKgExact(
+                              UnitPreferencesService.instance
+                                  .weightInPreferredUnit(_tonnage),
+                            ),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 17,
@@ -1202,15 +1208,16 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             ),
                           ),
                           const SizedBox(width: 3),
-                          const Text(
-                            'kg',
-                            style: TextStyle(
+                          Text(
+                            UnitPreferencesService.instance.weightUnit,
+                            style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          if (_tonnage >= 1000) ...[
+                          if (!UnitPreferencesService.instance.isImperial &&
+                              _tonnage >= 1000) ...[
                             const SizedBox(width: 4),
                             Text(
                               '(${(_tonnage / 1000.0).toStringAsFixed(1).replaceAll('.', ',')} t)',

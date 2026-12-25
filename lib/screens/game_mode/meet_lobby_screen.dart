@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/effects/effects.dart';
@@ -160,7 +161,7 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
               Text(
                 d.conditionsHeadline.isNotEmpty
                     ? d.conditionsHeadline
-                    : '${d.stadiumName} · ${d.temperatureC.toStringAsFixed(0)}°C${d.altitudeMetres >= 100 ? ' · ${d.altitudeMetres.toStringAsFixed(0)} m' : ''}',
+                    : '${d.stadiumName} · ${UnitPreferencesService.instance.formatTemperature(d.temperatureC, decimals: 0)}${d.altitudeMetres >= 100 ? ' · ${UnitPreferencesService.instance.formatElevation(d.altitudeMetres, decimals: 0)}' : ''}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(

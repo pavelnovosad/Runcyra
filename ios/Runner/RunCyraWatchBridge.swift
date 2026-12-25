@@ -145,6 +145,96 @@ final class RunCyraWatchBridge: NSObject {
     return updated
   }
 
+  /// Converts pace bounds (seconds/km) to monotonic speed bounds (m/s) for WorkoutKit alerts.
+  static func speedRangeMetersPerSecond(
+    minSecondsPerKm: Double,
+    maxSecondsPerKm: Double
+  ) -> ClosedRange<Double>? {
+    guard minSecondsPerKm.isFinite, maxSecondsPerKm.isFinite,
+      minSecondsPerKm > 0, maxSecondsPerKm >= minSecondsPerKm
+    else {
+      return nil
+    }
+    return (1000.0 / maxSecondsPerKm)...(1000.0 / minSecondsPerKm)
+  }
+
+  /// Summarizes a structured workout payload deterministically for validation and unit testing.
+  static func parseWorkoutBlockSummary(
+    _ workoutPayload: [String: Any]
+  ) -> (
+    displayName: String,
+    activityRaw: String,
+    locationRaw: String,
+    warmupCount: Int,
+    intervalBlockCount: Int,
+    cooldownCount: Int
+  ) {
+    let rawName = (workoutPayload["displayName"] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let resolvedName = (rawName?.isEmpty == false) ? rawName! : "Runcyra Workout"
+    let activityRaw = (workoutPayload["activityType"] as? String)?.lowercased() ?? "running"
+    let locationRaw = (workoutPayload["location"] as? String)?.lowercased() ?? "outdoor"
+
+    let rawBlocks = workoutPayload["blocks"] as? [[String: Any]] ?? []
+    var warmupCount = 0
+    var cooldownCount = 0
+    var intervalBlockCount = 0
+    for rawBlock in rawBlocks {
+      let purpose = (rawBlock["purpose"] as? String)?.lowercased() ?? "work"
+      let iterations = max(
+        1,
+        (rawBlock["iterations"] as? Int)
+          ?? (rawBlock["iterations"] as? Double).map(Int.init)
+          ?? 1
+      )
+      if purpose == "warmup" && warmupCount == 0 && iterations == 1 {
+        warmupCount = 1
+      } else if purpose == "cooldown" && cooldownCount == 0 && iterations == 1 {
+        cooldownCount = 1
+      } else {
+        intervalBlockCount += 1
+      }
+    }
+    return (
+      resolvedName,
+      activityRaw,
+      locationRaw,
+      warmupCount,
+      intervalBlockCount,
+      cooldownCount
+    )
+  }
+
+  func currentStatusForTesting() -> [String: Any] {
+    currentStatus()
+  }
+
+  func clearUserContextOnSignOutForTesting() -> Bool {
+    clearUserContextOnSignOut()
+  }
+
+  func setMergedContextForTesting(_ partial: [String: Any]) {
+    contextLock.lock()
+    for (key, value) in partial {
+      mergedContext[key] = value
+    }
+    contextLock.unlock()
+  }
+
+  func mergedContextSnapshotForTesting() -> [String: Any] {
+    contextLock.lock()
+    let snapshot = mergedContext
+    contextLock.unlock()
+    return snapshot
+  }
+
+  var hasPendingSignOutResetForTesting: Bool {
+    contextLock.lock()
+    let pending = pendingSignOutReset
+    contextLock.unlock()
+    return pending
+  }
+
   #if canImport(HealthKit) && canImport(WorkoutKit)
   @available(iOS 17.0, *)
   @discardableResult
@@ -222,10 +312,14 @@ final class RunCyraWatchBridge: NSObject {
           ?? (alertDict["minSecondsPerKm"] as? Int).map(Double.init)
         let maxSec = (alertDict["maxSecondsPerKm"] as? Double)
           ?? (alertDict["maxSecondsPerKm"] as? Int).map(Double.init)
-        if let fastSec = minSec, let slowSec = maxSec, fastSec > 0, slowSec >= fastSec {
-          let minMps = 1000.0 / slowSec
-          let maxMps = 1000.0 / fastSec
-          alert = .speed(minMps...maxMps, unit: .metersPerSecond)
+        if let fastSec = minSec,
+          let slowSec = maxSec,
+          let range = Self.speedRangeMetersPerSecond(
+            minSecondsPerKm: fastSec,
+            maxSecondsPerKm: slowSec
+          )
+        {
+          alert = .speed(range, unit: .metersPerSecond)
         } else {
           alert = nil
         }

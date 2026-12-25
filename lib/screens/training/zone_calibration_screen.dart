@@ -8,6 +8,7 @@ import '../../models/training_session.dart';
 import '../../models/user_zones.dart';
 import '../../services/training/training_service.dart';
 import '../../services/training/zone_auto_calibration_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
 
@@ -1694,7 +1695,9 @@ class _ZoneTachometerPainter extends CustomPainter {
 
     // Label below value
     final labelPainter = _cachedTextPainter(
-      metric == 'HR' ? 'bpm' : (metric == 'PACE' ? 'min/km' : 'W'),
+      metric == 'HR'
+          ? 'bpm'
+          : (metric == 'PACE' ? UnitPreferencesService.instance.paceUnit : 'W'),
       const TextStyle(
         color: Colors.white54,
         fontSize: 9,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/nutrition/race_fueling_strategy.dart';
 import '../../services/haptic_service.dart';
 import '../../services/nutrition/race_fueling_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import 'recipe_hub_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -719,7 +720,14 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  cp.kilometer == 0.0 ? 'START' : '${cp.kilometer.toInt()} km',
+                  cp.kilometer == 0.0
+                      ? 'START'
+                      : UnitPreferencesService.instance.formatDistance(
+                          cp.kilometer,
+                          decimals: UnitPreferencesService.instance.isImperial
+                              ? 1
+                              : 0,
+                        ),
                   style: const TextStyle(
                     color: Color(0xFF1C1C1E),
                     fontSize: 12,
