@@ -209,43 +209,49 @@ class _TrainingShellState extends State<TrainingShell> {
                                 Row(
                                   children: List.generate(_tabs.length, (i) {
                                     final selected = _currentIndex == i;
+                                    void selectTab() {
+                                      HapticFeedback.selectionClick();
+                                      setState(() {
+                                        _loadedScreens[i] = true;
+                                        _currentIndex = i;
+                                      });
+                                    }
+
                                     return Expanded(
                                       child: Semantics(
                                         role: SemanticsRole.tab,
                                         selected: selected,
-                                        button: true,
+                                        container: true,
                                         label: _tabs[i].tr(context),
-                                        child: CyraFocusableTap(
-                                          onTap: () {
-                                            HapticFeedback.selectionClick();
-                                            setState(() {
-                                              _loadedScreens[i] = true;
-                                              _currentIndex = i;
-                                            });
-                                          },
-                                          behavior: HitTestBehavior.opaque,
-                                          child: Center(
-                                            child: AnimatedDefaultTextStyle(
-                                              duration: AppMotion.adapt(
-                                                context,
-                                                const Duration(
-                                                  milliseconds: 160,
+                                        onTap: selectTab,
+                                        child: ExcludeSemantics(
+                                          child: CyraFocusableTap(
+                                            onTap: selectTab,
+                                            behavior: HitTestBehavior.opaque,
+                                            child: Center(
+                                              child: AnimatedDefaultTextStyle(
+                                                duration: AppMotion.adapt(
+                                                  context,
+                                                  const Duration(
+                                                    milliseconds: 160,
+                                                  ),
                                                 ),
-                                              ),
-                                              style: TextStyle(
-                                                color: selected
-                                                    ? AppTheme.shellText
-                                                    : AppTheme.shellMuted,
-                                                fontSize: 12.5,
-                                                fontWeight: selected
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w500,
-                                                letterSpacing: -0.1,
-                                              ),
-                                              child: Text(
-                                                _tabs[i].tr(context),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: selected
+                                                      ? AppTheme.shellText
+                                                      : AppTheme.shellMuted,
+                                                  fontSize: 12.5,
+                                                  fontWeight: selected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  letterSpacing: -0.1,
+                                                ),
+                                                child: Text(
+                                                  _tabs[i].tr(context),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
                                               ),
                                             ),
                                           ),

@@ -411,7 +411,8 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
       },
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
               ? const Color(0xFF00D1FA).withValues(alpha: 0.22)
@@ -424,12 +425,16 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
             width: isSelected ? 1.2 : 0.8,
           ),
         ),
-        child: Text(
-          title,
-          style: TextStyle(
-            color: isSelected ? const Color(0xFF00D1FA) : Colors.white60,
-            fontSize: 9.5,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+        child: Center(
+          widthFactor: 1.0,
+          heightFactor: 1.0,
+          child: Text(
+            title,
+            style: TextStyle(
+              color: isSelected ? const Color(0xFF00D1FA) : Colors.white60,
+              fontSize: 9.5,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            ),
           ),
         ),
       ),

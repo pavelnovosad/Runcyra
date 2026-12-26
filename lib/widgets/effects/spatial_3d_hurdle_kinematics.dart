@@ -426,14 +426,18 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: HurdleCameraPreset.values.map((preset) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 4.0),
+                    padding: const EdgeInsets.only(bottom: 6.0),
                     child: InkWell(
                       onTap: () => _setCameraPreset(preset),
                       borderRadius: BorderRadius.circular(8.0),
                       child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 28.0,
+                          minHeight: 28.0,
+                        ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8.0,
-                          vertical: 4.0,
+                          horizontal: 10.0,
+                          vertical: 6.0,
                         ),
                         decoration: BoxDecoration(
                           color: const Color(
@@ -444,12 +448,16 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                             color: Colors.white.withValues(alpha: 0.15),
                           ),
                         ),
-                        child: Text(
-                          preset.label,
-                          style: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w600,
+                        child: Center(
+                          widthFactor: 1.0,
+                          heightFactor: 1.0,
+                          child: Text(
+                            preset.label,
+                            style: const TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),

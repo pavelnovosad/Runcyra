@@ -418,9 +418,13 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
                           },
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                              horizontal: 10,
+                              vertical: 6,
                             ),
                             decoration: BoxDecoration(
                               color: const Color(

@@ -204,6 +204,7 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
                   // Material Pills
                   Wrap(
                     spacing: 6,
+                    runSpacing: 6,
                     children: [
                       _buildMaterialChip('GOLD', TrophyMaterial.gold24K),
                       _buildMaterialChip(
@@ -397,7 +398,8 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
       },
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
               ? color.withValues(alpha: 0.22)
@@ -408,12 +410,16 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
             width: isSelected ? 1.4 : 0.8,
           ),
         ),
-        child: Text(
-          title,
-          style: TextStyle(
-            color: isSelected ? color : Colors.white60,
-            fontSize: 9,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+        child: Center(
+          widthFactor: 1.0,
+          heightFactor: 1.0,
+          child: Text(
+            title,
+            style: TextStyle(
+              color: isSelected ? color : Colors.white60,
+              fontSize: 9,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -430,7 +436,8 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
       },
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
               ? accent.withValues(alpha: 0.2)
