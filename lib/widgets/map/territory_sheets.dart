@@ -1084,11 +1084,18 @@ class TerritoryDetailSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: color.withValues(alpha: 0.35)),
               ),
-              child: CustomPaint(
-                painter: TerritorySilhouettePainter(
-                  polygon: territory.polygon,
-                  accent: color,
-                  defenseLevel: territory.defenseLevel,
+              child: Semantics(
+                image: true,
+                label:
+                    'Territory silhouette for ${territory.name}, defense level ${territory.defenseLevel}',
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    painter: TerritorySilhouettePainter(
+                      polygon: territory.polygon,
+                      accent: color,
+                      defenseLevel: territory.defenseLevel,
+                    ),
+                  ),
                 ),
               ),
             ),

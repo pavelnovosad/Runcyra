@@ -184,22 +184,24 @@ class TalentConstellationViewState extends State<TalentConstellationView>
                   clipBehavior: Clip.none,
                   children: <Widget>[
                     Positioned.fill(
-                      child: RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: widget.ambient,
-                          builder: (BuildContext context, Widget? _) {
-                            return CustomPaint(
-                              painter: TalentLinkPainter(
-                                links: widget.constellation.links,
-                                palette: palette,
-                                flow: reduced ? 0.25 : widget.ambient.value,
-                                reveal: e,
-                                highlightedIds: highlighted,
-                                surgeChildId: widget.surgeChildId,
-                                surge: widget.surgeProgress,
-                              ),
-                            );
-                          },
+                      child: ExcludeSemantics(
+                        child: RepaintBoundary(
+                          child: AnimatedBuilder(
+                            animation: widget.ambient,
+                            builder: (BuildContext context, Widget? _) {
+                              return CustomPaint(
+                                painter: TalentLinkPainter(
+                                  links: widget.constellation.links,
+                                  palette: palette,
+                                  flow: reduced ? 0.25 : widget.ambient.value,
+                                  reveal: e,
+                                  highlightedIds: highlighted,
+                                  surgeChildId: widget.surgeChildId,
+                                  surge: widget.surgeProgress,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),

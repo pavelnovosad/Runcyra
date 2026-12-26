@@ -38,20 +38,22 @@ class TalentBackdrop extends StatelessWidget {
     final Listenable listenable = parallaxListenable == null
         ? animation
         : Listenable.merge(<Listenable>[animation, parallaxListenable!]);
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: listenable,
-        builder: (BuildContext context, Widget? child) {
-          return CustomPaint(
-            size: Size.infinite,
-            painter: _TalentBackdropPainter(
-              palette: palette,
-              t: reducedMotion ? 0.2 : animation.value,
-              parallax: parallaxListenable?.value ?? parallax,
-              resonance: resonance,
-            ),
-          );
-        },
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: listenable,
+          builder: (BuildContext context, Widget? child) {
+            return CustomPaint(
+              size: Size.infinite,
+              painter: _TalentBackdropPainter(
+                palette: palette,
+                t: reducedMotion ? 0.2 : animation.value,
+                parallax: parallaxListenable?.value ?? parallax,
+                resonance: resonance,
+              ),
+            );
+          },
+        ),
       ),
     );
   }

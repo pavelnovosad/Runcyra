@@ -895,7 +895,16 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                           ),
                                         ),
                                       Positioned.fill(
-                                        child: CustomPaint(painter: painter),
+                                        child: Semantics(
+                                          image: true,
+                                          label:
+                                              'Workout muscle activation diagram',
+                                          child: ExcludeSemantics(
+                                            child: CustomPaint(
+                                              painter: painter,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   );

@@ -1842,8 +1842,10 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         if (creator.theme == CreatorCardTheme.cyberpunk)
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(
-                painter: CyberpunkGridPainter(color: creator.accent),
+              child: ExcludeSemantics(
+                child: CustomPaint(
+                  painter: CyberpunkGridPainter(color: creator.accent),
+                ),
               ),
             ),
           ),

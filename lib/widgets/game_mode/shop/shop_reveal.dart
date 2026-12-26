@@ -123,9 +123,11 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
                 alignment: Alignment.center,
                 children: [
                   Positioned.fill(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _SparkPainter(progress: t, colour: rarity),
+                    child: ExcludeSemantics(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _SparkPainter(progress: t, colour: rarity),
+                        ),
                       ),
                     ),
                   ),

@@ -129,15 +129,17 @@ class _BiometricStatusAuraState extends State<BiometricStatusAura>
           AnimatedBuilder(
             animation: _auraController,
             builder: (context, _) {
-              return RepaintBoundary(
-                child: CustomPaint(
-                  isComplex: true,
-                  willChange: true,
-                  size: Size(widget.size, widget.size),
-                  painter: _AuraRingPainter(
-                    rotation: _auraController.value * 2 * math.pi,
-                    colors: colors,
-                    strokeWidth: widget.strokeWidth,
+              return ExcludeSemantics(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    isComplex: true,
+                    willChange: true,
+                    size: Size(widget.size, widget.size),
+                    painter: _AuraRingPainter(
+                      rotation: _auraController.value * 2 * math.pi,
+                      colors: colors,
+                      strokeWidth: widget.strokeWidth,
+                    ),
                   ),
                 ),
               );

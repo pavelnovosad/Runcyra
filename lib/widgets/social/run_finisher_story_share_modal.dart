@@ -843,16 +843,24 @@ class _RunFinisherStoryShareModalState
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Center(
-                child: CustomPaint(
-                  size: Size(width - 40, height * 0.35),
-                  painter: _RouteSilhouettePainter(
-                    route: _cachedDownsampledRoute,
-                    paceSamples: samples,
-                    cachedMedian: _cachedMedianSample,
-                    isCycling: isCycling,
-                    usePaceColors: hasPaceData && _usePaceColors,
-                    strokeColor: theme.accentColor,
-                    glowColor: theme.secondaryAccent,
+                child: Semantics(
+                  image: true,
+                  label: isCycling
+                      ? 'Cycling route silhouette'
+                      : 'Running route silhouette',
+                  child: ExcludeSemantics(
+                    child: CustomPaint(
+                      size: Size(width - 40, height * 0.35),
+                      painter: _RouteSilhouettePainter(
+                        route: _cachedDownsampledRoute,
+                        paceSamples: samples,
+                        cachedMedian: _cachedMedianSample,
+                        isCycling: isCycling,
+                        usePaceColors: hasPaceData && _usePaceColors,
+                        strokeColor: theme.accentColor,
+                        glowColor: theme.secondaryAccent,
+                      ),
+                    ),
                   ),
                 ),
               ),

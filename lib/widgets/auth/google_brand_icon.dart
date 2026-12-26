@@ -11,7 +11,9 @@ class GoogleBrandIcon extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: _GoogleGLogoPainter()),
+      child: ExcludeSemantics(
+        child: CustomPaint(painter: _GoogleGLogoPainter()),
+      ),
     );
   }
 }

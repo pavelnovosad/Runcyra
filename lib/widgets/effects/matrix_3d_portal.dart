@@ -89,19 +89,21 @@ class _Matrix3DPortalState extends State<Matrix3DPortal>
             children: [
               // 3D Perspective Tunnel Rendering
               Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    isComplex: true,
-                    willChange: true,
-                    painter: _Tunnel3DPainter(
-                      progress: t,
-                      speed: widget.speed,
-                      primaryColor: widget.primaryColor,
-                      accentColor: widget.accentColor,
-                      ringCount: widget.ringCount,
-                      particles: _particles,
-                      enableWarpLines: widget.enableWarpLines,
-                      enableCenterGlow: widget.enableCenterGlow,
+                child: ExcludeSemantics(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      isComplex: true,
+                      willChange: true,
+                      painter: _Tunnel3DPainter(
+                        progress: t,
+                        speed: widget.speed,
+                        primaryColor: widget.primaryColor,
+                        accentColor: widget.accentColor,
+                        ringCount: widget.ringCount,
+                        particles: _particles,
+                        enableWarpLines: widget.enableWarpLines,
+                        enableCenterGlow: widget.enableCenterGlow,
+                      ),
                     ),
                   ),
                 ),

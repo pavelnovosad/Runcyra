@@ -29,14 +29,16 @@ class TalentUnlockBurst extends StatelessWidget {
   Widget build(BuildContext context) {
     if (progress <= 0 || progress >= 1) return const SizedBox.shrink();
     return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _BurstPainter(
-            origin: origin,
-            palette: palette,
-            t: progress,
-            label: label,
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: _BurstPainter(
+              origin: origin,
+              palette: palette,
+              t: progress,
+              label: label,
+            ),
           ),
         ),
       ),

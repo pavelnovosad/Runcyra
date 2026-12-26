@@ -110,18 +110,20 @@ class TalentGlyph extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: ambient,
-          builder: (BuildContext context, Widget? child) => CustomPaint(
-            painter: TalentGlyphPainter(
-              emblem: emblemFor(node),
-              palette: palette,
-              t: ambient.value,
-              rank: node.rank,
-              maxRank: node.maxRank,
-              ultimate: node.isActiveSkill,
-              showRankRing: showRankRing,
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: ambient,
+            builder: (BuildContext context, Widget? child) => CustomPaint(
+              painter: TalentGlyphPainter(
+                emblem: emblemFor(node),
+                palette: palette,
+                t: ambient.value,
+                rank: node.rank,
+                maxRank: node.maxRank,
+                ultimate: node.isActiveSkill,
+                showRankRing: showRankRing,
+              ),
             ),
           ),
         ),

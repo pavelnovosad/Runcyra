@@ -49,18 +49,20 @@ class AthleteMannequin extends StatelessWidget {
     return LimitedBox(
       maxWidth: 120,
       maxHeight: 200,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: Size.infinite,
-          willChange: pulse != null,
-          painter: _MannequinPainter(
-            slots: _slots,
-            highlightSlot:
-                preview != null && kWardrobeSlots.contains(preview!.category)
-                ? preview!.category
-                : null,
-            highlightPhase: highlightPhase,
-            pulse: pulse,
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: Size.infinite,
+            willChange: pulse != null,
+            painter: _MannequinPainter(
+              slots: _slots,
+              highlightSlot:
+                  preview != null && kWardrobeSlots.contains(preview!.category)
+                  ? preview!.category
+                  : null,
+              highlightPhase: highlightPhase,
+              pulse: pulse,
+            ),
           ),
         ),
       ),

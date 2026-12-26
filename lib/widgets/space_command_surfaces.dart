@@ -79,12 +79,14 @@ class SpaceHeroOrb extends StatelessWidget {
               ),
 
               // Circular progress ring
-              CustomPaint(
-                size: Size(size, size),
-                painter: _CleanRingPainter(
-                  progress: value,
-                  accent: accent,
-                  strokeWidth: size > 100 ? 7.0 : 5.5,
+              ExcludeSemantics(
+                child: CustomPaint(
+                  size: Size(size, size),
+                  painter: _CleanRingPainter(
+                    progress: value,
+                    accent: accent,
+                    strokeWidth: size > 100 ? 7.0 : 5.5,
+                  ),
                 ),
               ),
 

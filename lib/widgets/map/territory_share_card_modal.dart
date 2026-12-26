@@ -297,12 +297,19 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                         SizedBox(
                           height: 165,
                           width: double.infinity,
-                          child: CustomPaint(
-                            painter: TerritorySilhouettePainter(
-                              polygon: t.polygon,
-                              accent: accent,
-                              defenseLevel: t.defenseLevel,
-                              animationProgress: val,
+                          child: Semantics(
+                            image: true,
+                            label:
+                                'Territory silhouette for ${t.name}, defense level ${t.defenseLevel}',
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                painter: TerritorySilhouettePainter(
+                                  polygon: t.polygon,
+                                  accent: accent,
+                                  defenseLevel: t.defenseLevel,
+                                  animationProgress: val,
+                                ),
+                              ),
                             ),
                           ),
                         ),

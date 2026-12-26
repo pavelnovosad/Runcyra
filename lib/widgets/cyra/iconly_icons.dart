@@ -63,15 +63,17 @@ class IconlyIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: CustomPaint(
-        size: Size.square(size),
-        painter: _IconlyPainter(
-          glyph: glyph,
-          style: style,
-          color: color,
-          secondaryColor: secondaryColor ?? color,
-          strokeWidth: strokeWidth,
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size.square(size),
+          painter: _IconlyPainter(
+            glyph: glyph,
+            style: style,
+            color: color,
+            secondaryColor: secondaryColor ?? color,
+            strokeWidth: strokeWidth,
+          ),
         ),
       ),
     );

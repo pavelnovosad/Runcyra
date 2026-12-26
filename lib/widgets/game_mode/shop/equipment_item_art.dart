@@ -206,21 +206,23 @@ class EquipmentItemArt extends StatelessWidget {
     return LimitedBox(
       maxWidth: 160,
       maxHeight: 160,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          // Bez explicitní velikosti by se plátno v loose constraints (Row,
-          // Column bez stretch) smrsklo na nulu a předmět by zmizel.
-          size: Size.infinite,
-          painter: _ItemArtPainter(
-            kind: artKindOf(item),
-            accent: item.accent,
-            rarity: kRarityColour[item.rarity] ?? const Color(0xFF8A9BB5),
-            tier: kRarityTier[item.rarity] ?? 0,
-            sheen: sheen,
-            sheenAnimation: sheenAnimation,
-            dimmed: dimmed,
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            // Bez explicitní velikosti by se plátno v loose constraints (Row,
+            // Column bez stretch) smrsklo na nulu a předmět by zmizel.
+            size: Size.infinite,
+            painter: _ItemArtPainter(
+              kind: artKindOf(item),
+              accent: item.accent,
+              rarity: kRarityColour[item.rarity] ?? const Color(0xFF8A9BB5),
+              tier: kRarityTier[item.rarity] ?? 0,
+              sheen: sheen,
+              sheenAnimation: sheenAnimation,
+              dimmed: dimmed,
+            ),
+            isComplex: true,
           ),
-          isComplex: true,
         ),
       ),
     );

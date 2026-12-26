@@ -829,7 +829,11 @@ class _PersonalBestsProgressionHubState
                   ],
                 ),
               ),
-              Positioned.fill(child: CustomPaint(painter: _GridPainter())),
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: CustomPaint(painter: _GridPainter()),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
                 child: Column(
@@ -1213,7 +1217,9 @@ class _PersonalBestsProgressionHubState
                   ),
                 ),
                 Positioned.fill(
-                  child: CustomPaint(painter: _CardStripePainter(accent)),
+                  child: ExcludeSemantics(
+                    child: CustomPaint(painter: _CardStripePainter(accent)),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
@@ -2270,7 +2276,11 @@ class _StoryShareCard extends StatelessWidget {
                   colors: const [Color(0xFF2563EB), Colors.transparent],
                 ),
               ),
-              Positioned.fill(child: CustomPaint(painter: _GridPainter())),
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: CustomPaint(painter: _GridPainter()),
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
                 child: Column(

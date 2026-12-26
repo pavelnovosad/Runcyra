@@ -4859,19 +4859,26 @@ class _EmgOscilloscopeState extends State<EmgOscilloscope>
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return CustomPaint(
-            size: const Size(double.infinity, 60),
-            painter: _EmgWavePainter(
-              animationValue: _controller.value,
-              fatigue: widget.fatigue,
-              contraction: widget.contraction,
-            ),
-          );
-        },
+    return Semantics(
+      image: true,
+      label:
+          'EMG muscle wave chart, fatigue ${(widget.fatigue * 100).round()}%, contraction ${(widget.contraction * 100).round()}%',
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              return CustomPaint(
+                size: const Size(double.infinity, 60),
+                painter: _EmgWavePainter(
+                  animationValue: _controller.value,
+                  fatigue: widget.fatigue,
+                  contraction: widget.contraction,
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -5724,23 +5731,30 @@ class _ExerciseAnimatorWidgetState extends State<ExerciseAnimatorWidget>
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return Container(
-            height: 125,
-            width: double.infinity,
-            margin: const EdgeInsets.symmetric(vertical: 4),
-            child: CustomPaint(
-              painter: _ExerciseMovementPainter(
-                animationValue: _controller.value,
-                exerciseName: widget.exercise['name'] as String,
-                targetMuscle: widget.exercise['target'] as String,
-              ),
-            ),
-          );
-        },
+    return Semantics(
+      image: true,
+      label:
+          'Exercise movement diagram for ${widget.exercise['name']} targeting ${widget.exercise['target']}',
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              return Container(
+                height: 125,
+                width: double.infinity,
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                child: CustomPaint(
+                  painter: _ExerciseMovementPainter(
+                    animationValue: _controller.value,
+                    exerciseName: widget.exercise['name'] as String,
+                    targetMuscle: widget.exercise['target'] as String,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

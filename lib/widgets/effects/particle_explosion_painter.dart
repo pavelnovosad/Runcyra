@@ -297,15 +297,17 @@ class _ParticleExplosionOverlayState extends State<ParticleExplosionOverlay>
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          isComplex: true,
-          willChange: true,
-          size: Size.infinite,
-          painter: ParticleExplosionPainter(
-            particles: _particles,
-            progressListenable: _controller,
-            customOrigin: widget.customOrigin,
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            isComplex: true,
+            willChange: true,
+            size: Size.infinite,
+            painter: ParticleExplosionPainter(
+              particles: _particles,
+              progressListenable: _controller,
+              customOrigin: widget.customOrigin,
+            ),
           ),
         ),
       ),

@@ -155,14 +155,17 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
             children: <Widget>[
               Positioned.fill(
                 child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: AnimatedBuilder(
-                      animation: widget.ambient,
-                      builder: (BuildContext context, Widget? _) => CustomPaint(
-                        painter: _PanelChromePainter(
-                          palette: p,
-                          t: widget.ambient.value,
-                        ),
+                  child: ExcludeSemantics(
+                    child: RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: widget.ambient,
+                        builder: (BuildContext context, Widget? _) =>
+                            CustomPaint(
+                              painter: _PanelChromePainter(
+                                palette: p,
+                                t: widget.ambient.value,
+                              ),
+                            ),
                       ),
                     ),
                   ),

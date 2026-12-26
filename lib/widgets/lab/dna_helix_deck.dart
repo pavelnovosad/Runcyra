@@ -161,17 +161,19 @@ class _DnaHelixDeckState extends State<DnaHelixDeck> {
     }
 
     if (!_supportsEmbeddedModels) {
-      return RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: widget.spin,
-          builder: (BuildContext context, Widget? child) => CustomPaint(
-            size: Size.infinite,
-            painter: HelixPainter(
-              animation: widget.spin.value,
-              isSplicing: widget.isSplicing,
-              c1: GeneLocusData.cyan,
-              c2: GeneLocusData.purple,
-              c3: GeneLocusData.pink,
+      return ExcludeSemantics(
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: widget.spin,
+            builder: (BuildContext context, Widget? child) => CustomPaint(
+              size: Size.infinite,
+              painter: HelixPainter(
+                animation: widget.spin.value,
+                isSplicing: widget.isSplicing,
+                c1: GeneLocusData.cyan,
+                c2: GeneLocusData.purple,
+                c3: GeneLocusData.pink,
+              ),
             ),
           ),
         ),

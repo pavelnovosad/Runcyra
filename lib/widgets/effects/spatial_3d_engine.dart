@@ -757,25 +757,32 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
               child: RepaintBoundary(
                 child: ValueListenableBuilder<int>(
                   valueListenable: _frameNotifier,
-                  builder: (context, _, _) => CustomPaint(
-                    isComplex: true,
-                    willChange: true,
-                    painter: _Spatial3DPainter(
-                      mesh: _currentMesh,
-                      modelType: widget.modelType,
-                      particles: _particles,
-                      particleSpeeds: _particleSpeeds,
-                      rotX: _rotX,
-                      rotY: _rotY,
-                      rotZ: _rotZ,
-                      zoomScale: _zoomScale,
-                      cameraDistance: widget.cameraDistance,
-                      focalLength: widget.focalLength,
-                      primaryColor: widget.primaryColor,
-                      accentColor: widget.accentColor,
-                      showNodes: widget.showNodes,
-                      showGrid: widget.showGrid,
-                      timePhase: _timePhase,
+                  builder: (context, _, _) => Semantics(
+                    image: true,
+                    label:
+                        'Interactive 3D ${widget.modelType.name} mesh visualization',
+                    child: ExcludeSemantics(
+                      child: CustomPaint(
+                        isComplex: true,
+                        willChange: true,
+                        painter: _Spatial3DPainter(
+                          mesh: _currentMesh,
+                          modelType: widget.modelType,
+                          particles: _particles,
+                          particleSpeeds: _particleSpeeds,
+                          rotX: _rotX,
+                          rotY: _rotY,
+                          rotZ: _rotZ,
+                          zoomScale: _zoomScale,
+                          cameraDistance: widget.cameraDistance,
+                          focalLength: widget.focalLength,
+                          primaryColor: widget.primaryColor,
+                          accentColor: widget.accentColor,
+                          showNodes: widget.showNodes,
+                          showGrid: widget.showGrid,
+                          timePhase: _timePhase,
+                        ),
+                      ),
                     ),
                   ),
                 ),

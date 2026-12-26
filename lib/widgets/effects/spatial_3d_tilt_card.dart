@@ -285,18 +285,21 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
                                   if (widget.enableGlare)
                                     Positioned.fill(
                                       child: IgnorePointer(
-                                        child: RepaintBoundary(
-                                          child: CustomPaint(
-                                            isComplex: true,
-                                            willChange: true,
-                                            painter: _SpatialGlarePainter(
-                                              pitch: tilt.pitch,
-                                              yaw: tilt.yaw,
-                                              maxPitch: widget.maxPitch,
-                                              maxYaw: widget.maxYaw,
-                                              intensity: widget.glareIntensity,
-                                              isHolographic:
-                                                  widget.enableHolographicShine,
+                                        child: ExcludeSemantics(
+                                          child: RepaintBoundary(
+                                            child: CustomPaint(
+                                              isComplex: true,
+                                              willChange: true,
+                                              painter: _SpatialGlarePainter(
+                                                pitch: tilt.pitch,
+                                                yaw: tilt.yaw,
+                                                maxPitch: widget.maxPitch,
+                                                maxYaw: widget.maxYaw,
+                                                intensity:
+                                                    widget.glareIntensity,
+                                                isHolographic: widget
+                                                    .enableHolographicShine,
+                                              ),
                                             ),
                                           ),
                                         ),

@@ -5244,10 +5244,12 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
       child: Stack(
         children: [
           const Positioned.fill(
-            child: CustomPaint(
-              painter: _CoachSurfacePainter(
-                accent: Color(0xFF00A7C2),
-                isDark: false,
+            child: ExcludeSemantics(
+              child: CustomPaint(
+                painter: _CoachSurfacePainter(
+                  accent: Color(0xFF00A7C2),
+                  isDark: false,
+                ),
               ),
             ),
           ),
@@ -6255,8 +6257,10 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(
-              painter: _CoachSurfacePainter(accent: accent, isDark: isDark),
+            child: ExcludeSemantics(
+              child: CustomPaint(
+                painter: _CoachSurfacePainter(accent: accent, isDark: isDark),
+              ),
             ),
           ),
           Padding(

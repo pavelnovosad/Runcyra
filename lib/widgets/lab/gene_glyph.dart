@@ -28,14 +28,16 @@ class GeneGlyph extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: ambient,
-          builder: (BuildContext context, Widget? child) => CustomPaint(
-            painter: GeneGlyphPainter(
-              locus: locus,
-              level: level,
-              t: ambient.value,
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: ambient,
+            builder: (BuildContext context, Widget? child) => CustomPaint(
+              painter: GeneGlyphPainter(
+                locus: locus,
+                level: level,
+                t: ambient.value,
+              ),
             ),
           ),
         ),

@@ -68,14 +68,16 @@ class _HoloWireframeSkeletonState extends State<HoloWireframeSkeleton>
                 width: 1.2,
               ),
             ),
-            child: RepaintBoundary(
-              child: CustomPaint(
-                isComplex: true,
-                willChange: true,
-                painter: _HoloSkeletonPainter(
-                  scanPhase: _scanController.value,
-                  laserColor: widget.laserColor,
-                  gridSpacing: widget.gridSpacing,
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  isComplex: true,
+                  willChange: true,
+                  painter: _HoloSkeletonPainter(
+                    scanPhase: _scanController.value,
+                    laserColor: widget.laserColor,
+                    gridSpacing: widget.gridSpacing,
+                  ),
                 ),
               ),
             ),

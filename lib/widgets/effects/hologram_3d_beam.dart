@@ -104,15 +104,17 @@ class _Hologram3DBeamState extends State<Hologram3DBeam>
             children: [
               // 1. Volumetric Light Cone and Scanlines
               Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    isComplex: true,
-                    willChange: true,
-                    painter: _HologramBeamPainter(
-                      beamColor: widget.beamColor,
-                      emitterHeight: widget.emitterHeight,
-                      progress: t,
-                      enableScanlines: widget.enableScanlines,
+                child: ExcludeSemantics(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      isComplex: true,
+                      willChange: true,
+                      painter: _HologramBeamPainter(
+                        beamColor: widget.beamColor,
+                        emitterHeight: widget.emitterHeight,
+                        progress: t,
+                        enableScanlines: widget.enableScanlines,
+                      ),
                     ),
                   ),
                 ),
@@ -121,15 +123,17 @@ class _Hologram3DBeamState extends State<Hologram3DBeam>
               // 2. Rising Energy Motes / Dust Particles
               if (widget.enableParticles)
                 Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      isComplex: true,
-                      willChange: true,
-                      painter: _HologramMotesPainter(
-                        particles: _particles,
-                        beamColor: widget.beamColor,
-                        progress: t,
-                        emitterHeight: widget.emitterHeight,
+                  child: ExcludeSemantics(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        isComplex: true,
+                        willChange: true,
+                        painter: _HologramMotesPainter(
+                          particles: _particles,
+                          beamColor: widget.beamColor,
+                          progress: t,
+                          emitterHeight: widget.emitterHeight,
+                        ),
                       ),
                     ),
                   ),
