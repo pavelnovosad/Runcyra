@@ -21,6 +21,47 @@ import Vision
 import ImageIO
 #endif
 
+enum PrivacySnapshotGuard {
+  private static var coverView: UIVisualEffectView?
+
+  /// Synchronously attaches a blurred cover view to prevent sensitive health/biometric
+  /// frames from appearing in iOS app-switcher snapshots.
+  static func show(in window: UIWindow?) {
+    guard let window else { return }
+    if let existing = coverView {
+      if existing.superview !== window {
+        existing.frame = window.bounds
+        window.addSubview(existing)
+      }
+      return
+    }
+    let effect = UIBlurEffect(style: .systemChromeMaterialDark)
+    let blurView = UIVisualEffectView(effect: effect)
+    blurView.frame = window.bounds
+    blurView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    blurView.accessibilityLabel = "Runcyra Privacy Shield"
+
+    let label = UILabel()
+    label.text = "RUNCYRA"
+    label.font = UIFont.systemFont(ofSize: 22, weight: .black)
+    label.textColor = UIColor.white.withAlphaComponent(0.92)
+    label.translatesAutoresizingMaskIntoConstraints = false
+    blurView.contentView.addSubview(label)
+    NSLayoutConstraint.activate([
+      label.centerXAnchor.constraint(equalTo: blurView.contentView.centerXAnchor),
+      label.centerYAnchor.constraint(equalTo: blurView.contentView.centerYAnchor),
+    ])
+
+    window.addSubview(blurView)
+    coverView = blurView
+  }
+
+  static func hide() {
+    coverView?.removeFromSuperview()
+    coverView = nil
+  }
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let galleryChannel = "runcyra/gallery"
@@ -60,8 +101,18 @@ import ImageIO
     return flutterResult
   }
 
+  override func applicationWillResignActive(_ application: UIApplication) {
+    super.applicationWillResignActive(application)
+    let activeWindow = window ?? application.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first(where: \.isKeyWindow)
+    PrivacySnapshotGuard.show(in: activeWindow)
+  }
+
   override func applicationDidBecomeActive(_ application: UIApplication) {
     super.applicationDidBecomeActive(application)
+    PrivacySnapshotGuard.hide()
     AppIntentActionBridge.shared.flushPendingToChannel()
   }
 

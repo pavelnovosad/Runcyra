@@ -202,9 +202,16 @@ class LiveTelemetryHud extends StatelessWidget {
             // 1. Current Pace
             Expanded(
               child: _MetricColumn(
-                label: 'TEMPO',
+                label: state.isFastInterval ? 'TEMPO • ÚSEK' : 'TEMPO',
                 value: paceText,
                 unit: isImperial ? '/mi' : '/km',
+                icon: state.isFastInterval
+                    ? const Icon(
+                        Icons.bolt_rounded,
+                        size: 13,
+                        color: Color(0xFFD9381E),
+                      )
+                    : null,
                 valueColor: state.isFastInterval
                     ? const Color(0xFFD9381E)
                     : const Color(0xFF1C1C1E),

@@ -567,5 +567,33 @@ void main() {
         expect(pbxproj, contains('Localizable.strings'));
       },
     );
+
+    test(
+      'Native Android FLAG_SECURE and iOS PrivacySnapshotGuard protect snapshots',
+      () {
+        final mainActivity = File(
+          'android/app/src/main/kotlin/com/athletics/athletics_app/MainActivity.kt',
+        ).readAsStringSync();
+        expect(
+          mainActivity,
+          contains('WindowManager.LayoutParams.FLAG_SECURE'),
+        );
+
+        final appDelegate = File(
+          'ios/Runner/AppDelegate.swift',
+        ).readAsStringSync();
+        expect(appDelegate, contains('enum PrivacySnapshotGuard'));
+        expect(appDelegate, contains('UIVisualEffectView'));
+        expect(appDelegate, contains('applicationWillResignActive'));
+        expect(appDelegate, contains('PrivacySnapshotGuard.show'));
+        expect(appDelegate, contains('PrivacySnapshotGuard.hide'));
+
+        final sceneDelegate = File(
+          'ios/Runner/SceneDelegate.swift',
+        ).readAsStringSync();
+        expect(sceneDelegate, contains('sceneWillResignActive'));
+        expect(sceneDelegate, contains('PrivacySnapshotGuard.show'));
+      },
+    );
   });
 }

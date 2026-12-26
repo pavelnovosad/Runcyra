@@ -260,30 +260,56 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                               markers: [
                                 Marker(
                                   point: highlighted.first,
-                                  width: 14,
-                                  height: 14,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF30D158),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 2,
+                                  width: 22,
+                                  height: 22,
+                                  child: Semantics(
+                                    label: 'Start',
+                                    child: Container(
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF30D158),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'S',
+                                        style: TextStyle(
+                                          color: Colors.black,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.0,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                                 Marker(
                                   point: highlighted.last,
-                                  width: 14,
-                                  height: 14,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFF453A),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 2,
+                                  width: 22,
+                                  height: 22,
+                                  child: Semantics(
+                                    label: 'Finish',
+                                    child: Container(
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFF453A),
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'F',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.0,
+                                        ),
                                       ),
                                     ),
                                   ),

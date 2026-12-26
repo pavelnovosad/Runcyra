@@ -19,6 +19,17 @@ class SceneDelegate: FlutterSceneDelegate {
     handleIncomingUrlContexts(URLContexts)
   }
 
+  override func sceneWillResignActive(_ scene: UIScene) {
+    super.sceneWillResignActive(scene)
+    let keyWindow = (scene as? UIWindowScene)?.windows.first(where: \.isKeyWindow) ?? window
+    PrivacySnapshotGuard.show(in: keyWindow)
+  }
+
+  override func sceneDidBecomeActive(_ scene: UIScene) {
+    super.sceneDidBecomeActive(scene)
+    PrivacySnapshotGuard.hide()
+  }
+
   private func handleIncomingUrlContexts(_ contexts: Set<UIOpenURLContext>) {
     for context in contexts {
       let url = context.url
