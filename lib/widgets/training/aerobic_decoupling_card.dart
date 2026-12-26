@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -437,7 +438,7 @@ class AerobicDecouplingCard extends StatelessWidget {
   }
 
   void _showScienceExplainerModal(BuildContext context) {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF141416),
       isScrollControlled: true,

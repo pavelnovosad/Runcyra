@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -63,7 +64,7 @@ class GymWorkoutStoryShareModal extends StatefulWidget {
     bool isPlannedMode = false,
     List<String>? exercises,
   }) {
-    return showModalBottomSheet(
+    return showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

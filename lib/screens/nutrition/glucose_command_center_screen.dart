@@ -50,6 +50,7 @@ class _GlucoseCommandCenterScreenState
 
     return AppSectionScaffold(
       variant: AppBackgroundVariant.nutrition,
+      onRefresh: () => _load(forceRefresh: true),
       body: SafeArea(
         child: _isLoading
             ? const CyraSkeletonList(count: 6)
@@ -94,15 +95,24 @@ class _GlucoseCommandCenterScreenState
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        Semantics(
-          header: true,
-          child: Text(
-            'Glucose & Glycemic Response'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppTheme.shellText,
-              fontWeight: FontWeight.w700,
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Glucose & Glycemic Response'.tr(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppTheme.shellText,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
+        ),
+        const Spacer(),
+        CyraRefreshButton(
+          onRefresh: () => _load(forceRefresh: true),
+          visualSize: 36,
         ),
       ],
     );
@@ -858,7 +868,7 @@ class _GlucoseCommandCenterScreenState
   }
 
   Future<void> _openCgmSheet() async {
-    await showModalBottomSheet<void>(
+    await showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

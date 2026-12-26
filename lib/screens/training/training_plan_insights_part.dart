@@ -4753,7 +4753,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
     final noteController = TextEditingController(text: existing?.note ?? '');
 
     if (!mounted) return;
-    await showModalBottomSheet<void>(
+    await showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -4947,7 +4947,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
       text: plannedWorkout.review?.lessonsLearned ?? '',
     );
 
-    await showModalBottomSheet<void>(
+    await showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -5260,7 +5260,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
   }
 
   void _showUpgradeBucketSheet(CoachUpgradeBucket bucket, Color accent) {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

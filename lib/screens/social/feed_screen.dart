@@ -12,6 +12,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 
 /// Signature accent of the social feed — Apple / Strava track orange.
 const Color _feedAccent = AppTheme.trackOrange;
@@ -114,65 +115,77 @@ class _FeedScreenState extends State<FeedScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
-        children: List.generate(filters.length, (i) {
-          final isSelected = _selectedFilter == i;
-          return Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(right: i < filters.length - 1 ? 8 : 0),
-              child: CyraFocusableTap(
-                onTap: () {
-                  if (isSelected) return;
-                  HapticService.selection();
-                  setState(() => _selectedFilter = i);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? _feedAccent.withValues(alpha: 0.16)
-                        : AppTheme.shellSurface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected
-                          ? _feedAccent.withValues(alpha: 0.45)
-                          : AppTheme.shellBorder,
+        children: [
+          ...List.generate(filters.length, (i) {
+            final isSelected = _selectedFilter == i;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: i < filters.length - 1 ? 8 : 0),
+                child: CyraFocusableTap(
+                  onTap: () {
+                    if (isSelected) return;
+                    HapticService.selection();
+                    setState(() => _selectedFilter = i);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
                     ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        filters[i].label,
-                        style: TextStyle(
-                          color: isSelected ? _feedAccent : AppTheme.shellText,
-                          fontSize: 12,
-                          fontWeight: isSelected
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                        ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? _feedAccent.withValues(alpha: 0.16)
+                          : AppTheme.shellSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected
+                            ? _feedAccent.withValues(alpha: 0.45)
+                            : AppTheme.shellBorder,
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        '${filters[i].count}',
-                        style: TextStyle(
-                          color: isSelected ? _feedAccent : AppTheme.shellMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          filters[i].label,
+                          style: TextStyle(
+                            color: isSelected
+                                ? _feedAccent
+                                : AppTheme.shellText,
+                            fontSize: 12,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 5),
+                        Text(
+                          '${filters[i].count}',
+                          style: TextStyle(
+                            color: isSelected
+                                ? _feedAccent
+                                : AppTheme.shellMuted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
+          if (widget.hideAppBar) ...[
+            const SizedBox(width: 8),
+            CyraRefreshButton(onRefresh: _handleRefresh, visualSize: 34),
+          ],
+        ],
       ),
     );
   }
@@ -343,26 +356,36 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     if (widget.hideAppBar) {
-      return _buildFeedBody(context);
+      return CyraRefreshScope(
+        onRefresh: _handleRefresh,
+        child: _buildFeedBody(context),
+      );
     }
 
-    return Scaffold(
-      backgroundColor: AppTheme.shellBackground,
-      appBar: AppBar(
+    return CyraRefreshScope(
+      onRefresh: _handleRefresh,
+      child: Scaffold(
         backgroundColor: AppTheme.shellBackground,
-        foregroundColor: AppTheme.shellText,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          'Activity Feed'.tr(),
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            color: AppTheme.shellText,
+        appBar: AppBar(
+          backgroundColor: AppTheme.shellBackground,
+          foregroundColor: AppTheme.shellText,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          title: Text(
+            'Activity Feed'.tr(),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppTheme.shellText,
+            ),
           ),
+          centerTitle: true,
+          actions: [
+            CyraRefreshButton(onRefresh: _handleRefresh, visualSize: 36),
+            const SizedBox(width: 8),
+          ],
         ),
-        centerTitle: true,
+        body: _buildFeedBody(context),
       ),
-      body: _buildFeedBody(context),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:intl/intl.dart';
 
 import '../../localization/app_strings.dart';
@@ -47,7 +48,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
 
   void _exportWorkoutToWatch(StructuredIntervalWorkout workout) {
     HapticService.selection();
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) =>
@@ -117,7 +118,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     int durationMinutes = day.targetDurationMinutes ?? 0;
     TrainingType selectedType = day.trainingType;
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -637,7 +638,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     HapticService.medium();
     final textController = TextEditingController(text: _plan.rawOcrText);
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

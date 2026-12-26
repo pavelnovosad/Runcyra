@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import '../../models/talent_ascension.dart';
 import '../../models/talent_node.dart';
@@ -101,7 +102,7 @@ Future<void> showTalentBiometricsSheet(
   required TalentPalette palette,
 }) {
   HapticService.selection();
-  return showModalBottomSheet<void>(
+  return showCyraModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,

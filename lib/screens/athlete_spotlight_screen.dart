@@ -87,7 +87,7 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
 
   void _openAthleteCardStudio() {
     HapticService.selection();
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF06101D),

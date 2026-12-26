@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 
 import '../../localization/app_strings.dart';
@@ -32,7 +33,7 @@ class TerritoryShareCardModal extends StatefulWidget {
     List<String> affectedRivals = const [],
     String? celebrationTitle,
   }) {
-    return showModalBottomSheet<void>(
+    return showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF101216),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cyra/modal_semantics_scope.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/gamification/streak_wager_models.dart';
@@ -25,7 +26,7 @@ class StreakWagerModal extends StatefulWidget {
     ValueChanged<StreakWager>? onWagerPlaced,
   }) {
     HapticService.selection();
-    return showModalBottomSheet<void>(
+    return showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

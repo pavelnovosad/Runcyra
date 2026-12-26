@@ -3181,12 +3181,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     });
                     return;
                   }
-                  if (!modalCtx.mounted || requestSeq != searchRequestSeq)
+                  if (!modalCtx.mounted || requestSeq != searchRequestSeq) {
                     return;
+                  }
                   setModalState(() => isSearching = true);
                   final res = await _plannerService.searchPlaces(q);
-                  if (!modalCtx.mounted || requestSeq != searchRequestSeq)
+                  if (!modalCtx.mounted || requestSeq != searchRequestSeq) {
                     return;
+                  }
                   setModalState(() {
                     searchResults = res;
                     isSearching = false;

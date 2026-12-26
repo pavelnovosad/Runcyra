@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import 'package:flutter/material.dart';
 import '../../services/athletics/combined_events_scoring_service.dart';
@@ -1126,7 +1127,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
       );
     }
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.shellSurface,
@@ -1202,7 +1203,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
   }
 
   void _showPresetsSheet(BuildContext context) {
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: AppTheme.shellSurface,
       shape: const RoundedRectangleBorder(

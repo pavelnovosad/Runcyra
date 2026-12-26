@@ -911,7 +911,7 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
         .first;
     final String exerciseName = ex['name'] as String;
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1705,7 +1705,7 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
     String primaryMuscle = 'quadriceps';
     final List<String> secondaryMuscles = [];
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

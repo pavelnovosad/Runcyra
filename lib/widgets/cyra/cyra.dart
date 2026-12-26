@@ -25,6 +25,7 @@ export 'cyra_metric_pill.dart';
 export 'cyra_modal.dart';
 export 'cyra_navigation_bar.dart';
 export 'cyra_progress.dart';
+export 'cyra_refresh_scope.dart';
 export 'cyra_scaffold.dart';
 export 'cyra_section_header.dart';
 export 'cyra_segmented_control.dart';

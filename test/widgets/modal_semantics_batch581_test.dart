@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:athletics_app/widgets/cyra/cyra.dart';
 import 'package:athletics_app/widgets/game/stadium_guide_dialog.dart';
 import 'package:flutter/material.dart';
@@ -132,4 +134,89 @@ void main() {
       handle.dispose();
     }
   });
+
+  testWidgets(
+    'showCyraModalBottomSheet exposes dialog scope with custom and default labels',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Column(
+                  children: [
+                    ElevatedButton(
+                      onPressed: () {
+                        showCyraModalBottomSheet<void>(
+                          context: context,
+                          semanticLabel: 'Custom Sheet',
+                          builder: (_) => const Text('Sheet Body'),
+                        );
+                      },
+                      child: const Text('Custom'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () {
+                        showCyraModalBottomSheet<void>(
+                          context: context,
+                          builder: (_) => const Text('Default Sheet Body'),
+                        );
+                      },
+                      child: const Text('Default'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Custom'));
+        await tester.pumpAndSettle();
+        _expectDialogScope(tester, 'Custom Sheet');
+
+        // Dismiss via modal barrier
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Default'));
+        await tester.pumpAndSettle();
+        _expectDialogScope(tester, 'Dialog');
+      } finally {
+        handle.dispose();
+      }
+    },
+  );
+
+  test(
+    'every showModalBottomSheet call in lib/ uses ModalSemanticsScope and barrierLabel',
+    () {
+      final offenders = <String>[];
+      final rawCall = RegExp(r'\bshowModalBottomSheet\s*(?:<[^>]*>)?\s*\(');
+      const allowedDirect = <String>{
+        'lib/widgets/cyra/modal_semantics_scope.dart',
+        'lib/widgets/cyra/cyra_modal.dart',
+        'lib/screens/training/activity_recording_screen.dart',
+        'lib/screens/map/mapy_route_planner_screen.dart',
+      };
+
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final path = entity.path.replaceAll('\\', '/');
+        if (allowedDirect.contains(path)) continue;
+        final content = entity.readAsStringSync();
+        if (rawCall.hasMatch(content)) {
+          offenders.add(path);
+        }
+      }
+
+      expect(
+        offenders,
+        isEmpty,
+        reason:
+            'Unwrapped showModalBottomSheet calls remain (use showCyraModalBottomSheet): $offenders',
+      );
+    },
+  );
 }

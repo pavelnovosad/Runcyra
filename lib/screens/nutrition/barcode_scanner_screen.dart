@@ -241,7 +241,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
     final fatController = TextEditingController();
     String? errorText;
 
-    final savedFood = await showModalBottomSheet<Food>(
+    final savedFood = await showCyraModalBottomSheet<Food>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

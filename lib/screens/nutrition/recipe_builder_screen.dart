@@ -83,7 +83,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
         food.defaultAmount.truncateToDouble() == food.defaultAmount ? 0 : 1,
       ),
     );
-    final amount = await showModalBottomSheet<double>(
+    final amount = await showCyraModalBottomSheet<double>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

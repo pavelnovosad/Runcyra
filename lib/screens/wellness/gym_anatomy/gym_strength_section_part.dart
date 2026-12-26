@@ -590,7 +590,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
   void _showGymHistorySheet() {
     HapticFeedback.selectionClick();
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.shellBackground,
@@ -1636,7 +1636,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
     bool isSaving = false;
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.shellBackground,

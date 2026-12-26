@@ -1,4 +1,5 @@
 import '../../services/crash_reporting_service.dart';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -936,7 +937,7 @@ class _MapScreenState extends State<MapScreen> {
 
   void _showLayersSheet(BuildContext context) {
     HapticService.selection();
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.shellSurface,

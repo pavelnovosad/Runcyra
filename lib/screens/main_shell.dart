@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -832,6 +833,15 @@ class _MainShellState extends State<MainShell> {
           const SingleActivator(LogicalKeyboardKey.keyM, alt: true): () {
             _mainContentFocusNode.requestFocus();
           },
+          const SingleActivator(LogicalKeyboardKey.keyR, meta: true): () {
+            AppRefreshService.instance.bump();
+          },
+          const SingleActivator(LogicalKeyboardKey.keyR, control: true): () {
+            AppRefreshService.instance.bump();
+          },
+          const SingleActivator(LogicalKeyboardKey.f5): () {
+            AppRefreshService.instance.bump();
+          },
         },
         child: Focus(
           focusNode: _shellFocusNode,
@@ -1305,7 +1315,7 @@ class _MainShellState extends State<MainShell> {
     final workspaceFuture = _workspaceFuture ??= _buildWorkspaceSnapshot(
       shellExperience: _shellExperience,
     );
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -27,7 +28,7 @@ class PaceAndSplitCalculatorModal extends StatefulWidget {
     Duration? initialTime,
   }) {
     HapticFeedback.lightImpact();
-    return showModalBottomSheet<void>(
+    return showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

@@ -531,7 +531,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       return '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}';
     }
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF161618),
       isScrollControlled: true,

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../cyra/modal_semantics_scope.dart';
 
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' as ll;
@@ -33,7 +34,7 @@ class TerritoryCommandSheet extends StatefulWidget {
     required ValueChanged<CapturedTerritory> onFocusTerritory,
     required VoidCallback onStartRun,
   }) {
-    return showModalBottomSheet<void>(
+    return showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.shellSurface,
@@ -949,7 +950,7 @@ class TerritoryDetailSheet extends StatelessWidget {
     ValueChanged<ll.LatLng>? onPlanRoute,
     VoidCallback? onShare,
   }) {
-    return showModalBottomSheet<void>(
+    return showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: AppTheme.shellSurface,
       barrierColor: Colors.black.withValues(alpha: 0.55),

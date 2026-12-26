@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 import '../../localization/app_strings.dart';
 import '../../models/sensor_unlock_models.dart';
 import '../../models/user_profile.dart';
@@ -191,120 +192,127 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
     final totalCount = _features.length;
     final unlockedRatio = totalCount > 0 ? unlockedCount / totalCount : 0.0;
 
-    return Scaffold(
-      backgroundColor: _bgOLED,
-      appBar: AppBar(
+    return CyraRefreshScope(
+      onRefresh: _load,
+      child: Scaffold(
         backgroundColor: _bgOLED,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          tooltip: 'Back'.tr(),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 20,
-            color: _textPrimary,
-          ),
-          onPressed: () {
-            HapticService.light();
-            Navigator.of(context).pop();
-          },
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'TELEMETRIE A SENZORY'.tr(),
-              style: const TextStyle(
-                color: _textSecondary,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-              ),
+        appBar: AppBar(
+          backgroundColor: _bgOLED,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: false,
+          leading: IconButton(
+            tooltip: 'Back'.tr(),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: _textPrimary,
             ),
-            const SizedBox(height: 2),
-            Text(
-              'Sensors & Telemetry'.tr(),
-              style: const TextStyle(
-                color: _textPrimary,
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh'.tr(),
-            icon: _isScanning
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: Semantics(
-                      liveRegion: true,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        semanticsLabel: 'Loading'.tr(),
-                        valueColor: AlwaysStoppedAnimation<Color>(_accentBlue),
-                      ),
-                    ),
-                  )
-                : const Icon(
-                    Icons.refresh_rounded,
-                    size: 22,
-                    color: _textSecondary,
-                  ),
-            onPressed: _isScanning ? null : _syncSignals,
+            onPressed: () {
+              HapticService.light();
+              Navigator.of(context).pop();
+            },
           ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: SafeArea(
-        child: _isLoading
-            ? _buildLoadingSkeleton()
-            : RefreshIndicator(
-                color: _accentBlue,
-                backgroundColor: _cardElevated,
-                onRefresh: _load,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    // Top Telemetry Overview Card
-                    _buildOverviewCard(
-                      unlockedCount: unlockedCount,
-                      totalCount: totalCount,
-                      unlockedRatio: unlockedRatio,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Next Recommended Unlock Spotlight Card
-                    if (_nextRecommendedFeature != null) ...[
-                      _buildRecommendedSpotlightCard(_nextRecommendedFeature!),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // Connected Sources Card
-                    if (_devices.isNotEmpty) ...[
-                      _buildConnectedSourcesCard(),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // Segmented Filter Control
-                    _buildFilterSegmentedControl(
-                      totalCount: totalCount,
-                      unlockedCount: unlockedCount,
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Features List
-                    ..._filteredFeatures.map(
-                      (feature) => _buildFeatureCard(feature),
-                    ),
-                  ],
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'TELEMETRIE A SENZORY'.tr(),
+                style: const TextStyle(
+                  color: _textSecondary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
                 ),
               ),
+              const SizedBox(height: 2),
+              Text(
+                'Sensors & Telemetry'.tr(),
+                style: const TextStyle(
+                  color: _textPrimary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Refresh'.tr(),
+              icon: _isScanning
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          semanticsLabel: 'Loading'.tr(),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            _accentBlue,
+                          ),
+                        ),
+                      ),
+                    )
+                  : const Icon(
+                      Icons.refresh_rounded,
+                      size: 22,
+                      color: _textSecondary,
+                    ),
+              onPressed: _isScanning ? null : _syncSignals,
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        body: SafeArea(
+          child: _isLoading
+              ? _buildLoadingSkeleton()
+              : RefreshIndicator(
+                  color: _accentBlue,
+                  backgroundColor: _cardElevated,
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                    children: [
+                      // Top Telemetry Overview Card
+                      _buildOverviewCard(
+                        unlockedCount: unlockedCount,
+                        totalCount: totalCount,
+                        unlockedRatio: unlockedRatio,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Next Recommended Unlock Spotlight Card
+                      if (_nextRecommendedFeature != null) ...[
+                        _buildRecommendedSpotlightCard(
+                          _nextRecommendedFeature!,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
+                      // Connected Sources Card
+                      if (_devices.isNotEmpty) ...[
+                        _buildConnectedSourcesCard(),
+                        const SizedBox(height: 16),
+                      ],
+
+                      // Segmented Filter Control
+                      _buildFilterSegmentedControl(
+                        totalCount: totalCount,
+                        unlockedCount: unlockedCount,
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Features List
+                      ..._filteredFeatures.map(
+                        (feature) => _buildFeatureCard(feature),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
       ),
     );
   }

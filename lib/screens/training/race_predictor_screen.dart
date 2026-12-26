@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -913,7 +914,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
     final strategizer = const RacePacingStrategizerService();
     var selectedStrategy = RacePacingStrategyType.evenPacing;
 
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

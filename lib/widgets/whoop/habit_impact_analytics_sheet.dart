@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
 import 'habit_impact_journal_sheet.dart';
@@ -49,7 +50,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
 
   static Future<void> show(BuildContext context) {
     HapticFeedback.lightImpact();
-    return showModalBottomSheet<void>(
+    return showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

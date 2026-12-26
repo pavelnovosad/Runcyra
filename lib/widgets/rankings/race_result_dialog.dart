@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cyra/modal_semantics_scope.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../localization/app_strings.dart';
 import '../effects/effects.dart';
@@ -157,7 +158,7 @@ class RaceResultDialog extends StatelessWidget {
   }
 
   void _show3DPodiumModal(BuildContext context) {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF070B18),

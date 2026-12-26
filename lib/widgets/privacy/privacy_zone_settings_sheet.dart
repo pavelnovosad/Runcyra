@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import '../../localization/app_strings.dart';
@@ -20,7 +21,7 @@ class PrivacyZoneSettingsSheet extends StatefulWidget {
   const PrivacyZoneSettingsSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
+    return showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

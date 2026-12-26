@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cyra/modal_semantics_scope.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/training/exercise_models.dart';
@@ -34,7 +35,7 @@ class WorkoutIngestionPickerSheet extends StatefulWidget {
     Function(ScannedTrainingPlan)? onPlanSaved,
   }) {
     HapticService.selection();
-    return showModalBottomSheet(
+    return showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

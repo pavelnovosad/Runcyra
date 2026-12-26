@@ -1558,7 +1558,7 @@ class _MuscleOxygenSimulatorScreenState
         ? 'Levá noha'
         : 'Pravá noha';
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,

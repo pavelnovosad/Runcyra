@@ -410,7 +410,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     final mealEntries = _mealEntriesByDate[normalized] ?? const [];
     final hydrationEntries = _hydrationEntriesByDate[normalized] ?? const [];
     final supplementEntries = _supplementEntriesByDate[normalized] ?? const [];
-    await showModalBottomSheet(
+    await showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -854,6 +854,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   Widget build(BuildContext context) {
     return CyraScaffold(
       variant: AppBackgroundVariant.training,
+      onRefresh: () => _loadData(forceRefreshNutrition: true),
       body: RefreshIndicator(
         onRefresh: () => _loadData(forceRefreshNutrition: true),
         edgeOffset: MediaQuery.paddingOf(context).top + 108.0,
@@ -866,6 +867,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                 'yMMMM',
                 Localizations.maybeLocaleOf(context)?.languageCode ?? 'en',
               ).format(_focusedMonth).toUpperCase(),
+              onRefresh: () => _loadData(forceRefreshNutrition: true),
               actions: [
                 if (_isSyncing)
                   Padding(

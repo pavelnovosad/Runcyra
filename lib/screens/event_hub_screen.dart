@@ -245,6 +245,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
     return CyraScaffold(
       variant: AppBackgroundVariant.command,
       hueShift: 0.33,
+      onRefresh: _restorePreferences,
       body: _isLoadingPrefs
           ? SafeArea(
               child: Center(
@@ -267,6 +268,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                       CyraSliverNavigationBar(
                         largeTitle: 'Event Hub'.tr(),
                         eyebrow: widget.discipline.toUpperCase(),
+                        onRefresh: _restorePreferences,
                         actions: [
                           Padding(
                             padding: const EdgeInsets.only(right: 6),

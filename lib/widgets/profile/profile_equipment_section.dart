@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -2068,7 +2069,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     String selectedRole = itemToEdit?.shoeRole ?? 'daily';
     bool setAsDefault = itemToEdit?.isDefault ?? false;
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -3003,7 +3004,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     final stats = _getUsageSummary(item);
     final distanceController = TextEditingController();
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

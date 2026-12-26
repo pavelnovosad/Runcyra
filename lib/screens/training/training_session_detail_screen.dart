@@ -651,7 +651,7 @@ class _TrainingSessionDetailScreenState
       return;
     }
 
-    final picked = await showModalBottomSheet<TrainingSession>(
+    final picked = await showCyraModalBottomSheet<TrainingSession>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFFF2F2F7),
@@ -909,7 +909,7 @@ class _TrainingSessionDetailScreenState
   }
 
   void _openOverlayStudio() {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1184,7 +1184,7 @@ class _TrainingSessionDetailScreenState
   }
 
   void _openPerformanceCardStudio() {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -5789,7 +5789,7 @@ class _TrainingSessionDetailScreenState
         .where((item) => !item.isRetired || item.id == currentId)
         .toList(growable: false);
 
-    final result = await showModalBottomSheet<({bool changed, String? id})>(
+    final result = await showCyraModalBottomSheet<({bool changed, String? id})>(
       context: context,
       showDragHandle: true,
       backgroundColor: Colors.white,

@@ -1,4 +1,5 @@
 import '../../widgets/common/apple_metric_score_card.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -55,53 +56,56 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
     final snapshot = _snapshot;
     final accent = _accentFor(snapshot?.biologyScore ?? 0);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF090B10),
-      body: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF090B10),
-          gradient: RadialGradient(
-            center: const Alignment(0.0, -0.9),
-            radius: 1.1,
-            colors: [accent.withValues(alpha: 0.05), Colors.transparent],
+    return CyraRefreshScope(
+      onRefresh: _load,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF090B10),
+        body: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF090B10),
+            gradient: RadialGradient(
+              center: const Alignment(0.0, -0.9),
+              radius: 1.1,
+              colors: [accent.withValues(alpha: 0.05), Colors.transparent],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: _isLoading
-              ? Center(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Loading'.tr(),
+          child: SafeArea(
+            child: _isLoading
+                ? Center(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Loading'.tr(),
+                      ),
                     ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                    children: [
-                      _buildTopBar(),
-                      const SizedBox(height: 16),
-                      if (snapshot != null) ...[
-                        _buildHero(snapshot, accent),
-                        const SizedBox(height: 18),
-                        _buildQuickAdd(snapshot),
-                        const SizedBox(height: 18),
-                        _buildPriorityBoard(snapshot),
-                        const SizedBox(height: 18),
-                        _buildTrendBoard(snapshot),
-                        const SizedBox(height: 18),
-                        _buildMissingSignals(snapshot),
-                        const SizedBox(height: 18),
-                        _buildTimeline(snapshot),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      children: [
+                        _buildTopBar(),
+                        const SizedBox(height: 16),
+                        if (snapshot != null) ...[
+                          _buildHero(snapshot, accent),
+                          const SizedBox(height: 18),
+                          _buildQuickAdd(snapshot),
+                          const SizedBox(height: 18),
+                          _buildPriorityBoard(snapshot),
+                          const SizedBox(height: 18),
+                          _buildTrendBoard(snapshot),
+                          const SizedBox(height: 18),
+                          _buildMissingSignals(snapshot),
+                          const SizedBox(height: 18),
+                          _buildTimeline(snapshot),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -125,6 +129,13 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
+        ),
+        const Spacer(),
+        CyraRefreshButton(
+          onRefresh: _load,
+          iconColor: Colors.white,
+          backgroundColor: Colors.white.withValues(alpha: 0.12),
+          visualSize: 36,
         ),
       ],
     );

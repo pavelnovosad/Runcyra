@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import 'cyra_focus_visibility_scope.dart';
+import 'cyra_refresh_scope.dart';
 
 /// An iOS-native Large Title Sliver Navigation Bar adhering to Apple Human
 /// Interface Guidelines (HIG).
@@ -24,6 +25,7 @@ class CyraSliverNavigationBar extends StatelessWidget {
     this.stretch = true,
     this.bottom,
     this.accent,
+    this.onRefresh,
   });
 
   final String largeTitle;
@@ -36,6 +38,7 @@ class CyraSliverNavigationBar extends StatelessWidget {
   final bool stretch;
   final PreferredSizeWidget? bottom;
   final Color? accent;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -62,8 +65,13 @@ class CyraSliverNavigationBar extends StatelessWidget {
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: automaticallyImplyLeading,
       leading: leading,
-      actions: actions != null
-          ? <Widget>[...actions!, const SizedBox(width: 8)]
+      actions: (actions != null || onRefresh != null)
+          ? <Widget>[
+              if (onRefresh != null)
+                CyraRefreshButton(onRefresh: onRefresh!, visualSize: 34),
+              ...?actions,
+              const SizedBox(width: 8),
+            ]
           : null,
       bottom: bottom,
       flexibleSpace: LayoutBuilder(

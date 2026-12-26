@@ -353,7 +353,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   void _showMeetDetail(BuildContext context, CalendarWeek w) {
     final tierColor = w.tier.isNotEmpty ? _tierAccent(w.tier) : _cyan;
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

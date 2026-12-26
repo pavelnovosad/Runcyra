@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -45,7 +46,7 @@ class CinematicReelStoryModal extends StatefulWidget {
     int bpm = 162,
     Color accentColor = const Color(0xFF00D1FA),
   }) {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

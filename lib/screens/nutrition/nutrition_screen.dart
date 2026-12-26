@@ -351,7 +351,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final hydrationEntries = _hydrationEntriesByDate[normalized] ?? const [];
     final supplementEntries = _supplementEntriesByDate[normalized] ?? const [];
 
-    await showModalBottomSheet(
+    await showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -485,6 +485,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
           return CyraScaffold(
             variant: AppBackgroundVariant.nutrition,
             hueShift: 0.27,
+            onRefresh: _loadData,
             body: RefreshIndicator(
               onRefresh: _loadData,
               edgeOffset: MediaQuery.paddingOf(context).top + 108.0,
@@ -497,6 +498,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       'EEEE, d. MMMM',
                       Localizations.localeOf(context).languageCode,
                     ).format(_selectedDate).toUpperCase(),
+                    onRefresh: _loadData,
                     actions: [
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
@@ -1536,7 +1538,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
         ? AppTheme.blueAccent
         : AppTheme.greenAccent;
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

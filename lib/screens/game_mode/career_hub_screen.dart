@@ -1432,7 +1432,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
 
   void _openTrainingSheet() {
     HapticService.selection();
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -1452,7 +1452,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
 
   void _openStatsSheet() {
     HapticService.selection();
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

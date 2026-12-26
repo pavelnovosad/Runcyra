@@ -607,99 +607,105 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     final accent = _accentFor(snapshot.deckScore);
     final filteredCards = _filteredCards;
 
-    return Scaffold(
-      backgroundColor: AppTheme.shellBackground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (_isRefreshing)
-              Semantics(
-                liveRegion: true,
-                child: const LinearProgressIndicator(
-                  minHeight: 2,
-                  backgroundColor: Colors.transparent,
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF30D158)),
-                  semanticsLabel: 'Refreshing Command Deck',
+    return CyraRefreshScope(
+      onRefresh: () => _load(forceRefresh: true),
+      child: Scaffold(
+        backgroundColor: AppTheme.shellBackground,
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (_isRefreshing)
+                Semantics(
+                  liveRegion: true,
+                  child: const LinearProgressIndicator(
+                    minHeight: 2,
+                    backgroundColor: Colors.transparent,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Color(0xFF30D158),
+                    ),
+                    semanticsLabel: 'Refreshing Command Deck',
+                  ),
                 ),
-              ),
-            Expanded(
-              child: RefreshIndicator(
-                color: const Color(0xFF007AFF),
-                backgroundColor: Colors.white,
-                onRefresh: () => _load(forceRefresh: true),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final horizontalPad = math.max(
-                      16.0,
-                      (constraints.maxWidth - 1280.0) / 2.0,
-                    );
-                    return CustomScrollView(
-                      physics: const BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
-                      ),
-                      slivers: [
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(
-                            horizontalPad,
-                            12,
-                            horizontalPad,
-                            0,
-                          ),
-                          sliver: SliverToBoxAdapter(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildTopBar(),
-                                const SizedBox(height: 16),
-                                _buildSearchBar(accent),
-                                const SizedBox(height: 18),
-                              ],
-                            ),
-                          ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: const Color(0xFF007AFF),
+                  backgroundColor: Colors.white,
+                  onRefresh: () => _load(forceRefresh: true),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final horizontalPad = math.max(
+                        16.0,
+                        (constraints.maxWidth - 1280.0) / 2.0,
+                      );
+                      return CustomScrollView(
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
                         ),
-                        if (_searchQuery.isNotEmpty)
-                          ..._buildSearchResultsSlivers(
-                            filteredCards,
-                            horizontalPad,
-                          )
-                        else ...[
-                          ..._buildPinnedAndFrequentSlivers(horizontalPad),
+                        slivers: [
                           SliverPadding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: horizontalPad,
+                            padding: EdgeInsets.fromLTRB(
+                              horizontalPad,
+                              12,
+                              horizontalPad,
+                              0,
                             ),
                             sliver: SliverToBoxAdapter(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if (_loadError != null) ...[
-                                    _buildLoadError(accent),
-                                    const SizedBox(height: 18),
-                                  ],
-                                  ...(_shellExperience.isStarterMode
-                                      ? _buildStarterDeckContent(
-                                          snapshot,
-                                          accent,
-                                        )
-                                      : <Widget>[
-                                          _buildResponsiveHubs(
-                                            snapshot,
-                                            accent,
-                                          ),
-                                        ]),
+                                  _buildTopBar(),
+                                  const SizedBox(height: 16),
+                                  _buildSearchBar(accent),
+                                  const SizedBox(height: 18),
                                 ],
                               ),
                             ),
                           ),
+                          if (_searchQuery.isNotEmpty)
+                            ..._buildSearchResultsSlivers(
+                              filteredCards,
+                              horizontalPad,
+                            )
+                          else ...[
+                            ..._buildPinnedAndFrequentSlivers(horizontalPad),
+                            SliverPadding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: horizontalPad,
+                              ),
+                              sliver: SliverToBoxAdapter(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (_loadError != null) ...[
+                                      _buildLoadError(accent),
+                                      const SizedBox(height: 18),
+                                    ],
+                                    ...(_shellExperience.isStarterMode
+                                        ? _buildStarterDeckContent(
+                                            snapshot,
+                                            accent,
+                                          )
+                                        : <Widget>[
+                                            _buildResponsiveHubs(
+                                              snapshot,
+                                              accent,
+                                            ),
+                                          ]),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SliverToBoxAdapter(child: SizedBox(height: 36)),
                         ],
-                        const SliverToBoxAdapter(child: SizedBox(height: 36)),
-                      ],
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

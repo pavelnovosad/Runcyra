@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -329,7 +330,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
   void _openPlateCalculator(double initialWeight) {
     double target = initialWeight > 20 ? initialWeight : 60.0;
     double bar = 20.0;
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
@@ -452,7 +453,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
 
   void _openAddExerciseSheet() {
     String query = '';
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.primaryLightGray,
@@ -933,7 +934,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     final pr = await _gymService.getPersonalRecord(ex.name);
     if (!mounted) return;
 
-    await showModalBottomSheet<void>(
+    await showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(

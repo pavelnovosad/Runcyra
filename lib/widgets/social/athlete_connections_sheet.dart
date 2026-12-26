@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -26,7 +27,7 @@ class AthleteConnectionsSheet extends StatefulWidget {
     int initialTabIndex = 0,
   }) {
     HapticService.selection();
-    return showModalBottomSheet(
+    return showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

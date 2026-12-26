@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
@@ -15,7 +16,7 @@ class HabitImpactJournalSheet extends StatefulWidget {
 
   static Future<void> show(BuildContext context, {VoidCallback? onSaved}) {
     HapticFeedback.lightImpact();
-    return showModalBottomSheet(
+    return showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

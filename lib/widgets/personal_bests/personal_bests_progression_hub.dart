@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
@@ -539,7 +540,7 @@ class _PersonalBestsProgressionHubState
     if (strongest == null) return;
     final boundaryKey = GlobalKey();
 
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

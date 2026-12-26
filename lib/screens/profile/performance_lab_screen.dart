@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/performance_center_snapshot.dart';
@@ -92,53 +93,56 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
     final snapshot = _snapshot;
     final palette = _paletteFor(snapshot?.edgeScore ?? 0);
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SpaceCommandScaffold(
-        accent: palette.accent,
-        child: SafeArea(
-          child: _isLoading
-              ? Center(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Loading'.tr(),
+    return CyraRefreshScope(
+      onRefresh: () => _load(forceRefresh: true),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SpaceCommandScaffold(
+          accent: palette.accent,
+          child: SafeArea(
+            child: _isLoading
+                ? Center(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Loading'.tr(),
+                      ),
                     ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: () => _load(forceRefresh: true),
-                  color: palette.accent,
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                    children: [
-                      _buildTopBar(palette),
-                      const SizedBox(height: 16),
-                      if (snapshot != null) ...[
-                        _buildHero(snapshot, palette),
-                        const SizedBox(height: 18),
-                        _buildCoachActions(snapshot, palette),
-                        const SizedBox(height: 18),
-                        _buildQuickActions(snapshot, palette),
-                        const SizedBox(height: 18),
-                        _buildTriad(snapshot, palette),
-                        const SizedBox(height: 18),
-                        _buildSleepAndLoad(snapshot, palette),
-                        const SizedBox(height: 18),
-                        _buildVdotAndPredictions(snapshot, palette),
-                        const SizedBox(height: 18),
-                        _buildDecisionStack(snapshot, palette),
-                        const SizedBox(height: 18),
-                        _buildJournalPulse(snapshot, palette),
-                        const SizedBox(height: 18),
-                        _buildSourceTrust(snapshot, palette),
+                  )
+                : RefreshIndicator(
+                    onRefresh: () => _load(forceRefresh: true),
+                    color: palette.accent,
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      children: [
+                        _buildTopBar(palette),
+                        const SizedBox(height: 16),
+                        if (snapshot != null) ...[
+                          _buildHero(snapshot, palette),
+                          const SizedBox(height: 18),
+                          _buildCoachActions(snapshot, palette),
+                          const SizedBox(height: 18),
+                          _buildQuickActions(snapshot, palette),
+                          const SizedBox(height: 18),
+                          _buildTriad(snapshot, palette),
+                          const SizedBox(height: 18),
+                          _buildSleepAndLoad(snapshot, palette),
+                          const SizedBox(height: 18),
+                          _buildVdotAndPredictions(snapshot, palette),
+                          const SizedBox(height: 18),
+                          _buildDecisionStack(snapshot, palette),
+                          const SizedBox(height: 18),
+                          _buildJournalPulse(snapshot, palette),
+                          const SizedBox(height: 18),
+                          _buildSourceTrust(snapshot, palette),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -221,7 +225,20 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [backButton, const Spacer(), sourcesButton]),
+              Row(
+                children: [
+                  backButton,
+                  const Spacer(),
+                  CyraRefreshButton(
+                    onRefresh: () => _load(forceRefresh: true),
+                    iconColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                    visualSize: 36,
+                  ),
+                  const SizedBox(width: 8),
+                  sourcesButton,
+                ],
+              ),
               const SizedBox(height: 16),
               Semantics(
                 header: true,
@@ -256,6 +273,13 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
               ),
             ),
             const Spacer(),
+            CyraRefreshButton(
+              onRefresh: () => _load(forceRefresh: true),
+              iconColor: Colors.white,
+              backgroundColor: Colors.white.withValues(alpha: 0.12),
+              visualSize: 36,
+            ),
+            const SizedBox(width: 8),
             sourcesButton,
           ],
         );

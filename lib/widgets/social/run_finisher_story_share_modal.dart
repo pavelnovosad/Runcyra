@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -113,7 +114,7 @@ class RunFinisherStoryShareModal extends StatefulWidget {
     TrainingSession session, {
     String? shoeName,
   }) {
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

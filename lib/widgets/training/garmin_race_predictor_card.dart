@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
@@ -315,7 +316,7 @@ class GarminRacePredictorCard extends StatelessWidget {
     BuildContext context,
     GarminRacePredictorSummary summary,
   ) {
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

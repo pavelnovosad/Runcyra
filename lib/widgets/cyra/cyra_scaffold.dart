@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../app_cinematic_background.dart';
 import 'cyra_focus_visibility_scope.dart';
+import 'cyra_refresh_scope.dart';
 
 /// Standard screen scaffold for the whole app.
 ///
@@ -30,6 +31,7 @@ class CyraScaffold extends StatelessWidget {
     this.safeAreaTop = false,
     this.extendBodyBehindAppBar = true,
     this.resizeToAvoidBottomInset,
+    this.onRefresh,
   });
 
   final AppBackgroundVariant variant;
@@ -49,6 +51,7 @@ class CyraScaffold extends StatelessWidget {
   final bool safeAreaTop;
   final bool extendBodyBehindAppBar;
   final bool? resizeToAvoidBottomInset;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -58,36 +61,46 @@ class CyraScaffold extends StatelessWidget {
         actions != null ||
         bottom != null;
 
+    final List<Widget>? effectiveActions = showAppBar && onRefresh != null
+        ? <Widget>[
+            CyraRefreshButton(onRefresh: onRefresh!, compact: true),
+            ...?actions,
+          ]
+        : actions;
+
     final topObscured = showAppBar && extendBodyBehindAppBar
         ? kToolbarHeight +
               MediaQuery.paddingOf(context).top +
               (bottom?.preferredSize.height ?? 0)
         : 0.0;
-    return Scaffold(
-      backgroundColor: AppTheme.shellBackground,
-      extendBodyBehindAppBar: extendBodyBehindAppBar,
-      resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-      appBar: showAppBar
-          ? _GlassAppBar(
-              title: title,
-              titleWidget: titleWidget,
-              actions: actions,
-              leading: leading,
-              automaticallyImplyLeading: automaticallyImplyLeading,
-              bottom: bottom,
-            )
-          : null,
-      floatingActionButton: floatingActionButton,
-      floatingActionButtonLocation: floatingActionButtonLocation,
-      bottomNavigationBar: bottomNavigationBar,
-      body: ColoredBox(
-        color: AppTheme.shellBackground,
-        child: SafeArea(
-          top: safeAreaTop,
-          child: CyraFocusVisibilityScope(
-            topObscuredHeight: safeAreaTop ? 0.0 : topObscured,
-            bottomObscuredHeight: floatingActionButton != null ? 88.0 : 0.0,
-            child: body,
+    return CyraRefreshScope(
+      onRefresh: onRefresh,
+      child: Scaffold(
+        backgroundColor: AppTheme.shellBackground,
+        extendBodyBehindAppBar: extendBodyBehindAppBar,
+        resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+        appBar: showAppBar
+            ? _GlassAppBar(
+                title: title,
+                titleWidget: titleWidget,
+                actions: effectiveActions,
+                leading: leading,
+                automaticallyImplyLeading: automaticallyImplyLeading,
+                bottom: bottom,
+              )
+            : null,
+        floatingActionButton: floatingActionButton,
+        floatingActionButtonLocation: floatingActionButtonLocation,
+        bottomNavigationBar: bottomNavigationBar,
+        body: ColoredBox(
+          color: AppTheme.shellBackground,
+          child: SafeArea(
+            top: safeAreaTop,
+            child: CyraFocusVisibilityScope(
+              topObscuredHeight: safeAreaTop ? 0.0 : topObscured,
+              bottomObscuredHeight: floatingActionButton != null ? 88.0 : 0.0,
+              child: body,
+            ),
           ),
         ),
       ),

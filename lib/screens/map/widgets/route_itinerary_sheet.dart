@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/cyra/modal_semantics_scope.dart';
 
 import '../../../models/map/route_planning_models.dart';
 import '../../../services/haptic_service.dart';
@@ -736,7 +737,7 @@ class RouteItinerarySheet extends StatelessWidget {
   }
 
   void _showSubtypePicker(BuildContext context) {
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -820,7 +821,7 @@ class RouteItinerarySheet extends StatelessWidget {
       'Za 1 hodinu',
       'Zítra ráno (8:00)',
     ];
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1359,7 +1360,7 @@ class RouteItinerarySheet extends StatelessWidget {
   }
 
   void _showExportSheet(BuildContext context) {
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/widgets.dart';
 
 /// Establishes a named, scoped dialog route boundary for modal sheets,
 /// dialogs, and context menus (WCAG 2.2 SC 4.1.2, 2.4.3, 1.3.1).
@@ -24,4 +24,65 @@ class ModalSemanticsScope extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Accessible drop-in replacement for [showModalBottomSheet] that guarantees:
+/// - a localized [barrierLabel] defaulting to `modalBarrierDismissLabel`, and
+/// - a [ModalSemanticsScope] establishing `SemanticsRole.dialog`,
+///   `scopesRoute: true`, and `namesRoute: true`.
+Future<T?> showCyraModalBottomSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  String? semanticLabel,
+  Color? backgroundColor,
+  String? barrierLabel,
+  double? elevation,
+  ShapeBorder? shape,
+  Clip? clipBehavior,
+  BoxConstraints? constraints,
+  Color? barrierColor,
+  bool isScrollControlled = false,
+  double scrollControlDisabledMaxHeightRatio = 9.0 / 16.0,
+  bool useRootNavigator = false,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  bool? showDragHandle,
+  bool useSafeArea = false,
+  RouteSettings? routeSettings,
+  AnimationController? transitionAnimationController,
+  Offset? anchorPoint,
+  AnimationStyle? sheetAnimationStyle,
+  bool? requestFocus,
+}) {
+  final localizations = MaterialLocalizations.of(context);
+  final effectiveBarrierLabel =
+      barrierLabel ?? localizations.modalBarrierDismissLabel;
+  final effectiveSemanticLabel = semanticLabel ?? localizations.dialogLabel;
+
+  return showModalBottomSheet<T>(
+    context: context,
+    backgroundColor: backgroundColor,
+    barrierLabel: effectiveBarrierLabel,
+    elevation: elevation,
+    shape: shape,
+    clipBehavior: clipBehavior,
+    constraints: constraints,
+    barrierColor: barrierColor,
+    isScrollControlled: isScrollControlled,
+    scrollControlDisabledMaxHeightRatio: scrollControlDisabledMaxHeightRatio,
+    useRootNavigator: useRootNavigator,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    showDragHandle: showDragHandle,
+    useSafeArea: useSafeArea,
+    routeSettings: routeSettings,
+    transitionAnimationController: transitionAnimationController,
+    anchorPoint: anchorPoint,
+    sheetAnimationStyle: sheetAnimationStyle,
+    requestFocus: requestFocus,
+    builder: (sheetContext) => ModalSemanticsScope(
+      label: effectiveSemanticLabel,
+      child: builder(sheetContext),
+    ),
+  );
 }

@@ -378,7 +378,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     }
 
     final colour = _rarityColour(a.rarity);
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

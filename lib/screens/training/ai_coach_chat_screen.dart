@@ -1055,7 +1055,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
 
     // Show the recording modal with live partial results
     if (!mounted) return;
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

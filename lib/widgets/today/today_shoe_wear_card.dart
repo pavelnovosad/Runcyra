@@ -399,7 +399,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
     List<EquipmentItem> shoes,
     EquipmentIntelligenceSnapshot snapshot,
   ) {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF141416),
       isScrollControlled: true,

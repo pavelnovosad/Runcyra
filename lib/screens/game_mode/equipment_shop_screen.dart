@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -348,7 +349,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
   }
 
   Future<void> _showDetailSheet(EquipItem item) {
-    return showModalBottomSheet<void>(
+    return showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -399,7 +400,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
   }
 
   void _showLoadout() {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

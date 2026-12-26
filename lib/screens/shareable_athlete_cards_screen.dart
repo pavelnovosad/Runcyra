@@ -438,7 +438,7 @@ class _TransparentStickerExportModal extends StatefulWidget {
     required ShareableAthleteCard card,
     required String athleteName,
   }) {
-    return showModalBottomSheet<void>(
+    return showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF0E1016),

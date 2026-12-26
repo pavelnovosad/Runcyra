@@ -1194,7 +1194,7 @@ class _AddEditTrainingSessionScreenState
 
   void _showEquipmentPickerSheet() {
     HapticService.selection();
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: AppTheme.shellSurface,
       isScrollControlled: true,

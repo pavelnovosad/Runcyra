@@ -2824,7 +2824,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               onTap: () async {
                 final timeoutReason = 'Session timeout'.tr(context);
-                final selected = await showModalBottomSheet<int>(
+                final selected = await showCyraModalBottomSheet<int>(
                   context: context,
                   builder: (sheetCtx) => SafeArea(
                     child: Column(

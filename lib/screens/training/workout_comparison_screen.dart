@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import 'package:flutter/material.dart' hide Split;
 import 'package:intl/intl.dart';
@@ -79,7 +80,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
     if (pool.isEmpty) return;
 
     HapticService.selection();
-    final chosen = await showModalBottomSheet<TrainingSession>(
+    final chosen = await showCyraModalBottomSheet<TrainingSession>(
       context: context,
       isScrollControlled: true,
       backgroundColor: _cardSurface,

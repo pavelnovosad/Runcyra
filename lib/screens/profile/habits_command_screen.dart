@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/modal_semantics_scope.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/habit_models.dart';
@@ -93,43 +95,46 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
   @override
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
-    return Scaffold(
-      backgroundColor: _bgGrouped,
-      body: SafeArea(
-        child: _isLoading
-            ? Center(
-                child: Semantics(
-                  liveRegion: true,
-                  child: CircularProgressIndicator(
-                    color: _accentBlue,
-                    semanticsLabel: 'Loading'.tr(),
+    return CyraRefreshScope(
+      onRefresh: () => _load(forceRefresh: true),
+      child: Scaffold(
+        backgroundColor: _bgGrouped,
+        body: SafeArea(
+          child: _isLoading
+              ? Center(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      color: _accentBlue,
+                      semanticsLabel: 'Loading'.tr(),
+                    ),
                   ),
-                ),
-              )
-            : RefreshIndicator(
-                color: _accentBlue,
-                backgroundColor: _cardSurface,
-                onRefresh: () => _load(forceRefresh: true),
-                child: ListView(
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                  children: [
-                    _buildHeader(snapshot),
-                    const SizedBox(height: 16),
-                    if (snapshot != null) ...[
-                      _buildStatsRow(snapshot),
+                )
+              : RefreshIndicator(
+                  color: _accentBlue,
+                  backgroundColor: _cardSurface,
+                  onRefresh: () => _load(forceRefresh: true),
+                  child: ListView(
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                    children: [
+                      _buildHeader(snapshot),
                       const SizedBox(height: 16),
-                      _buildCheckInCard(),
-                      const SizedBox(height: 16),
-                      _buildHabitsSection(snapshot),
-                      const SizedBox(height: 16),
-                      _buildBuilderCard(snapshot),
+                      if (snapshot != null) ...[
+                        _buildStatsRow(snapshot),
+                        const SizedBox(height: 16),
+                        _buildCheckInCard(),
+                        const SizedBox(height: 16),
+                        _buildHabitsSection(snapshot),
+                        const SizedBox(height: 16),
+                        _buildBuilderCard(snapshot),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }
@@ -149,6 +154,11 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                 onTap: () => Navigator.of(context).pop(),
               ),
               const Spacer(),
+              CyraRefreshButton(
+                onRefresh: () => _load(forceRefresh: true),
+                visualSize: 36,
+              ),
+              const SizedBox(width: 8),
               _ghostButton(
                 icon: Icons.add_rounded,
                 label: 'New habit',
@@ -790,7 +800,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
     String? nameError;
     String? descriptionError;
 
-    final created = await showModalBottomSheet<bool>(
+    final created = await showCyraModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: _cardSurface,

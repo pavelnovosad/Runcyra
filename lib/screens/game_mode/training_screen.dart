@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -588,7 +589,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
   }
 
   void _openStartBlockModal(BuildContext context) {
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF070B18),

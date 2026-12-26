@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1408,7 +1409,7 @@ class _ShoewiseRoutePlannerScreenState
   }
 
   void _showFullWardrobeDialog(WeatherGearPlan plan) {
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: _cardBg,
       shape: const RoundedRectangleBorder(

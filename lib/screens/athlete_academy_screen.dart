@@ -120,6 +120,7 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
 
     return CyraScaffold(
       variant: AppBackgroundVariant.onboarding,
+      onRefresh: _load,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [
@@ -127,6 +128,7 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
             largeTitle: 'Athlete Academy'.tr(),
             eyebrow: 'ACADEMY MASTERY'.tr(),
             accent: const Color(0xFFFFB703),
+            onRefresh: _load,
             actions: [
               CyraBadge(
                 label: focusEvent,

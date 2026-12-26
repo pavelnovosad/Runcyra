@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/talent_ascension.dart';
@@ -208,7 +209,7 @@ Future<void> showTalentPresetsSheet(
   required void Function(TalentBuildPreset preset) onApply,
   required String Function() suggestedName,
 }) {
-  return showModalBottomSheet<void>(
+  return showCyraModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,

@@ -1154,55 +1154,58 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         ? ''
         : '${_formatShortDate(rollingDays.first.date)} – ${_formatShortDate(rollingDays.last.date)}';
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F7),
-      body: RefreshIndicator(
-        onRefresh: _loadCoachWorkspace,
-        color: AppTheme.blueAccent,
-        backgroundColor: Colors.white,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: ListView(
-              key: const PageStorageKey('training_plan_list_view'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-              children: [
-                _buildHero(profile, coachPlan, horizonRange),
-                const SizedBox(height: 12),
-                _buildLifeModeAndPaceInsightsStrip(),
-                const SizedBox(height: 14),
-                _buildInteractiveWeekTimeline(coachPlan, focusDate),
-                const SizedBox(height: 14),
-                _buildSegmentedTabSelector(),
-                const SizedBox(height: 18),
-                if (_currentTab == 0) ...[
-                  _buildCommandStrip(
-                    profile: profile,
-                    currentWeek: currentWeek,
-                    snapshot: connectedSnapshot,
-                  ),
+    return CyraRefreshScope(
+      onRefresh: _loadCoachWorkspace,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF2F2F7),
+        body: RefreshIndicator(
+          onRefresh: _loadCoachWorkspace,
+          color: AppTheme.blueAccent,
+          backgroundColor: Colors.white,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: ListView(
+                key: const PageStorageKey('training_plan_list_view'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+                children: [
+                  _buildHero(profile, coachPlan, horizonRange),
+                  const SizedBox(height: 12),
+                  _buildLifeModeAndPaceInsightsStrip(),
+                  const SizedBox(height: 14),
+                  _buildInteractiveWeekTimeline(coachPlan, focusDate),
+                  const SizedBox(height: 14),
+                  _buildSegmentedTabSelector(),
                   const SizedBox(height: 18),
-                  _buildCoachSwipeDeck(coachPlan, focusDate),
-                  const SizedBox(height: 18),
-                  if (connectedSnapshot != null) ...[
-                    _buildConnectedData(connectedSnapshot),
+                  if (_currentTab == 0) ...[
+                    _buildCommandStrip(
+                      profile: profile,
+                      currentWeek: currentWeek,
+                      snapshot: connectedSnapshot,
+                    ),
                     const SizedBox(height: 18),
+                    _buildCoachSwipeDeck(coachPlan, focusDate),
+                    const SizedBox(height: 18),
+                    if (connectedSnapshot != null) ...[
+                      _buildConnectedData(connectedSnapshot),
+                      const SizedBox(height: 18),
+                    ],
+                    _buildDailyCoachCall(coachPlan),
+                  ] else if (_currentTab == 1) ...[
+                    _buildCoachWeekOutlook(coachPlan, focusDate),
+                    const SizedBox(height: 18),
+                    _buildWeekExecutionSummary(),
+                  ] else if (_currentTab == 2) ...[
+                    _buildInsights(coachPlan),
+                    const SizedBox(height: 18),
+                    _buildProfileStudio(profile),
+                    const SizedBox(height: 18),
+                    _buildCoachStackSelector(),
+                    ..._buildFullCoachStack(coachPlan, currentWeek),
                   ],
-                  _buildDailyCoachCall(coachPlan),
-                ] else if (_currentTab == 1) ...[
-                  _buildCoachWeekOutlook(coachPlan, focusDate),
-                  const SizedBox(height: 18),
-                  _buildWeekExecutionSummary(),
-                ] else if (_currentTab == 2) ...[
-                  _buildInsights(coachPlan),
-                  const SizedBox(height: 18),
-                  _buildProfileStudio(profile),
-                  const SizedBox(height: 18),
-                  _buildCoachStackSelector(),
-                  ..._buildFullCoachStack(coachPlan, currentWeek),
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -2118,6 +2121,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     ),
                   ],
                 ),
+              CyraRefreshButton(
+                onRefresh: _loadCoachWorkspace,
+                visualSize: 32,
+                compact: true,
+              ),
             ],
           ),
           const SizedBox(height: 10),

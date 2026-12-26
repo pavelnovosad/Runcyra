@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 
 import '../../models/sleep_command_models.dart';
 import '../../services/wellness/sleep_command_service.dart';
@@ -53,44 +54,47 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
     final snapshot = _snapshot;
     final accent = _accentFor(snapshot?.sleepScore ?? 0);
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SpaceCommandScaffold(
-        accent: accent,
-        child: SafeArea(
-          child: _isLoading
-              ? Center(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Loading'.tr(),
+    return CyraRefreshScope(
+      onRefresh: () => _load(forceRefresh: true),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SpaceCommandScaffold(
+          accent: accent,
+          child: SafeArea(
+            child: _isLoading
+                ? Center(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Loading'.tr(),
+                      ),
                     ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: () => _load(forceRefresh: true),
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                    children: [
-                      _buildTopBar(),
-                      const SizedBox(height: 16),
-                      if (snapshot != null && _settings != null) ...[
-                        _buildHero(snapshot, accent),
-                        const SizedBox(height: 18),
-                        _buildWakeAnchorControls(_settings!),
-                        const SizedBox(height: 18),
-                        _buildMetrics(snapshot),
-                        const SizedBox(height: 18),
-                        _buildScheduleCards(snapshot),
-                        const SizedBox(height: 18),
-                        _buildProtectionBoard(snapshot),
+                  )
+                : RefreshIndicator(
+                    onRefresh: () => _load(forceRefresh: true),
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      children: [
+                        _buildTopBar(),
+                        const SizedBox(height: 16),
+                        if (snapshot != null && _settings != null) ...[
+                          _buildHero(snapshot, accent),
+                          const SizedBox(height: 18),
+                          _buildWakeAnchorControls(_settings!),
+                          const SizedBox(height: 18),
+                          _buildMetrics(snapshot),
+                          const SizedBox(height: 18),
+                          _buildScheduleCards(snapshot),
+                          const SizedBox(height: 18),
+                          _buildProtectionBoard(snapshot),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -103,10 +107,21 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SpaceGhostButton(
-                icon: Icons.arrow_back_rounded,
-                label: 'Back'.tr(),
-                onTap: () => Navigator.of(context).pop(),
+              Row(
+                children: [
+                  SpaceGhostButton(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'Back'.tr(),
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  const Spacer(),
+                  CyraRefreshButton(
+                    onRefresh: () => _load(forceRefresh: true),
+                    iconColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                    visualSize: 36,
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               Semantics(
@@ -141,6 +156,13 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+            ),
+            const Spacer(),
+            CyraRefreshButton(
+              onRefresh: () => _load(forceRefresh: true),
+              iconColor: Colors.white,
+              backgroundColor: Colors.white.withValues(alpha: 0.12),
+              visualSize: 36,
             ),
           ],
         );

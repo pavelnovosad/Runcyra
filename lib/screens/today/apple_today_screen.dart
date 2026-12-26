@@ -554,7 +554,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
     var launchedWorkout = false;
 
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
       barrierColor: Colors.black.withValues(alpha: 0.35),
@@ -1146,7 +1146,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
   void _showAudioCoachSheet(BuildContext context) {
     HapticFeedback.mediumImpact();
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
       barrierColor: Colors.black.withValues(alpha: 0.35),
@@ -1639,7 +1639,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       ),
     ];
 
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: AppTheme.shellSurface,
       barrierColor: Colors.black.withValues(alpha: 0.35),
@@ -1735,7 +1735,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
   void _showMoreInsightsSheet(BuildContext context) {
     HapticFeedback.selectionClick();
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.shellBackground,
@@ -1883,307 +1883,319 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     final now = DateTime.now();
     final headerDateStr = _formatHeaderDate(context, now);
 
-    return Scaffold(
-      backgroundColor: AppTheme.shellBackground,
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: const Color(0xFFFF4D00),
-          backgroundColor: AppTheme.shellSurface,
-          onRefresh: _loadDashboardData,
-          child: CustomScrollView(
-            controller: widget.scrollController,
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            slivers: [
-              // Editorial Apple + VitalSync Header
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              headerDateStr,
-                              style: const TextStyle(
-                                color: Color(0xFF8E8E93),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.5,
+    return CyraRefreshScope(
+      onRefresh: _loadDashboardData,
+      child: Scaffold(
+        backgroundColor: AppTheme.shellBackground,
+        body: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: const Color(0xFFFF4D00),
+            backgroundColor: AppTheme.shellSurface,
+            onRefresh: _loadDashboardData,
+            child: CustomScrollView(
+              controller: widget.scrollController,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              slivers: [
+                // Editorial Apple + VitalSync Header
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                headerDateStr,
+                                style: const TextStyle(
+                                  color: Color(0xFF8E8E93),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
+                              const SizedBox(height: 3),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      'Today'.tr(context),
+                                      style: const TextStyle(
+                                        color: AppTheme.shellText,
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -0.6,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Flexible(
+                                    child: Text(
+                                      _buildGreetingPhrase(
+                                        context,
+                                        now,
+                                        _profile?.name,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppTheme.shellMuted,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CyraRefreshButton(
+                              onRefresh: _loadDashboardData,
+                              visualSize: 38,
                             ),
-                            const SizedBox(height: 3),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    'Today'.tr(context),
-                                    style: const TextStyle(
-                                      color: AppTheme.shellText,
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.6,
-                                    ),
+                            const SizedBox(width: 4),
+                            CircularUtilityButton(
+                              semanticLabel: 'Cyra Arena',
+                              icon: const IconlyIcon(
+                                glyph: IconlyGlyph.trophy,
+                                style: IconlyStyle.light,
+                                color: AppTheme.shellText,
+                                size: 19,
+                              ),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        CyraArenaScreen(profile: _profile),
                                   ),
-                                ),
-                                const SizedBox(width: 10),
-                                Flexible(
-                                  child: Text(
-                                    _buildGreetingPhrase(
-                                      context,
-                                      now,
-                                      _profile?.name,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppTheme.shellMuted,
-                                      letterSpacing: -0.2,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                ).then((_) => _loadDashboardData());
+                              },
+                            ),
+                            const SizedBox(width: 4),
+                            CircularUtilityButton(
+                              semanticLabel: 'Profile'.tr(context),
+                              icon: const IconlyIcon(
+                                glyph: IconlyGlyph.user,
+                                style: IconlyStyle.light,
+                                color: AppTheme.shellText,
+                                size: 19,
+                              ),
+                              onTap: () => widget.onOpenProfile?.call(),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularUtilityButton(
-                            semanticLabel: 'Cyra Arena',
-                            icon: const IconlyIcon(
-                              glyph: IconlyGlyph.trophy,
-                              style: IconlyStyle.light,
-                              color: AppTheme.shellText,
-                              size: 19,
-                            ),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      CyraArenaScreen(profile: _profile),
-                                ),
-                              ).then((_) => _loadDashboardData());
-                            },
-                          ),
-                          const SizedBox(width: 4),
-                          CircularUtilityButton(
-                            semanticLabel: 'Profile'.tr(context),
-                            icon: const IconlyIcon(
-                              glyph: IconlyGlyph.user,
-                              style: IconlyStyle.light,
-                              color: AppTheme.shellText,
-                              size: 19,
-                            ),
-                            onTap: () => widget.onOpenProfile?.call(),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Content Feed
-              if (_isLoading && _profile == null)
-                const SliverPadding(
-                  padding: EdgeInsets.fromLTRB(20, 4, 20, 124),
-                  sliver: SliverToBoxAdapter(child: _TodayBentoSkeleton()),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 124),
-                  sliver: SliverToBoxAdapter(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isDesktopBento = constraints.maxWidth >= 960;
-                        final leftColumnChildren = <Widget>[
-                          _TodayPrimaryActionBar(
-                            onStartRun: () =>
-                                _showQuickRunLauncherSheet(context),
-                            onOpenTools: () => _showQuickToolsSheet(context),
-                          ),
-                          const SizedBox(height: 16),
-                          CyraPulseDashboardCard(
-                            initialSnapshot: _biometricsSnapshot,
-                            skipInitialFetch: true,
-                          ),
-                          const SizedBox(height: 14),
-                          if (_closedLoopDirective != null &&
-                              _closedLoopDirective!.action != 'proceed') ...[
-                            _buildClosedLoopCoachCard(_closedLoopDirective!),
-                            const SizedBox(height: 14),
-                          ],
-                          _HeroWorkoutCard(
-                            workout: _todayWorkout,
-                            biometrics: _biometricsSnapshot,
-                            onSwitchToRecoveryJog: _switchToRecoveryJog,
-                            onActivateShield: _activateRestDayShield,
-                            onStart: _todayWorkout != null
-                                ? () => _startPlannedWorkout(_todayWorkout!)
-                                : widget.onStartWorkout,
-                            onOpenPlan: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const TrainingPlanScreen(),
-                                ),
-                              ).then((_) => _loadDashboardData());
-                            },
-                          ),
-                        ];
-                        final rightColumnChildren = <Widget>[
-                          _buildDirectLoadControlCard(context),
-                          const SizedBox(height: 14),
-                          _WeeklyVolumeCard(
-                            weekSessions: _weekSessions,
-                            targetKm: _weeklyGoalKm ?? 40.0,
-                            onTap: widget.onOpenTraining,
-                            onStartWorkout: widget.onStartWorkout,
-                            onTargetKmChanged: (km) =>
-                                setState(() => _weeklyGoalKm = km),
-                            onTargetKmChangeEnd: (km) {
-                              HapticService.selection();
-                              unawaited(
-                                const VolumeGoalService().saveWeeklyGoal(km),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                          UnifiedMuscleReadinessCard(
-                            fatigue: _muscleFatigue,
-                            fueling: _fuelingAdjustment,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const GymAnatomyAtlasScreen(),
-                                ),
-                              ).then((_) => _loadDashboardData());
-                            },
-                          ),
-                          const SizedBox(height: 18),
-                          CyraFocusableTap(
-                            semanticLabel: 'More metrics & recent activity'.tr(
-                              context,
-                            ),
-                            excludeSemantics: true,
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () => _showMoreInsightsSheet(context),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 14,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.shellSurface,
-                                borderRadius: BorderRadius.circular(18),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.04),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'More metrics & recent activity'.tr(
-                                            context,
-                                          ),
-                                          style: const TextStyle(
-                                            color: AppTheme.shellText,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: -0.2,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          'Load • Predictor • Shoes • Smartwatch'
-                                              .tr(context),
-                                          style: const TextStyle(
-                                            color: AppTheme.shellMuted,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: AppTheme.shellMuted,
-                                    size: 20,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ];
-
-                        if (isDesktopBento) {
-                          return Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1280),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    flex: 6,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: leftColumnChildren,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Expanded(
-                                    flex: 6,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: rightColumnChildren,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }
-
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ...leftColumnChildren,
-                            const SizedBox(height: 14),
-                            ...rightColumnChildren,
-                          ],
-                        );
-                      },
+                      ],
                     ),
                   ),
                 ),
-            ],
+
+                // Content Feed
+                if (_isLoading && _profile == null)
+                  const SliverPadding(
+                    padding: EdgeInsets.fromLTRB(20, 4, 20, 124),
+                    sliver: SliverToBoxAdapter(child: _TodayBentoSkeleton()),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 124),
+                    sliver: SliverToBoxAdapter(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isDesktopBento = constraints.maxWidth >= 960;
+                          final leftColumnChildren = <Widget>[
+                            _TodayPrimaryActionBar(
+                              onStartRun: () =>
+                                  _showQuickRunLauncherSheet(context),
+                              onOpenTools: () => _showQuickToolsSheet(context),
+                            ),
+                            const SizedBox(height: 16),
+                            CyraPulseDashboardCard(
+                              initialSnapshot: _biometricsSnapshot,
+                              skipInitialFetch: true,
+                            ),
+                            const SizedBox(height: 14),
+                            if (_closedLoopDirective != null &&
+                                _closedLoopDirective!.action != 'proceed') ...[
+                              _buildClosedLoopCoachCard(_closedLoopDirective!),
+                              const SizedBox(height: 14),
+                            ],
+                            _HeroWorkoutCard(
+                              workout: _todayWorkout,
+                              biometrics: _biometricsSnapshot,
+                              onSwitchToRecoveryJog: _switchToRecoveryJog,
+                              onActivateShield: _activateRestDayShield,
+                              onStart: _todayWorkout != null
+                                  ? () => _startPlannedWorkout(_todayWorkout!)
+                                  : widget.onStartWorkout,
+                              onOpenPlan: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const TrainingPlanScreen(),
+                                  ),
+                                ).then((_) => _loadDashboardData());
+                              },
+                            ),
+                          ];
+                          final rightColumnChildren = <Widget>[
+                            _buildDirectLoadControlCard(context),
+                            const SizedBox(height: 14),
+                            _WeeklyVolumeCard(
+                              weekSessions: _weekSessions,
+                              targetKm: _weeklyGoalKm ?? 40.0,
+                              onTap: widget.onOpenTraining,
+                              onStartWorkout: widget.onStartWorkout,
+                              onTargetKmChanged: (km) =>
+                                  setState(() => _weeklyGoalKm = km),
+                              onTargetKmChangeEnd: (km) {
+                                HapticService.selection();
+                                unawaited(
+                                  const VolumeGoalService().saveWeeklyGoal(km),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            UnifiedMuscleReadinessCard(
+                              fatigue: _muscleFatigue,
+                              fueling: _fuelingAdjustment,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const GymAnatomyAtlasScreen(),
+                                  ),
+                                ).then((_) => _loadDashboardData());
+                              },
+                            ),
+                            const SizedBox(height: 18),
+                            CyraFocusableTap(
+                              semanticLabel: 'More metrics & recent activity'
+                                  .tr(context),
+                              excludeSemantics: true,
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () => _showMoreInsightsSheet(context),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.shellSurface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.04,
+                                      ),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'More metrics & recent activity'.tr(
+                                              context,
+                                            ),
+                                            style: const TextStyle(
+                                              color: AppTheme.shellText,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: -0.2,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Load • Predictor • Shoes • Smartwatch'
+                                                .tr(context),
+                                            style: const TextStyle(
+                                              color: AppTheme.shellMuted,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: AppTheme.shellMuted,
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ];
+
+                          if (isDesktopBento) {
+                            return Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1280,
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      flex: 6,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: leftColumnChildren,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      flex: 6,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: rightColumnChildren,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ...leftColumnChildren,
+                              const SizedBox(height: 14),
+                              ...rightColumnChildren,
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

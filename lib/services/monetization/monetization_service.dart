@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -293,7 +294,7 @@ class MonetizationService {
     debugPrint(
       '[MonetizationService] Showing paywall for: $sourceFeature (tier: ${resolvedTier.name})',
     );
-    await showModalBottomSheet<void>(
+    await showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

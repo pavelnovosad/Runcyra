@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -1319,7 +1320,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   void _showEditPaceZonesDialog() {
     final paceZones = List<PaceZone>.from(widget.profile.zoneConfig.paceZones);
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1562,7 +1563,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     );
     int ftp = isCycling ? 250 : 300;
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

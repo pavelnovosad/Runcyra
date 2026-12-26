@@ -483,7 +483,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       if (!mounted) return;
 
       // Show import preview
-      showModalBottomSheet(
+      showCyraModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -694,117 +694,125 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       _ => false,
     };
 
-    return Scaffold(
-      backgroundColor: AppTheme.shellBackground,
-      body: RefreshIndicator(
-        onRefresh: _loadSessions,
-        color: AppTheme.blueAccent,
-        backgroundColor: Colors.white,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header row: Date navigation & Quick Action Buttons
-                    Row(
-                      children: [
-                        _buildNavArrow(
-                          Icons.chevron_left_rounded,
-                          'Previous',
-                          _navigatePrevious,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: CyraFocusableTap(
-                            onTap: isToday ? null : _goToToday,
-                            semanticLabel: isToday
-                                ? null
-                                : '${_getPeriodTitle()}, ${'Back to today'.tr(context)}',
-                            excludeSemantics: !isToday,
-                            borderRadius: BorderRadius.circular(10),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    _getPeriodTitle(),
-                                    style: const TextStyle(
-                                      color: AppTheme.shellText,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.2,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (!isToday)
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 2),
-                                    child: Text(
-                                      'Zpět na dnešek',
-                                      style: TextStyle(
-                                        color: AppTheme.blueAccent,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        _buildNavArrow(
-                          Icons.chevron_right_rounded,
-                          'Next',
-                          _navigateNext,
-                        ),
-                        const SizedBox(width: 12),
-                        _buildAppleHeaderButton(
-                          icon: Icons.sync_rounded,
-                          tooltip: 'Sync Strava',
-                          isLoading: _isSyncing,
-                          onTap: _syncFromStrava,
-                        ),
-                        const SizedBox(width: 8),
-                        _buildAppleHeaderButton(
-                          icon: Icons.add_rounded,
-                          tooltip: 'Zaznamenat',
-                          isPrimary: true,
-                          onTap: _showQuickActions,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    _buildAppleHeroCard(),
-                    const SizedBox(height: 10),
-                    _buildFilterAndSearchStrip(),
-                  ],
-                ),
-              ),
+    return CyraRefreshScope(
+      onRefresh: _loadSessions,
+      child: Scaffold(
+        backgroundColor: AppTheme.shellBackground,
+        body: RefreshIndicator(
+          onRefresh: _loadSessions,
+          color: AppTheme.blueAccent,
+          backgroundColor: Colors.white,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
             ),
-            if (_isSyncing)
+            slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ValueListenableBuilder<ActivitySyncProgress>(
-                    valueListenable: _syncService.progress,
-                    builder: (context, progress, _) =>
-                        _buildSyncProgressCard(progress),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header row: Date navigation & Quick Action Buttons
+                      Row(
+                        children: [
+                          _buildNavArrow(
+                            Icons.chevron_left_rounded,
+                            'Previous',
+                            _navigatePrevious,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: CyraFocusableTap(
+                              onTap: isToday ? null : _goToToday,
+                              semanticLabel: isToday
+                                  ? null
+                                  : '${_getPeriodTitle()}, ${'Back to today'.tr(context)}',
+                              excludeSemantics: !isToday,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      _getPeriodTitle(),
+                                      style: const TextStyle(
+                                        color: AppTheme.shellText,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -0.2,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (!isToday)
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 2),
+                                      child: Text(
+                                        'Zpět na dnešek',
+                                        style: TextStyle(
+                                          color: AppTheme.blueAccent,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          _buildNavArrow(
+                            Icons.chevron_right_rounded,
+                            'Next',
+                            _navigateNext,
+                          ),
+                          const SizedBox(width: 8),
+                          CyraRefreshButton(
+                            onRefresh: _loadSessions,
+                            visualSize: 36,
+                          ),
+                          const SizedBox(width: 4),
+                          _buildAppleHeaderButton(
+                            icon: Icons.sync_rounded,
+                            tooltip: 'Sync Strava',
+                            isLoading: _isSyncing,
+                            onTap: _syncFromStrava,
+                          ),
+                          const SizedBox(width: 8),
+                          _buildAppleHeaderButton(
+                            icon: Icons.add_rounded,
+                            tooltip: 'Zaznamenat',
+                            isPrimary: true,
+                            onTap: _showQuickActions,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      _buildAppleHeroCard(),
+                      const SizedBox(height: 10),
+                      _buildFilterAndSearchStrip(),
+                    ],
                   ),
                 ),
               ),
-            ..._buildSessionSliver(),
-          ],
+              if (_isSyncing)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ValueListenableBuilder<ActivitySyncProgress>(
+                      valueListenable: _syncService.progress,
+                      builder: (context, progress, _) =>
+                          _buildSyncProgressCard(progress),
+                    ),
+                  ),
+                ),
+              ..._buildSessionSliver(),
+            ],
+          ),
         ),
       ),
     );
@@ -1603,7 +1611,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     final initialGoalKm = isMonthly
         ? _volumeGoals.monthlyGoalKm
         : _volumeGoals.weeklyGoalKm;
-    await showModalBottomSheet<void>(
+    await showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

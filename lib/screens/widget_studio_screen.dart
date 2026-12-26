@@ -96,6 +96,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
 
     return CyraScaffold(
       variant: AppBackgroundVariant.command,
+      onRefresh: _load,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [
@@ -103,6 +104,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
             largeTitle: 'Widget Studio'.tr(),
             eyebrow: 'LOCK SCREEN & ISLAND'.tr(),
             accent: accent,
+            onRefresh: _load,
             actions: [
               IconButton(
                 tooltip: 'Export'.tr(),
@@ -1140,7 +1142,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     }
 
     try {
-      await showModalBottomSheet<void>(
+      await showCyraModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: AppTheme.shellSurface,
@@ -1985,7 +1987,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     }
 
     try {
-      await showModalBottomSheet<void>(
+      await showCyraModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: AppTheme.shellSurface,

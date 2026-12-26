@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -4089,7 +4090,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
     required String body,
     required double progress,
   }) async {
-    await showModalBottomSheet<void>(
+    await showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

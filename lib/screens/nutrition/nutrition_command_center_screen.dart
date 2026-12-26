@@ -55,6 +55,7 @@ class _NutritionCommandCenterScreenState
     return AppSectionScaffold(
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.18,
+      onRefresh: () => _load(forceRefresh: true),
       body: SafeArea(
         child: _isLoading
             ? const CyraSkeletonList(count: 5)
@@ -95,15 +96,24 @@ class _NutritionCommandCenterScreenState
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
-        Semantics(
-          header: true,
-          child: Text(
-            'Nutrition Dashboard'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppTheme.shellText,
-              fontWeight: FontWeight.w700,
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Nutrition Dashboard'.tr(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppTheme.shellText,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
+        ),
+        const Spacer(),
+        CyraRefreshButton(
+          onRefresh: () => _load(forceRefresh: true),
+          visualSize: 36,
         ),
       ],
     );
@@ -320,7 +330,7 @@ class _NutritionCommandCenterScreenState
     double targetRaceKm = 21.0975;
     int activeTabIndex = 0;
 
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

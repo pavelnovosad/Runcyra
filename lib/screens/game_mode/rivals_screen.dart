@@ -679,7 +679,7 @@ class _RivalCard extends StatelessWidget {
     final bool playerFaster = player.personalBest < rival.personalBest;
     final Color pbColour = playerFaster ? _green : _red;
 
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

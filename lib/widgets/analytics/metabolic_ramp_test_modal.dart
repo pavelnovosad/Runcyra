@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
 import '../../services/analytics/metabolic_ramp_test_service.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
@@ -15,7 +16,7 @@ class MetabolicRampTestModal extends StatefulWidget {
   const MetabolicRampTestModal({super.key, this.onCompleted});
 
   static Future<VentilatoryThresholdProfile?> show(BuildContext context) {
-    return showModalBottomSheet<VentilatoryThresholdProfile>(
+    return showCyraModalBottomSheet<VentilatoryThresholdProfile>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

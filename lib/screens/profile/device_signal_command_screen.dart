@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 
 import '../../models/device_signal_command_models.dart';
 import '../../models/wellness_snapshot.dart';
@@ -76,54 +77,59 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
     await _wellnessService.openPermissionSettings();
   }
 
+  Future<void> _refreshAll() async {
+    await _load(forceRefresh: true);
+    await widget.onUpdated();
+  }
+
   @override
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
     final accent = _accentFor(snapshot?.commandScore ?? 0);
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SpaceCommandScaffold(
-        accent: accent,
-        child: SafeArea(
-          child: _isLoading
-              ? Center(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Loading'.tr(),
+    return CyraRefreshScope(
+      onRefresh: _refreshAll,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SpaceCommandScaffold(
+          accent: accent,
+          child: SafeArea(
+            child: _isLoading
+                ? Center(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Loading'.tr(),
+                      ),
                     ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: () async {
-                    await _load(forceRefresh: true);
-                    await widget.onUpdated();
-                  },
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                    children: [
-                      _buildTopBar(),
-                      const SizedBox(height: 16),
-                      if (snapshot != null) ...[
-                        _buildHero(snapshot, accent),
-                        const SizedBox(height: 18),
-                        _buildActions(snapshot),
-                        const SizedBox(height: 18),
-                        _buildMetrics(snapshot),
-                        const SizedBox(height: 18),
-                        _buildRecommendations(snapshot),
-                        const SizedBox(height: 18),
-                        _buildCoverage(snapshot),
-                        const SizedBox(height: 18),
-                        _buildSourceLanes(snapshot),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _refreshAll,
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      children: [
+                        _buildTopBar(),
+                        const SizedBox(height: 16),
+                        if (snapshot != null) ...[
+                          _buildHero(snapshot, accent),
+                          const SizedBox(height: 18),
+                          _buildActions(snapshot),
+                          const SizedBox(height: 18),
+                          _buildMetrics(snapshot),
+                          const SizedBox(height: 18),
+                          _buildRecommendations(snapshot),
+                          const SizedBox(height: 18),
+                          _buildCoverage(snapshot),
+                          const SizedBox(height: 18),
+                          _buildSourceLanes(snapshot),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -136,10 +142,21 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SpaceGhostButton(
-                icon: Icons.arrow_back_rounded,
-                label: 'Back',
-                onTap: () => Navigator.of(context).pop(),
+              Row(
+                children: [
+                  SpaceGhostButton(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'Back',
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  const Spacer(),
+                  CyraRefreshButton(
+                    onRefresh: _refreshAll,
+                    iconColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                    visualSize: 36,
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               Semantics(
@@ -173,6 +190,13 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+            ),
+            const Spacer(),
+            CyraRefreshButton(
+              onRefresh: _refreshAll,
+              iconColor: Colors.white,
+              backgroundColor: Colors.white.withValues(alpha: 0.12),
+              visualSize: 36,
             ),
           ],
         );

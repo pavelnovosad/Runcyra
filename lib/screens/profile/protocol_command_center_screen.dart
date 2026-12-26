@@ -1,4 +1,5 @@
 import '../../widgets/common/apple_metric_score_card.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/protocol_command_models.dart';
@@ -49,44 +50,47 @@ class _ProtocolCommandCenterScreenState
     final snapshot = _snapshot;
     final accent = _accentFor(snapshot?.commandScore ?? 0);
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(color: Colors.black),
-        child: SafeArea(
-          child: _isLoading
-              ? Center(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Loading'.tr(),
+    return CyraRefreshScope(
+      onRefresh: () => _load(forceRefresh: true),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(color: Colors.black),
+          child: SafeArea(
+            child: _isLoading
+                ? Center(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Loading'.tr(),
+                      ),
                     ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: () => _load(forceRefresh: true),
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                    children: [
-                      _buildTopBar(),
-                      const SizedBox(height: 16),
-                      if (snapshot != null) ...[
-                        _buildHero(snapshot, accent),
-                        const SizedBox(height: 18),
-                        _buildMetrics(snapshot),
-                        const SizedBox(height: 18),
-                        if (snapshot.activeProtocol != null) ...[
-                          _buildActiveProtocol(snapshot.activeProtocol!),
+                  )
+                : RefreshIndicator(
+                    onRefresh: () => _load(forceRefresh: true),
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      children: [
+                        _buildTopBar(),
+                        const SizedBox(height: 16),
+                        if (snapshot != null) ...[
+                          _buildHero(snapshot, accent),
                           const SizedBox(height: 18),
+                          _buildMetrics(snapshot),
+                          const SizedBox(height: 18),
+                          if (snapshot.activeProtocol != null) ...[
+                            _buildActiveProtocol(snapshot.activeProtocol!),
+                            const SizedBox(height: 18),
+                          ],
+                          _buildProtocolStack(snapshot),
                         ],
-                        _buildProtocolStack(snapshot),
                       ],
-                    ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -112,6 +116,13 @@ class _ProtocolCommandCenterScreenState
           ),
         ),
         const Spacer(),
+        CyraRefreshButton(
+          onRefresh: () => _load(forceRefresh: true),
+          iconColor: Colors.white,
+          backgroundColor: Colors.white.withValues(alpha: 0.12),
+          visualSize: 36,
+        ),
+        const SizedBox(width: 8),
         _ghostButton(
           icon: Icons.layers_clear_rounded,
           label: 'Clear',

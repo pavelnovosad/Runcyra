@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
@@ -339,7 +340,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
 
   void _openMeetDetails(_MeetItem meet) {
     HapticService.selection();
-    showModalBottomSheet<void>(
+    showCyraModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(

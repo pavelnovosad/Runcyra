@@ -1,4 +1,6 @@
 import '../../widgets/common/apple_metric_score_card.dart';
+import '../../widgets/cyra/modal_semantics_scope.dart';
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/community_command_models.dart';
@@ -58,44 +60,47 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
     final snapshot = _snapshot;
     final accent = _accentFor(snapshot?.inboxScore ?? 0);
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(color: Colors.black),
-        child: SafeArea(
-          child: _isLoading
-              ? Center(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Loading'.tr(),
+    return CyraRefreshScope(
+      onRefresh: () => _load(forceRefresh: true),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(color: Colors.black),
+          child: SafeArea(
+            child: _isLoading
+                ? Center(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Loading'.tr(),
+                      ),
                     ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: () => _load(forceRefresh: true),
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                    children: [
-                      _buildTopBar(),
-                      const SizedBox(height: 16),
-                      if (snapshot != null && _communitySnapshot != null) ...[
-                        _buildHero(snapshot, accent),
-                        const SizedBox(height: 18),
-                        _buildMetrics(snapshot),
-                        const SizedBox(height: 18),
-                        _buildTemplates(snapshot),
-                        const SizedBox(height: 18),
-                        _buildPending(snapshot),
-                        const SizedBox(height: 18),
-                        _buildReviewed(snapshot),
+                  )
+                : RefreshIndicator(
+                    onRefresh: () => _load(forceRefresh: true),
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      children: [
+                        _buildTopBar(),
+                        const SizedBox(height: 16),
+                        if (snapshot != null && _communitySnapshot != null) ...[
+                          _buildHero(snapshot, accent),
+                          const SizedBox(height: 18),
+                          _buildMetrics(snapshot),
+                          const SizedBox(height: 18),
+                          _buildTemplates(snapshot),
+                          const SizedBox(height: 18),
+                          _buildPending(snapshot),
+                          const SizedBox(height: 18),
+                          _buildReviewed(snapshot),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );
@@ -119,6 +124,13 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
               fontWeight: FontWeight.w800,
             ),
           ),
+        ),
+        const Spacer(),
+        CyraRefreshButton(
+          onRefresh: () => _load(forceRefresh: true),
+          iconColor: Colors.white,
+          backgroundColor: Colors.white.withValues(alpha: 0.12),
+          visualSize: 36,
         ),
       ],
     );
@@ -443,7 +455,7 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
     ReviewQuestionnaireTemplate template,
   ) async {
     final answers = <String, String>{};
-    await showModalBottomSheet<void>(
+    await showCyraModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.primaryLightGray,

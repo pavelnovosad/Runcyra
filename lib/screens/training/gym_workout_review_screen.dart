@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../models/training/exercise_models.dart';
@@ -157,7 +158,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
   void _openAddExerciseCatalogModal() {
     HapticService.light();
-    showModalBottomSheet(
+    showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

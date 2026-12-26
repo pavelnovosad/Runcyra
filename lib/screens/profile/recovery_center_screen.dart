@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import '../../widgets/cyra/cyra_refresh_scope.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -90,52 +91,55 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
     final snapshot = _snapshot;
     final accent = _accent(snapshot?.score ?? 0);
 
-    return Scaffold(
-      backgroundColor: _bgOLED,
-      body: SafeArea(
-        child: _isLoading
-            ? Center(
-                child: Semantics(
-                  liveRegion: true,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    semanticsLabel: 'Loading'.tr(),
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      _colorBuild,
+    return CyraRefreshScope(
+      onRefresh: () => _load(forceRefresh: true),
+      child: Scaffold(
+        backgroundColor: _bgOLED,
+        body: SafeArea(
+          child: _isLoading
+              ? Center(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      semanticsLabel: 'Loading'.tr(),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        _colorBuild,
+                      ),
                     ),
                   ),
-                ),
-              )
-            : RefreshIndicator(
-                color: _colorBuild,
-                backgroundColor: _cardElevated,
-                onRefresh: () => _load(forceRefresh: true),
-                child: ListView(
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-                  children: [
-                    _buildTopBar(),
-                    const SizedBox(height: 18),
-                    if (snapshot != null) ...[
-                      _buildHero(snapshot, accent),
-                      const SizedBox(height: 16),
-                      _buildReadinessCard(snapshot),
-                      const SizedBox(height: 16),
-                      _buildMetricsGrid(snapshot),
-                      const SizedBox(height: 16),
-                      _buildVitalsRow(snapshot),
-                      const SizedBox(height: 24),
-                      _buildActions(snapshot),
-                      if (_performance != null) ...[
+                )
+              : RefreshIndicator(
+                  color: _colorBuild,
+                  backgroundColor: _cardElevated,
+                  onRefresh: () => _load(forceRefresh: true),
+                  child: ListView(
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+                    children: [
+                      _buildTopBar(),
+                      const SizedBox(height: 18),
+                      if (snapshot != null) ...[
+                        _buildHero(snapshot, accent),
+                        const SizedBox(height: 16),
+                        _buildReadinessCard(snapshot),
+                        const SizedBox(height: 16),
+                        _buildMetricsGrid(snapshot),
+                        const SizedBox(height: 16),
+                        _buildVitalsRow(snapshot),
                         const SizedBox(height: 24),
-                        _buildDeepContext(_performance!),
+                        _buildActions(snapshot),
+                        if (_performance != null) ...[
+                          const SizedBox(height: 24),
+                          _buildDeepContext(_performance!),
+                        ],
                       ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }
