@@ -242,6 +242,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
           timer.cancel();
           return;
         }
+        if (AppMotion.pauseLiveUpdates.value) return;
 
         final int remaining =
             _focusTimeRemainingNotifier.value - 15; // Accelerated progression

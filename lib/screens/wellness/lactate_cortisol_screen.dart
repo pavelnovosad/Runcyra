@@ -199,7 +199,10 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
           timer.cancel();
           return;
         }
-        if (ModalRoute.of(context)?.isCurrent == false) return;
+        if (ModalRoute.of(context)?.isCurrent == false ||
+            AppMotion.pauseLiveUpdates.value) {
+          return;
+        }
         if (_recoveryTimeSeconds > 1) {
           _recoveryTimeSeconds--;
           // Gradually normalize pH back to 7.4
@@ -228,7 +231,10 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (ModalRoute.of(context)?.isCurrent == false ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       if (_breathingTimeLeft > 1) {
         _breathingTimeLeft--;
         final int cycleSecs = (45 - _breathingTimeLeft) % 12;

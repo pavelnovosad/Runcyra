@@ -106,7 +106,10 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
           timer.cancel();
           return;
         }
-        if (ModalRoute.of(context)?.isCurrent == false) return;
+        if (ModalRoute.of(context)?.isCurrent == false ||
+            AppMotion.pauseLiveUpdates.value) {
+          return;
+        }
         _elapsedSeconds++;
 
         // Random tiny variations in speed

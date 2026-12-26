@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../localization/app_strings.dart';
+import '../../theme/app_motion.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/haptic_service.dart';
@@ -82,7 +83,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
 
     _recomputeTotals();
     _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
+      if (!mounted || AppMotion.pauseLiveUpdates.value) return;
       _elapsedNotifier.value += const Duration(seconds: 1);
     });
 

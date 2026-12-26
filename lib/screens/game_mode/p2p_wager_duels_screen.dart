@@ -103,7 +103,10 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
         timer.cancel();
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (ModalRoute.of(context)?.isCurrent == false ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
 
       if (logIndex < logsPool.length) {
         _terminalLogs.add(logsPool[logIndex]);

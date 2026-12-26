@@ -205,7 +205,10 @@ class _AltitudeAcclimatizationScreenState
             timer.cancel();
             return;
           }
-          if (ModalRoute.of(context)?.isCurrent == false) return;
+          if (ModalRoute.of(context)?.isCurrent == false ||
+              AppMotion.pauseLiveUpdates.value) {
+            return;
+          }
           _breathCounter =
               (_breathCounter + 1) %
               10; // 10 second loop (4s in, 2s hold, 4s out)

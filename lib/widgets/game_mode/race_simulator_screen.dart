@@ -1,6 +1,7 @@
 // ignore_for_file: unnecessary_brace_in_string_interps, unnecessary_string_interpolations, unused_local_variable
 
 import '../../services/crash_reporting_service.dart';
+import '../../theme/app_motion.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -349,7 +350,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
     _ticker?.cancel();
     var last = DateTime.now();
     _ticker = Timer.periodic(_tickRate, (_) {
-      if (!mounted || !_isActive) {
+      if (!mounted || !_isActive || AppMotion.pauseLiveUpdates.value) {
         return;
       }
       if (!_isRouteCurrent) return;
