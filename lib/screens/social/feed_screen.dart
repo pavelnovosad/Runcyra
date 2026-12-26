@@ -221,15 +221,18 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                hasAnyActivities
-                    ? 'V tomto filtru zatím nic není'
-                    : 'No activities yet.'.tr(),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppTheme.shellText,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  hasAnyActivities
+                      ? 'V tomto filtru zatím nic není'
+                      : 'No activities yet.'.tr(),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),

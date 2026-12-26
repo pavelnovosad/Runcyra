@@ -1140,27 +1140,34 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                   ],
                 ),
               ),
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onEdit,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF2F2F7),
+              Tooltip(
+                message: 'Edit zones',
+                child: Semantics(
+                  button: true,
+                  label: 'Edit zones',
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: onEdit,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        width: 0.8,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF2F2F7),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            width: 0.8,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.tune_rounded,
+                          color: Color(0xFF1C1C1E),
+                          size: 18,
+                        ),
                       ),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.tune_rounded,
-                      color: Color(0xFF1C1C1E),
-                      size: 18,
                     ),
                   ),
                 ),

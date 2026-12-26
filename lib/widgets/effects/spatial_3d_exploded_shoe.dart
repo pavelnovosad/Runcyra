@@ -219,24 +219,33 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
                     color: _selectedPin.accentColor,
                   ),
                   // Reset Orbit Button
-                  InkWell(
-                    onTap: _resetCamera,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF161618).withValues(alpha: 0.8),
+                  Tooltip(
+                    message: 'Reset orbit',
+                    child: Semantics(
+                      button: true,
+                      label: 'Reset orbit',
+                      child: InkWell(
+                        onTap: _resetCamera,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: const Color(
-                            0xFF00D1FA,
-                          ).withValues(alpha: 0.35),
+                        child: Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF161618,
+                            ).withValues(alpha: 0.8),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(
+                                0xFF00D1FA,
+                              ).withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.refresh,
+                            size: 16,
+                            color: Color(0xFF00D1FA),
+                          ),
                         ),
-                      ),
-                      child: const Icon(
-                        Icons.refresh,
-                        size: 16,
-                        color: Color(0xFF00D1FA),
                       ),
                     ),
                   ),

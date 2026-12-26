@@ -574,13 +574,16 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
   }
 
   Widget _buildEmptyState() {
-    return CyraEmptyState(
-      icon: Icons.menu_book_rounded,
-      title: 'No recipes match'.tr(),
-      message:
-          'Try a different category, a softer goal filter or a shorter search.'
-              .tr(),
-      accent: const Color(0xFFFF9F0A),
+    return Semantics(
+      liveRegion: true,
+      child: CyraEmptyState(
+        icon: Icons.menu_book_rounded,
+        title: 'No recipes match'.tr(),
+        message:
+            'Try a different category, a softer goal filter or a shorter search.'
+                .tr(),
+        accent: const Color(0xFFFF9F0A),
+      ),
     );
   }
 }

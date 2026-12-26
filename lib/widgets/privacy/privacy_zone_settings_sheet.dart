@@ -494,11 +494,14 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                   ),
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 8),
-                    Text(
-                      _errorMessage!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFFFF453A),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFFF453A),
+                        ),
                       ),
                     ),
                   ],

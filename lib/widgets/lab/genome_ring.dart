@@ -39,9 +39,19 @@ class GenomeRing extends StatelessWidget {
   Widget build(BuildContext context) {
     // The ring is one figure, not a pile of labels: its painted text is hidden
     // from assistive tech and replaced by a single spoken summary.
+    final VoidCallback? activate = onSelect == null || loci.isEmpty
+        ? null
+        : () {
+            final idx = loci.indexWhere((GeneLocus l) => l.id == selectedId);
+            final next = loci[(idx + 1) % loci.length];
+            onSelect!(next);
+          };
     return Semantics(
       container: true,
+      button: activate != null,
+      image: activate == null,
       label: _semanticLabel(),
+      onTap: activate,
       child: ExcludeSemantics(child: _buildRing(context)),
     );
   }

@@ -334,29 +334,36 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
           ),
         ),
         const SizedBox(width: 12),
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              Navigator.pop(context);
-            },
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.black.withValues(alpha: 0.06),
-                border: Border.all(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  width: 0.6,
+        Tooltip(
+          message: 'Close',
+          child: Semantics(
+            button: true,
+            label: 'Close',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.pop(context);
+                },
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.black.withValues(alpha: 0.06),
+                    border: Border.all(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      width: 0.6,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    color: Color(0xFF1C1C1E),
+                    size: 18,
+                  ),
                 ),
-              ),
-              child: const Icon(
-                Icons.close_rounded,
-                color: Color(0xFF1C1C1E),
-                size: 18,
               ),
             ),
           ),

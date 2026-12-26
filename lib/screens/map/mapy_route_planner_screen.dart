@@ -2159,28 +2159,36 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: RouteTransportMode.values.map((mode) {
                   final isSelected = _selectedTransportMode == mode;
-                  return InkWell(
-                    onTap: () {
-                      HapticService.selection();
-                      setState(() => _selectedTransportMode = mode);
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF00A300)
-                            : Colors.transparent,
+                  return Tooltip(
+                    message: mode.label,
+                    child: Semantics(
+                      button: true,
+                      selected: isSelected,
+                      label: mode.label,
+                      child: InkWell(
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() => _selectedTransportMode = mode);
+                        },
                         borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        mode.icon,
-                        size: 20,
-                        color: isSelected ? Colors.white : Colors.black87,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFF00A300)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            mode.icon,
+                            size: 20,
+                            color: isSelected ? Colors.white : Colors.black87,
+                          ),
+                        ),
                       ),
                     ),
                   );

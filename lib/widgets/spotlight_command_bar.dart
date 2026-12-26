@@ -240,6 +240,8 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
           // Blur backdrop
           Positioned.fill(
             child: CyraFocusableTap(
+              semanticLabel: 'Close'.tr(context),
+              excludeSemantics: true,
               onTap: widget.onClose,
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
@@ -323,15 +325,20 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                     color: AppTheme.shellBorder,
                                   ),
                                 ),
-                                child: Text(
-                                  '${_filteredScreens.length}',
-                                  style: const TextStyle(
-                                    color: AppTheme.shellMuted,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
+                                child: Semantics(
+                                  liveRegion: true,
+                                  label:
+                                      '${_filteredScreens.length} ${'results'.tr(context)}',
+                                  child: Text(
+                                    '${_filteredScreens.length}',
+                                    style: const TextStyle(
+                                      color: AppTheme.shellMuted,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -388,15 +395,18 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                Text(
-                                  'No matching actions or screens found.'.tr(
-                                    context,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white54,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    'No matching actions or screens found.'.tr(
+                                      context,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.white54,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 12),

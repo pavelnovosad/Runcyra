@@ -608,9 +608,14 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                   ? _buildPillarsAndArchiveView(allModules, filteredModules)
                   : (filteredModules.isEmpty
                         ? Center(
-                            child: Text(
-                              'No modules found matching filters.'.tr(context),
-                              style: const TextStyle(color: Colors.white38),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                'No modules found matching filters.'.tr(
+                                  context,
+                                ),
+                                style: const TextStyle(color: Colors.white38),
+                              ),
                             ),
                           )
                         : GridView.builder(

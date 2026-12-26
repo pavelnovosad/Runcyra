@@ -292,12 +292,15 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            _loadError ?? '',
-            style: const TextStyle(
-              color: _textMuted,
-              fontSize: 11,
-              height: 1.4,
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _loadError ?? '',
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 11,
+                height: 1.4,
+              ),
             ),
           ),
           const SizedBox(height: 12),

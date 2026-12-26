@@ -1521,11 +1521,15 @@ class _NewsScreenState extends State<NewsScreen> {
                             icon: _isSaved(article)
                                 ? Icons.bookmark_rounded
                                 : Icons.bookmark_border_rounded,
+                            tooltip: _isSaved(article)
+                                ? 'Remove bookmark'
+                                : 'Save article',
                             onTap: () => _toggleSavedArticle(article),
                           ),
                           const SizedBox(width: 8),
                           _featuredActionButton(
                             icon: Icons.ios_share_rounded,
+                            tooltip: 'Share article',
                             onTap: () => _shareArticle(article),
                           ),
                           const SizedBox(width: 8),
@@ -1803,11 +1807,15 @@ class _NewsScreenState extends State<NewsScreen> {
                           icon: _isSaved(article)
                               ? Icons.bookmark_rounded
                               : Icons.bookmark_border_rounded,
+                          tooltip: _isSaved(article)
+                              ? 'Remove bookmark'
+                              : 'Save article',
                           onPressed: () => _toggleSavedArticle(article),
                         ),
                         const SizedBox(width: 10),
                         _articleActionButton(
                           icon: Icons.ios_share_rounded,
+                          tooltip: 'Share article',
                           onPressed: () => _shareArticle(article),
                         ),
                       ],
@@ -1865,17 +1873,25 @@ class _NewsScreenState extends State<NewsScreen> {
 
   Widget _featuredActionButton({
     required IconData icon,
+    required String tooltip,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Icon(icon, color: Colors.white, size: 16),
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(999),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(999),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(icon, color: Colors.white, size: 16),
+            ),
+          ),
         ),
       ),
     );
@@ -1883,20 +1899,28 @@ class _NewsScreenState extends State<NewsScreen> {
 
   Widget _articleActionButton({
     required IconData icon,
+    required String tooltip,
     required VoidCallback onPressed,
   }) {
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        height: 48,
-        width: 48,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: InkWell(
+          onTap: onPressed,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          child: Ink(
+            height: 48,
+            width: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Icon(icon, color: AppTheme.shellText, size: 20),
+          ),
         ),
-        child: Icon(icon, color: AppTheme.shellText, size: 20),
       ),
     );
   }
@@ -1910,14 +1934,17 @@ class _NewsScreenState extends State<NewsScreen> {
           children: [
             Icon(Icons.cloud_off_rounded, size: 54, color: Colors.grey[500]),
             const SizedBox(height: 16),
-            Text(
-              _error ?? 'Failed to load news',
-              style: const TextStyle(
-                fontSize: 15,
-                color: Color(0xFF334155),
-                fontWeight: FontWeight.w600,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _error ?? 'Failed to load news',
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: Color(0xFF334155),
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -1944,14 +1971,17 @@ class _NewsScreenState extends State<NewsScreen> {
               color: Colors.grey[500],
             ),
             const SizedBox(height: 16),
-            Text(
-              'No articles match the current filters.'.tr(),
-              style: TextStyle(
-                fontSize: 15,
-                color: Color(0xFF334155),
-                fontWeight: FontWeight.w600,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                'No articles match the current filters.'.tr(),
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: Color(0xFF334155),
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(

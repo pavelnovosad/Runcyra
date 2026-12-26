@@ -766,9 +766,12 @@ class _EventHubScreenState extends State<EventHubScreen> {
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Text(
-                'No meets matching filters found.'.tr(),
-                style: const TextStyle(color: Colors.white60, fontSize: 16),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  'No meets matching filters found.'.tr(),
+                  style: const TextStyle(color: Colors.white60, fontSize: 16),
+                ),
               ),
             ),
           )

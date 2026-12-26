@@ -365,20 +365,29 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     required String tooltip,
     required VoidCallback onTap,
   }) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.72),
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Material(
+            color: Colors.black.withValues(alpha: 0.72),
+            child: InkWell(
+              onTap: onTap,
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Icon(icon, color: Colors.white, size: 20),
+              ),
             ),
-            child: Icon(icon, color: Colors.white, size: 20),
           ),
         ),
       ),
