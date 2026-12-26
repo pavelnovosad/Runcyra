@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -1225,107 +1226,170 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Table(
-            columnWidths: const {
-              0: FlexColumnWidth(1.2),
-              1: FlexColumnWidth(1.4),
-              2: FlexColumnWidth(1.4),
-            },
-            children: [
-              TableRow(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      'Zone'.tr(),
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      'Current Zones'.tr(),
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      'Calculated Zones'.tr(),
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              ...rows.map(
-                (r) => TableRow(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6.0),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: r.color,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
+          Semantics(
+            role: SemanticsRole.table,
+            container: true,
+            explicitChildNodes: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  role: SemanticsRole.row,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 6,
+                        child: Semantics(
+                          role: SemanticsRole.columnHeader,
+                          container: true,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Text(
-                              r.name,
+                              'Zone'.tr(),
                               style: const TextStyle(
-                                color: _textWhite,
-                                fontSize: 10,
+                                color: _textMuted,
+                                fontSize: 9,
                                 fontWeight: FontWeight.bold,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6.0),
-                      child: Text(
-                        r.currentVal,
-                        style: const TextStyle(
-                          color: _textMuted,
-                          fontSize: 10,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6.0),
-                      child: Text(
-                        r.newVal,
-                        style: const TextStyle(
-                          color: _neonCyan,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                      Expanded(
+                        flex: 7,
+                        child: Semantics(
+                          role: SemanticsRole.columnHeader,
+                          container: true,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Text(
+                              'Current Zones'.tr(),
+                              style: const TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      Expanded(
+                        flex: 7,
+                        child: Semantics(
+                          role: SemanticsRole.columnHeader,
+                          container: true,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Text(
+                              'Calculated Zones'.tr(),
+                              style: const TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                ...rows.map(
+                  (r) => Semantics(
+                    role: SemanticsRole.row,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 6,
+                          child: Semantics(
+                            role: SemanticsRole.cell,
+                            container: true,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 6.0,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: r.color,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      r.name,
+                                      style: const TextStyle(
+                                        color: _textWhite,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 7,
+                          child: Semantics(
+                            role: SemanticsRole.cell,
+                            container: true,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 6.0,
+                              ),
+                              child: Text(
+                                r.currentVal,
+                                style: const TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 10,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 7,
+                          child: Semantics(
+                            role: SemanticsRole.cell,
+                            container: true,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 6.0,
+                              ),
+                              child: Text(
+                                r.newVal,
+                                style: const TextStyle(
+                                  color: _neonCyan,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           CyraButton(

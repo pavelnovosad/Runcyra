@@ -522,6 +522,7 @@ class WellnessDashboardSection extends StatefulWidget {
 class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  bool _didInitMotion = false;
   final Map<int, CurvedAnimation> _revealAnimations = <int, CurvedAnimation>{};
 
   @override
@@ -531,10 +532,18 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-    if (AppMotion.reduceMotionOverride.value) {
-      _controller.value = 1.0;
-    } else {
-      _controller.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitMotion) {
+      _didInitMotion = true;
+      if (AppMotion.reduced(context)) {
+        _controller.value = 1.0;
+      } else {
+        _controller.forward();
+      }
     }
   }
 

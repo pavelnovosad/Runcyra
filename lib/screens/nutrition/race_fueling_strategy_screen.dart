@@ -109,13 +109,17 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _strategy.raceName,
-                            style: const TextStyle(
-                              color: Color(0xFF1C1C1E),
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.4,
+                          Semantics(
+                            header: true,
+                            headingLevel: 1,
+                            child: Text(
+                              _strategy.raceName,
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
                             ),
                           ),
                           const Text(

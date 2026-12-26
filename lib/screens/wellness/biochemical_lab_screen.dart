@@ -102,6 +102,12 @@ class _BiochemicalLabScreenState extends State<BiochemicalLabScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loops.applyReducedMotion(AppMotion.reduced(context));
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) =>
       _loops.handleLifecycle(state);
 

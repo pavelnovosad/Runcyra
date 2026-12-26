@@ -378,14 +378,18 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   Expanded(
-                    child: Text(
-                      'CYBER DECK: SYSTEM HEALTH'.tr(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.5,
+                    child: Semantics(
+                      header: true,
+                      headingLevel: 1,
+                      child: Text(
+                        'CYBER DECK: SYSTEM HEALTH'.tr(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                        ),
                       ),
                     ),
                   ),

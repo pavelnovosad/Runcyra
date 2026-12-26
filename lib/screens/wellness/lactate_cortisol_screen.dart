@@ -83,15 +83,19 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                 _recalculateMetabolicMetrics();
                 _startAcidosisRecoveryTimer();
 
-                _graphAnimationController.reset();
-                _graphAnimationController.forward();
+                if (AppMotion.reduced(context)) {
+                  _graphAnimationController.value = 1.0;
+                } else {
+                  _graphAnimationController.reset();
+                  _graphAnimationController.forward();
+                }
               });
             }
           });
     _graphAnimationController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
-    )..forward();
+    );
 
     _breathingPulseController = AnimationController(
       vsync: this,
@@ -101,10 +105,21 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     _recalculateMetabolicMetrics();
   }
 
+  bool _didInitGraphMotion = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+    final reduced = AppMotion.reduced(context);
+    if (!_didInitGraphMotion) {
+      _didInitGraphMotion = true;
+      if (reduced) {
+        _graphAnimationController.value = 1.0;
+      } else {
+        _graphAnimationController.forward();
+      }
+    }
+    if (reduced) {
       _breathingPulseController.stop();
       _scannerAnimationController.stop();
     } else if (!_breathingPulseController.isAnimating) {

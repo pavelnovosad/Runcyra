@@ -3591,6 +3591,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                             if (_coachWorkoutDeckController.hasClients) {
                               page = _coachWorkoutDeckController.page ?? page;
                             }
+                            if (AppMotion.reduced(context)) {
+                              return child!;
+                            }
                             final distance = (page - index)
                                 .clamp(-1.0, 1.0)
                                 .toDouble();

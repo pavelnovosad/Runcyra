@@ -183,14 +183,18 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   Expanded(
-                    child: Text(
-                      'Product Intel & Metrics'.tr(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
+                    child: Semantics(
+                      header: true,
+                      headingLevel: 1,
+                      child: Text(
+                        'Product Intel & Metrics'.tr(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                     ),
                   ),

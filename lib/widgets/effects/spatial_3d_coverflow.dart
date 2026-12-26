@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 /// An interactive 3D cylindrical coverflow carousel that projects items along a curved
 /// 3D cylindrical arc with perspective depth, scale tapering, dynamic floor reflection,
@@ -121,11 +122,14 @@ class _Spatial3DCoverflowState extends State<Spatial3DCoverflow> {
               );
 
               final bool isCurrent = distance.abs() < 0.5;
+              final bool reduced = AppMotion.reduced(context);
 
-              final Matrix4 transform = Matrix4.identity()
-                ..setEntry(3, 2, widget.perspective)
-                ..setTranslationRaw(0.0, 0.0, zTranslate)
-                ..rotateY(rotationY);
+              final Matrix4 transform = reduced
+                  ? Matrix4.identity()
+                  : (Matrix4.identity()
+                      ..setEntry(3, 2, widget.perspective)
+                      ..setTranslationRaw(0.0, 0.0, zTranslate)
+                      ..rotateY(rotationY));
 
               final Widget card = SizedBox(
                 width: widget.itemWidth,
@@ -136,7 +140,7 @@ class _Spatial3DCoverflowState extends State<Spatial3DCoverflow> {
               return Center(
                 child: RepaintBoundary(
                   child: Transform.scale(
-                    scale: scale,
+                    scale: reduced ? 1.0 : scale,
                     child: Transform(
                       alignment: Alignment.center,
                       transform: transform,

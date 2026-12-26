@@ -975,6 +975,20 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     }
   }
 
+  Widget _wrapReduceMotionMediaQuery(BuildContext context, Widget? child) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppMotion.reduceMotionOverride,
+      child: child,
+      builder: (context, reduced, innerChild) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(disableAnimations: mq.disableAnimations || reduced),
+          child: innerChild ?? const SizedBox.shrink(),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isDeviceCompromised) {
@@ -991,6 +1005,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
             GlobalCupertinoLocalizations.delegate,
           ],
           theme: AppTheme.getTheme(),
+          builder: _wrapReduceMotionMediaQuery,
           home: _DeviceCompromisedScreen(
             onRetry: () async {
               final compromised = await AppSecurityService.instance
@@ -1021,6 +1036,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
+          builder: _wrapReduceMotionMediaQuery,
           home: const _RuncyraStartupScreen(),
         ),
       );
@@ -1047,42 +1063,45 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         onGenerateRoute: AppRoutes.generate,
         home: ErrorBoundary(screenName: 'MainShell', child: const MainShell()),
         builder: (context, child) {
-          return Focus(
-            canRequestFocus: false,
-            onKeyEvent: (_, _) {
-              if (!_isPrivacyShieldActive) {
-                AppSecurityService.instance.recordActivityThrottled();
-              }
-              return KeyEventResult.ignored;
-            },
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: (event) {
-                if (AppSecurityService.instance.isTouchObscured(event)) {
-                  debugPrint(
-                    '🚨 [SECURITY] Obscured pointer event detected. Discarding potential tapjacking overlay.',
-                  );
-                  return;
-                }
+          return _wrapReduceMotionMediaQuery(
+            context,
+            Focus(
+              canRequestFocus: false,
+              onKeyEvent: (_, _) {
                 if (!_isPrivacyShieldActive) {
                   AppSecurityService.instance.recordActivityThrottled();
                 }
+                return KeyEventResult.ignored;
               },
-              child: Stack(
-                children: [
-                  if (child != null)
-                    ExcludeFocus(
-                      excluding: _isPrivacyShieldActive,
-                      child: child,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (event) {
+                  if (AppSecurityService.instance.isTouchObscured(event)) {
+                    debugPrint(
+                      '🚨 [SECURITY] Obscured pointer event detected. Discarding potential tapjacking overlay.',
+                    );
+                    return;
+                  }
+                  if (!_isPrivacyShieldActive) {
+                    AppSecurityService.instance.recordActivityThrottled();
+                  }
+                },
+                child: Stack(
+                  children: [
+                    if (child != null)
+                      ExcludeFocus(
+                        excluding: _isPrivacyShieldActive,
+                        child: child,
+                      ),
+                    _PrivacyShieldOverlay(
+                      active: _isPrivacyShieldActive,
+                      errorMessage: _privacyShieldError,
+                      onUnlock: () =>
+                          unawaited(_checkSessionExpirationAndUnlock()),
+                      onSignOut: () => unawaited(_signOutFromPrivacyShield()),
                     ),
-                  _PrivacyShieldOverlay(
-                    active: _isPrivacyShieldActive,
-                    errorMessage: _privacyShieldError,
-                    onUnlock: () =>
-                        unawaited(_checkSessionExpirationAndUnlock()),
-                    onSignOut: () => unawaited(_signOutFromPrivacyShield()),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );

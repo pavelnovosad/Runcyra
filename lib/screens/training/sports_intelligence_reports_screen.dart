@@ -135,13 +135,17 @@ class _SportsIntelligenceReportsScreenState
                           },
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          'Sports Intelligence'.tr(),
-                          style: const TextStyle(
-                            color: AppTheme.shellText,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 20,
-                            letterSpacing: 0.5,
+                        Semantics(
+                          header: true,
+                          headingLevel: 1,
+                          child: Text(
+                            'Sports Intelligence'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 20,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
                       ],

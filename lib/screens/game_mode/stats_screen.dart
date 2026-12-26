@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
@@ -341,34 +342,56 @@ class _StatsScreenState extends State<StatsScreen> {
         children: [
           _SectionLabel(text: 'PERSONAL BESTS'.tr()),
           const SizedBox(height: 14),
-          Table(
-            columnWidths: const {
-              0: FlexColumnWidth(2),
-              1: FlexColumnWidth(2),
-              2: FlexColumnWidth(1.5),
-            },
-            children: [
-              TableRow(
-                children: [
-                  _tableHeader('EVENT'.tr()),
-                  _tableHeader('TIME / MARK'.tr()),
-                  _tableHeader('SEASON'.tr()),
-                ],
-              ),
-              ...data.personalBests.map(
-                (pb) => TableRow(
-                  children: [
-                    _tableCell(pb.event.toUpperCase()),
-                    _tableCell(
-                      _fmtTime(pb.time, pb.event),
-                      bold: true,
-                      colour: _cyan,
-                    ),
-                    _tableCell('S${pb.season}'),
-                  ],
+          Semantics(
+            role: SemanticsRole.table,
+            container: true,
+            explicitChildNodes: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  role: SemanticsRole.row,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 4, child: _tableHeader('EVENT'.tr())),
+                      Expanded(
+                        flex: 4,
+                        child: _tableHeader('TIME / MARK'.tr()),
+                      ),
+                      Expanded(flex: 3, child: _tableHeader('SEASON'.tr())),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                ...data.personalBests.map(
+                  (pb) => Semantics(
+                    role: SemanticsRole.row,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 4,
+                          child: _tableCell(pb.event.toUpperCase()),
+                        ),
+                        Expanded(
+                          flex: 4,
+                          child: _tableCell(
+                            _fmtTime(pb.time, pb.event),
+                            bold: true,
+                            colour: _cyan,
+                          ),
+                        ),
+                        Expanded(flex: 3, child: _tableCell('S${pb.season}')),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -430,24 +453,32 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   // ── Table helpers ─────────────────────────────────────────────────────────────
-  Widget _tableHeader(String s) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      s,
-      style: const TextStyle(color: _sub, fontSize: 9, letterSpacing: 1),
+  Widget _tableHeader(String s) => Semantics(
+    role: SemanticsRole.columnHeader,
+    container: true,
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        s,
+        style: const TextStyle(color: _sub, fontSize: 9, letterSpacing: 1),
+      ),
     ),
   );
 
   Widget _tableCell(String s, {bool bold = false, Color colour = _text}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Text(
-          s,
-          style: TextStyle(
-            color: colour,
-            fontSize: 13,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-            fontFeatures: const [ui.FontFeature.tabularFigures()],
+      Semantics(
+        role: SemanticsRole.cell,
+        container: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Text(
+            s,
+            style: TextStyle(
+              color: colour,
+              fontSize: 13,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
+            ),
           ),
         ),
       );

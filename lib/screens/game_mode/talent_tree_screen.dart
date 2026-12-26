@@ -133,6 +133,12 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loops.applyReducedMotion(AppMotion.reduced(context));
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) =>
       _loops.handleLifecycle(state);
 

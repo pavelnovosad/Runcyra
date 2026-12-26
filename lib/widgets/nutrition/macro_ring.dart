@@ -33,6 +33,7 @@ class _MacroRingState extends State<MacroRing>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
+  bool _didInitMotion = false;
 
   @override
   void initState() {
@@ -45,10 +46,18 @@ class _MacroRingState extends State<MacroRing>
       begin: 0,
       end: widget.progress,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    if (AppMotion.reduceMotionOverride.value) {
-      _controller.value = 1.0;
-    } else {
-      _controller.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitMotion) {
+      _didInitMotion = true;
+      if (AppMotion.reduced(context)) {
+        _controller.value = 1.0;
+      } else {
+        _controller.forward();
+      }
     }
   }
 

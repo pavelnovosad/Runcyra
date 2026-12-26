@@ -103,6 +103,13 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
   }
 
   void _onPointerMove(PointerMoveEvent event, BoxConstraints constraints) {
+    if (AppMotion.reduced(context)) {
+      _pitch = 0.0;
+      _yaw = 0.0;
+      _tiltNotifier.value = (pitch: 0.0, yaw: 0.0, interacting: false);
+      return;
+    }
+
     final double cardWidth = widget.width ?? constraints.maxWidth;
     final double cardHeight = widget.height ?? constraints.maxHeight;
 
@@ -141,6 +148,13 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
 
   void _onPointerDown(PointerDownEvent event) {
     _resetController.stop();
+    if (AppMotion.reduced(context)) {
+      _isInteracting = false;
+      _pitch = 0.0;
+      _yaw = 0.0;
+      _tiltNotifier.value = (pitch: 0.0, yaw: 0.0, interacting: false);
+      return;
+    }
     _isInteracting = true;
     _tiltNotifier.value = (pitch: _pitch, yaw: _yaw, interacting: true);
   }
@@ -213,10 +227,13 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
                       valueListenable: _tiltNotifier,
                       child: staticBaseChild,
                       builder: (context, tilt, cachedChild) {
-                        final Matrix4 transform = Matrix4.identity()
-                          ..setEntry(3, 2, widget.perspective)
-                          ..rotateX(tilt.pitch)
-                          ..rotateY(tilt.yaw);
+                        final bool reduced = AppMotion.reduced(context);
+                        final Matrix4 transform = reduced
+                            ? Matrix4.identity()
+                            : (Matrix4.identity()
+                                ..setEntry(3, 2, widget.perspective)
+                                ..rotateX(tilt.pitch)
+                                ..rotateY(tilt.yaw));
 
                         final double shadowOffsetX = -tilt.yaw * 28.0;
                         final double shadowOffsetY =
@@ -366,7 +383,7 @@ class _SpatialGlarePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (intensity <= 0) return;
+    if (intensity <= 0 || size.isEmpty) return;
 
     // Glare position reflects opposite to tilt
     final double normX = maxYaw > 0 ? (yaw / maxYaw).clamp(-1.0, 1.0) : 0.0;

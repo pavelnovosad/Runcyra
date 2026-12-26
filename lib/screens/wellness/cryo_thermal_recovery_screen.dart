@@ -258,13 +258,13 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
   void initState() {
     super.initState();
     _selectedProtocol = _protocols.first;
-    _resetSessionState();
 
-    // Visual breathing wave controller
+    // Visual breathing wave controller (must be initialized before _resetSessionState)
     _breathingController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 4),
     );
+    _resetSessionState();
   }
 
   @override
@@ -727,13 +727,17 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                     ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  Text(
-                    'CHRONO-THERMAL CONTRAST'.tr(),
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.2,
+                  Semantics(
+                    header: true,
+                    headingLevel: 1,
+                    child: Text(
+                      'CHRONO-THERMAL CONTRAST'.tr(),
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                      ),
                     ),
                   ),
                   IconButton(

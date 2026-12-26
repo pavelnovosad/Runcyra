@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
@@ -1073,155 +1074,134 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Table(
-                      border: TableBorder.all(
-                        color: Colors.white10,
-                        width: 0.5,
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.white10, width: 0.5),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      children: [
-                        TableRow(
+                      child: Semantics(
+                        role: SemanticsRole.table,
+                        container: true,
+                        explicitChildNodes: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                'Den adaptace'.tr(),
-                                style: TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
+                            _buildAdaptationRow(
+                              cells: [
+                                Text(
+                                  'Den adaptace'.tr(),
+                                  style: const TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
-                              ),
+                                Text(
+                                  'Hustota potu'.tr(),
+                                  style: const TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const Text(
+                                  'Pocení L/h',
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                              isHeader: true,
+                              isLastRow: false,
                             ),
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                'Hustota potu'.tr(),
-                                style: TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
+                            _buildAdaptationRow(
+                              cells: [
+                                Text(
+                                  'Den 1'.tr(),
+                                  style: const TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9,
+                                  ),
                                 ),
-                              ),
+                                const Text(
+                                  '980 mg Na/L',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                                const Text(
+                                  '1.05 L/h',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                              ],
+                              isHeader: false,
+                              isLastRow: false,
                             ),
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                'Pocení L/h',
-                                style: TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
+                            _buildAdaptationRow(
+                              cells: [
+                                Text(
+                                  'Den 3'.tr(),
+                                  style: const TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9,
+                                  ),
                                 ),
-                              ),
+                                const Text(
+                                  '810 mg Na/L',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                                const Text(
+                                  '1.15 L/h',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                              ],
+                              isHeader: false,
+                              isLastRow: false,
+                            ),
+                            _buildAdaptationRow(
+                              cells: [
+                                Text(
+                                  'Den 5 (Dnes)'.tr(),
+                                  style: const TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const Text(
+                                  '710 mg Na/L',
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const Text(
+                                  '1.25 L/h',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                              ],
+                              isHeader: false,
+                              isLastRow: true,
                             ),
                           ],
                         ),
-                        TableRow(
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                'Den 1'.tr(),
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                '980 mg Na/L',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                '1.05 L/h',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        TableRow(
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                'Den 3'.tr(),
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                '810 mg Na/L',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                '1.15 L/h',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        TableRow(
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                'Den 5 (Dnes)'.tr(),
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                '710 mg Na/L',
-                                style: TextStyle(
-                                  color: _neonCyan,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Text(
-                                '1.25 L/h',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
@@ -1368,6 +1348,49 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
       glow: _neonCyan.withValues(alpha: 0.08),
       padding: const EdgeInsets.all(18),
       child: child,
+    );
+  }
+
+  Widget _buildAdaptationRow({
+    required List<Widget> cells,
+    required bool isHeader,
+    required bool isLastRow,
+  }) {
+    const borderSide = BorderSide(color: Colors.white10, width: 0.5);
+    return Semantics(
+      role: SemanticsRole.row,
+      container: true,
+      explicitChildNodes: true,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < cells.length; i++)
+              Expanded(
+                child: Semantics(
+                  role: isHeader
+                      ? SemanticsRole.columnHeader
+                      : SemanticsRole.cell,
+                  container: true,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        right: i < cells.length - 1
+                            ? borderSide
+                            : BorderSide.none,
+                        bottom: isLastRow ? BorderSide.none : borderSide,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: cells[i],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 

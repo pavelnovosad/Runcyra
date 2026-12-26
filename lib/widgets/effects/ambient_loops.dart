@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_motion.dart';
+
 /// Keeps a screen's continuously running animations honest.
 ///
 /// Two things are easy to forget and both cost the user battery: a `repeat()`
@@ -12,7 +14,7 @@ class AmbientLoops {
 
   final List<AnimationController> _loops = <AnimationController>[];
   bool _paused = false;
-  bool _reduced = false;
+  bool _reduced = AppMotion.reduceMotionOverride.value;
 
   /// Value the loops park at when motion is reduced. Painters read it as an
   /// ordinary frame, so nothing has to special-case a "stopped" state.

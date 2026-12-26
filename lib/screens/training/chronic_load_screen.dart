@@ -223,13 +223,17 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                'Chronic Load & TSB'.tr(),
-                style: const TextStyle(
-                  color: AppTheme.shellText,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 18,
-                  letterSpacing: 0.5,
+              child: Semantics(
+                header: true,
+                headingLevel: 1,
+                child: Text(
+                  'Chronic Load & TSB'.tr(),
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ),

@@ -47,6 +47,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
   static const Color _textMuted = Color(0xFF8E8E93);
 
   late AnimationController _spectrogramAnimController;
+  bool _didInitMotion = false;
   final ValueNotifier<int> _metricsTick = ValueNotifier<int>(0);
 
   @override
@@ -56,11 +57,6 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
       vsync: this,
       duration: const Duration(seconds: 2),
     );
-    if (AppMotion.reduceMotionOverride.value) {
-      _spectrogramAnimController.value = 1.0;
-    } else {
-      _spectrogramAnimController.forward();
-    }
     _hrvScanController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 7),
@@ -87,6 +83,19 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
       }
     });
     _recalculateCircadianMetrics();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitMotion) {
+      _didInitMotion = true;
+      if (AppMotion.reduced(context)) {
+        _spectrogramAnimController.value = 1.0;
+      } else {
+        _spectrogramAnimController.forward();
+      }
+    }
   }
 
   @override

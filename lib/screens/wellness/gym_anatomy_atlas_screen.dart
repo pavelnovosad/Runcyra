@@ -2206,6 +2206,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   ];
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimationLoop();
+  }
+
+  @override
   void initState() {
     super.initState();
     _initUserGender();
@@ -2215,7 +2221,6 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       vsync: this,
       duration: const Duration(seconds: 12),
     );
-    _syncAnimationLoop();
 
     _animationController.addListener(() {
       if (mounted) {

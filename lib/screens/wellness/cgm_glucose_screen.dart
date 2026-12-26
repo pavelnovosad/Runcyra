@@ -94,7 +94,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     _graphAnimController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..forward();
+    );
 
     _startGlucoseStreaming();
     _startGastricTimer();
@@ -104,9 +104,19 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     _calculateOsmolarity();
   }
 
+  bool _didInitGraphMotion = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_didInitGraphMotion) {
+      _didInitGraphMotion = true;
+      if (AppMotion.reduced(context)) {
+        _graphAnimController.value = 1.0;
+      } else {
+        _graphAnimController.forward();
+      }
+    }
     _syncBlinkAnimation();
   }
 
