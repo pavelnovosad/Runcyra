@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
 import 'package:athletics_app/theme/app_theme.dart';
 import 'package:athletics_app/widgets/cyra/cyra_switch.dart';
@@ -116,5 +117,30 @@ void main() {
       find.byType(CupertinoSwitch),
     );
     expectMinContrast(cupertinoSwitch.focusColor!, 'CyraSwitch.focusColor');
+  });
+
+  testWidgets('CyraSwitch exposes semanticLabel and toggled state', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getTheme(),
+          home: Scaffold(
+            body: CyraSwitch(
+              value: true,
+              semanticLabel: 'Reduce motion',
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      final node = tester.getSemantics(find.byType(CyraSwitch));
+      expect(node.label, contains('Reduce motion'));
+      expect(node.flagsCollection.isToggled, Tristate.isTrue);
+    } finally {
+      handle.dispose();
+    }
   });
 }

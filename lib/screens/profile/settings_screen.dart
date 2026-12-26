@@ -1716,6 +1716,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     .tr(context),
           trailing: CyraSwitch(
             value: isOffline,
+            semanticLabel:
+                (isOffline
+                        ? 'Full Offline Mode'
+                        : (kDebugMode
+                              ? 'Development Online Mode'
+                              : 'Cloud & Online Mode'))
+                    .tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (val) async {
               await offlineService.setOfflineMode(val);
@@ -1839,6 +1846,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
           trailing: CyraSwitch(
             value: HapticService.isEnabled,
+            semanticLabel: 'Phone haptic feedback'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (val) {
               HapticService.setEnabled(val);
@@ -1872,6 +1880,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           trailing: CyraSwitch(
             value: _enable3DBackground,
+            semanticLabel: '3D spatial background effects'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               final prefs = await SharedPreferences.getInstance();
@@ -1899,6 +1908,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
             trailing: CyraSwitch(
               value: reduced,
+              semanticLabel: 'Reduce motion'.tr(context),
               activeColor: const Color(0xFF34C759),
               onChanged: (bool value) async {
                 await AppMotion.setReduceMotion(value);
@@ -1921,6 +1931,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 .tr(context),
             trailing: CyraSwitch(
               value: paused,
+              semanticLabel: 'Pause live updates'.tr(context),
               activeColor: const Color(0xFF34C759),
               onChanged: (bool value) async {
                 await AppMotion.setPauseLiveUpdates(value);
@@ -2138,6 +2149,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           trailing: CyraSwitch(
             value: _voiceCoachEnabled,
+            semanticLabel: 'Voice Coach'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await AiPaceAudioCoachService.instance.setEnabled(value);
@@ -2195,6 +2207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: 'Announce split time and pace delta each km'.tr(context),
           trailing: CyraSwitch(
             value: _voiceCoachSplitsEnabled,
+            semanticLabel: 'Kilometer Split Cues'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await AiPaceAudioCoachService.instance
@@ -2215,6 +2228,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           trailing: CyraSwitch(
             value: _voiceCoachPaceCorrectionsEnabled,
+            semanticLabel: 'Pace Correction Cues'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await AiPaceAudioCoachService.instance.setPaceCorrectionsEnabled(
@@ -2327,6 +2341,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: 'Daily prompt for your planned workout'.tr(context),
           trailing: CyraSwitch(
             value: _notifTrainingEnabled,
+            semanticLabel: 'Training Reminders'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await NotificationPreferencesService.instance
@@ -2373,6 +2388,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: 'Alerts when your coach adjusts the schedule'.tr(context),
           trailing: CyraSwitch(
             value: _notifPlanAdaptEnabled,
+            semanticLabel: 'AI Plan Adaptations'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await NotificationPreferencesService.instance
@@ -2391,6 +2407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: 'Sunday evening performance recap'.tr(context),
           trailing: CyraSwitch(
             value: _notifWeeklySummaryEnabled,
+            semanticLabel: 'Weekly Summary'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await NotificationPreferencesService.instance
@@ -2409,6 +2426,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: 'Phase-aware load and recovery guidance'.tr(context),
           trailing: CyraSwitch(
             value: _notifCycleEnabled,
+            semanticLabel: 'Cycle Reminders'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await NotificationPreferencesService.instance
@@ -2427,6 +2445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: 'Reminder when new daily challenges reset'.tr(context),
           trailing: CyraSwitch(
             value: _notifDailyChallengesEnabled,
+            semanticLabel: 'Daily Challenges'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await NotificationPreferencesService.instance
@@ -2445,6 +2464,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: 'Defer reminders scheduled during rest hours'.tr(context),
           trailing: CyraSwitch(
             value: _notifQuietHoursEnabled,
+            semanticLabel: 'Quiet Hours'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await NotificationPreferencesService.instance.setQuietHours(
@@ -2555,6 +2575,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           trailing: CyraSwitch(
             value: _autoWriteWorkoutsToHealth,
+            semanticLabel: isIos
+                ? 'Write workouts to Apple Health'.tr(context)
+                : 'Write workouts to Health Connect'.tr(context),
             activeColor: const Color(0xFF34C759),
             onChanged: (bool value) async {
               await HapticService.selection();

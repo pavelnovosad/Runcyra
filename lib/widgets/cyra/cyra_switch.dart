@@ -11,6 +11,7 @@ class CyraSwitch extends StatelessWidget {
     required this.onChanged,
     this.activeColor,
     this.trackColor,
+    this.semanticLabel,
   });
 
   /// Whether the switch is on or off.
@@ -25,9 +26,12 @@ class CyraSwitch extends StatelessWidget {
   /// Inactive track background color.
   final Color? trackColor;
 
+  /// Accessible label announced by screen readers for this toggle.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
-    return CupertinoSwitch(
+    final control = CupertinoSwitch(
       value: value,
       onChanged: onChanged == null
           ? null
@@ -39,5 +43,7 @@ class CyraSwitch extends StatelessWidget {
       inactiveTrackColor: trackColor ?? CupertinoColors.systemFill,
       focusColor: AppTheme.focusRingColor,
     );
+    if (semanticLabel == null) return control;
+    return Semantics(label: semanticLabel, child: control);
   }
 }
