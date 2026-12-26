@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import XCTest
 @testable import Runner
 
@@ -159,5 +160,20 @@ final class RunnerTests: XCTestCase {
     XCTAssertNil(RunCyraBleHeartRateBridge.parseHeartRateMeasurement(Data([0x01, 0x80])))
     // Energy expended flag set, missing 2 energy bytes
     XCTAssertNil(RunCyraBleHeartRateBridge.parseHeartRateMeasurement(Data([0x08, 120, 0x01])))
+  }
+
+  func testPrivacySnapshotGuardShowsAndHidesSynchronously() {
+    let testWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    PrivacySnapshotGuard.hide()
+    XCTAssertFalse(PrivacySnapshotGuard.isProtectedForTesting())
+
+    PrivacySnapshotGuard.show(in: testWindow)
+    XCTAssertTrue(PrivacySnapshotGuard.isProtectedForTesting())
+    XCTAssertEqual(testWindow.subviews.count, 1)
+    XCTAssertTrue(testWindow.subviews.first is UIVisualEffectView)
+
+    PrivacySnapshotGuard.hide()
+    XCTAssertFalse(PrivacySnapshotGuard.isProtectedForTesting())
+    XCTAssertTrue(testWindow.subviews.isEmpty)
   }
 }

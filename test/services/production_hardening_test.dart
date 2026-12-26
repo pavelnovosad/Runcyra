@@ -584,6 +584,9 @@ void main() {
         ).readAsStringSync();
         expect(appDelegate, contains('enum PrivacySnapshotGuard'));
         expect(appDelegate, contains('UIVisualEffectView'));
+        expect(appDelegate, contains('PrivacySnapshotGuard.startObserving()'));
+        expect(appDelegate, contains('UIScene.willDeactivateNotification'));
+        expect(appDelegate, contains('UIScreen.capturedDidChangeNotification'));
         expect(appDelegate, contains('applicationWillResignActive'));
         expect(appDelegate, contains('PrivacySnapshotGuard.show'));
         expect(appDelegate, contains('PrivacySnapshotGuard.hide'));

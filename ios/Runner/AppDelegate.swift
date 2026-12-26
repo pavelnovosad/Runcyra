@@ -23,9 +23,118 @@ import ImageIO
 
 enum PrivacySnapshotGuard {
   private static var coverView: UIVisualEffectView?
+  private static var isObserving = false
+  private static var isInactive = false
+  private static var isCaptured = false
+
+  /// Registers UIScene, UIApplication, and screen-capture observers so snapshot
+  /// protection stays active even when UIKit uses FlutterSceneDelegate.
+  static func startObserving() {
+    guard !isObserving else { return }
+    isObserving = true
+
+    let center = NotificationCenter.default
+    center.addObserver(
+      forName: UIScene.willDeactivateNotification,
+      object: nil,
+      queue: .main
+    ) { notification in
+      isInactive = true
+      let scene = notification.object as? UIWindowScene
+      syncState(preferredWindow: keyWindow(in: scene))
+    }
+    center.addObserver(
+      forName: UIScene.didEnterBackgroundNotification,
+      object: nil,
+      queue: .main
+    ) { notification in
+      isInactive = true
+      let scene = notification.object as? UIWindowScene
+      syncState(preferredWindow: keyWindow(in: scene))
+    }
+    center.addObserver(
+      forName: UIScene.didActivateNotification,
+      object: nil,
+      queue: .main
+    ) { notification in
+      isInactive = false
+      let scene = notification.object as? UIWindowScene
+      isCaptured = scene?.screen.isCaptured ?? isAnySceneCaptured()
+      syncState(preferredWindow: keyWindow(in: scene))
+    }
+    center.addObserver(
+      forName: UIApplication.willResignActiveNotification,
+      object: nil,
+      queue: .main
+    ) { _ in
+      isInactive = true
+      syncState(preferredWindow: nil)
+    }
+    center.addObserver(
+      forName: UIApplication.didBecomeActiveNotification,
+      object: nil,
+      queue: .main
+    ) { _ in
+      isInactive = false
+      isCaptured = isAnySceneCaptured()
+      syncState(preferredWindow: nil)
+    }
+    center.addObserver(
+      forName: UIScreen.capturedDidChangeNotification,
+      object: nil,
+      queue: .main
+    ) { notification in
+      if let screen = notification.object as? UIScreen {
+        isCaptured = screen.isCaptured
+      } else {
+        isCaptured = isAnySceneCaptured()
+      }
+      syncState(preferredWindow: nil)
+    }
+
+    isCaptured = isAnySceneCaptured()
+    if isCaptured {
+      syncState(preferredWindow: nil)
+    }
+  }
+
+  static func isProtectedForTesting() -> Bool {
+    coverView?.superview != nil
+  }
+
+  private static func isAnySceneCaptured() -> Bool {
+    UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .contains { $0.screen.isCaptured }
+  }
+
+  private static func keyWindow(in preferredScene: UIWindowScene?) -> UIWindow? {
+    if let preferredScene,
+      let window = preferredScene.windows.first(where: \.isKeyWindow)
+        ?? preferredScene.windows.first
+    {
+      return window
+    }
+    return UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first(where: \.isKeyWindow)
+      ?? UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first
+  }
+
+  private static func syncState(preferredWindow: UIWindow?) {
+    if isInactive || isCaptured {
+      show(in: preferredWindow ?? keyWindow(in: nil))
+    } else {
+      hide()
+    }
+  }
 
   /// Synchronously attaches a blurred cover view to prevent sensitive health/biometric
-  /// frames from appearing in iOS app-switcher snapshots.
+  /// frames from appearing in iOS app-switcher snapshots or live screen recordings.
   static func show(in window: UIWindow?) {
     guard let window else { return }
     if let existing = coverView {
@@ -95,6 +204,7 @@ enum PrivacySnapshotGuard {
     WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "com.runcyra.periodicHealthSync", frequency: nil)
     RunCyraMetricKitCollector.shared.start()
     RunCyraWatchBridge.shared.start()
+    PrivacySnapshotGuard.startObserving()
 
     let flutterResult = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     registerCustomChannels(with: self)
