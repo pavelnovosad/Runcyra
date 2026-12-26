@@ -88,6 +88,7 @@ class _MainShellState extends State<MainShell> {
   late int _currentIndex;
   bool _showSpotlight = false;
   final FocusNode _shellFocusNode = FocusNode();
+  final FocusNode _mainContentFocusNode = FocusNode(debugLabel: 'MainContent');
   final ScrollController _todayScrollController = ScrollController();
   late final List<bool> _loadedScreens;
   late final List<int> _screenRevisions;
@@ -628,6 +629,7 @@ class _MainShellState extends State<MainShell> {
       _debugNavTimer?.cancel();
     }
     _shellFocusNode.dispose();
+    _mainContentFocusNode.dispose();
     _todayScrollController.dispose();
     AppRefreshService.instance.revision.removeListener(_handleAppRefresh);
     AppRefreshService.instance.accountEpoch.removeListener(_handleAccountReset);
@@ -753,6 +755,16 @@ class _MainShellState extends State<MainShell> {
       ],
     );
 
+    final focusedBody = Semantics(
+      container: true,
+      label: 'Main content',
+      child: Focus(
+        focusNode: _mainContentFocusNode,
+        canRequestFocus: true,
+        child: bodyContent,
+      ),
+    );
+
     if (isWide) {
       bodyContent = ColoredBox(
         color: const Color(0xFFF2F2F7),
@@ -764,17 +776,20 @@ class _MainShellState extends State<MainShell> {
                   ? Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1120),
-                        child: bodyContent,
+                        child: focusedBody,
                       ),
                     )
-                  : bodyContent,
+                  : focusedBody,
             ),
           ],
         ),
       );
+    } else {
+      bodyContent = focusedBody;
     }
 
     return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
       child: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () {
@@ -793,6 +808,9 @@ class _MainShellState extends State<MainShell> {
                 _showSpotlight = false;
               });
             }
+          },
+          const SingleActivator(LogicalKeyboardKey.keyM, alt: true): () {
+            _mainContentFocusNode.requestFocus();
           },
         },
         child: Focus(
@@ -879,6 +897,16 @@ class _MainShellState extends State<MainShell> {
                               .toList(growable: false),
                           compact: true,
                         ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                left: 8,
+                child: FocusTraversalOrder(
+                  order: const NumericFocusOrder(-1.0),
+                  child: _SkipToMainContentButton(
+                    onActivate: () => _mainContentFocusNode.requestFocus(),
+                  ),
                 ),
               ),
               if (_showSpotlight)
@@ -2459,6 +2487,90 @@ class _FocusableShellAction extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: child,
+    );
+  }
+}
+
+class _SkipToMainContentButton extends StatefulWidget {
+  const _SkipToMainContentButton({required this.onActivate});
+
+  final VoidCallback onActivate;
+
+  @override
+  State<_SkipToMainContentButton> createState() =>
+      _SkipToMainContentButtonState();
+}
+
+class _SkipToMainContentButtonState extends State<_SkipToMainContentButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: FocusableActionDetector(
+        onShowFocusHighlight: (focused) {
+          if (_focused != focused && mounted) {
+            setState(() => _focused = focused);
+          }
+        },
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onActivate();
+              return null;
+            },
+          ),
+        },
+        child: Semantics(
+          button: true,
+          label: 'Skip to main content',
+          child: Opacity(
+            opacity: _focused ? 1.0 : 0.0,
+            child: IgnorePointer(
+              ignoring: !_focused,
+              child: GestureDetector(
+                onTap: widget.onActivate,
+                child: Container(
+                  constraints: _focused
+                      ? const BoxConstraints(minHeight: 44, minWidth: 44)
+                      : const BoxConstraints.tightFor(width: 1, height: 1),
+                  padding: _focused
+                      ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
+                      : EdgeInsets.zero,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0055CC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: _focused
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.28),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: _focused
+                      ? const Text(
+                          'Skip to main content',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
