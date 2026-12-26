@@ -438,7 +438,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       _breathingSeconds = 4;
     });
     _breathingController.duration = const Duration(seconds: 4);
-    if (AppMotion.reduceMotionOverride.value) {
+    if (AppMotion.reduced(context)) {
       _breathingController.value = 1.0;
     } else {
       _breathingController.forward(from: 0.0);
@@ -466,7 +466,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           case 'Zádrž (Plné plíce)':
             _breathingPhase = 'Výdech';
             _breathingSeconds = 4;
-            if (AppMotion.reduceMotionOverride.value) {
+            if (AppMotion.reduced(context)) {
               _breathingController.value = 0.0;
             } else {
               _breathingController.reverse(from: 1.0);
@@ -482,7 +482,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           case 'Zádrž (Prázdné plíce)':
             _breathingPhase = 'Nádech';
             _breathingSeconds = 4;
-            if (AppMotion.reduceMotionOverride.value) {
+            if (AppMotion.reduced(context)) {
               _breathingController.value = 1.0;
             } else {
               _breathingController.forward(from: 0.0);
@@ -501,7 +501,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       _breathingSeconds = 3;
     });
     _breathingController.duration = const Duration(seconds: 3);
-    if (AppMotion.reduceMotionOverride.value) {
+    if (AppMotion.reduced(context)) {
       _breathingController.value = 1.0;
     } else {
       _breathingController.forward(from: 0.0);
@@ -523,7 +523,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           _breathingPhase = 'Uvolněný výdech';
           _breathingSeconds = 2;
           _breathingController.duration = const Duration(seconds: 2);
-          if (AppMotion.reduceMotionOverride.value) {
+          if (AppMotion.reduced(context)) {
             _breathingController.value = 0.0;
           } else {
             _breathingController.reverse(from: 1.0);
@@ -532,7 +532,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           _breathingPhase = 'Hluboký nádech';
           _breathingSeconds = 3;
           _breathingController.duration = const Duration(seconds: 3);
-          if (AppMotion.reduceMotionOverride.value) {
+          if (AppMotion.reduced(context)) {
             _breathingController.value = 1.0;
           } else {
             _breathingController.forward(from: 0.0);

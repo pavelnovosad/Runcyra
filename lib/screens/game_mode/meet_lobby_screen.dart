@@ -53,7 +53,16 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
       duration: const Duration(milliseconds: 500),
     );
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _ctrl.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduced(context)) {
+      _ctrl.value = 1.0;
+    } else if (_ctrl.status == AnimationStatus.dismissed) {
+      _ctrl.forward();
+    }
   }
 
   @override

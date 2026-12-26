@@ -1632,6 +1632,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
         children: [
           const SizedBox(height: 12),
           Semantics(
+            header: true,
             liveRegion: true,
             container: true,
             child: Text(
@@ -1674,6 +1675,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
           ),
           const SizedBox(height: 24),
           Semantics(
+            header: true,
             liveRegion: true,
             container: true,
             child: Text(

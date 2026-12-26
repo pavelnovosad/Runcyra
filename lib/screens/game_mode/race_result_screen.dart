@@ -91,7 +91,22 @@ class _RaceResultScreenState extends State<RaceResultScreen>
     _heroCurve = CurvedAnimation(parent: _heroCtrl, curve: Curves.easeOutBack);
     _barsCurve = CurvedAnimation(parent: _barsCtrl, curve: Curves.easeOut);
 
-    if (AppMotion.reduceMotionOverride.value) {
+    if (widget.result.isNewPB || widget.result.place <= 3) {
+      HapticService.success();
+    }
+
+    // Subscribe to debrief message sent shortly after race_finished
+    _bridgeSub = UnityBridge.instance.stream.listen(_onBridgeMessage);
+  }
+
+  bool _didStartEntryAnim = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didStartEntryAnim) return;
+    _didStartEntryAnim = true;
+    if (AppMotion.reduced(context)) {
       _heroCtrl.value = 1.0;
       _barsCtrl.value = 1.0;
     } else {
@@ -100,13 +115,6 @@ class _RaceResultScreenState extends State<RaceResultScreen>
         if (mounted) _barsCtrl.forward();
       });
     }
-
-    if (widget.result.isNewPB || widget.result.place <= 3) {
-      HapticService.success();
-    }
-
-    // Subscribe to debrief message sent shortly after race_finished
-    _bridgeSub = UnityBridge.instance.stream.listen(_onBridgeMessage);
   }
 
   void _onBridgeMessage(Map<String, dynamic> p) {

@@ -159,8 +159,8 @@ class AppTheme {
         onSurface: shellText,
       ),
 
-      // High-contrast keyboard focus color (WCAG 2.2 SC 2.4.7 / 1.4.11 / 2.4.13).
-      focusColor: const Color(0xFF0055CC).withValues(alpha: 0.28),
+      // High-contrast keyboard focus color (≥3:1 on light surfaces, WCAG 2.2 SC 2.4.7 / 1.4.11 / 2.4.13).
+      focusColor: const Color(0xFF0055CC).withValues(alpha: 0.62),
 
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -214,7 +214,7 @@ class AppTheme {
             ).copyWith(
               side: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.focused)) {
-                  return const BorderSide(color: Color(0xFF003A8C), width: 2.5);
+                  return const BorderSide(color: Color(0xFF0A192F), width: 3.0);
                 }
                 return BorderSide.none;
               }),
@@ -260,7 +260,7 @@ class AppTheme {
             ).copyWith(
               side: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.focused)) {
-                  return const BorderSide(color: Color(0xFF003A8C), width: 2.5);
+                  return const BorderSide(color: Color(0xFF0A192F), width: 3.0);
                 }
                 return BorderSide.none;
               }),
@@ -378,7 +378,7 @@ class AppTheme {
         activeTrackColor: blueAccent,
         inactiveTrackColor: const Color(0xFFE5E5EA),
         thumbColor: Colors.white,
-        overlayColor: const Color(0xFF0055CC).withValues(alpha: 0.30),
+        overlayColor: const Color(0xFF0055CC).withValues(alpha: 0.65),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
         trackHeight: 4,
       ),

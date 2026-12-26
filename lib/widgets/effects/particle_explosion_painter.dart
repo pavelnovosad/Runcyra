@@ -97,7 +97,16 @@ class _ParticleExplosionOverlayState extends State<ParticleExplosionOverlay>
     });
 
     // Generate particles and start animation (skip burst if reduced motion)
-    if (AppMotion.reduceMotionOverride.value) {
+  }
+
+  bool _didStartBurst = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didStartBurst) return;
+    _didStartBurst = true;
+    if (AppMotion.reduced(context)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.onFinished();
       });

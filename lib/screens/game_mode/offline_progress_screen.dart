@@ -51,9 +51,14 @@ class _OfflineProgressScreenState extends State<OfflineProgressScreen>
       duration: const Duration(milliseconds: 600),
     );
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    if (AppMotion.reduceMotionOverride.value) {
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduced(context)) {
       _ctrl.value = 1.0;
-    } else {
+    } else if (_ctrl.status == AnimationStatus.dismissed) {
       _ctrl.forward();
     }
   }

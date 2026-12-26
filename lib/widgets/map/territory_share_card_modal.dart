@@ -72,9 +72,14 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
       parent: _animController,
       curve: Curves.easeOutCubic,
     );
-    if (AppMotion.reduceMotionOverride.value) {
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduced(context)) {
       _animController.value = 1.0;
-    } else {
+    } else if (_animController.status == AnimationStatus.dismissed) {
       _animController.forward();
     }
   }

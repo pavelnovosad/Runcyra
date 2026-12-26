@@ -238,15 +238,23 @@ class _CareerHubScreenState extends State<CareerHubScreen>
     if (priority < 5) return;
     if (!mounted) return;
     setState(() => _narrativeMoment = msg);
-    _narrativeCtrl.forward(from: 0);
+    if (AppMotion.reduced(context)) {
+      _narrativeCtrl.value = 1.0;
+    } else {
+      _narrativeCtrl.forward(from: 0);
+    }
     // Auto-dismiss after 12 seconds — reverse animation then clear state
     Future<void>.delayed(const Duration(seconds: 12), () {
       if (mounted && _narrativeMoment == msg) {
-        _narrativeCtrl.reverse().then((_) {
-          if (mounted && _narrativeMoment == msg) {
-            setState(() => _narrativeMoment = null);
-          }
-        });
+        if (AppMotion.reduced(context)) {
+          setState(() => _narrativeMoment = null);
+        } else {
+          _narrativeCtrl.reverse().then((_) {
+            if (mounted && _narrativeMoment == msg) {
+              setState(() => _narrativeMoment = null);
+            }
+          });
+        }
       }
     });
   }
@@ -270,7 +278,11 @@ class _CareerHubScreenState extends State<CareerHubScreen>
       _lastResult = result;
       _showResultCard = true;
     });
-    _resultCardCtrl.forward(from: 0);
+    if (AppMotion.reduced(context)) {
+      _resultCardCtrl.value = 1.0;
+    } else {
+      _resultCardCtrl.forward(from: 0);
+    }
   }
 
   void _handleStateUpdate(Map<String, dynamic> msg) {
@@ -1094,9 +1106,13 @@ class _CareerHubScreenState extends State<CareerHubScreen>
     final r = _lastResult!;
     return CyraFocusableTap(
       onTap: () {
-        _resultCardCtrl.reverse().then(
-          (_) => setState(() => _showResultCard = false),
-        );
+        if (AppMotion.reduced(context)) {
+          setState(() => _showResultCard = false);
+        } else {
+          _resultCardCtrl.reverse().then(
+            (_) => setState(() => _showResultCard = false),
+          );
+        }
       },
       child: Container(
         color: Colors.black.withValues(alpha: 0.7),
@@ -1226,9 +1242,13 @@ class _CareerHubScreenState extends State<CareerHubScreen>
         : Colors.green[300]!;
 
     void dismiss() {
-      _narrativeCtrl.reverse().then((_) {
+      if (AppMotion.reduced(context)) {
         if (mounted) setState(() => _narrativeMoment = null);
-      });
+      } else {
+        _narrativeCtrl.reverse().then((_) {
+          if (mounted) setState(() => _narrativeMoment = null);
+        });
+      }
     }
 
     return Positioned(

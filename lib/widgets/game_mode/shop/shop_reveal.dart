@@ -39,10 +39,14 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
     duration: const Duration(milliseconds: 1500),
   );
 
+  bool _didStartReveal = false;
+
   @override
-  void initState() {
-    super.initState();
-    if (AppMotion.reduceMotionOverride.value) {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didStartReveal) return;
+    _didStartReveal = true;
+    if (AppMotion.reduced(context)) {
       _ctrl.value = 1.0;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.onFinished();

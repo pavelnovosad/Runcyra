@@ -36,6 +36,7 @@ class CyraSwitch extends StatelessWidget {
             },
       activeTrackColor: activeColor ?? const Color(0xFF34C759),
       inactiveTrackColor: trackColor ?? CupertinoColors.systemFill,
+      focusColor: const Color(0xFF0055CC),
     );
   }
 }

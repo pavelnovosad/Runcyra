@@ -891,11 +891,14 @@ class _GlucoseCommandCenterScreenState
                         ),
                       ),
                     ),
-                    Text(
-                      'Connect CGM layer'.tr(),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Connect CGM layer'.tr(),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),

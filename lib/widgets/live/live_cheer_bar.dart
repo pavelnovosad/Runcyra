@@ -61,6 +61,7 @@ class _LiveCheerBarState extends State<LiveCheerBar>
   }
 
   void _spawnParticle(String emoji) {
+    if (AppMotion.reduced(context)) return;
     final controller = AnimationController(
       vsync: this,
       duration: Duration(milliseconds: 900 + _random.nextInt(400)),

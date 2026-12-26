@@ -256,8 +256,8 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                                             label: action.label,
                                             child: InkWell(
                                               focusColor: const Color(
-                                                0xFF0056CC,
-                                              ).withValues(alpha: 0.24),
+                                                0xFF0055CC,
+                                              ).withValues(alpha: 0.62),
                                               onTap: () {
                                                 HapticService.selection();
                                                 Navigator.of(context).pop();

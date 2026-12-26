@@ -132,6 +132,7 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
   Offset _velocity = Offset.zero;
   double _timePhase = 0.0;
   bool _isDragging = false;
+  bool _isFocused = false;
 
   late Mesh3D _currentMesh;
   List<Vector3D> _particles = [];
@@ -787,6 +788,11 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
     if (!hasTap && !widget.interactive) return gesture;
     return FocusableActionDetector(
       enabled: true,
+      onShowFocusHighlight: (focused) {
+        if (_isFocused != focused && mounted) {
+          setState(() => _isFocused = focused);
+        }
+      },
       shortcuts: const <ShortcutActivator, Intent>{
         SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
         SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
@@ -802,7 +808,15 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
       child: Semantics(
         button: hasTap,
         label: 'Interactive 3D viewport',
-        child: gesture,
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: _isFocused
+                ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                : null,
+          ),
+          child: gesture,
+        ),
       ),
     );
   }

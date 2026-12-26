@@ -328,13 +328,16 @@ class _WorkoutIngestionPickerSheetState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Nahrát rozpis (Foto / Soubor)',
-                        style: TextStyle(
-                          color: AppTheme.shellText,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          'Nahrát rozpis (Foto / Soubor)',
+                          style: TextStyle(
+                            color: AppTheme.shellText,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
                         ),
                       ),
                       Text(
