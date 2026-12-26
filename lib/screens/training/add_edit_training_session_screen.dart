@@ -1620,6 +1620,11 @@ class _AddEditTrainingSessionScreenState
                                   _route!.first.longitude,
                                 ),
                                 initialZoom: 14.0,
+                                interactionOptions: const InteractionOptions(
+                                  flags:
+                                      InteractiveFlag.all &
+                                      ~InteractiveFlag.rotate,
+                                ),
                               ),
                               children: [
                                 MapTilePresets.outdoor(darkMode: true),

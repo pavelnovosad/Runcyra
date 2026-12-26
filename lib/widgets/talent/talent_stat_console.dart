@@ -102,13 +102,17 @@ class TalentStatRadar extends StatelessWidget {
           return AnimatedBuilder(
             animation: ambient,
             builder: (BuildContext context, Widget? _) {
-              return CustomPaint(
-                size: Size.infinite,
-                painter: _RadarPainter(
-                  stats: animated,
-                  preview: preview,
-                  palette: palette,
-                  sweep: ambient.value,
+              return Semantics(
+                image: true,
+                label: 'Athlete talent radar chart',
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _RadarPainter(
+                    stats: animated,
+                    preview: preview,
+                    palette: palette,
+                    sweep: ambient.value,
+                  ),
                 ),
               );
             },

@@ -227,6 +227,7 @@ class LiveTelemetryHud extends StatelessWidget {
                 label: 'TEP',
                 value: state.heartRate != null ? '${state.heartRate}' : '--',
                 unit: 'bpm',
+                subValue: _getHeartRateZoneLabel(state.heartRate),
                 icon: const Icon(
                   Icons.favorite_rounded,
                   size: 13,
@@ -334,6 +335,14 @@ class LiveTelemetryHud extends StatelessWidget {
     if (hr >= 155) return const Color(0xFFD97706); // Orange / Threshold
     if (hr >= 140) return const Color(0xFF248A3D); // Green / Aerobic
     return const Color(0xFF1C1C1E);
+  }
+
+  String? _getHeartRateZoneLabel(int? hr) {
+    if (hr == null) return null;
+    if (hr >= 170) return 'Z5 MAX';
+    if (hr >= 155) return 'Z4 PRÁH';
+    if (hr >= 140) return 'Z3 AERO';
+    return 'Z1–Z2';
   }
 }
 

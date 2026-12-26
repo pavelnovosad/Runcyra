@@ -590,8 +590,10 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                 ),
               ),
               const Spacer(),
+              Icon(_signalIcon(score * 20), size: 14, color: color),
+              const SizedBox(width: 4),
               Text(
-                '$shown/5',
+                '$shown/5 · ${_signalLabel(score * 20)}',
                 style: TextStyle(color: color, fontWeight: FontWeight.w800),
               ),
             ],

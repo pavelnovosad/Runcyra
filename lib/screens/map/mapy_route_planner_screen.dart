@@ -520,7 +520,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           }
         },
         interactionOptions: const InteractionOptions(
-          flags: InteractiveFlag.all,
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
         ),
       ),
       children: [

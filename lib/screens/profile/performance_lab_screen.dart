@@ -987,18 +987,50 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                               ).withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(999),
                             ),
-                            child: Text(
-                              pulse.readinessScore > 0
-                                  ? '${pulse.readinessScore}'
-                                  : 'No score'.tr(),
-                              style: TextStyle(
-                                color: _scoreColor(pulse.readinessScore),
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: const <ui.FontFeature>[
-                                  ui.FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
+                            child: pulse.readinessScore > 0
+                                ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        pulse.readinessScore >= 75
+                                            ? Icons.trending_up_rounded
+                                            : pulse.readinessScore >= 55
+                                            ? Icons.trending_flat_rounded
+                                            : Icons.trending_down_rounded,
+                                        size: 13,
+                                        color: _scoreColor(
+                                          pulse.readinessScore,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${pulse.readinessScore} · ${pulse.readinessScore >= 75
+                                            ? 'OK'
+                                            : pulse.readinessScore >= 55
+                                            ? 'MID'
+                                            : 'LOW'}',
+                                        style: TextStyle(
+                                          color: _scoreColor(
+                                            pulse.readinessScore,
+                                          ),
+                                          fontWeight: FontWeight.w800,
+                                          fontFeatures: const <ui.FontFeature>[
+                                            ui.FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Text(
+                                    'No score'.tr(),
+                                    style: TextStyle(
+                                      color: _scoreColor(pulse.readinessScore),
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: const <ui.FontFeature>[
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
                           ),
                         ],
                       ),

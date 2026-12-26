@@ -650,14 +650,19 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                 animation: _sweepController,
                 builder: (context, _) {
                   return RepaintBoundary(
-                    child: CustomPaint(
-                      painter: WindVectorCompassPainter(
-                        conditions: conditions,
-                        courseHeadingDegrees:
-                            selectedSegment.courseHeadingDegrees,
-                        activeSegment: selectedSegment,
-                        sweepAngle: _sweepController.value * 2 * 3.1415926535,
-                        isGusting: _isGustActive,
+                    child: Semantics(
+                      image: true,
+                      label:
+                          'Wind vector compass chart for segment ${selectedSegment.kmNumber}',
+                      child: CustomPaint(
+                        painter: WindVectorCompassPainter(
+                          conditions: conditions,
+                          courseHeadingDegrees:
+                              selectedSegment.courseHeadingDegrees,
+                          activeSegment: selectedSegment,
+                          sweepAngle: _sweepController.value * 2 * 3.1415926535,
+                          isGusting: _isGustActive,
+                        ),
                       ),
                     ),
                   );

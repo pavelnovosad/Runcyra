@@ -1575,12 +1575,17 @@ class _ZoneTachometer extends StatelessWidget {
         curve: Curves.easeOutCubic,
         builder: (context, animatedZoneIndex, child) {
           return RepaintBoundary(
-            child: CustomPaint(
-              size: const Size(size, size),
-              painter: _ZoneTachometerPainter(
-                config: config,
-                metric: metric,
-                animatedZoneIndex: animatedZoneIndex,
+            child: Semantics(
+              image: true,
+              label:
+                  'Training zone tachometer chart: $metric zone ${selectedZoneIndex + 1}',
+              child: CustomPaint(
+                size: const Size(size, size),
+                painter: _ZoneTachometerPainter(
+                  config: config,
+                  metric: metric,
+                  animatedZoneIndex: animatedZoneIndex,
+                ),
               ),
             ),
           );

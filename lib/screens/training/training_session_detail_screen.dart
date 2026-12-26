@@ -3858,6 +3858,11 @@ class _TrainingSessionDetailScreenState
                                 initialCameraFit: _buildRouteCameraFit(),
                                 initialCenter: _getRouteCenter(),
                                 initialZoom: 13,
+                                interactionOptions: const InteractionOptions(
+                                  flags:
+                                      InteractiveFlag.all &
+                                      ~InteractiveFlag.rotate,
+                                ),
                               ),
                               children: [
                                 MapTilePresets.outdoor(darkMode: _isDarkMap),

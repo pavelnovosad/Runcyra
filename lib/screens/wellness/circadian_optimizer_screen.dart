@@ -675,10 +675,12 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                                 height: 40,
                                 width: double.infinity,
                                 child: RepaintBoundary(
-                                  child: CustomPaint(
-                                    painter: _PulseWavePainter(
-                                      phase: pulsePhase,
-                                      color: _neonPink,
+                                  child: ExcludeSemantics(
+                                    child: CustomPaint(
+                                      painter: _PulseWavePainter(
+                                        phase: pulsePhase,
+                                        color: _neonPink,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -834,15 +836,20 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               final double peakEnd =
                                   (19.0 + chronotypeOffset - _timezoneShift) %
                                   24;
-                              return CustomPaint(
-                                size: const Size(double.infinity, 60),
-                                painter: _CircadianTimelinePainter(
-                                  sleepStart: sleepStart,
-                                  sleepEnd: sleepEnd,
-                                  lightStart: lightStart,
-                                  lightEnd: lightEnd,
-                                  peakStart: peakStart,
-                                  peakEnd: peakEnd,
+                              return Semantics(
+                                image: true,
+                                label:
+                                    'Circadian rhythm timeline chart: sleep, daylight, and peak performance windows',
+                                child: CustomPaint(
+                                  size: const Size(double.infinity, 60),
+                                  painter: _CircadianTimelinePainter(
+                                    sleepStart: sleepStart,
+                                    sleepEnd: sleepEnd,
+                                    lightStart: lightStart,
+                                    lightEnd: lightEnd,
+                                    peakStart: peakStart,
+                                    peakEnd: peakEnd,
+                                  ),
                                 ),
                               );
                             },
@@ -921,11 +928,15 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                         child: AnimatedBuilder(
                           animation: _spectrogramAnimController,
                           builder: (context, child) {
-                            return CustomPaint(
-                              painter: _SleepSpectrogramPainter(
-                                progress: _spectrogramAnimController.value,
-                                colorPurple: _neonPurple,
-                                colorCyan: _neonCyan,
+                            return Semantics(
+                              image: true,
+                              label: 'Sleep stages spectrogram chart',
+                              child: CustomPaint(
+                                painter: _SleepSpectrogramPainter(
+                                  progress: _spectrogramAnimController.value,
+                                  colorPurple: _neonPurple,
+                                  colorCyan: _neonCyan,
+                                ),
                               ),
                             );
                           },

@@ -178,8 +178,17 @@ abstract class AppRoutes {
       // ── Apple Onboarding ───────────────────────────────────────────────────
       case onboarding:
         return MaterialPageRoute<void>(
-          builder: (ctx) => AppleRunnerOnboardingScreen(
-            onFinish: () => Navigator.of(ctx).pop(),
+          builder: (ctx) => Title(
+            title: _titleForRoute(onboarding),
+            color: Theme.of(ctx).colorScheme.primary,
+            child: Semantics(
+              namesRoute: true,
+              scopesRoute: true,
+              label: _titleForRoute(onboarding),
+              child: AppleRunnerOnboardingScreen(
+                onFinish: () => Navigator.of(ctx).pop(),
+              ),
+            ),
           ),
           settings: settings,
         );

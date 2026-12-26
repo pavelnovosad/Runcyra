@@ -4305,6 +4305,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 options: MapOptions(
                   initialCenter: _getInitialCenter(),
                   initialZoom: 16.0,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                  ),
                   onPositionChanged: (position, hasGesture) {
                     if (hasGesture && _followUser) {
                       setState(() => _followUser = false);

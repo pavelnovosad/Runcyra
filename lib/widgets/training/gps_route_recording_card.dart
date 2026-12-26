@@ -338,9 +338,13 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                         width: double.infinity,
                         padding: const EdgeInsets.only(top: 6),
                         child: RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _ElevationGraphPainter(
-                              data: _elevationProfile,
+                          child: Semantics(
+                            image: true,
+                            label: 'Live GPS elevation profile chart',
+                            child: CustomPaint(
+                              painter: _ElevationGraphPainter(
+                                data: _elevationProfile,
+                              ),
                             ),
                           ),
                         ),
