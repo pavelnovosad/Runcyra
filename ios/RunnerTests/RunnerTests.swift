@@ -128,7 +128,11 @@ final class RunnerTests: XCTestCase {
     // Calling sign-out again is idempotent and leaves context empty.
     _ = bridge.clearUserContextOnSignOutForTesting()
     XCTAssertTrue(bridge.mergedContextSnapshotForTesting().isEmpty)
-    _ = bridge.hasPendingSignOutResetForTesting
+    let status = bridge.currentStatusForTesting()
+    let isSupported = status["isSupported"] as? Bool ?? false
+    if !isSupported {
+      XCTAssertFalse(bridge.hasPendingSignOutResetForTesting)
+    }
   }
 
   func testBleHeartRateParser8BitWithAndWithoutRr() {

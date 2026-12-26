@@ -21,7 +21,11 @@ jobs:
     name: Detect Changed Domains
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      base_sha: ${{ steps.filter.outputs.base_sha }}
       backend: ${{ steps.filter.outputs.backend }}
       docker: ${{ steps.filter.outputs.docker }}
       flutter: ${{ steps.filter.outputs.flutter }}
@@ -38,10 +42,17 @@ jobs:
 
       - name: Compute affected domains
         id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REF_NAME: ${{ github.ref_name }}
+          REPO_NAME: ${{ github.repository }}
         run: |
           set -euo pipefail
           set_all_true() {
             {
+              echo "base_sha=${1:-}"
               echo "backend=true"
               echo "docker=true"
               echo "flutter=true"
@@ -51,18 +62,27 @@ jobs:
               echo "unity=true"
             } >> "$GITHUB_OUTPUT"
           }
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "schedule" ]; then
-            set_all_true
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$EVENT_NAME" = "schedule" ]; then
+            set_all_true ""
             exit 0
           fi
-          BASE_SHA="${{ github.event.pull_request.base.sha || github.event.before }}"
+          BASE_SHA="$EVENT_BASE_SHA"
+          if [ "$EVENT_NAME" = "push" ]; then
+            # Guard against GitHub Actions evicting intermediate pending runs on main:
+            # diff from the last successful CI run on this branch when available.
+            LAST_GREEN_SHA=$(gh api "repos/${REPO_NAME}/actions/workflows/ci.yml/runs?branch=${REF_NAME}&status=success&event=push&per_page=1" --jq '.workflow_runs[0].head_sha // ""' 2>/dev/null || true)
+            if [ -n "$LAST_GREEN_SHA" ] && git cat-file -e "${LAST_GREEN_SHA}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$LAST_GREEN_SHA" HEAD 2>/dev/null; then
+              echo "Using last successful CI commit as diff base: $LAST_GREEN_SHA (event.before=$EVENT_BASE_SHA)"
+              BASE_SHA="$LAST_GREEN_SHA"
+            fi
+          fi
           if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
-            set_all_true
+            set_all_true ""
             exit 0
           fi
           CHANGED=$(git diff --name-only "$BASE_SHA" HEAD || true)
           if [ -z "$CHANGED" ] || echo "$CHANGED" | grep -qE '^(\.github/workflows/|pubspec\.yaml$|pubspec\.lock$|analysis_options\.yaml$|scripts/check_asset_hygiene\.py$)'; then
-            set_all_true
+            set_all_true "$BASE_SHA"
             exit 0
           fi
           BACKEND=false
@@ -99,6 +119,7 @@ jobs:
             UNITY=true
           fi
           {
+            echo "base_sha=${BASE_SHA}"
             echo "backend=${BACKEND}"
             echo "docker=${DOCKER}"
             echo "flutter=${FLUTTER}"
@@ -110,11 +131,15 @@ jobs:
 
   repo-security-and-iac:
     name: Repo Security, IaC, Lockfiles & Script Linters
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
+    env:
+      RESOLVED_BASE_SHA: ${{ needs.changes.outputs.base_sha }}
+      EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
 
     steps:
       - name: Checkout Repository
@@ -164,11 +189,7 @@ jobs:
           echo "${GITLEAKS_SHA256}  /tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sha256sum -c -
           tar -xzf "/tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -C /tmp gitleaks
           gitleaks_log_opts="-1"
-          if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
-            base_sha="${{ github.event.pull_request.base.sha }}"
-          else
-            base_sha="${{ github.event.before }}"
-          fi
+          base_sha="${RESOLVED_BASE_SHA:-${EVENT_BASE_SHA:-}}"
           if [ -n "${base_sha:-}" ] && [ "${base_sha}" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
             if [ -n "$(git rev-list "${base_sha}..HEAD" 2>/dev/null)" ]; then
               gitleaks_log_opts="${base_sha}..HEAD"
