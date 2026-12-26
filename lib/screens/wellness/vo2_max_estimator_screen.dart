@@ -234,24 +234,32 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
                         SizedBox(
                           height: 180,
                           width: double.infinity,
-                          child: RepaintBoundary(
-                            child: AnimatedBuilder(
-                              animation: Listenable.merge([
-                                _waveController,
-                                _rampNotifier,
-                              ]),
-                              builder: (context, child) {
-                                return CustomPaint(
-                                  painter: _LungVentilationPainter(
-                                    waveProgress: _waveController.value,
-                                    isTesting: _isTesting,
-                                    intensity:
-                                        _rampNotifier.value.ventilation / 100.0,
-                                    colorCyan: _neonCyan,
-                                    colorPurple: _neonPurple,
-                                  ),
-                                );
-                              },
+                          child: Semantics(
+                            image: true,
+                            label:
+                                'VO2 max lung ventilation wave chart, estimated ${_vo2Max.toStringAsFixed(1)} ml/kg/min',
+                            child: ExcludeSemantics(
+                              child: RepaintBoundary(
+                                child: AnimatedBuilder(
+                                  animation: Listenable.merge([
+                                    _waveController,
+                                    _rampNotifier,
+                                  ]),
+                                  builder: (context, child) {
+                                    return CustomPaint(
+                                      painter: _LungVentilationPainter(
+                                        waveProgress: _waveController.value,
+                                        isTesting: _isTesting,
+                                        intensity:
+                                            _rampNotifier.value.ventilation /
+                                            100.0,
+                                        colorCyan: _neonCyan,
+                                        colorPurple: _neonPurple,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
                           ),
                         ),

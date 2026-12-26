@@ -39,8 +39,17 @@ class MiniRouteSilhouette extends StatelessWidget {
             width: 0.8,
           ),
         ),
-        child: CustomPaint(
-          painter: _MiniRoutePainter(route: route, accentColor: accentColor),
+        child: Semantics(
+          image: true,
+          label: 'Route map thumbnail',
+          child: ExcludeSemantics(
+            child: CustomPaint(
+              painter: _MiniRoutePainter(
+                route: route,
+                accentColor: accentColor,
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -420,19 +420,27 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                     SizedBox(
                       height: 160,
                       width: double.infinity,
-                      child: RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: Listenable.merge([
-                            _waveController,
-                            _controlsTick,
-                          ]),
-                          builder: (context, _) => CustomPaint(
-                            painter: _ElectrolyteWavePainter(
-                              wavePhase: _waveController.value * math.pi * 2,
-                              osmolality: _targetOsmolalityMiosm,
-                              colorCyan: _neonCyan,
-                              colorPurple: _neonPurple,
-                              colorPink: _neonPink,
+                      child: Semantics(
+                        image: true,
+                        label:
+                            'Electrolyte osmolality wave chart, target ${_targetOsmolalityMiosm.round()} mOsm/kg',
+                        child: ExcludeSemantics(
+                          child: RepaintBoundary(
+                            child: AnimatedBuilder(
+                              animation: Listenable.merge([
+                                _waveController,
+                                _controlsTick,
+                              ]),
+                              builder: (context, _) => CustomPaint(
+                                painter: _ElectrolyteWavePainter(
+                                  wavePhase:
+                                      _waveController.value * math.pi * 2,
+                                  osmolality: _targetOsmolalityMiosm,
+                                  colorCyan: _neonCyan,
+                                  colorPurple: _neonPurple,
+                                  colorPink: _neonPink,
+                                ),
+                              ),
                             ),
                           ),
                         ),

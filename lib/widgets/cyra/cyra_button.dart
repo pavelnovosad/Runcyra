@@ -110,11 +110,24 @@ class _CyraButtonState extends State<CyraButton> {
                   : (isPrimary
                         ? Colors.white.withValues(alpha: 0.18)
                         : (isDanger ? const Color(0xFFB91C1C) : aaAccent)),
-              width: _focused && enabled ? 3.0 : 1.2,
+              width: _focused && enabled ? 2.5 : 1.2,
             ),
-            boxShadow: isPrimary && enabled
-                ? AppElevation.shadows(CyraElevation.e1, glow: accent)
-                : null,
+            boxShadow: _focused && enabled
+                ? const <BoxShadow>[
+                    BoxShadow(
+                      color: Color(0xFF000000),
+                      blurRadius: 0,
+                      spreadRadius: 4.0,
+                    ),
+                    BoxShadow(
+                      color: Color(0xFFFFFFFF),
+                      blurRadius: 0,
+                      spreadRadius: 2.0,
+                    ),
+                  ]
+                : (isPrimary && enabled
+                      ? AppElevation.shadows(CyraElevation.e1, glow: accent)
+                      : null),
           ),
           child: Row(
             mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,

@@ -214,18 +214,26 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
                     SizedBox(
                       height: 180,
                       width: double.infinity,
-                      child: RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: Listenable.merge([
-                            _waveController,
-                            _controlsTick,
-                          ]),
-                          builder: (context, _) => CustomPaint(
-                            painter: _Slope3DPainter(
-                              slopePct: _slopePct,
-                              animPhase: _waveController.value * math.pi * 2,
-                              colorCyan: _neonCyan,
-                              colorPurple: _neonPurple,
+                      child: Semantics(
+                        image: true,
+                        label:
+                            'Elevation slope visualization, grade ${_slopePct.toStringAsFixed(1)}%',
+                        child: ExcludeSemantics(
+                          child: RepaintBoundary(
+                            child: AnimatedBuilder(
+                              animation: Listenable.merge([
+                                _waveController,
+                                _controlsTick,
+                              ]),
+                              builder: (context, _) => CustomPaint(
+                                painter: _Slope3DPainter(
+                                  slopePct: _slopePct,
+                                  animPhase:
+                                      _waveController.value * math.pi * 2,
+                                  colorCyan: _neonCyan,
+                                  colorPurple: _neonPurple,
+                                ),
+                              ),
                             ),
                           ),
                         ),

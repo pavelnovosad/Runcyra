@@ -703,16 +703,23 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
           // Custom timing minigame canvas
           SizedBox(
             height: 140,
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _animationController,
-                builder: (context, child) {
-                  return CustomPaint(
-                    painter: _TimingGaugePainter(
-                      pointerValue: _animationController.value,
-                    ),
-                  );
-                },
+            child: Semantics(
+              image: true,
+              label:
+                  'Relay exchange timing gauge${_timingFeedback.isNotEmpty ? ': $_timingFeedback' : ''}',
+              child: ExcludeSemantics(
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _animationController,
+                    builder: (context, child) {
+                      return CustomPaint(
+                        painter: _TimingGaugePainter(
+                          pointerValue: _animationController.value,
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),

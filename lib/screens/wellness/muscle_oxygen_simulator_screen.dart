@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../services/wellness/muscle_oxygenation_service.dart';
 import '../../services/audio/audio_ar_pacing_service.dart';
 import '../../widgets/app_cinematic_background.dart';
@@ -72,6 +73,18 @@ class _MuscleOxygenSimulatorScreenState
   String _selectedMuscle = '';
   double _selectedMuscleSmO2 = 0.0;
   double _selectedMuscleTHb = 0.0;
+  bool _map3DFocused = false;
+  int _keyboardMuscleIndex = -1;
+  static const List<String> _keyboardMuscles = <String>[
+    'left_quad',
+    'right_quad',
+    'left_hamstring',
+    'right_hamstring',
+    'left_calf',
+    'right_calf',
+    'left_glute',
+    'right_glute',
+  ];
 
   // Aesthetics (Apple Fitness+ × WHOOP 4.0 functional palette)
   static const Color _neonCyan = Color(0xFF0A84FF); // SmO2 L
@@ -1847,48 +1860,131 @@ class _MuscleOxygenSimulatorScreenState
             LayoutBuilder(
               builder: (context, constraints) {
                 final size = Size(constraints.maxWidth, 280);
-                return GestureDetector(
-                  onPanUpdate: (details) {
-                    _rotationY += details.delta.dx * 0.01;
-                    _rotationX += details.delta.dy * 0.01;
-                    _rotationNotifier.value = (rx: _rotationX, ry: _rotationY);
+                return FocusableActionDetector(
+                  onShowFocusHighlight: (focused) {
+                    if (_map3DFocused != focused && mounted) {
+                      setState(() => _map3DFocused = focused);
+                    }
                   },
-                  onDoubleTap: () {
-                    _rotationX = -0.3;
-                    _rotationY = 0.3;
-                    _rotationNotifier.value = (rx: _rotationX, ry: _rotationY);
+                  shortcuts: const <ShortcutActivator, Intent>{
+                    SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+                    SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+                    SingleActivator(LogicalKeyboardKey.arrowLeft):
+                        DirectionalFocusIntent(TraversalDirection.left),
+                    SingleActivator(LogicalKeyboardKey.arrowRight):
+                        DirectionalFocusIntent(TraversalDirection.right),
+                    SingleActivator(LogicalKeyboardKey.arrowUp):
+                        DirectionalFocusIntent(TraversalDirection.up),
+                    SingleActivator(LogicalKeyboardKey.arrowDown):
+                        DirectionalFocusIntent(TraversalDirection.down),
+                    SingleActivator(LogicalKeyboardKey.keyR):
+                        _ResetMuscleMapIntent(),
                   },
-                  onTapUp: (details) {
-                    final muscle = _getMuscleAtOffsetForRotation(
-                      details.localPosition,
-                      size,
-                      _rotationX,
-                      _rotationY,
-                    );
-                    _selectMuscle(muscle);
+                  actions: <Type, Action<Intent>>{
+                    ActivateIntent: CallbackAction<ActivateIntent>(
+                      onInvoke: (_) {
+                        _keyboardMuscleIndex =
+                            (_keyboardMuscleIndex + 1) %
+                            _keyboardMuscles.length;
+                        _selectMuscle(_keyboardMuscles[_keyboardMuscleIndex]);
+                        return null;
+                      },
+                    ),
+                    DirectionalFocusIntent:
+                        CallbackAction<DirectionalFocusIntent>(
+                          onInvoke: (intent) {
+                            switch (intent.direction) {
+                              case TraversalDirection.left:
+                                _rotationY -= 0.25;
+                              case TraversalDirection.right:
+                                _rotationY += 0.25;
+                              case TraversalDirection.up:
+                                _rotationX -= 0.25;
+                              case TraversalDirection.down:
+                                _rotationX += 0.25;
+                            }
+                            _rotationNotifier.value = (
+                              rx: _rotationX,
+                              ry: _rotationY,
+                            );
+                            return null;
+                          },
+                        ),
+                    _ResetMuscleMapIntent:
+                        CallbackAction<_ResetMuscleMapIntent>(
+                          onInvoke: (_) {
+                            _rotationX = -0.3;
+                            _rotationY = 0.3;
+                            _rotationNotifier.value = (
+                              rx: _rotationX,
+                              ry: _rotationY,
+                            );
+                            return null;
+                          },
+                        ),
                   },
-                  child: RepaintBoundary(
-                    child: ValueListenableBuilder<({double rx, double ry})>(
-                      valueListenable: _rotationNotifier,
-                      builder: (context, rot, _) => Semantics(
-                        image: true,
-                        label:
-                            '3D muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%',
-                        child: ExcludeSemantics(
-                          child: CustomPaint(
-                            size: size,
-                            painter: _MuscleFatigue3DMapPainter(
-                              vertices: _vertices,
-                              faces: _faces,
-                              rotationX: rot.rx,
-                              rotationY: rot.ry,
-                              smo2Left: _currentSmO2Left,
-                              smo2Right: _currentSmO2Right,
-                              selectedMuscle: _selectedMuscle,
-                              neonCyan: _neonCyan,
-                              neonGreen: _neonGreen,
-                              neonRed: _neonRed,
-                              neonAmber: _neonAmber,
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: _map3DFocused
+                          ? Border.all(
+                              color: const Color(0xFF4DA3FF),
+                              width: 2.5,
+                            )
+                          : null,
+                    ),
+                    child: GestureDetector(
+                      onPanUpdate: (details) {
+                        _rotationY += details.delta.dx * 0.01;
+                        _rotationX += details.delta.dy * 0.01;
+                        _rotationNotifier.value = (
+                          rx: _rotationX,
+                          ry: _rotationY,
+                        );
+                      },
+                      onDoubleTap: () {
+                        _rotationX = -0.3;
+                        _rotationY = 0.3;
+                        _rotationNotifier.value = (
+                          rx: _rotationX,
+                          ry: _rotationY,
+                        );
+                      },
+                      onTapUp: (details) {
+                        final muscle = _getMuscleAtOffsetForRotation(
+                          details.localPosition,
+                          size,
+                          _rotationX,
+                          _rotationY,
+                        );
+                        _selectMuscle(muscle);
+                      },
+                      child: RepaintBoundary(
+                        child: ValueListenableBuilder<({double rx, double ry})>(
+                          valueListenable: _rotationNotifier,
+                          builder: (context, rot, _) => Semantics(
+                            button: true,
+                            image: true,
+                            label:
+                                '3D muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%. Use arrows to rotate, R to reset, Enter to inspect next muscle.',
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                size: size,
+                                painter: _MuscleFatigue3DMapPainter(
+                                  vertices: _vertices,
+                                  faces: _faces,
+                                  rotationX: rot.rx,
+                                  rotationY: rot.ry,
+                                  smo2Left: _currentSmO2Left,
+                                  smo2Right: _currentSmO2Right,
+                                  selectedMuscle: _selectedMuscle,
+                                  neonCyan: _neonCyan,
+                                  neonGreen: _neonGreen,
+                                  neonRed: _neonRed,
+                                  neonAmber: _neonAmber,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -2424,4 +2520,8 @@ class _MuscleFatigue3DMapPainter extends CustomPainter {
         oldDelegate.vertices.length != vertices.length ||
         oldDelegate.faces.length != faces.length;
   }
+}
+
+class _ResetMuscleMapIntent extends Intent {
+  const _ResetMuscleMapIntent();
 }

@@ -273,27 +273,36 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                         SizedBox(
                           height: 180,
                           width: double.infinity,
-                          child: AnimatedBuilder(
-                            animation: Listenable.merge([
-                              _fluidController,
-                              _controlsTick,
-                            ]),
-                            builder: (context, child) {
-                              return RepaintBoundary(
-                                child: CustomPaint(
-                                  painter: _LiquidWavePainter(
-                                    waveProgress: _fluidController.value,
-                                    simTime:
-                                        _fluidController.value * 2.0 * math.pi,
-                                    fillLevel:
-                                        0.7 - (_workoutIntensity * 0.025),
-                                    sodiumDensity: _sodiumLoss / 1200.0,
-                                    colorCyan: _neonCyan,
-                                    colorPink: _neonPink,
-                                  ),
-                                ),
-                              );
-                            },
+                          child: Semantics(
+                            image: true,
+                            label:
+                                'Hydration osmolality wave gauge, sodium loss ${_sodiumLoss.round()} mg per liter, intensity ${_workoutIntensity.round()}',
+                            child: ExcludeSemantics(
+                              child: AnimatedBuilder(
+                                animation: Listenable.merge([
+                                  _fluidController,
+                                  _controlsTick,
+                                ]),
+                                builder: (context, child) {
+                                  return RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: _LiquidWavePainter(
+                                        waveProgress: _fluidController.value,
+                                        simTime:
+                                            _fluidController.value *
+                                            2.0 *
+                                            math.pi,
+                                        fillLevel:
+                                            0.7 - (_workoutIntensity * 0.025),
+                                        sodiumDensity: _sodiumLoss / 1200.0,
+                                        colorCyan: _neonCyan,
+                                        colorPink: _neonPink,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ),
                         Column(

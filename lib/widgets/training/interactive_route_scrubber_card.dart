@@ -281,7 +281,7 @@ class _InteractiveRouteScrubberCardState
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: _scrubberFocused
-                        ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                        ? Border.all(color: const Color(0xFF4DA3FF), width: 2.5)
                         : null,
                   ),
                   child: GestureDetector(

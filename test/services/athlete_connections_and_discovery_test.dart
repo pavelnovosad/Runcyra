@@ -239,6 +239,17 @@ void main() {
         await tester.tap(find.text('Zrušit sledování'));
         await tester.pumpAndSettle();
 
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(TextButton),
+              )
+              .last,
+        );
+        await tester.pumpAndSettle();
+
         expect(find.text('Petr Svoboda'), findsNothing);
         expect(find.text('Zatím nikoho nesledujete.'), findsOneWidget);
       },

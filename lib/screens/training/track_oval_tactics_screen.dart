@@ -328,37 +328,44 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
           SizedBox(
             height: 220,
             width: double.infinity,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  RepaintBoundary(
-                    child: CustomPaint(
-                      painter: TrackOvalVisualizerPainter(
-                        selectedLane: _selectedLane,
-                        selectedSectorIndex: _selectedSectorIndex,
-                        surfaceTheme: _surfaceTheme,
-                        showStaggers: true,
-                        showSectorCues: true,
-                        drawRunner: false,
-                      ),
-                    ),
-                  ),
-                  RepaintBoundary(
-                    child: AnimatedBuilder(
-                      animation: _runnerController,
-                      builder: (context, _) {
-                        return CustomPaint(
-                          painter: TrackOvalRunnerOverlayPainter(
+            child: Semantics(
+              image: true,
+              label:
+                  'Olympic track oval diagram, lane $_selectedLane${_selectedSectorIndex != null ? ', sector ${_selectedSectorIndex! + 1}' : ''}, radius ${plan.laneGeometry.radiusMeters.toStringAsFixed(2)} meters',
+              child: ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      RepaintBoundary(
+                        child: CustomPaint(
+                          painter: TrackOvalVisualizerPainter(
                             selectedLane: _selectedLane,
-                            runnerProgress: _runnerController.value,
+                            selectedSectorIndex: _selectedSectorIndex,
+                            surfaceTheme: _surfaceTheme,
+                            showStaggers: true,
+                            showSectorCues: true,
+                            drawRunner: false,
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                      RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _runnerController,
+                          builder: (context, _) {
+                            return CustomPaint(
+                              painter: TrackOvalRunnerOverlayPainter(
+                                selectedLane: _selectedLane,
+                                runnerProgress: _runnerController.value,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

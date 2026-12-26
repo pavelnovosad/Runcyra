@@ -200,13 +200,17 @@ class _RatingRing extends StatelessWidget {
         child: AnimatedBuilder(
           animation: ambient,
           builder: (BuildContext context, Widget? child) {
-            return CustomPaint(
-              painter: _RatingRingPainter(
-                value: overall / 99,
-                palette: palette,
-                sweep: ambient.value,
+            return Semantics(
+              image: true,
+              label: 'Overall rating $overall out of 99',
+              child: CustomPaint(
+                painter: _RatingRingPainter(
+                  value: overall / 99,
+                  palette: palette,
+                  sweep: ambient.value,
+                ),
+                child: ExcludeSemantics(child: child),
               ),
-              child: child,
             );
           },
           child: Center(
@@ -661,12 +665,19 @@ class _BranchTab extends StatelessWidget {
                     duration: const Duration(milliseconds: 620),
                     curve: Curves.easeOutCubic,
                     builder: (BuildContext context, double v, Widget? _) =>
-                        CustomPaint(
-                          size: const Size(30, 30),
-                          painter: _CompletionRingPainter(
-                            value: v,
-                            color: p.core,
-                            dim: !selected,
+                        Semantics(
+                          image: true,
+                          label:
+                              '${(constellation.completion * 100).round()}% complete',
+                          child: ExcludeSemantics(
+                            child: CustomPaint(
+                              size: const Size(30, 30),
+                              painter: _CompletionRingPainter(
+                                value: v,
+                                color: p.core,
+                                dim: !selected,
+                              ),
+                            ),
                           ),
                         ),
                   ),

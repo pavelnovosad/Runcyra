@@ -1906,10 +1906,17 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                             child: Stack(
                               children: [
                                 Positioned.fill(
-                                  child: CustomPaint(
-                                    painter: _MiniBodyPainter(
-                                      primaryMuscle: primaryMuscle,
-                                      secondaryMuscles: secondaryMuscles,
+                                  child: Semantics(
+                                    image: true,
+                                    label:
+                                        'Muscle heatmap diagram highlighting $primaryMuscle',
+                                    child: ExcludeSemantics(
+                                      child: CustomPaint(
+                                        painter: _MiniBodyPainter(
+                                          primaryMuscle: primaryMuscle,
+                                          secondaryMuscles: secondaryMuscles,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2397,12 +2404,19 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                       height: 110,
                       width: double.infinity,
                       margin: const EdgeInsets.symmetric(vertical: 4),
-                      child: RepaintBoundary(
-                        child: CustomPaint(
-                          painter: _BiochemicalChartPainter(
-                            scrubMinutes: _biochemScrubMinutes,
-                            totalLoad: totalLoad,
-                            animationValue: _animationController.value,
+                      child: Semantics(
+                        image: true,
+                        label:
+                            'Biochemical recovery curve at ${_biochemScrubMinutes.round()} minutes',
+                        child: ExcludeSemantics(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _BiochemicalChartPainter(
+                                scrubMinutes: _biochemScrubMinutes,
+                                totalLoad: totalLoad,
+                                animationValue: _animationController.value,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -2726,19 +2740,21 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
           SizedBox(
             width: 38,
             height: 38,
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _animationController,
-                builder: (context, child) {
-                  return CustomPaint(
-                    painter: _CelestialGemPainter(
-                      animationValue: _animationController.value,
-                      isBalanced: active,
-                      shapeType: shapeType,
-                      gemColor: color,
-                    ),
-                  );
-                },
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _animationController,
+                  builder: (context, child) {
+                    return CustomPaint(
+                      painter: _CelestialGemPainter(
+                        animationValue: _animationController.value,
+                        isBalanced: active,
+                        shapeType: shapeType,
+                        gemColor: color,
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

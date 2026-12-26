@@ -812,7 +812,16 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             border: _isFocused
-                ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                ? Border.all(color: const Color(0xFFFFFFFF), width: 2.5)
+                : null,
+            boxShadow: _isFocused
+                ? const <BoxShadow>[
+                    BoxShadow(
+                      color: Color(0xFF000000),
+                      blurRadius: 0,
+                      spreadRadius: 2.5,
+                    ),
+                  ]
                 : null,
           ),
           child: gesture,

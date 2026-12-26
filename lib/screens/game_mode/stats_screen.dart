@@ -235,26 +235,33 @@ class _StatsScreenState extends State<StatsScreen> {
           const SizedBox(height: 16),
           SizedBox(
             height: 200,
-            child: CustomPaint(
-              painter: _RadarPainter(
-                values: [
-                  data.speedLevel / 20.0,
-                  data.enduranceLevel / 20.0,
-                  data.strengthLevel / 20.0,
-                  data.techniqueLevel / 20.0,
-                  data.mentalLevel / 20.0,
-                  data.prestige / 100.0,
-                ],
-                labels: [
-                  'Speed'.tr(),
-                  'Endurance'.tr(),
-                  'Strength'.tr(),
-                  'Technique'.tr(),
-                  'Mental'.tr(),
-                  'PRESTIGE'.tr(),
-                ],
+            child: Semantics(
+              image: true,
+              label:
+                  'Ability profile radar chart: speed ${data.speedLevel}, endurance ${data.enduranceLevel}, strength ${data.strengthLevel}, technique ${data.techniqueLevel}, mental ${data.mentalLevel}, prestige ${data.prestige}',
+              child: ExcludeSemantics(
+                child: CustomPaint(
+                  painter: _RadarPainter(
+                    values: [
+                      data.speedLevel / 20.0,
+                      data.enduranceLevel / 20.0,
+                      data.strengthLevel / 20.0,
+                      data.techniqueLevel / 20.0,
+                      data.mentalLevel / 20.0,
+                      data.prestige / 100.0,
+                    ],
+                    labels: [
+                      'Speed'.tr(),
+                      'Endurance'.tr(),
+                      'Strength'.tr(),
+                      'Technique'.tr(),
+                      'Mental'.tr(),
+                      'PRESTIGE'.tr(),
+                    ],
+                  ),
+                  size: const Size.fromHeight(200),
+                ),
               ),
-              size: const Size.fromHeight(200),
             ),
           ),
         ],

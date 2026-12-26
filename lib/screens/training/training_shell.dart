@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
@@ -33,6 +34,7 @@ class _TrainingShellState extends State<TrainingShell> {
   ];
 
   int _currentIndex = 0;
+  late final FocusNode _trainingContentFocusNode;
   late final List<bool> _loadedScreens;
   late final List<Widget?> _screenCache;
   late final List<int> _screenRevisions;
@@ -40,6 +42,7 @@ class _TrainingShellState extends State<TrainingShell> {
   @override
   void initState() {
     super.initState();
+    _trainingContentFocusNode = FocusNode(debugLabel: 'TrainingContent');
     _loadedScreens = List<bool>.filled(_tabs.length, false);
     _screenCache = List<Widget?>.filled(_tabs.length, null);
     _screenRevisions = List<int>.filled(_tabs.length, -1);
@@ -68,6 +71,7 @@ class _TrainingShellState extends State<TrainingShell> {
 
   @override
   void dispose() {
+    _trainingContentFocusNode.dispose();
     if (kDebugMode) {
       debugPreviewNavNotifier.removeListener(_handleDebugPreviewNav);
     }
@@ -126,117 +130,268 @@ class _TrainingShellState extends State<TrainingShell> {
           });
         }
       },
-      child: Scaffold(
-        backgroundColor: AppTheme.shellBackground,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              // Live Training Bar (Presence of friends currently training)
-              const LiveTrainingBar(),
-              // Native Apple iOS Light Segmented Control
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                child: Container(
-                  height: 38,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: AppTheme.shellSurfaceAlt,
-                    borderRadius: BorderRadius.circular(12),
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.keyT, alt: true): () =>
+              _trainingContentFocusNode.requestFocus(),
+        },
+        child: Scaffold(
+          backgroundColor: AppTheme.shellBackground,
+          body: SafeArea(
+            bottom: false,
+            child: FocusTraversalGroup(
+              policy: OrderedTraversalPolicy(),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      sortKey: const OrdinalSortKey(-1.0),
+                      child: FocusTraversalOrder(
+                        order: const NumericFocusOrder(-1.0),
+                        child: _SkipToTrainingContentButton(
+                          onActivate: () =>
+                              _trainingContentFocusNode.requestFocus(),
+                        ),
+                      ),
+                    ),
                   ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final thumbWidth = constraints.maxWidth / _tabs.length;
-                      return Stack(
-                        children: [
-                          AnimatedPositioned(
-                            duration: AppMotion.adapt(
-                              context,
-                              const Duration(milliseconds: 220),
-                            ),
-                            curve: AppMotion.emphasizedDecelerate,
-                            left: _currentIndex * thumbWidth,
-                            top: 0,
-                            bottom: 0,
-                            width: thumbWidth,
-                            child: IgnorePointer(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: AppTheme.shellSurface,
-                                  borderRadius: BorderRadius.circular(9),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.08,
-                                      ),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          Row(
-                            children: List.generate(_tabs.length, (i) {
-                              final selected = _currentIndex == i;
-                              return Expanded(
-                                child: CyraFocusableTap(
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    setState(() {
-                                      _loadedScreens[i] = true;
-                                      _currentIndex = i;
-                                    });
-                                  },
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Center(
-                                    child: AnimatedDefaultTextStyle(
-                                      duration: AppMotion.adapt(
-                                        context,
-                                        const Duration(milliseconds: 160),
-                                      ),
-                                      style: TextStyle(
-                                        color: selected
-                                            ? AppTheme.shellText
-                                            : AppTheme.shellMuted,
-                                        fontSize: 12.5,
-                                        fontWeight: selected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        letterSpacing: -0.1,
-                                      ),
-                                      child: Text(
-                                        _tabs[i].tr(context),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                  // Live Training Bar (Presence of friends currently training)
+                  const LiveTrainingBar(),
+                  // Native Apple iOS Light Segmented Control
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                    child: Semantics(
+                      role: SemanticsRole.tabBar,
+                      container: true,
+                      label: 'Training sections',
+                      child: Container(
+                        height: 38,
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: AppTheme.shellSurfaceAlt,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final thumbWidth =
+                                constraints.maxWidth / _tabs.length;
+                            return Stack(
+                              children: [
+                                AnimatedPositioned(
+                                  duration: AppMotion.adapt(
+                                    context,
+                                    const Duration(milliseconds: 220),
+                                  ),
+                                  curve: AppMotion.emphasizedDecelerate,
+                                  left: _currentIndex * thumbWidth,
+                                  top: 0,
+                                  bottom: 0,
+                                  width: thumbWidth,
+                                  child: IgnorePointer(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.shellSurface,
+                                        borderRadius: BorderRadius.circular(9),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.08,
+                                            ),
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ),
-                              );
-                            }),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ShellTabTransition(
-                  index: _currentIndex,
-                  travel: 14.0,
-                  child: IndexedStack(
-                    index: _currentIndex,
-                    children: List<Widget>.generate(
-                      _tabs.length,
-                      (index) => _resolveScreen(index),
+                                Row(
+                                  children: List.generate(_tabs.length, (i) {
+                                    final selected = _currentIndex == i;
+                                    return Expanded(
+                                      child: Semantics(
+                                        role: SemanticsRole.tab,
+                                        selected: selected,
+                                        button: true,
+                                        label: _tabs[i].tr(context),
+                                        child: CyraFocusableTap(
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            setState(() {
+                                              _loadedScreens[i] = true;
+                                              _currentIndex = i;
+                                            });
+                                          },
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Center(
+                                            child: AnimatedDefaultTextStyle(
+                                              duration: AppMotion.adapt(
+                                                context,
+                                                const Duration(
+                                                  milliseconds: 160,
+                                                ),
+                                              ),
+                                              style: TextStyle(
+                                                color: selected
+                                                    ? AppTheme.shellText
+                                                    : AppTheme.shellMuted,
+                                                fontSize: 12.5,
+                                                fontWeight: selected
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                                letterSpacing: -0.1,
+                                              ),
+                                              child: Text(
+                                                _tabs[i].tr(context),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
                     ),
                   ),
+                  Expanded(
+                    child: Semantics(
+                      role: SemanticsRole.tabPanel,
+                      container: true,
+                      label: 'Training content',
+                      child: Focus(
+                        focusNode: _trainingContentFocusNode,
+                        canRequestFocus: true,
+                        child: ListenableBuilder(
+                          listenable: _trainingContentFocusNode,
+                          builder: (context, child) {
+                            return DecoratedBox(
+                              position: DecorationPosition.foreground,
+                              decoration:
+                                  _trainingContentFocusNode.hasPrimaryFocus
+                                  ? BoxDecoration(
+                                      border: Border.all(
+                                        color: const Color(0xFF0055CC),
+                                        width: 2.5,
+                                      ),
+                                    )
+                                  : const BoxDecoration(),
+                              child: child,
+                            );
+                          },
+                          child: ShellTabTransition(
+                            index: _currentIndex,
+                            travel: 14.0,
+                            child: IndexedStack(
+                              index: _currentIndex,
+                              children: List<Widget>.generate(
+                                _tabs.length,
+                                (index) => _resolveScreen(index),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SkipToTrainingContentButton extends StatefulWidget {
+  const _SkipToTrainingContentButton({required this.onActivate});
+
+  final VoidCallback onActivate;
+
+  @override
+  State<_SkipToTrainingContentButton> createState() =>
+      _SkipToTrainingContentButtonState();
+}
+
+class _SkipToTrainingContentButtonState
+    extends State<_SkipToTrainingContentButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusableActionDetector(
+      onShowFocusHighlight: (focused) {
+        if (_focused != focused && mounted) {
+          setState(() => _focused = focused);
+        }
+      },
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+      },
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            widget.onActivate();
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        button: true,
+        label: 'Skip to training content',
+        child: ExcludeSemantics(
+          child: Opacity(
+            opacity: _focused ? 1.0 : 0.0,
+            child: IgnorePointer(
+              ignoring: !_focused,
+              child: GestureDetector(
+                onTap: widget.onActivate,
+                child: Container(
+                  constraints: _focused
+                      ? const BoxConstraints(minHeight: 44, minWidth: 44)
+                      : const BoxConstraints.tightFor(width: 1, height: 1),
+                  margin: _focused
+                      ? const EdgeInsets.fromLTRB(16, 4, 16, 2)
+                      : EdgeInsets.zero,
+                  padding: _focused
+                      ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
+                      : EdgeInsets.zero,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0055CC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: _focused
+                        ? const <BoxShadow>[
+                            BoxShadow(
+                              color: Color(0xFF000000),
+                              blurRadius: 0,
+                              spreadRadius: 2,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: _focused
+                      ? const Text(
+                          'Skip to training content',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

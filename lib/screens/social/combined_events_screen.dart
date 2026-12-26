@@ -776,16 +776,23 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
           ],
           SizedBox(
             height: 140,
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _animationController,
-                builder: (context, child) {
-                  return CustomPaint(
-                    painter: _CombinedGaugePainter(
-                      pointerValue: _animationController.value,
-                    ),
-                  );
-                },
+            child: Semantics(
+              image: true,
+              label:
+                  'Combined events timing gauge${_timingFeedback.isNotEmpty ? ': $_timingFeedback' : ''}',
+              child: ExcludeSemantics(
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _animationController,
+                    builder: (context, child) {
+                      return CustomPaint(
+                        painter: _CombinedGaugePainter(
+                          pointerValue: _animationController.value,
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),

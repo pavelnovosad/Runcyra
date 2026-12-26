@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -756,12 +757,30 @@ class _MainShellState extends State<MainShell> {
     );
 
     final focusedBody = Semantics(
+      role: SemanticsRole.tabPanel,
       container: true,
       label: 'Main content',
       child: Focus(
         focusNode: _mainContentFocusNode,
         canRequestFocus: true,
-        child: bodyContent,
+        child: ListenableBuilder(
+          listenable: _mainContentFocusNode,
+          builder: (context, child) {
+            return DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: _mainContentFocusNode.hasPrimaryFocus
+                  ? BoxDecoration(
+                      border: Border.all(
+                        color: const Color(0xFF0055CC),
+                        width: 2.5,
+                      ),
+                    )
+                  : const BoxDecoration(),
+              child: child,
+            );
+          },
+          child: bodyContent,
+        ),
       ),
     );
 
@@ -902,10 +921,16 @@ class _MainShellState extends State<MainShell> {
               Positioned(
                 top: 8,
                 left: 8,
-                child: FocusTraversalOrder(
-                  order: const NumericFocusOrder(-1.0),
-                  child: _SkipToMainContentButton(
-                    onActivate: () => _mainContentFocusNode.requestFocus(),
+                child: ExcludeFocus(
+                  excluding: _showSpotlight,
+                  child: Semantics(
+                    sortKey: const OrdinalSortKey(-1.0),
+                    child: FocusTraversalOrder(
+                      order: const NumericFocusOrder(-1.0),
+                      child: _SkipToMainContentButton(
+                        onActivate: () => _mainContentFocusNode.requestFocus(),
+                      ),
+                    ),
                   ),
                 ),
               ),

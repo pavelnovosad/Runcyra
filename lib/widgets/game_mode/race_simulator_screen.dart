@@ -3040,7 +3040,16 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(30),
               border: _arenaFocused
-                  ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                  ? Border.all(color: const Color(0xFFFFFFFF), width: 2.5)
+                  : null,
+              boxShadow: _arenaFocused
+                  ? const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0xFF000000),
+                        blurRadius: 0,
+                        spreadRadius: 2.5,
+                      ),
+                    ]
                   : null,
             ),
             child: Semantics(

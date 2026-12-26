@@ -312,24 +312,33 @@ class _AltitudeAcclimatizationScreenState
                     SizedBox(
                       height: 180,
                       width: double.infinity,
-                      child: RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: Listenable.merge([
-                            _particleController,
-                            _controlsTick,
-                          ]),
-                          builder: (context, child) {
-                            return CustomPaint(
-                              painter: _AltitudeHorizonPainter(
-                                particlePhase:
-                                    _particleController.value * 2.0 * math.pi,
-                                altitude: _altitudeMeters,
-                                colorCyan: _neonCyan,
-                                colorPurple: _neonPurple,
-                                colorPink: _neonPink,
-                              ),
-                            );
-                          },
+                      child: Semantics(
+                        image: true,
+                        label:
+                            'Altitude acclimatization horizon chart at ${_altitudeMeters.round()} meters',
+                        child: ExcludeSemantics(
+                          child: RepaintBoundary(
+                            child: AnimatedBuilder(
+                              animation: Listenable.merge([
+                                _particleController,
+                                _controlsTick,
+                              ]),
+                              builder: (context, child) {
+                                return CustomPaint(
+                                  painter: _AltitudeHorizonPainter(
+                                    particlePhase:
+                                        _particleController.value *
+                                        2.0 *
+                                        math.pi,
+                                    altitude: _altitudeMeters,
+                                    colorCyan: _neonCyan,
+                                    colorPurple: _neonPurple,
+                                    colorPink: _neonPink,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
                         ),
                       ),
                     ),
