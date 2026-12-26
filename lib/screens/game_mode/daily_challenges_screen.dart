@@ -89,33 +89,40 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
       appBar: _buildAppBar(),
       body: SafeArea(
         top: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
-                16,
-                12,
+        child: CyraFocusVisibilityScope(
+          topObscuredHeight:
+              MediaQuery.paddingOf(context).top + kToolbarHeight + 48.0,
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
+                  16,
+                  12,
+                ),
+                child: _buildHeroCard(
+                  dailyComplete: dailyComplete,
+                  weeklyComplete: weeklyComplete,
+                ),
               ),
-              child: _buildHeroCard(
-                dailyComplete: dailyComplete,
-                weeklyComplete: weeklyComplete,
+              Expanded(
+                child: TabBarView(
+                  controller: _tabCtrl,
+                  children: [
+                    _buildList(
+                      _daily,
+                      emptyMsg: 'No daily challenges available',
+                    ),
+                    _buildList(
+                      _weekly,
+                      emptyMsg: 'No weekly challenges available',
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabCtrl,
-                children: [
-                  _buildList(_daily, emptyMsg: 'No daily challenges available'),
-                  _buildList(
-                    _weekly,
-                    emptyMsg: 'No weekly challenges available',
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

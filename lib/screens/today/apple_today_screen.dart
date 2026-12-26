@@ -2003,7 +2003,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                   sliver: SliverToBoxAdapter(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        final isDesktopBento = constraints.maxWidth >= 1024;
+                        final isDesktopBento = constraints.maxWidth >= 960;
                         final leftColumnChildren = <Widget>[
                           _TodayPrimaryActionBar(
                             onStartRun: () =>

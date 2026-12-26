@@ -308,7 +308,7 @@ class _Special3DEffectsShowcaseScreenState
               Container(
                 height: 320.0,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0B132B),
+                  color: AppTheme.shellSurfaceAlt,
                   borderRadius: BorderRadius.circular(16.0),
                   border: Border.all(
                     color: const Color(0xFF00D1FA).withValues(alpha: 0.3),
@@ -464,7 +464,7 @@ class _Special3DEffectsShowcaseScreenState
       children: [
         Text(
           label,
-          style: const TextStyle(color: Colors.white70, fontSize: 11.0),
+          style: const TextStyle(color: AppTheme.shellMuted, fontSize: 11.0),
         ),
         const SizedBox(width: 4.0),
         Switch.adaptive(
@@ -507,7 +507,7 @@ class _Special3DEffectsShowcaseScreenState
                     Text(
                       'Cadence: ${runnerCadence.toInt()} SPM'.tr(),
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 12.0,
                         fontWeight: FontWeight.bold,
                       ),
@@ -577,7 +577,7 @@ class _Special3DEffectsShowcaseScreenState
                       'Pronation Angle: ${pronationAngle.toStringAsFixed(1)}°'
                           .tr(),
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 12.0,
                         fontWeight: FontWeight.bold,
                       ),
@@ -603,8 +603,8 @@ class _Special3DEffectsShowcaseScreenState
                   min: -15.0,
                   max: 15.0,
                   divisions: 30,
-                  activeColor: const Color(0xFF00D1FA),
-                  inactiveColor: const Color(0xFF1E293B),
+                  activeColor: const Color(0xFF0055CC),
+                  inactiveColor: const Color(0xFFE5E5EA),
                   onChanged: (val) => _showcasePronationNotifier.value = val,
                 ),
               ],
@@ -793,7 +793,7 @@ class _Special3DEffectsShowcaseScreenState
         const SizedBox(width: 4),
         Text(
           label.tr(),
-          style: const TextStyle(color: Colors.white70, fontSize: 10.0),
+          style: const TextStyle(color: AppTheme.shellMuted, fontSize: 10.0),
         ),
       ],
     );
@@ -1119,7 +1119,7 @@ class _Special3DEffectsShowcaseScreenState
                       item['title'] as String,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontWeight: FontWeight.bold,
                         fontSize: 14.0,
                       ),
@@ -1129,7 +1129,7 @@ class _Special3DEffectsShowcaseScreenState
                       item['sub'] as String,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.white60,
+                        color: AppTheme.shellMuted,
                         fontSize: 10.0,
                       ),
                     ),
@@ -1332,13 +1332,13 @@ class _Special3DEffectsShowcaseScreenState
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray,
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: color, width: 1.5),
+        border: Border.all(color: color.withValues(alpha: 0.45), width: 1.5),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: 0.2), const Color(0xFF0B132B)],
+          colors: [color.withValues(alpha: 0.10), AppTheme.shellSurfaceAlt],
         ),
       ),
       padding: const EdgeInsets.all(16.0),
@@ -1362,7 +1362,10 @@ class _Special3DEffectsShowcaseScreenState
                 const SizedBox(height: 4.0),
                 Text(
                   sub,
-                  style: const TextStyle(color: Colors.white70, fontSize: 10.0),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 10.0,
+                  ),
                 ),
               ],
             ),

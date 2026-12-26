@@ -12,6 +12,7 @@ import '../../services/gamification/weekly_league_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/training_service.dart';
 import '../../widgets/gamification/streak_wager_modal.dart';
+import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
 
@@ -96,65 +97,68 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0B0E), // Deep OLED stage
       appBar: _buildDuolingoAppBar(tier),
-      body: _isLoading && cohort == null
-          ? Center(
-              child: Semantics(
-                liveRegion: true,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  semanticsLabel: 'Loading'.tr(),
-                  color: const Color(0xFFFFD700),
+      body: CyraFocusVisibilityScope(
+        bottomObscuredHeight: 96.0,
+        child: _isLoading && cohort == null
+            ? Center(
+                child: Semantics(
+                  liveRegion: true,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    semanticsLabel: 'Loading'.tr(),
+                    color: const Color(0xFFFFD700),
+                  ),
                 ),
-              ),
-            )
-          : Stack(
-              children: [
-                RefreshIndicator(
-                  color: const Color(0xFFFFD700),
-                  backgroundColor: AppTheme.primaryLightGray,
-                  onRefresh: _loadData,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
+              )
+            : Stack(
+                children: [
+                  RefreshIndicator(
+                    color: const Color(0xFFFFD700),
+                    backgroundColor: AppTheme.primaryLightGray,
+                    onRefresh: _loadData,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 110),
+                      children: [
+                        // 1. DUOLINGO LEAGUE LADDER (Breadcrumbs of tiers)
+                        _buildLeagueLadder(tier),
+                        const SizedBox(height: 16),
+
+                        // 2. DUOLINGO "DOUBLE OR NOTHING" DISCIPLINE WAGER
+                        _buildDuolingoWagerCard(wager),
+                        const SizedBox(height: 20),
+
+                        // 3. DUOLINGO COMPETITIVE NUDGE (Rival ahead / gap alert)
+                        if (cohort != null && cohort.currentUser != null)
+                          _buildRivalryNudgeBanner(cohort),
+
+                        const SizedBox(height: 16),
+
+                        // 4. DUOLINGO TOP 3 PODIUM (Stupně vítězů)
+                        if (cohort != null && cohort.participants.length >= 3)
+                          _buildTop3Podium(cohort, tier),
+
+                        const SizedBox(height: 20),
+
+                        // 5. 30-RUNNER LIVE COHORT LEADERBOARD
+                        if (cohort != null) _buildCohortStandings(cohort, tier),
+                      ],
                     ),
-                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 110),
-                    children: [
-                      // 1. DUOLINGO LEAGUE LADDER (Breadcrumbs of tiers)
-                      _buildLeagueLadder(tier),
-                      const SizedBox(height: 16),
-
-                      // 2. DUOLINGO "DOUBLE OR NOTHING" DISCIPLINE WAGER
-                      _buildDuolingoWagerCard(wager),
-                      const SizedBox(height: 20),
-
-                      // 3. DUOLINGO COMPETITIVE NUDGE (Rival ahead / gap alert)
-                      if (cohort != null && cohort.currentUser != null)
-                        _buildRivalryNudgeBanner(cohort),
-
-                      const SizedBox(height: 16),
-
-                      // 4. DUOLINGO TOP 3 PODIUM (Stupně vítězů)
-                      if (cohort != null && cohort.participants.length >= 3)
-                        _buildTop3Podium(cohort, tier),
-
-                      const SizedBox(height: 20),
-
-                      // 5. 30-RUNNER LIVE COHORT LEADERBOARD
-                      if (cohort != null) _buildCohortStandings(cohort, tier),
-                    ],
                   ),
-                ),
 
-                // DUOLINGO FLOATING STICKY USER POSITION
-                if (cohort != null && cohort.currentUser != null)
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 16,
-                    child: _buildStickyUserBar(cohort.currentUser!, tier),
-                  ),
-              ],
-            ),
+                  // DUOLINGO FLOATING STICKY USER POSITION
+                  if (cohort != null && cohort.currentUser != null)
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 16,
+                      child: _buildStickyUserBar(cohort.currentUser!, tier),
+                    ),
+                ],
+              ),
+      ),
     );
   }
 

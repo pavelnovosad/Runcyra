@@ -555,254 +555,262 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
       body: SafeArea(
-        child: Column(
-          children: [
-            // Header Row
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-              child: Row(
-                children: [
-                  CircularUtilityButton(
-                    semanticLabel: 'Back'.tr(),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new,
-                      color: _textPrimary,
-                      size: 16,
-                    ),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'AI Coach Chat'.tr(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: _textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 17,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _isBackendConnected == false
-                                ? const Color(0xFFD97706)
-                                : (_isBackendConnected == true
-                                      ? const Color(0xFF059669)
-                                      : const Color(0xFF8E8E93)),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            _isBackendConnected == false
-                                ? 'Offline'.tr(context)
-                                : (_isBackendConnected == true
-                                      ? 'Online'.tr(context)
-                                      : 'AI'),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  CircularUtilityButton(
-                    semanticLabel: 'New chat'.tr(),
-                    icon: const Icon(
-                      Icons.add_comment_rounded,
-                      color: _textPrimary,
-                      size: 18,
-                    ),
-                    onTap: () {
-                      setState(() {
-                        _currentSession = null;
-                        _messages = [];
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-            // Persona Selector
-            _buildPersonaSelector(),
-
-            // Session Selector Dropdown (Top-lit obsidian)
-            if (_sessions.isNotEmpty && !_isLoadingSessions)
+        child: CyraFocusVisibilityScope(
+          bottomObscuredHeight: 76.0,
+          child: Column(
+            children: [
+              // Header Row
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 6.0,
-                ),
-                child: CyraCard(
-                  elevation: CyraElevation.e1,
-                  radius: 16,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 2,
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<ChatSession>(
-                      value: _currentSession,
-                      dropdownColor: AppTheme.shellSurface,
-                      isExpanded: true,
-                      hint: Text(
-                        'Vyberte konverzaci...'.tr(),
-                        style: const TextStyle(color: _textMuted, fontSize: 13),
-                      ),
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                child: Row(
+                  children: [
+                    CircularUtilityButton(
+                      semanticLabel: 'Back'.tr(),
                       icon: const Icon(
-                        Icons.keyboard_arrow_down,
-                        color: _textMuted,
+                        Icons.arrow_back_ios_new,
+                        color: _textPrimary,
+                        size: 16,
                       ),
-                      items: _sessions.map((session) {
-                        return DropdownMenuItem<ChatSession>(
-                          value: session,
-                          child: Text(
-                            session.title,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: _textPrimary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (session) {
-                        if (session != null) {
-                          HapticService.selection();
-                          setState(() {
-                            _currentSession = session;
-                          });
-                          _loadMessages(session.id);
-                        }
+                      onTap: () {
+                        Navigator.of(context).pop();
                       },
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'AI Coach Chat'.tr(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: _textPrimary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 17,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: _isBackendConnected == false
+                                  ? const Color(0xFFD97706)
+                                  : (_isBackendConnected == true
+                                        ? const Color(0xFF059669)
+                                        : const Color(0xFF8E8E93)),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              _isBackendConnected == false
+                                  ? 'Offline'.tr(context)
+                                  : (_isBackendConnected == true
+                                        ? 'Online'.tr(context)
+                                        : 'AI'),
+                              style: const TextStyle(
+                                color: _textMuted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    CircularUtilityButton(
+                      semanticLabel: 'New chat'.tr(),
+                      icon: const Icon(
+                        Icons.add_comment_rounded,
+                        color: _textPrimary,
+                        size: 18,
+                      ),
+                      onTap: () {
+                        setState(() {
+                          _currentSession = null;
+                          _messages = [];
+                        });
+                      },
+                    ),
+                  ],
                 ),
               ),
 
-            // Messages List View
-            Expanded(
-              child: Stack(
-                children: [
-                  _isLoadingSessions || _isLoadingMessages
-                      ? Center(
-                          child: Semantics(
-                            liveRegion: true,
-                            label: 'Loading'.tr(context),
-                            child: CircularProgressIndicator(
-                              color: AppTheme.blueAccent,
-                              semanticsLabel: 'Loading'.tr(context),
-                            ),
+              // Persona Selector
+              _buildPersonaSelector(),
+
+              // Session Selector Dropdown (Top-lit obsidian)
+              if (_sessions.isNotEmpty && !_isLoadingSessions)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 6.0,
+                  ),
+                  child: CyraCard(
+                    elevation: CyraElevation.e1,
+                    radius: 16,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 2,
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<ChatSession>(
+                        value: _currentSession,
+                        dropdownColor: AppTheme.shellSurface,
+                        isExpanded: true,
+                        hint: Text(
+                          'Vyberte konverzaci...'.tr(),
+                          style: const TextStyle(
+                            color: _textMuted,
+                            fontSize: 13,
                           ),
-                        )
-                      : _messages.isEmpty
-                      ? _buildEmptyState()
-                      : ListView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.fromLTRB(
-                            16.0,
-                            16.0,
-                            16.0,
-                            28.0,
-                          ),
-                          itemCount: _messages.length,
-                          itemBuilder: (context, index) {
-                            final msg = _messages[index];
-                            final isCoach = msg.sender == 'coach';
-                            return _buildMessageBubble(msg, isCoach);
-                          },
                         ),
-                  if (_showJumpToLatest && _messages.isNotEmpty)
-                    Positioned(
-                      bottom: 10,
-                      left: 0,
-                      right: 0,
-                      child: Center(
-                        child: CyraFocusableTap(
-                          onTap: () {
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down,
+                          color: _textMuted,
+                        ),
+                        items: _sessions.map((session) {
+                          return DropdownMenuItem<ChatSession>(
+                            value: session,
+                            child: Text(
+                              session.title,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: _textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (session) {
+                          if (session != null) {
                             HapticService.selection();
-                            _scrollToBottom(force: true);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 7,
+                            setState(() {
+                              _currentSession = session;
+                            });
+                            _loadMessages(session.id);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Messages List View
+              Expanded(
+                child: Stack(
+                  children: [
+                    _isLoadingSessions || _isLoadingMessages
+                        ? Center(
+                            child: Semantics(
+                              liveRegion: true,
+                              label: 'Loading'.tr(context),
+                              child: CircularProgressIndicator(
+                                color: AppTheme.blueAccent,
+                                semanticsLabel: 'Loading'.tr(context),
+                              ),
                             ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.shellSurface,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: AppTheme.shellBorder),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+                          )
+                        : _messages.isEmpty
+                        ? _buildEmptyState()
+                        : ListView.builder(
+                            controller: _scrollController,
+                            padding: const EdgeInsets.fromLTRB(
+                              16.0,
+                              16.0,
+                              16.0,
+                              28.0,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.arrow_downward_rounded,
-                                  size: 14,
-                                  color: _textPrimary,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Latest'.tr(context),
-                                  style: const TextStyle(
-                                    color: _textPrimary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                            itemCount: _messages.length,
+                            itemBuilder: (context, index) {
+                              final msg = _messages[index];
+                              final isCoach = msg.sender == 'coach';
+                              return _buildMessageBubble(msg, isCoach);
+                            },
+                          ),
+                    if (_showJumpToLatest && _messages.isNotEmpty)
+                      Positioned(
+                        bottom: 10,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: CyraFocusableTap(
+                            onTap: () {
+                              HapticService.selection();
+                              _scrollToBottom(force: true);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.shellSurface,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: AppTheme.shellBorder),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.08),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.arrow_downward_rounded,
+                                    size: 14,
+                                    color: _textPrimary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Latest'.tr(context),
+                                    style: const TextStyle(
+                                      color: _textPrimary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-            ),
-
-            // 21st.dev-style Thinking Pill
-            if (_isSending)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                child: Semantics(
-                  liveRegion: true,
-                  container: true,
-                  child: const Center(child: _CoachThinkingPill()),
+                  ],
                 ),
               ),
 
-            // Suggestion Chips (only when chat is empty or fresh)
-            if (_messages.isEmpty && !_isLoadingSessions && !_isLoadingMessages)
-              _buildSuggestionsDeck(),
+              // 21st.dev-style Thinking Pill
+              if (_isSending)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Semantics(
+                    liveRegion: true,
+                    container: true,
+                    child: const Center(child: _CoachThinkingPill()),
+                  ),
+                ),
 
-            // Floating Frosted Pill Composer
-            _buildInputDock(),
-          ],
+              // Suggestion Chips (only when chat is empty or fresh)
+              if (_messages.isEmpty &&
+                  !_isLoadingSessions &&
+                  !_isLoadingMessages)
+                _buildSuggestionsDeck(),
+
+              // Floating Frosted Pill Composer
+              _buildInputDock(),
+            ],
+          ),
         ),
       ),
     );
