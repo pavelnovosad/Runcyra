@@ -6179,6 +6179,7 @@ class _Vo2TrendChart extends StatefulWidget {
 
 class _Vo2TrendChartState extends State<_Vo2TrendChart> {
   int? _selectedIndex;
+  bool _vo2ChartFocused = false;
 
   @override
   void initState() {
@@ -6250,40 +6251,92 @@ class _Vo2TrendChartState extends State<_Vo2TrendChart> {
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              return CyraFocusableTap(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (details) {
-                  HapticService.selection();
-                  if (points.length == 1) {
-                    setState(() => _selectedIndex = 0);
-                    return;
+              return FocusableActionDetector(
+                onShowFocusHighlight: (focused) {
+                  if (_vo2ChartFocused != focused && mounted) {
+                    setState(() => _vo2ChartFocused = focused);
                   }
-                  final localX = details.localPosition.dx.clamp(
-                    0.0,
-                    constraints.maxWidth,
-                  );
-                  final ratio = constraints.maxWidth <= 0
-                      ? 0.0
-                      : localX / constraints.maxWidth;
-                  final index = (ratio * (points.length - 1)).round().clamp(
-                    0,
-                    points.length - 1,
-                  );
-                  setState(() => _selectedIndex = index);
                 },
-                child: Semantics(
-                  image: true,
-                  label:
-                      'VO2 max trend chart, ${points.length} readings, '
-                      'selected ${points[selectedIndex].vo2max.toStringAsFixed(1)}',
-                  child: CustomPaint(
-                    size: const Size(double.infinity, 140),
-                    painter: _Vo2TrendPainter(
-                      points: points,
-                      minValue: paddedMin,
-                      maxValue: paddedMax,
-                      lineColor: widget.lineColor,
-                      selectedIndex: selectedIndex,
+                shortcuts: const <ShortcutActivator, Intent>{
+                  SingleActivator(LogicalKeyboardKey.arrowLeft):
+                      DirectionalFocusIntent(TraversalDirection.left),
+                  SingleActivator(LogicalKeyboardKey.arrowRight):
+                      DirectionalFocusIntent(TraversalDirection.right),
+                  SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+                  SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+                },
+                actions: <Type, Action<Intent>>{
+                  DirectionalFocusIntent:
+                      CallbackAction<DirectionalFocusIntent>(
+                        onInvoke: (intent) {
+                          final step =
+                              intent.direction == TraversalDirection.right
+                              ? 1
+                              : -1;
+                          HapticService.selection();
+                          setState(() {
+                            _selectedIndex = (selectedIndex + step).clamp(
+                              0,
+                              points.length - 1,
+                            );
+                          });
+                          return null;
+                        },
+                      ),
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) {
+                      HapticService.selection();
+                      setState(() {
+                        _selectedIndex = (selectedIndex + 1) % points.length;
+                      });
+                      return null;
+                    },
+                  ),
+                },
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: _vo2ChartFocused
+                        ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                        : null,
+                  ),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (details) {
+                      HapticService.selection();
+                      if (points.length == 1) {
+                        setState(() => _selectedIndex = 0);
+                        return;
+                      }
+                      final localX = details.localPosition.dx.clamp(
+                        0.0,
+                        constraints.maxWidth,
+                      );
+                      final ratio = constraints.maxWidth <= 0
+                          ? 0.0
+                          : localX / constraints.maxWidth;
+                      final index = (ratio * (points.length - 1)).round().clamp(
+                        0,
+                        points.length - 1,
+                      );
+                      setState(() => _selectedIndex = index);
+                    },
+                    child: Semantics(
+                      image: true,
+                      label:
+                          'VO2 max trend chart, ${points.length} readings, '
+                          'selected ${points[selectedIndex].vo2max.toStringAsFixed(1)}',
+                      child: CustomPaint(
+                        size: const Size(double.infinity, 140),
+                        painter: _Vo2TrendPainter(
+                          points: points,
+                          minValue: paddedMin,
+                          maxValue: paddedMax,
+                          lineColor: widget.lineColor,
+                          selectedIndex: selectedIndex,
+                        ),
+                      ),
                     ),
                   ),
                 ),

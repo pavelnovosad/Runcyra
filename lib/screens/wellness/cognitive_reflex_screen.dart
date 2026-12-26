@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../localization/app_strings.dart';
@@ -20,6 +21,7 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
   int _currentRound = 0;
   final int _totalRounds = 5;
   int _activeTileIndex = -1; // 0 to 8
+  bool _gridFocused = false;
 
   // Timing metrics
   DateTime? _tileSpawnTime;
@@ -223,41 +225,77 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
                     const SizedBox(height: 20),
 
                     // Reflex Grid CustomPainter and interactive taps
-                    CyraFocusableTap(
-                      onTapDown: (details) {
-                        if (!_isPlaying || _activeTileIndex == -1) return;
-                        final dx = details.localPosition.dx;
-                        final dy = details.localPosition.dy;
-
-                        // Map coordinates to 3x3 index
-                        final int col = (dx / 80).toInt().clamp(0, 2);
-                        final int row = (dy / 80).toInt().clamp(0, 2);
-                        final int index = row * 3 + col;
-                        _onTileTapped(index);
+                    FocusableActionDetector(
+                      onShowFocusHighlight: (focused) {
+                        if (_gridFocused != focused && mounted) {
+                          setState(() => _gridFocused = focused);
+                        }
                       },
-                      child: Center(
-                        child: SizedBox(
-                          height: 240,
-                          width: 240,
-                          child: Semantics(
-                            image: true,
-                            label:
-                                'Cognitive reflex 3 by 3 target grid, round ${_currentRound + 1} of $_totalRounds',
-                            child: ExcludeSemantics(
-                              child: AnimatedBuilder(
-                                animation: _pulseController,
-                                builder: (context, child) {
-                                  return RepaintBoundary(
-                                    child: CustomPaint(
-                                      painter: _ReflexGridPainter(
-                                        activeTileIndex: _activeTileIndex,
-                                        pulseValue: _pulseController.value,
-                                        colorCyan: _neonCyan,
-                                        colorPink: _neonPink,
-                                      ),
-                                    ),
-                                  );
-                                },
+                      shortcuts: const <ShortcutActivator, Intent>{
+                        SingleActivator(LogicalKeyboardKey.enter):
+                            ActivateIntent(),
+                        SingleActivator(LogicalKeyboardKey.space):
+                            ActivateIntent(),
+                      },
+                      actions: <Type, Action<Intent>>{
+                        ActivateIntent: CallbackAction<ActivateIntent>(
+                          onInvoke: (_) {
+                            if (_isPlaying && _activeTileIndex >= 0) {
+                              _onTileTapped(_activeTileIndex);
+                            }
+                            return null;
+                          },
+                        ),
+                      },
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: _gridFocused
+                              ? Border.all(
+                                  color: const Color(0xFF0055CC),
+                                  width: 2.5,
+                                )
+                              : null,
+                        ),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: (details) {
+                            if (!_isPlaying || _activeTileIndex == -1) return;
+                            final dx = details.localPosition.dx;
+                            final dy = details.localPosition.dy;
+
+                            // Map coordinates to 3x3 index
+                            final int col = (dx / 80).toInt().clamp(0, 2);
+                            final int row = (dy / 80).toInt().clamp(0, 2);
+                            final int index = row * 3 + col;
+                            _onTileTapped(index);
+                          },
+                          child: Center(
+                            child: SizedBox(
+                              height: 240,
+                              width: 240,
+                              child: Semantics(
+                                image: true,
+                                label:
+                                    'Cognitive reflex 3 by 3 target grid, round ${_currentRound + 1} of $_totalRounds',
+                                child: ExcludeSemantics(
+                                  child: AnimatedBuilder(
+                                    animation: _pulseController,
+                                    builder: (context, child) {
+                                      return RepaintBoundary(
+                                        child: CustomPaint(
+                                          painter: _ReflexGridPainter(
+                                            activeTileIndex: _activeTileIndex,
+                                            pulseValue: _pulseController.value,
+                                            colorCyan: _neonCyan,
+                                            colorPink: _neonPink,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
                               ),
                             ),
                           ),

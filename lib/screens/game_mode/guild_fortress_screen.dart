@@ -1,11 +1,11 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../localization/app_strings.dart';
-import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class GuildFortressScreen extends StatefulWidget {
   const GuildFortressScreen({super.key});
@@ -45,6 +45,13 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
   };
 
   String _selectedBuilding = 'CRYO';
+  bool _fortressFocused = false;
+  static const List<String> _buildingOrder = <String>[
+    'CRYO',
+    'PULSE',
+    'GATE',
+    'BANK',
+  ];
   int _userStaminaPoints = 380;
   final int _clanKilometers = 1420;
 
@@ -257,49 +264,116 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                     const SizedBox(height: 14),
 
                     // Isometric CustomPainter container
-                    CyraFocusableTap(
-                      onTapUp: (details) {
-                        HapticService.selection();
-                        // Click coordinates mapping to select buildings on map
-                        final dx = details.localPosition.dx;
-                        final dy = details.localPosition.dy;
-                        setState(() {
-                          // Very simple spatial grid mapping
-                          if (dx < 150 && dy < 120) {
-                            _selectedBuilding = 'CRYO';
-                          } else if (dx >= 150 && dy < 120) {
-                            _selectedBuilding = 'PULSE';
-                          } else if (dx < 150 && dy >= 120) {
-                            _selectedBuilding = 'GATE';
-                          } else {
-                            _selectedBuilding = 'BANK';
-                          }
-                        });
+                    FocusableActionDetector(
+                      onShowFocusHighlight: (focused) {
+                        if (_fortressFocused != focused && mounted) {
+                          setState(() => _fortressFocused = focused);
+                        }
                       },
-                      child: SizedBox(
-                        height: 200,
-                        width: double.infinity,
-                        child: Semantics(
-                          image: true,
-                          label:
-                              'Guild fortress map, selected $_selectedBuilding, Cryo level ${_buildings['CRYO']!['level']}, Pulse level ${_buildings['PULSE']!['level']}, Gate level ${_buildings['GATE']!['level']}, Bank level ${_buildings['BANK']!['level']}',
-                          child: ExcludeSemantics(
-                            child: RepaintBoundary(
-                              child: CustomPaint(
-                                painter: _IsometricFortressPainter(
-                                  selectedBuilding: _selectedBuilding,
-                                  cryoLevel:
-                                      _buildings['CRYO']!['level'] as int,
-                                  pulseLevel:
-                                      _buildings['PULSE']!['level'] as int,
-                                  gateLevel:
-                                      _buildings['GATE']!['level'] as int,
-                                  bankLevel:
-                                      _buildings['BANK']!['level'] as int,
-                                  colorCyan: _neonCyan,
-                                  colorPurple: _neonPurple,
-                                  colorGold: _neonGold,
-                                  colorPink: _neonPink,
+                      shortcuts: const <ShortcutActivator, Intent>{
+                        SingleActivator(LogicalKeyboardKey.enter):
+                            ActivateIntent(),
+                        SingleActivator(LogicalKeyboardKey.space):
+                            ActivateIntent(),
+                        SingleActivator(LogicalKeyboardKey.arrowLeft):
+                            DirectionalFocusIntent(TraversalDirection.left),
+                        SingleActivator(LogicalKeyboardKey.arrowRight):
+                            DirectionalFocusIntent(TraversalDirection.right),
+                      },
+                      actions: <Type, Action<Intent>>{
+                        ActivateIntent: CallbackAction<ActivateIntent>(
+                          onInvoke: (_) {
+                            HapticService.selection();
+                            final idx = _buildingOrder.indexOf(
+                              _selectedBuilding,
+                            );
+                            setState(() {
+                              _selectedBuilding =
+                                  _buildingOrder[(idx + 1) %
+                                      _buildingOrder.length];
+                            });
+                            return null;
+                          },
+                        ),
+                        DirectionalFocusIntent:
+                            CallbackAction<DirectionalFocusIntent>(
+                              onInvoke: (intent) {
+                                HapticService.selection();
+                                final idx = _buildingOrder.indexOf(
+                                  _selectedBuilding,
+                                );
+                                final step =
+                                    intent.direction == TraversalDirection.right
+                                    ? 1
+                                    : -1;
+                                setState(() {
+                                  _selectedBuilding =
+                                      _buildingOrder[(idx +
+                                              step +
+                                              _buildingOrder.length) %
+                                          _buildingOrder.length];
+                                });
+                                return null;
+                              },
+                            ),
+                      },
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: _fortressFocused
+                              ? Border.all(
+                                  color: const Color(0xFF0055CC),
+                                  width: 2.5,
+                                )
+                              : null,
+                        ),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: (details) {
+                            HapticService.selection();
+                            // Click coordinates mapping to select buildings on map
+                            final dx = details.localPosition.dx;
+                            final dy = details.localPosition.dy;
+                            setState(() {
+                              // Very simple spatial grid mapping
+                              if (dx < 150 && dy < 120) {
+                                _selectedBuilding = 'CRYO';
+                              } else if (dx >= 150 && dy < 120) {
+                                _selectedBuilding = 'PULSE';
+                              } else if (dx < 150 && dy >= 120) {
+                                _selectedBuilding = 'GATE';
+                              } else {
+                                _selectedBuilding = 'BANK';
+                              }
+                            });
+                          },
+                          child: SizedBox(
+                            height: 200,
+                            width: double.infinity,
+                            child: Semantics(
+                              image: true,
+                              label:
+                                  'Guild fortress map, selected $_selectedBuilding, Cryo level ${_buildings['CRYO']!['level']}, Pulse level ${_buildings['PULSE']!['level']}, Gate level ${_buildings['GATE']!['level']}, Bank level ${_buildings['BANK']!['level']}',
+                              child: ExcludeSemantics(
+                                child: RepaintBoundary(
+                                  child: CustomPaint(
+                                    painter: _IsometricFortressPainter(
+                                      selectedBuilding: _selectedBuilding,
+                                      cryoLevel:
+                                          _buildings['CRYO']!['level'] as int,
+                                      pulseLevel:
+                                          _buildings['PULSE']!['level'] as int,
+                                      gateLevel:
+                                          _buildings['GATE']!['level'] as int,
+                                      bankLevel:
+                                          _buildings['BANK']!['level'] as int,
+                                      colorCyan: _neonCyan,
+                                      colorPurple: _neonPurple,
+                                      colorGold: _neonGold,
+                                      colorPink: _neonPink,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),

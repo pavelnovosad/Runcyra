@@ -74,6 +74,8 @@ class _MuscleOxygenSimulatorScreenState
   double _selectedMuscleSmO2 = 0.0;
   double _selectedMuscleTHb = 0.0;
   bool _map3DFocused = false;
+  bool _map2DFrontFocused = false;
+  bool _map2DBackFocused = false;
   int _keyboardMuscleIndex = -1;
   static const List<String> _keyboardMuscles = <String>[
     'left_quad',
@@ -2013,44 +2015,74 @@ class _MuscleOxygenSimulatorScreenState
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final size = Size(constraints.maxWidth, 240);
-                          return CyraFocusableTap(
-                            onTap: () {
-                              _keyboardMuscleIndex =
-                                  (_keyboardMuscleIndex + 1) %
-                                  _keyboardMuscles.length;
-                              _selectMuscle(
-                                _keyboardMuscles[_keyboardMuscleIndex],
-                              );
+                          return FocusableActionDetector(
+                            onShowFocusHighlight: (focused) {
+                              if (_map2DFrontFocused != focused && mounted) {
+                                setState(() => _map2DFrontFocused = focused);
+                              }
                             },
-                            onTapUp: (details) {
-                              final muscle = _getMuscleAtOffsetForRotation(
-                                details.localPosition,
-                                size,
-                                -0.05,
-                                0.0,
-                              );
-                              _selectMuscle(muscle);
+                            shortcuts: const <ShortcutActivator, Intent>{
+                              SingleActivator(LogicalKeyboardKey.enter):
+                                  ActivateIntent(),
+                              SingleActivator(LogicalKeyboardKey.space):
+                                  ActivateIntent(),
                             },
-                            child: RepaintBoundary(
-                              child: Semantics(
-                                image: true,
-                                label:
-                                    'Front muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%',
-                                child: ExcludeSemantics(
-                                  child: CustomPaint(
-                                    size: size,
-                                    painter: _MuscleFatigue3DMapPainter(
-                                      vertices: _vertices,
-                                      faces: _faces,
-                                      rotationX: -0.05,
-                                      rotationY: 0.0,
-                                      smo2Left: _currentSmO2Left,
-                                      smo2Right: _currentSmO2Right,
-                                      selectedMuscle: _selectedMuscle,
-                                      neonCyan: _neonCyan,
-                                      neonGreen: _neonGreen,
-                                      neonRed: _neonRed,
-                                      neonAmber: _neonAmber,
+                            actions: <Type, Action<Intent>>{
+                              ActivateIntent: CallbackAction<ActivateIntent>(
+                                onInvoke: (_) {
+                                  _keyboardMuscleIndex =
+                                      (_keyboardMuscleIndex + 1) %
+                                      _keyboardMuscles.length;
+                                  _selectMuscle(
+                                    _keyboardMuscles[_keyboardMuscleIndex],
+                                  );
+                                  return null;
+                                },
+                              ),
+                            },
+                            child: DecoratedBox(
+                              position: DecorationPosition.foreground,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: _map2DFrontFocused
+                                    ? Border.all(
+                                        color: const Color(0xFF0055CC),
+                                        width: 2.5,
+                                      )
+                                    : null,
+                              ),
+                              child: GestureDetector(
+                                onTapUp: (details) {
+                                  final muscle = _getMuscleAtOffsetForRotation(
+                                    details.localPosition,
+                                    size,
+                                    -0.05,
+                                    0.0,
+                                  );
+                                  _selectMuscle(muscle);
+                                },
+                                child: RepaintBoundary(
+                                  child: Semantics(
+                                    image: true,
+                                    label:
+                                        'Front muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%',
+                                    child: ExcludeSemantics(
+                                      child: CustomPaint(
+                                        size: size,
+                                        painter: _MuscleFatigue3DMapPainter(
+                                          vertices: _vertices,
+                                          faces: _faces,
+                                          rotationX: -0.05,
+                                          rotationY: 0.0,
+                                          smo2Left: _currentSmO2Left,
+                                          smo2Right: _currentSmO2Right,
+                                          selectedMuscle: _selectedMuscle,
+                                          neonCyan: _neonCyan,
+                                          neonGreen: _neonGreen,
+                                          neonRed: _neonRed,
+                                          neonAmber: _neonAmber,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2079,44 +2111,74 @@ class _MuscleOxygenSimulatorScreenState
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final size = Size(constraints.maxWidth, 240);
-                          return CyraFocusableTap(
-                            onTap: () {
-                              _keyboardMuscleIndex =
-                                  (_keyboardMuscleIndex + 1) %
-                                  _keyboardMuscles.length;
-                              _selectMuscle(
-                                _keyboardMuscles[_keyboardMuscleIndex],
-                              );
+                          return FocusableActionDetector(
+                            onShowFocusHighlight: (focused) {
+                              if (_map2DBackFocused != focused && mounted) {
+                                setState(() => _map2DBackFocused = focused);
+                              }
                             },
-                            onTapUp: (details) {
-                              final muscle = _getMuscleAtOffsetForRotation(
-                                details.localPosition,
-                                size,
-                                -0.05,
-                                math.pi,
-                              );
-                              _selectMuscle(muscle);
+                            shortcuts: const <ShortcutActivator, Intent>{
+                              SingleActivator(LogicalKeyboardKey.enter):
+                                  ActivateIntent(),
+                              SingleActivator(LogicalKeyboardKey.space):
+                                  ActivateIntent(),
                             },
-                            child: RepaintBoundary(
-                              child: Semantics(
-                                image: true,
-                                label:
-                                    'Back muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%',
-                                child: ExcludeSemantics(
-                                  child: CustomPaint(
-                                    size: size,
-                                    painter: _MuscleFatigue3DMapPainter(
-                                      vertices: _vertices,
-                                      faces: _faces,
-                                      rotationX: -0.05,
-                                      rotationY: math.pi,
-                                      smo2Left: _currentSmO2Left,
-                                      smo2Right: _currentSmO2Right,
-                                      selectedMuscle: _selectedMuscle,
-                                      neonCyan: _neonCyan,
-                                      neonGreen: _neonGreen,
-                                      neonRed: _neonRed,
-                                      neonAmber: _neonAmber,
+                            actions: <Type, Action<Intent>>{
+                              ActivateIntent: CallbackAction<ActivateIntent>(
+                                onInvoke: (_) {
+                                  _keyboardMuscleIndex =
+                                      (_keyboardMuscleIndex + 1) %
+                                      _keyboardMuscles.length;
+                                  _selectMuscle(
+                                    _keyboardMuscles[_keyboardMuscleIndex],
+                                  );
+                                  return null;
+                                },
+                              ),
+                            },
+                            child: DecoratedBox(
+                              position: DecorationPosition.foreground,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: _map2DBackFocused
+                                    ? Border.all(
+                                        color: const Color(0xFF0055CC),
+                                        width: 2.5,
+                                      )
+                                    : null,
+                              ),
+                              child: GestureDetector(
+                                onTapUp: (details) {
+                                  final muscle = _getMuscleAtOffsetForRotation(
+                                    details.localPosition,
+                                    size,
+                                    -0.05,
+                                    math.pi,
+                                  );
+                                  _selectMuscle(muscle);
+                                },
+                                child: RepaintBoundary(
+                                  child: Semantics(
+                                    image: true,
+                                    label:
+                                        'Back muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%',
+                                    child: ExcludeSemantics(
+                                      child: CustomPaint(
+                                        size: size,
+                                        painter: _MuscleFatigue3DMapPainter(
+                                          vertices: _vertices,
+                                          faces: _faces,
+                                          rotationX: -0.05,
+                                          rotationY: math.pi,
+                                          smo2Left: _currentSmO2Left,
+                                          smo2Right: _currentSmO2Right,
+                                          selectedMuscle: _selectedMuscle,
+                                          neonCyan: _neonCyan,
+                                          neonGreen: _neonGreen,
+                                          neonRed: _neonRed,
+                                          neonAmber: _neonAmber,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),

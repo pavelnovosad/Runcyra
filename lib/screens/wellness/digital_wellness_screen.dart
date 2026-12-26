@@ -662,7 +662,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                             borderRadius: BorderRadius.circular(18),
                             border: _orbFocused
                                 ? Border.all(
-                                    color: const Color(0xFF4DA3FF),
+                                    color: const Color(0xFF0055CC),
                                     width: 2.5,
                                   )
                                 : null,
