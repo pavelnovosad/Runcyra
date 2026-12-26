@@ -378,7 +378,7 @@ class AppTheme {
         activeTrackColor: blueAccent,
         inactiveTrackColor: const Color(0xFFE5E5EA),
         thumbColor: Colors.white,
-        overlayColor: const Color(0xFF0055CC).withValues(alpha: 0.65),
+        overlayColor: const Color(0xFF0055CC).withValues(alpha: 0.80),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
         trackHeight: 4,
       ),

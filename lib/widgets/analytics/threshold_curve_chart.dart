@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 
@@ -25,6 +26,7 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
   MetabolicDataPoint? _activePoint;
   double? _scrubFraction; // 0.0 to 1.0 along x-axis
   bool _isInteracting = false;
+  bool _chartFocused = false;
 
   static const Color _vt1Cyan = Color(0xFF00D2FF);
   static const Color _vt2Coral = Color(0xFFFF3B30);
@@ -116,36 +118,88 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
               children: [
                 _buildTopScrubberTooltip(active),
                 Expanded(
-                  child: GestureDetector(
-                    onHorizontalDragStart: (details) {
-                      setState(() => _isInteracting = true);
-                      _handleTouch(details.localPosition, constraints.maxWidth);
+                  child: FocusableActionDetector(
+                    onShowFocusHighlight: (focused) {
+                      if (_chartFocused != focused && mounted) {
+                        setState(() => _chartFocused = focused);
+                      }
                     },
-                    onHorizontalDragUpdate: (details) {
-                      _handleTouch(details.localPosition, constraints.maxWidth);
+                    shortcuts: const <ShortcutActivator, Intent>{
+                      SingleActivator(LogicalKeyboardKey.arrowLeft):
+                          DirectionalFocusIntent(TraversalDirection.left),
+                      SingleActivator(LogicalKeyboardKey.arrowRight):
+                          DirectionalFocusIntent(TraversalDirection.right),
                     },
-                    onHorizontalDragEnd: (_) {
-                      setState(() => _isInteracting = false);
+                    actions: <Type, Action<Intent>>{
+                      DirectionalFocusIntent:
+                          CallbackAction<DirectionalFocusIntent>(
+                            onInvoke: (intent) {
+                              final cur = _scrubFraction ?? 0.5;
+                              final step =
+                                  intent.direction == TraversalDirection.right
+                                  ? 0.05
+                                  : -0.05;
+                              final next = (cur + step).clamp(0.0, 1.0);
+                              _handleTouch(
+                                Offset(next * constraints.maxWidth, 0),
+                                constraints.maxWidth,
+                              );
+                              return null;
+                            },
+                          ),
                     },
-                    onTapUp: (details) {
-                      _handleTouch(details.localPosition, constraints.maxWidth);
-                      setState(() => _isInteracting = false);
-                    },
-                    onTapCancel: () {
-                      setState(() => _isInteracting = false);
-                    },
-                    behavior: HitTestBehavior.opaque,
-                    child: RepaintBoundary(
-                      child: Semantics(
-                        image: true,
-                        label: 'Lactate threshold curve chart',
-                        child: CustomPaint(
-                          size: Size(constraints.maxWidth, double.infinity),
-                          painter: _ThresholdCurveChartPainter(
-                            profile: widget.profile,
-                            activePoint: active,
-                            scrubFraction: _scrubFraction ?? 0.5,
-                            isInteracting: _isInteracting,
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: _chartFocused
+                            ? Border.all(
+                                color: const Color(0xFF0055CC),
+                                width: 2.5,
+                              )
+                            : null,
+                      ),
+                      child: GestureDetector(
+                        onHorizontalDragStart: (details) {
+                          setState(() => _isInteracting = true);
+                          _handleTouch(
+                            details.localPosition,
+                            constraints.maxWidth,
+                          );
+                        },
+                        onHorizontalDragUpdate: (details) {
+                          _handleTouch(
+                            details.localPosition,
+                            constraints.maxWidth,
+                          );
+                        },
+                        onHorizontalDragEnd: (_) {
+                          setState(() => _isInteracting = false);
+                        },
+                        onTapUp: (details) {
+                          _handleTouch(
+                            details.localPosition,
+                            constraints.maxWidth,
+                          );
+                          setState(() => _isInteracting = false);
+                        },
+                        onTapCancel: () {
+                          setState(() => _isInteracting = false);
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: RepaintBoundary(
+                          child: Semantics(
+                            image: true,
+                            label: 'Lactate threshold curve chart',
+                            child: CustomPaint(
+                              size: Size(constraints.maxWidth, double.infinity),
+                              painter: _ThresholdCurveChartPainter(
+                                profile: widget.profile,
+                                activePoint: active,
+                                scrubFraction: _scrubFraction ?? 0.5,
+                                isInteracting: _isInteracting,
+                              ),
+                            ),
                           ),
                         ),
                       ),

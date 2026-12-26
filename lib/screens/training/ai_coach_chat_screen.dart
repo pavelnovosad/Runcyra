@@ -556,7 +556,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       backgroundColor: AppTheme.shellBackground,
       body: SafeArea(
         child: CyraFocusVisibilityScope(
-          bottomObscuredHeight: 76.0,
+          bottomObscuredHeight: 156.0,
           child: Column(
             children: [
               // Header Row

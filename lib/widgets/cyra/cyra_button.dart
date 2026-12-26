@@ -103,7 +103,9 @@ class _CyraButtonState extends State<CyraButton> {
             border: Border.all(
               color: _focused && enabled
                   ? (isPrimary
-                        ? const Color(0xFFFFFFFF)
+                        ? (primaryFill.computeLuminance() > 0.30
+                              ? const Color(0xFF000000)
+                              : const Color(0xFFFFFFFF))
                         : const Color(0xFF000000))
                   : (isPrimary
                         ? Colors.white.withValues(alpha: 0.18)

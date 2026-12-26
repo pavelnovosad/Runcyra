@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/race_pacing_fuel_models.dart';
@@ -50,6 +51,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
   RacePacingStrategyType _strategy = RacePacingStrategyType.negativeSplit;
   late int _targetMinutes;
   int? _inspectedKm; // Selected km on scrubber
+  bool _profileFocused = false;
 
   final ValueNotifier<int> _targetTick = ValueNotifier<int>(0);
   final ValueNotifier<int> _scrubTick = ValueNotifier<int>(0);
@@ -656,58 +658,97 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
           ),
           const SizedBox(height: 14),
           // Custom Drawn Elevation Chart
-          GestureDetector(
-            onHorizontalDragUpdate: (details) {
-              final box = context.findRenderObject() as RenderBox?;
-              if (box == null) return;
-              final width = box.size.width - 68;
-              final fraction = (details.localPosition.dx / width).clamp(
-                0.0,
-                1.0,
-              );
-              final km = (fraction * _selectedPreset.distanceKm).round().clamp(
-                1,
-                plan.splits.length,
-              );
-              if (_inspectedKm != km) {
-                HapticService.selection();
-                _inspectedKm = km;
-                _scrubTick.value++;
+          FocusableActionDetector(
+            onShowFocusHighlight: (focused) {
+              if (_profileFocused != focused && mounted) {
+                setState(() => _profileFocused = focused);
               }
             },
-            onTapUp: (details) {
-              final box = context.findRenderObject() as RenderBox?;
-              if (box == null) return;
-              final width = box.size.width - 68;
-              final fraction = (details.localPosition.dx / width).clamp(
-                0.0,
-                1.0,
-              );
-              final km = (fraction * _selectedPreset.distanceKm).round().clamp(
-                1,
-                plan.splits.length,
-              );
-              HapticService.selection();
-              _inspectedKm = km;
-              _scrubTick.value++;
+            shortcuts: const <ShortcutActivator, Intent>{
+              SingleActivator(LogicalKeyboardKey.arrowLeft):
+                  DirectionalFocusIntent(TraversalDirection.left),
+              SingleActivator(LogicalKeyboardKey.arrowRight):
+                  DirectionalFocusIntent(TraversalDirection.right),
             },
-            child: SizedBox(
-              height: 110,
-              width: double.infinity,
-              child: RepaintBoundary(
-                child: Semantics(
-                  image: true,
-                  label: _inspectedKm != null
-                      ? 'Race elevation profile, km $_inspectedKm selected'
-                      : 'Race elevation profile',
-                  child: ExcludeSemantics(
-                    child: CustomPaint(
-                      painter: _RaceElevationProfilePainter(
-                        elevationPoints: profile,
-                        selectedIndex: _inspectedKm != null
-                            ? _inspectedKm! - 1
-                            : null,
-                        lineColor: _brandOrange,
+            actions: <Type, Action<Intent>>{
+              DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(
+                onInvoke: (intent) {
+                  final cur = _inspectedKm ?? 1;
+                  final next =
+                      (cur +
+                              (intent.direction == TraversalDirection.right
+                                  ? 1
+                                  : -1))
+                          .clamp(1, plan.splits.length);
+                  if (_inspectedKm != next) {
+                    HapticService.selection();
+                    _inspectedKm = next;
+                    _scrubTick.value++;
+                  }
+                  return null;
+                },
+              ),
+            },
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: _profileFocused
+                    ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                    : null,
+              ),
+              child: GestureDetector(
+                onHorizontalDragUpdate: (details) {
+                  final box = context.findRenderObject() as RenderBox?;
+                  if (box == null) return;
+                  final width = box.size.width - 68;
+                  final fraction = (details.localPosition.dx / width).clamp(
+                    0.0,
+                    1.0,
+                  );
+                  final km = (fraction * _selectedPreset.distanceKm)
+                      .round()
+                      .clamp(1, plan.splits.length);
+                  if (_inspectedKm != km) {
+                    HapticService.selection();
+                    _inspectedKm = km;
+                    _scrubTick.value++;
+                  }
+                },
+                onTapUp: (details) {
+                  final box = context.findRenderObject() as RenderBox?;
+                  if (box == null) return;
+                  final width = box.size.width - 68;
+                  final fraction = (details.localPosition.dx / width).clamp(
+                    0.0,
+                    1.0,
+                  );
+                  final km = (fraction * _selectedPreset.distanceKm)
+                      .round()
+                      .clamp(1, plan.splits.length);
+                  HapticService.selection();
+                  _inspectedKm = km;
+                  _scrubTick.value++;
+                },
+                child: SizedBox(
+                  height: 110,
+                  width: double.infinity,
+                  child: RepaintBoundary(
+                    child: Semantics(
+                      image: true,
+                      label: _inspectedKm != null
+                          ? 'Race elevation profile, km $_inspectedKm selected'
+                          : 'Race elevation profile',
+                      child: ExcludeSemantics(
+                        child: CustomPaint(
+                          painter: _RaceElevationProfilePainter(
+                            elevationPoints: profile,
+                            selectedIndex: _inspectedKm != null
+                                ? _inspectedKm! - 1
+                                : null,
+                            lineColor: _brandOrange,
+                          ),
+                        ),
                       ),
                     ),
                   ),
