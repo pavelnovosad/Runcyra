@@ -239,20 +239,18 @@ final class RunCyraWatchBridge: NSObject {
   @available(iOS 17.0, *)
   @discardableResult
   private func scheduleWorkoutKitPlan(from workoutPayload: [String: Any]) async -> Bool {
-    let displayName = (workoutPayload["displayName"] as? String)?
-      .trimmingCharacters(in: .whitespacesAndNewlines)
-    let resolvedName = (displayName?.isEmpty == false) ? displayName! : "Runcyra Workout"
+    let summary = Self.parseWorkoutBlockSummary(workoutPayload)
+    let resolvedName = summary.displayName
 
-    let activityRaw = (workoutPayload["activityType"] as? String)?.lowercased() ?? "running"
-    let activity: HKWorkoutActivityType = switch activityRaw {
+    let activity: HKWorkoutActivityType = switch summary.activityRaw {
     case "cycling", "bike": .cycling
     case "walking", "walk": .walking
     case "hiking", "hike": .hiking
     default: .running
     }
 
-    let locationRaw = (workoutPayload["location"] as? String)?.lowercased() ?? "outdoor"
-    let location: HKWorkoutSessionLocationType = (locationRaw == "indoor") ? .indoor : .outdoor
+    let location: HKWorkoutSessionLocationType =
+      (summary.locationRaw == "indoor") ? .indoor : .outdoor
 
     let rawBlocks = workoutPayload["blocks"] as? [[String: Any]] ?? []
     var warmupStep: WorkoutStep?
@@ -761,18 +759,10 @@ extension RunCyraBleHeartRateBridge: CBCentralManagerDelegate, CBPeripheralDeleg
     }
   }
 
-  func peripheral(
-    _ peripheral: CBPeripheral,
-    didUpdateValueFor characteristic: CBCharacteristic,
-    error: Error?
-  ) {
-    guard
-      error == nil,
-      characteristic.uuid == hrMeasurementUUID,
-      let data = characteristic.value,
-      data.count >= 2
-    else { return }
-
+  /// Parses a Bluetooth GATT Heart Rate Measurement (`0x2A37`) payload into
+  /// BPM and optional first RR interval in milliseconds.
+  static func parseHeartRateMeasurement(_ data: Data) -> (bpm: Int, rrMs: Int?)? {
+    guard data.count >= 2 else { return nil }
     let bytes = [UInt8](data)
     let flags = bytes[0]
     let is16Bit = (flags & 0x01) != 0
@@ -782,7 +772,7 @@ extension RunCyraBleHeartRateBridge: CBCentralManagerDelegate, CBPeripheralDeleg
     var offset = 1
     let bpm: Int
     if is16Bit {
-      guard bytes.count >= offset + 2 else { return }
+      guard bytes.count >= offset + 2 else { return nil }
       bpm = Int(bytes[offset]) | (Int(bytes[offset + 1]) << 8)
       offset += 2
     } else {
@@ -791,6 +781,7 @@ extension RunCyraBleHeartRateBridge: CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     if hasEnergyExpended {
+      guard bytes.count >= offset + 2 else { return nil }
       offset += 2
     }
 
@@ -800,11 +791,26 @@ extension RunCyraBleHeartRateBridge: CBCentralManagerDelegate, CBPeripheralDeleg
       rrMs = Int((Double(rawRr) * 1000.0) / 1024.0)
     }
 
+    return (bpm: bpm, rrMs: rrMs)
+  }
+
+  func peripheral(
+    _ peripheral: CBPeripheral,
+    didUpdateValueFor characteristic: CBCharacteristic,
+    error: Error?
+  ) {
+    guard
+      error == nil,
+      characteristic.uuid == hrMeasurementUUID,
+      let data = characteristic.value,
+      let parsed = Self.parseHeartRateMeasurement(data)
+    else { return }
+
     var args: [String: Any] = [
-      "bpm": bpm,
+      "bpm": parsed.bpm,
       "deviceName": peripheral.name ?? "BLE HR Senzor",
     ]
-    if let rrMs {
+    if let rrMs = parsed.rrMs {
       args["rrMs"] = rrMs
     }
     DispatchQueue.main.async { [weak self] in

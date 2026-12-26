@@ -112,4 +112,52 @@ final class RunnerTests: XCTestCase {
     _ = bridge.clearUserContextOnSignOutForTesting()
     XCTAssertTrue(bridge.mergedContextSnapshotForTesting().isEmpty)
   }
+
+  func testWatchBridgeDeferredSignOutResetStateAndClear() {
+    let bridge = RunCyraWatchBridge.shared
+    bridge.setMergedContextForTesting([
+      "userId": "user-deferred-531",
+      "sessionEpoch": 9,
+      "scheduledWorkout": ["displayName": "Tempo 20m"],
+    ])
+    XCTAssertEqual(bridge.mergedContextSnapshotForTesting()["sessionEpoch"] as? Int, 9)
+
+    _ = bridge.clearUserContextOnSignOutForTesting()
+    XCTAssertTrue(bridge.mergedContextSnapshotForTesting().isEmpty)
+    // Calling sign-out again is idempotent and leaves context empty.
+    _ = bridge.clearUserContextOnSignOutForTesting()
+    XCTAssertTrue(bridge.mergedContextSnapshotForTesting().isEmpty)
+    _ = bridge.hasPendingSignOutResetForTesting
+  }
+
+  func testBleHeartRateParser8BitWithAndWithoutRr() {
+    // flags=0x00 (8-bit BPM), bpm=148
+    let simple = RunCyraBleHeartRateBridge.parseHeartRateMeasurement(Data([0x00, 148]))
+    XCTAssertEqual(simple?.bpm, 148)
+    XCTAssertNil(simple?.rrMs)
+
+    // flags=0x10 (8-bit BPM + RR interval), bpm=162, rr=1024 (1000 ms)
+    let withRr = RunCyraBleHeartRateBridge.parseHeartRateMeasurement(
+      Data([0x10, 162, 0x00, 0x04])
+    )
+    XCTAssertEqual(withRr?.bpm, 162)
+    XCTAssertEqual(withRr?.rrMs, 1000)
+  }
+
+  func testBleHeartRateParser16BitWithEnergyExpendedAndRr() {
+    // flags=0x19 (16-bit BPM + Energy Expended + RR), bpm=260 (0x0104), energy=500, rr=512 (500 ms)
+    let data = Data([0x19, 0x04, 0x01, 0xF4, 0x01, 0x00, 0x02])
+    let parsed = RunCyraBleHeartRateBridge.parseHeartRateMeasurement(data)
+    XCTAssertEqual(parsed?.bpm, 260)
+    XCTAssertEqual(parsed?.rrMs, 500)
+  }
+
+  func testBleHeartRateParserRejectsEmptyAndTruncatedPayloads() {
+    XCTAssertNil(RunCyraBleHeartRateBridge.parseHeartRateMeasurement(Data()))
+    XCTAssertNil(RunCyraBleHeartRateBridge.parseHeartRateMeasurement(Data([0x00])))
+    // 16-bit flag set, only 1 byte follows
+    XCTAssertNil(RunCyraBleHeartRateBridge.parseHeartRateMeasurement(Data([0x01, 0x80])))
+    // Energy expended flag set, missing 2 energy bytes
+    XCTAssertNil(RunCyraBleHeartRateBridge.parseHeartRateMeasurement(Data([0x08, 120, 0x01])))
+  }
 }
