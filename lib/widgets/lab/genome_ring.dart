@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/gene_locus.dart';
 import '../../localization/app_strings.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Radial overview of the whole genome: one arc per locus, filled by level,
 /// with total expression in the middle.
@@ -56,61 +57,74 @@ class GenomeRing extends StatelessWidget {
           child: SizedBox(
             width: side,
             height: side,
-            child: GestureDetector(
-              onTapUp: onSelect == null
+            child: CyraFocusableTap(
+              semanticLabel: _semanticLabel(),
+              onTap: onSelect == null || loci.isEmpty
                   ? null
-                  : (TapUpDetails details) =>
-                        _handleTap(details, Size(side, side)),
-              child: RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: ambient,
-                  builder: (BuildContext context, Widget? child) => CustomPaint(
-                    painter: _GenomeRingPainter(
-                      loci: loci,
-                      levels: levels,
-                      t: ambient.value,
-                      selectedId: selectedId,
-                    ),
-                    child: child,
-                  ),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          'EXPRESE'.tr(),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.45),
-                            fontSize: 8,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.8,
+                  : () {
+                      final idx = loci.indexWhere(
+                        (GeneLocus l) => l.id == selectedId,
+                      );
+                      final next = loci[(idx + 1) % loci.length];
+                      onSelect!(next);
+                    },
+              child: GestureDetector(
+                onTapUp: onSelect == null
+                    ? null
+                    : (TapUpDetails details) =>
+                          _handleTap(details, Size(side, side)),
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: ambient,
+                    builder: (BuildContext context, Widget? child) =>
+                        CustomPaint(
+                          painter: _GenomeRingPainter(
+                            loci: loci,
+                            levels: levels,
+                            t: ambient.value,
+                            selectedId: selectedId,
                           ),
+                          child: child,
                         ),
-                        TweenAnimationBuilder<double>(
-                          tween: Tween<double>(end: _expression * 100),
-                          duration: const Duration(milliseconds: 700),
-                          curve: Curves.easeOutCubic,
-                          builder:
-                              (BuildContext context, double v, Widget? _) =>
-                                  Text(
-                                    '${v.round()}%',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w900,
-                                      height: 1.05,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            'EXPRESE'.tr(),
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.45),
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.8,
+                            ),
+                          ),
+                          TweenAnimationBuilder<double>(
+                            tween: Tween<double>(end: _expression * 100),
+                            duration: const Duration(milliseconds: 700),
+                            curve: Curves.easeOutCubic,
+                            builder:
+                                (BuildContext context, double v, Widget? _) =>
+                                    Text(
+                                      '${v.round()}%',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.05,
+                                      ),
                                     ),
-                                  ),
-                        ),
-                        Text(
-                          '$_totalLevels / $_maxLevels úrovní',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.4),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
                           ),
-                        ),
-                      ],
+                          Text(
+                            '$_totalLevels / $_maxLevels úrovní',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.4),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

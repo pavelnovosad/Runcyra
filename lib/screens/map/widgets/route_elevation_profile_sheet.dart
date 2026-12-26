@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../models/map/route_planning_models.dart';
 import '../../../services/haptic_service.dart';
@@ -33,6 +34,7 @@ class _RouteElevationProfileSheetState
         point: null,
       ));
   bool _showHelpCard = true;
+  bool _chartFocused = false;
 
   void _onUnitsChanged() {
     if (mounted) setState(() {});
@@ -388,102 +390,143 @@ class _RouteElevationProfileSheetState
         final double width = constraints.maxWidth;
         const double height = 180.0;
 
-        return GestureDetector(
-          onHorizontalDragStart: (details) =>
-              _handleScrub(details.localPosition, width, route),
-          onHorizontalDragUpdate: (details) =>
-              _handleScrub(details.localPosition, width, route),
-          onHorizontalDragEnd: (_) => _endScrub(),
-          onTapUp: (details) =>
-              _handleScrub(details.localPosition, width, route),
-          child: Container(
-            width: width,
-            height: height,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFAFAFC),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
+        return FocusableActionDetector(
+          onShowFocusHighlight: (focused) {
+            if (_chartFocused != focused && mounted) {
+              setState(() => _chartFocused = focused);
+            }
+          },
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.arrowLeft):
+                DirectionalFocusIntent(TraversalDirection.left),
+            SingleActivator(LogicalKeyboardKey.arrowRight):
+                DirectionalFocusIntent(TraversalDirection.right),
+          },
+          actions: <Type, Action<Intent>>{
+            DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(
+              onInvoke: (intent) {
+                final cur = _scrubNotifier.value.fraction ?? 0.5;
+                final step = intent.direction == TraversalDirection.right
+                    ? 0.05
+                    : -0.05;
+                final next = (cur + step).clamp(0.0, 1.0);
+                _handleScrub(Offset(next * width, 0), width, route);
+                return null;
+              },
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: ValueListenableBuilder<({double? fraction, RouteElevationPoint? point})>(
-                valueListenable: _scrubNotifier,
-                builder: (context, scrub, _) {
-                  final scrubFraction = scrub.fraction;
-                  final activeScrubPoint = scrub.point;
-                  return Stack(
-                    children: [
-                      RepaintBoundary(
-                        child: Semantics(
-                          image: true,
-                          label:
-                              'Elevation profile, ${UnitPreferencesService.instance.formatDistance(route.totalDistanceKm, decimals: 1)}, '
-                              'ascent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalAscentM)}, '
-                              'descent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalDescentM)}, '
-                              'peak ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.maxAltitudeM)}',
-                          child: CustomPaint(
-                            size: Size(width, height),
-                            painter: _ElevationProfilePainter(
-                              route: route,
-                              scrubFraction: scrubFraction,
-                              isImperial:
-                                  UnitPreferencesService.instance.isImperial,
+          },
+          child: Semantics(
+            label: 'Elevation profile scrubber. Use left and right arrow keys.',
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: _chartFocused
+                    ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                    : null,
+              ),
+              child: GestureDetector(
+                onHorizontalDragStart: (details) =>
+                    _handleScrub(details.localPosition, width, route),
+                onHorizontalDragUpdate: (details) =>
+                    _handleScrub(details.localPosition, width, route),
+                onHorizontalDragEnd: (_) => _endScrub(),
+                onTapUp: (details) =>
+                    _handleScrub(details.localPosition, width, route),
+                child: Container(
+                  width: width,
+                  height: height,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFAFAFC),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: ValueListenableBuilder<({double? fraction, RouteElevationPoint? point})>(
+                      valueListenable: _scrubNotifier,
+                      builder: (context, scrub, _) {
+                        final scrubFraction = scrub.fraction;
+                        final activeScrubPoint = scrub.point;
+                        return Stack(
+                          children: [
+                            RepaintBoundary(
+                              child: Semantics(
+                                image: true,
+                                label:
+                                    'Elevation profile, ${UnitPreferencesService.instance.formatDistance(route.totalDistanceKm, decimals: 1)}, '
+                                    'ascent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalAscentM)}, '
+                                    'descent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalDescentM)}, '
+                                    'peak ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.maxAltitudeM)}',
+                                child: CustomPaint(
+                                  size: Size(width, height),
+                                  painter: _ElevationProfilePainter(
+                                    route: route,
+                                    scrubFraction: scrubFraction,
+                                    isImperial: UnitPreferencesService
+                                        .instance
+                                        .isImperial,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
 
-                      // Scrubber tooltip bubble
-                      if (activeScrubPoint != null && scrubFraction != null)
-                        Positioned(
-                          left: (scrubFraction * width - 60).clamp(
-                            6.0,
-                            width - 126.0,
-                          ),
-                          top: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF1C1C1E),
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black26,
-                                  blurRadius: 6,
-                                  offset: Offset(0, 2),
+                            // Scrubber tooltip bubble
+                            if (activeScrubPoint != null &&
+                                scrubFraction != null)
+                              Positioned(
+                                left: (scrubFraction * width - 60).clamp(
+                                  6.0,
+                                  width - 126.0,
                                 ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${activeScrubPoint.elevationMeters.round()} m n. m.',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
+                                top: 6,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF1C1C1E),
+                                    borderRadius: BorderRadius.circular(8),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black26,
+                                        blurRadius: 6,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '${activeScrubPoint.elevationMeters.round()} m n. m.',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${UnitPreferencesService.instance.formatDistance(activeScrubPoint.distanceKm, decimals: 1)} | '
+                                        '${activeScrubPoint.slopePercent > 0 ? "+" : ""}${activeScrubPoint.slopePercent.toStringAsFixed(1)}%',
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          color: Colors.grey.shade300,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Text(
-                                  '${UnitPreferencesService.instance.formatDistance(activeScrubPoint.distanceKm, decimals: 1)} | '
-                                  '${activeScrubPoint.slopePercent > 0 ? "+" : ""}${activeScrubPoint.slopePercent.toStringAsFixed(1)}%',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

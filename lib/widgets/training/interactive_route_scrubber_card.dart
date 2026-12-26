@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
@@ -34,6 +35,7 @@ class _InteractiveRouteScrubberCardState
 
   double _scrubProgress = 0.5; // 0.0 to 1.0
   bool _isScrubbing = false;
+  bool _scrubberFocused = false;
   int _lastHapticSecond = -1;
   late List<double> _downsampledElevations;
 
@@ -248,34 +250,70 @@ class _InteractiveRouteScrubberCardState
               final width = constraints.maxWidth;
               const height = 90.0;
 
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragStart: (details) =>
-                    _updateScrub(details.localPosition.dx, width, route),
-                onHorizontalDragUpdate: (details) =>
-                    _updateScrub(details.localPosition.dx, width, route),
-                onHorizontalDragEnd: (_) {
-                  setState(() => _isScrubbing = false);
-                  widget.onScrubProgressChanged?.call(null);
+              return FocusableActionDetector(
+                onShowFocusHighlight: (focused) {
+                  if (_scrubberFocused != focused && mounted) {
+                    setState(() => _scrubberFocused = focused);
+                  }
                 },
-                onTapUp: (details) =>
-                    _updateScrub(details.localPosition.dx, width, route),
-                child: SizedBox(
-                  width: width,
-                  height: height,
-                  child: RepaintBoundary(
-                    child: Semantics(
-                      image: true,
-                      label:
-                          'Interactive route elevation profile, range ${(session.minElevation ?? 180.0).round()} to ${(session.maxElevation ?? 320.0).round()} meters',
-                      child: CustomPaint(
-                        size: Size(width, height),
-                        painter: _ElevationScrubberPainter(
-                          elevations: _downsampledElevations,
-                          minElevation: session.minElevation ?? 180.0,
-                          maxElevation: session.maxElevation ?? 320.0,
-                          progress: effectiveProgress,
-                          isScrubbing: _isScrubbing || hasExternalScrub,
+                shortcuts: const <ShortcutActivator, Intent>{
+                  SingleActivator(LogicalKeyboardKey.arrowLeft):
+                      DirectionalFocusIntent(TraversalDirection.left),
+                  SingleActivator(LogicalKeyboardKey.arrowRight):
+                      DirectionalFocusIntent(TraversalDirection.right),
+                },
+                actions: <Type, Action<Intent>>{
+                  DirectionalFocusIntent:
+                      CallbackAction<DirectionalFocusIntent>(
+                        onInvoke: (intent) {
+                          final step =
+                              intent.direction == TraversalDirection.right
+                              ? 0.05
+                              : -0.05;
+                          final next = (_scrubProgress + step).clamp(0.0, 1.0);
+                          _updateScrub(next * width, width, route);
+                          return null;
+                        },
+                      ),
+                },
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: _scrubberFocused
+                        ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                        : null,
+                  ),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragStart: (details) =>
+                        _updateScrub(details.localPosition.dx, width, route),
+                    onHorizontalDragUpdate: (details) =>
+                        _updateScrub(details.localPosition.dx, width, route),
+                    onHorizontalDragEnd: (_) {
+                      setState(() => _isScrubbing = false);
+                      widget.onScrubProgressChanged?.call(null);
+                    },
+                    onTapUp: (details) =>
+                        _updateScrub(details.localPosition.dx, width, route),
+                    child: SizedBox(
+                      width: width,
+                      height: height,
+                      child: RepaintBoundary(
+                        child: Semantics(
+                          image: true,
+                          label:
+                              'Interactive route elevation profile, range ${(session.minElevation ?? 180.0).round()} to ${(session.maxElevation ?? 320.0).round()} meters',
+                          child: CustomPaint(
+                            size: Size(width, height),
+                            painter: _ElevationScrubberPainter(
+                              elevations: _downsampledElevations,
+                              minElevation: session.minElevation ?? 180.0,
+                              maxElevation: session.maxElevation ?? 320.0,
+                              progress: effectiveProgress,
+                              isScrubbing: _isScrubbing || hasExternalScrub,
+                            ),
+                          ),
                         ),
                       ),
                     ),
