@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../models/equipment_catalog.dart';
+import '../../../theme/app_motion.dart';
 import 'athlete_mannequin.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
@@ -36,7 +37,21 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1500),
-  )..forward().whenComplete(widget.onFinished);
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (AppMotion.reduceMotionOverride.value) {
+      _ctrl.value = 1.0;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onFinished();
+      });
+    } else {
+      _ctrl.forward().whenComplete(widget.onFinished);
+    }
+  }
+
   late final Animation<double> _fadeAnimation = _ctrl.drive(
     TweenSequence<double>(<TweenSequenceItem<double>>[
       TweenSequenceItem<double>(tween: ConstantTween<double>(1.0), weight: 75),

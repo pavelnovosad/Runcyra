@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -149,6 +150,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
       if (!_isAppResumed || !_isRouteCurrent) {
         return;
       }
+      if (AppMotion.pauseLiveUpdates.value) return;
 
       if (_isInhaling) {
         _breathCycle += 0.02;

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 enum FlipDirection { horizontal, vertical }
@@ -101,6 +102,21 @@ class _FlipCard3DState extends State<FlipCard3D>
 
     if (widget.enableHaptics) {
       HapticService.medium();
+    }
+
+    if (AppMotion.reduced(context)) {
+      if (_isFront) {
+        _animController.value = 1.0;
+        _isFront = false;
+        widget.controller?._isFront = false;
+        widget.onFlipChanged?.call(false);
+      } else {
+        _animController.value = 0.0;
+        _isFront = true;
+        widget.controller?._isFront = true;
+        widget.onFlipChanged?.call(true);
+      }
+      return;
     }
 
     if (_isFront) {

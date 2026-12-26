@@ -89,6 +89,7 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
         timer.cancel();
         return;
       }
+      if (AppMotion.pauseLiveUpdates.value) return;
       _testProgress = (_testProgress + 0.02).clamp(0.0, 1.0);
       _currentHeartRate = (110 + (_testProgress * 85)).toInt();
 

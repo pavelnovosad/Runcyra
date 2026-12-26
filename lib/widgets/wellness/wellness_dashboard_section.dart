@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../../localization/app_strings.dart';
 import '../../models/wellness_functional_age.dart';
 import '../../models/wellness_snapshot.dart';
+import '../../theme/app_motion.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 // Apple OLED & Modern Telemetry Design Tokens
@@ -529,7 +530,12 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 600),
-    )..forward();
+    );
+    if (AppMotion.reduceMotionOverride.value) {
+      _controller.value = 1.0;
+    } else {
+      _controller.forward();
+    }
   }
 
   @override
@@ -537,7 +543,11 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.snapshot.refreshedAt != widget.snapshot.refreshedAt ||
         oldWidget.visibleDays != widget.visibleDays) {
-      _controller.forward(from: 0);
+      if (AppMotion.reduced(context)) {
+        _controller.value = 1.0;
+      } else {
+        _controller.forward(from: 0);
+      }
     }
   }
 

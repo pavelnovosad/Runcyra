@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 /// Represents a single layer with distinct depth within a [Spatial3DTiltCard].
@@ -155,6 +156,13 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
   void _animateBackToRest() {
     _isInteracting = false;
     _hapticTriggered = false;
+
+    if (AppMotion.reduced(context)) {
+      _pitch = 0.0;
+      _yaw = 0.0;
+      _tiltNotifier.value = (pitch: 0.0, yaw: 0.0, interacting: false);
+      return;
+    }
 
     _pitchAnimation = Tween<double>(
       begin: _pitch,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../models/team_challenge.dart';
 import '../../services/community/team_challenge_service.dart';
+import '../../theme/app_motion.dart';
 import '../cyra/cyra_card.dart';
 import '../effects/liquid_wave_progress.dart';
 
@@ -70,8 +71,10 @@ class _InteractiveTeamChallengeCardState
     if (_isContributing) return;
     setState(() => _isContributing = true);
 
-    // Play celebrate animation
-    _pulseController.forward().then((_) => _pulseController.reverse());
+    // Play celebrate animation (skip when reduced motion is active)
+    if (!AppMotion.reduced(context)) {
+      _pulseController.forward().then((_) => _pulseController.reverse());
+    }
 
     // For now, add a mock contribution — in production this links to a training session
     final success = await TeamChallengeService.instance.contribute(

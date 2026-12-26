@@ -810,11 +810,14 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Create custom habit'.tr(),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: _inkPrimary,
-                    fontWeight: FontWeight.w800,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Create custom habit'.tr(),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: _inkPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),

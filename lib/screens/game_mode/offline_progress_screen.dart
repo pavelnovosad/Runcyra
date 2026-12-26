@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 
@@ -50,7 +51,11 @@ class _OfflineProgressScreenState extends State<OfflineProgressScreen>
       duration: const Duration(milliseconds: 600),
     );
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _ctrl.forward();
+    if (AppMotion.reduceMotionOverride.value) {
+      _ctrl.value = 1.0;
+    } else {
+      _ctrl.forward();
+    }
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 class TactileSpringCard extends StatefulWidget {
   const TactileSpringCard({
@@ -67,17 +68,26 @@ class _TactileSpringCardState extends State<TactileSpringCard>
     if (widget.enableHaptics) {
       HapticService.light();
     }
+    if (AppMotion.reduced(context)) return;
     _pressController.forward();
   }
 
   void _handleTapUp(TapUpDetails details) {
     if (widget.onTap == null && widget.onLongPress == null) return;
-    _pressController.reverse();
+    if (AppMotion.reduced(context)) {
+      _pressController.value = 0.0;
+    } else {
+      _pressController.reverse();
+    }
     widget.onTap?.call();
   }
 
   void _handleTapCancel() {
-    _pressController.reverse();
+    if (AppMotion.reduced(context)) {
+      _pressController.value = 0.0;
+    } else {
+      _pressController.reverse();
+    }
   }
 
   @override

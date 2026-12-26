@@ -478,7 +478,24 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 return Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          header: true,
+                          child: const Text(
+                            'Přidat cvik',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                       child: TextField(
                         autofocus: true,
                         style: const TextStyle(color: Colors.white),

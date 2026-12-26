@@ -55,7 +55,12 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
     _spectrogramAnimController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..forward();
+    );
+    if (AppMotion.reduceMotionOverride.value) {
+      _spectrogramAnimController.value = 1.0;
+    } else {
+      _spectrogramAnimController.forward();
+    }
     _hrvScanController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 7),
@@ -96,7 +101,11 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
     setState(() {
       _hrvScannerActive = true;
     });
-    _hrvScanController.forward(from: 0.0);
+    if (AppMotion.reduced(context)) {
+      _hrvScanController.value = 1.0;
+    } else {
+      _hrvScanController.forward(from: 0.0);
+    }
   }
 
   void _answerQuizQuestion(int score) {

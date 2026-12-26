@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 
@@ -52,7 +53,11 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
       begin: 0.92,
       end: 1.0,
     ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack));
-    _ctrl.forward();
+    if (AppMotion.reduceMotionOverride.value) {
+      _ctrl.value = 1.0;
+    } else {
+      _ctrl.forward();
+    }
 
     if (widget.data.promoted) HapticService.heavy();
   }

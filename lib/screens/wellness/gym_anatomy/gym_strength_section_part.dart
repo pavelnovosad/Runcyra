@@ -1708,13 +1708,16 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              fullName,
-                              style: const TextStyle(
-                                color: AppTheme.shellText,
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.2,
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                fullName,
+                                style: const TextStyle(
+                                  color: AppTheme.shellText,
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.2,
+                                ),
                               ),
                             ),
                           ],

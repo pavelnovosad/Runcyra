@@ -394,14 +394,21 @@ class _MuscleOxygenSimulatorScreenState
                               height: 130,
                               width: double.infinity,
                               child: RepaintBoundary(
-                                child: CustomPaint(
-                                  painter: _LivePhysioDualGraphPainter(
-                                    smo2LeftHistory: _smo2History,
-                                    smo2RightHistory: _smo2RightHistory,
-                                    thbHistory: _thbHistory,
-                                    colorCyan: _neonCyan,
-                                    colorGreen: _neonGreen,
-                                    colorPurple: _neonPurple,
+                                child: Semantics(
+                                  image: true,
+                                  label:
+                                      'Live muscle oxygen SmO2 and hemoglobin tHb dual graph',
+                                  child: ExcludeSemantics(
+                                    child: CustomPaint(
+                                      painter: _LivePhysioDualGraphPainter(
+                                        smo2LeftHistory: _smo2History,
+                                        smo2RightHistory: _smo2RightHistory,
+                                        thbHistory: _thbHistory,
+                                        colorCyan: _neonCyan,
+                                        colorGreen: _neonGreen,
+                                        colorPurple: _neonPurple,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1863,20 +1870,27 @@ class _MuscleOxygenSimulatorScreenState
                   child: RepaintBoundary(
                     child: ValueListenableBuilder<({double rx, double ry})>(
                       valueListenable: _rotationNotifier,
-                      builder: (context, rot, _) => CustomPaint(
-                        size: size,
-                        painter: _MuscleFatigue3DMapPainter(
-                          vertices: _vertices,
-                          faces: _faces,
-                          rotationX: rot.rx,
-                          rotationY: rot.ry,
-                          smo2Left: _currentSmO2Left,
-                          smo2Right: _currentSmO2Right,
-                          selectedMuscle: _selectedMuscle,
-                          neonCyan: _neonCyan,
-                          neonGreen: _neonGreen,
-                          neonRed: _neonRed,
-                          neonAmber: _neonAmber,
+                      builder: (context, rot, _) => Semantics(
+                        image: true,
+                        label:
+                            '3D muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%',
+                        child: ExcludeSemantics(
+                          child: CustomPaint(
+                            size: size,
+                            painter: _MuscleFatigue3DMapPainter(
+                              vertices: _vertices,
+                              faces: _faces,
+                              rotationX: rot.rx,
+                              rotationY: rot.ry,
+                              smo2Left: _currentSmO2Left,
+                              smo2Right: _currentSmO2Right,
+                              selectedMuscle: _selectedMuscle,
+                              neonCyan: _neonCyan,
+                              neonGreen: _neonGreen,
+                              neonRed: _neonRed,
+                              neonAmber: _neonAmber,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -1914,20 +1928,27 @@ class _MuscleOxygenSimulatorScreenState
                               _selectMuscle(muscle);
                             },
                             child: RepaintBoundary(
-                              child: CustomPaint(
-                                size: size,
-                                painter: _MuscleFatigue3DMapPainter(
-                                  vertices: _vertices,
-                                  faces: _faces,
-                                  rotationX: -0.05,
-                                  rotationY: 0.0,
-                                  smo2Left: _currentSmO2Left,
-                                  smo2Right: _currentSmO2Right,
-                                  selectedMuscle: _selectedMuscle,
-                                  neonCyan: _neonCyan,
-                                  neonGreen: _neonGreen,
-                                  neonRed: _neonRed,
-                                  neonAmber: _neonAmber,
+                              child: Semantics(
+                                image: true,
+                                label:
+                                    'Front muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%',
+                                child: ExcludeSemantics(
+                                  child: CustomPaint(
+                                    size: size,
+                                    painter: _MuscleFatigue3DMapPainter(
+                                      vertices: _vertices,
+                                      faces: _faces,
+                                      rotationX: -0.05,
+                                      rotationY: 0.0,
+                                      smo2Left: _currentSmO2Left,
+                                      smo2Right: _currentSmO2Right,
+                                      selectedMuscle: _selectedMuscle,
+                                      neonCyan: _neonCyan,
+                                      neonGreen: _neonGreen,
+                                      neonRed: _neonRed,
+                                      neonAmber: _neonAmber,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -1965,20 +1986,27 @@ class _MuscleOxygenSimulatorScreenState
                               _selectMuscle(muscle);
                             },
                             child: RepaintBoundary(
-                              child: CustomPaint(
-                                size: size,
-                                painter: _MuscleFatigue3DMapPainter(
-                                  vertices: _vertices,
-                                  faces: _faces,
-                                  rotationX: -0.05,
-                                  rotationY: math.pi,
-                                  smo2Left: _currentSmO2Left,
-                                  smo2Right: _currentSmO2Right,
-                                  selectedMuscle: _selectedMuscle,
-                                  neonCyan: _neonCyan,
-                                  neonGreen: _neonGreen,
-                                  neonRed: _neonRed,
-                                  neonAmber: _neonAmber,
+                              child: Semantics(
+                                image: true,
+                                label:
+                                    'Back muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%',
+                                child: ExcludeSemantics(
+                                  child: CustomPaint(
+                                    size: size,
+                                    painter: _MuscleFatigue3DMapPainter(
+                                      vertices: _vertices,
+                                      faces: _faces,
+                                      rotationX: -0.05,
+                                      rotationY: math.pi,
+                                      smo2Left: _currentSmO2Left,
+                                      smo2Right: _currentSmO2Right,
+                                      selectedMuscle: _selectedMuscle,
+                                      neonCyan: _neonCyan,
+                                      neonGreen: _neonGreen,
+                                      neonRed: _neonRed,
+                                      neonAmber: _neonAmber,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),

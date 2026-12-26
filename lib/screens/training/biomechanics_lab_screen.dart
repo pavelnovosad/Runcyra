@@ -382,13 +382,25 @@ class _BiomechanicsLabScreenState extends State<BiomechanicsLabScreen> {
             child: SizedBox(
               height: 270,
               width: double.infinity,
-              child: CustomPaint(
-                painter: FootStrikeHeatmapPainter(
-                  leftPressure: _currentMetrics.leftPressure,
-                  rightPressure: _currentMetrics.rightPressure,
-                  isLeftFootOnly: _footViewMode == 1,
-                  isRightFootOnly: _footViewMode == 2,
-                  selectedZoneKey: _selectedZoneKey,
+              child: Semantics(
+                image: true,
+                label:
+                    'Foot strike pressure heatmap, '
+                    '${_footViewMode == 1
+                        ? 'left foot'
+                        : _footViewMode == 2
+                        ? 'right foot'
+                        : 'both feet'}',
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    painter: FootStrikeHeatmapPainter(
+                      leftPressure: _currentMetrics.leftPressure,
+                      rightPressure: _currentMetrics.rightPressure,
+                      isLeftFootOnly: _footViewMode == 1,
+                      isRightFootOnly: _footViewMode == 2,
+                      selectedZoneKey: _selectedZoneKey,
+                    ),
+                  ),
                 ),
               ),
             ),

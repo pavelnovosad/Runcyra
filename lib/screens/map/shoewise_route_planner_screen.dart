@@ -1424,21 +1424,24 @@ class _ShoewiseRoutePlannerScreenState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.checkroom_rounded,
                         color: _appleCyan,
                         size: 18,
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        'BĚŽECKÝ ŠATNÍK & CHECKLIST',
-                        style: TextStyle(
-                          color: _textWhite,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
+                      const SizedBox(width: 8),
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          'BĚŽECKÝ ŠATNÍK & CHECKLIST',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
                         ),
                       ),
                     ],
@@ -1693,22 +1696,27 @@ class _ShoewiseRoutePlannerScreenState
                         child: RepaintBoundary(
                           child: ValueListenableBuilder<double>(
                             valueListenable: _distanceDraftNotifier,
-                            builder: (context, dist, _) => CustomPaint(
-                              painter: _MinimalistRoutePainter(
-                                isCarbon:
-                                    _selectedShoe != null &&
-                                    (_getShoeUsage(
-                                          _selectedShoe!,
-                                        )?.isCarbonPlated ??
-                                        false),
-                                wearFactor: _selectedShoe != null
-                                    ? ((_getShoeUsage(
-                                                _selectedShoe!,
-                                              )?.wearPercentage ??
-                                              0.0) /
-                                          100.0)
-                                    : 0.5,
-                                targetDistanceKm: dist,
+                            builder: (context, dist, _) => Semantics(
+                              image: true,
+                              label:
+                                  'Planned route preview, ${dist.toStringAsFixed(1)} km',
+                              child: CustomPaint(
+                                painter: _MinimalistRoutePainter(
+                                  isCarbon:
+                                      _selectedShoe != null &&
+                                      (_getShoeUsage(
+                                            _selectedShoe!,
+                                          )?.isCarbonPlated ??
+                                          false),
+                                  wearFactor: _selectedShoe != null
+                                      ? ((_getShoeUsage(
+                                                  _selectedShoe!,
+                                                )?.wearPercentage ??
+                                                0.0) /
+                                            100.0)
+                                      : 0.5,
+                                  targetDistanceKm: dist,
+                                ),
                               ),
                             ),
                           ),
@@ -2089,11 +2097,18 @@ class _ShoewiseRoutePlannerScreenState
             width: double.infinity,
             color: const Color(0xFF0F1014),
             child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _ElevationChartPainter(
-                  elevationProfile: route.elevationProfile,
-                  minElevation: route.minElevationMeters,
-                  maxElevation: route.maxElevationMeters,
+              child: Semantics(
+                image: true,
+                label:
+                    'Route elevation chart, ${route.minElevationMeters.round()} to ${route.maxElevationMeters.round()} m',
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    painter: _ElevationChartPainter(
+                      elevationProfile: route.elevationProfile,
+                      minElevation: route.minElevationMeters,
+                      maxElevation: route.maxElevationMeters,
+                    ),
+                  ),
                 ),
               ),
             ),

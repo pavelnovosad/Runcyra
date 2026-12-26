@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import '../../services/effects/celebration_service.dart';
 
 /// A particle configuration for the explosion effect.
@@ -95,9 +96,15 @@ class _ParticleExplosionOverlayState extends State<ParticleExplosionOverlay>
       }
     });
 
-    // Generate particles and start animation
-    _initializeParticles();
-    _controller.forward();
+    // Generate particles and start animation (skip burst if reduced motion)
+    if (AppMotion.reduceMotionOverride.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onFinished();
+      });
+    } else {
+      _initializeParticles();
+      _controller.forward();
+    }
 
     // Premium dual-haptic feedback trigger
     _triggerBurstHaptics();

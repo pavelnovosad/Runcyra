@@ -2997,10 +2997,16 @@ class _WorkoutSparkline extends StatelessWidget {
     return SizedBox(
       height: 24,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _WorkoutSparklinePainter(
-          session: session,
-          accentColor: accentColor,
+      child: Semantics(
+        image: true,
+        label: 'Workout intensity sparkline',
+        child: ExcludeSemantics(
+          child: CustomPaint(
+            painter: _WorkoutSparklinePainter(
+              session: session,
+              accentColor: accentColor,
+            ),
+          ),
         ),
       ),
     );

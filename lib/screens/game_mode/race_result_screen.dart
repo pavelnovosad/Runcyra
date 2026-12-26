@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
@@ -90,10 +91,15 @@ class _RaceResultScreenState extends State<RaceResultScreen>
     _heroCurve = CurvedAnimation(parent: _heroCtrl, curve: Curves.easeOutBack);
     _barsCurve = CurvedAnimation(parent: _barsCtrl, curve: Curves.easeOut);
 
-    _heroCtrl.forward();
-    Future.delayed(const Duration(milliseconds: 400), () {
-      if (mounted) _barsCtrl.forward();
-    });
+    if (AppMotion.reduceMotionOverride.value) {
+      _heroCtrl.value = 1.0;
+      _barsCtrl.value = 1.0;
+    } else {
+      _heroCtrl.forward();
+      Future.delayed(const Duration(milliseconds: 400), () {
+        if (mounted) _barsCtrl.forward();
+      });
+    }
 
     if (widget.result.isNewPB || widget.result.place <= 3) {
       HapticService.success();

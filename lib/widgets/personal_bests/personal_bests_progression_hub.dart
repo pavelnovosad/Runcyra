@@ -568,12 +568,15 @@ class _PersonalBestsProgressionHubState
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Text(
-                      'Story Export'.tr(),
-                      style: const TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Story Export'.tr(),
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),

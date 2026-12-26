@@ -16,6 +16,7 @@ import '../models/user_profile.dart';
 import '../models/widget_studio_models.dart';
 import '../services/haptic_service.dart';
 import '../services/native_surface_export_service.dart';
+import '../services/preferences/unit_preferences_service.dart';
 import '../services/widget_studio_service.dart';
 import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
@@ -402,9 +403,14 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         liveColor = const Color(0xFFFF9F0A);
         break;
       case 'ghost_pacer':
+        final units = UnitPreferencesService.instance;
+        final lead = units.isImperial ? '+40.7 ft' : '+12.4 m';
+        final paceA = units.formatPaceSecondsPerKm(258);
+        final paceB = units.formatPaceSecondsPerKm(261);
+        final target = units.formatDistance(5.0, decimals: 1);
         mainTitle = 'GHOST PACER (RIVAL SIM)';
-        mainMetric = '+12.4 m před rivalem';
-        subText = 'Tempo: 4:18/km vs 4:21/km • Cíl trasy: 5.0 km';
+        mainMetric = '$lead před rivalem';
+        subText = 'Tempo: $paceA vs $paceB • Cíl trasy: $target';
         icon = Icons.directions_run_rounded;
         liveColor = const Color(0xFF0A84FF);
         break;

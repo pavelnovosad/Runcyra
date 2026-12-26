@@ -102,6 +102,7 @@ class _HrvReadinessDiagnosticScreenState
         return;
       }
       if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (AppMotion.pauseLiveUpdates.value) return;
 
       final currentBle = BleHeartRateService.instance.state.value;
       final rrMs =

@@ -695,13 +695,21 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               height: 110,
               width: double.infinity,
               child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _RaceElevationProfilePainter(
-                    elevationPoints: profile,
-                    selectedIndex: _inspectedKm != null
-                        ? _inspectedKm! - 1
-                        : null,
-                    lineColor: _brandOrange,
+                child: Semantics(
+                  image: true,
+                  label: _inspectedKm != null
+                      ? 'Race elevation profile, km $_inspectedKm selected'
+                      : 'Race elevation profile',
+                  child: ExcludeSemantics(
+                    child: CustomPaint(
+                      painter: _RaceElevationProfilePainter(
+                        elevationPoints: profile,
+                        selectedIndex: _inspectedKm != null
+                            ? _inspectedKm! - 1
+                            : null,
+                        lineColor: _brandOrange,
+                      ),
+                    ),
                   ),
                 ),
               ),

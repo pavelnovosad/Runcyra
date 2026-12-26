@@ -174,13 +174,16 @@ class _Summary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'NASAZENÁ VÝBAVA',
-          style: TextStyle(
-            color: ShopTokens.text,
-            fontSize: 13,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1,
+        Semantics(
+          header: true,
+          child: const Text(
+            'NASAZENÁ VÝBAVA',
+            style: TextStyle(
+              color: ShopTokens.text,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
           ),
         ),
         const SizedBox(height: 6),

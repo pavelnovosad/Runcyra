@@ -178,13 +178,16 @@ class ItemDetailPanel extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    item.name,
-                    style: const TextStyle(
-                      color: ShopTokens.text,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      item.name,
+                      style: const TextStyle(
+                        color: ShopTokens.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),

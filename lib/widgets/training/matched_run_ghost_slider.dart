@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../../models/matched_route_cluster.dart';
 import '../../services/haptic_service.dart';
 import '../../services/map/map_config.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/route_fingerprint_matcher.dart';
 import '../common/single_pointer_zoom_controls.dart';
 
@@ -115,8 +116,6 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
   @override
   Widget build(BuildContext context) {
     final initialCp = _checkpointAt(_checkpointIndexNotifier.value);
-    final totalKm = (widget.cluster.targetDistanceMeters / 1000.0)
-        .toStringAsFixed(1);
 
     // Weather pill strings
     final todayWeather = widget.todayEffort.weatherSummary;
@@ -472,8 +471,14 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
             valueListenable: _checkpointIndexNotifier,
             builder: (context, idx, _) {
               final cp = _checkpointAt(idx);
-              final distanceKm = (cp.distanceMeters / 1000.0).toStringAsFixed(
-                1,
+              final units = UnitPreferencesService.instance;
+              final distanceText = units.formatDistance(
+                cp.distanceMeters / 1000.0,
+                decimals: 1,
+              );
+              final totalText = units.formatDistance(
+                widget.cluster.targetDistanceMeters / 1000.0,
+                decimals: 1,
               );
               final maxIdx = _checkpoints.length > 1
                   ? (_checkpoints.length - 1).toDouble()
@@ -484,7 +489,7 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '$distanceKm km / $totalKm km',
+                        '$distanceText / $totalText',
                         style: const TextStyle(
                           fontFamily: 'SF Pro Display',
                           fontSize: 14,

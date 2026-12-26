@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../models/map/territory_models.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 
 class TerritoryShareCardModal extends StatefulWidget {
   final CapturedTerritory territory;
@@ -71,7 +72,11 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
       parent: _animController,
       curve: Curves.easeOutCubic,
     );
-    _animController.forward();
+    if (AppMotion.reduceMotionOverride.value) {
+      _animController.value = 1.0;
+    } else {
+      _animController.forward();
+    }
   }
 
   @override

@@ -7,6 +7,7 @@ import '../../localization/czech_plurals.dart';
 import '../../models/talent_build.dart';
 import '../../models/talent_node.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import 'talent_glyph.dart';
 import 'talent_loadout_bar.dart';
 import 'talent_tree_theme.dart';
@@ -701,7 +702,9 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
       child: AnimatedBuilder(
         animation: _hold,
         builder: (BuildContext context, Widget? child) {
-          final double v = _hold.value;
+          final double v = AppMotion.reduced(context)
+              ? (_hold.value > 0 ? 1.0 : 0.0)
+              : _hold.value;
           return Container(
             width: double.infinity,
             height: 46,

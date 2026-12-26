@@ -1820,6 +1820,23 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Options'.tr(ctx),
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               ListTile(
                 leading: const Icon(
                   Icons.water_drop_outlined,
@@ -6631,12 +6648,15 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
+          final double progress = AppMotion.reduced(context)
+              ? (_isHolding ? 1.0 : 0.0)
+              : _controller.value;
           return Container(
             height: 54,
             decoration: BoxDecoration(
               color: const Color(
                 0xFFFF3B30,
-              ).withValues(alpha: 0.12 + (_controller.value * 0.88)),
+              ).withValues(alpha: 0.12 + (progress * 0.88)),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: const Color(0xFFFF3B30), width: 1.2),
             ),
@@ -6646,7 +6666,7 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
                 Positioned.fill(
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
-                    widthFactor: _controller.value,
+                    widthFactor: progress,
                     child: Container(
                       decoration: BoxDecoration(
                         color: const Color(0xFFFF3B30),
@@ -6873,7 +6893,11 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                                       width: 82,
                                       height: 82,
                                       child: CircularProgressIndicator(
-                                        value: _unlockController.value,
+                                        value: AppMotion.reduced(context)
+                                            ? (_unlockController.value > 0
+                                                  ? 1.0
+                                                  : 0.0)
+                                            : _unlockController.value,
                                         semanticsLabel: 'Progress'.tr(),
                                         strokeWidth: 4,
                                         backgroundColor: Colors.white
@@ -7022,12 +7046,17 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              (widget.isCycling ? 'Add bike' : 'Add running shoes').tr(context),
-              style: const TextStyle(
-                color: Color(0xFF1C1C1E),
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+            Semantics(
+              header: true,
+              child: Text(
+                (widget.isCycling ? 'Add bike' : 'Add running shoes').tr(
+                  context,
+                ),
+                style: const TextStyle(
+                  color: Color(0xFF1C1C1E),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(height: 4),

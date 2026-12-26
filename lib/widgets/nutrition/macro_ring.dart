@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 
+import '../../theme/app_motion.dart';
+
 class MacroRing extends StatefulWidget {
   final double progress; // 0.0 to 1.0
   final double size;
@@ -43,7 +45,11 @@ class _MacroRingState extends State<MacroRing>
       begin: 0,
       end: widget.progress,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _controller.forward();
+    if (AppMotion.reduceMotionOverride.value) {
+      _controller.value = 1.0;
+    } else {
+      _controller.forward();
+    }
   }
 
   @override
@@ -55,7 +61,11 @@ class _MacroRingState extends State<MacroRing>
             CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
           );
       _controller.reset();
-      _controller.forward();
+      if (AppMotion.reduced(context)) {
+        _controller.value = 1.0;
+      } else {
+        _controller.forward();
+      }
     }
   }
 

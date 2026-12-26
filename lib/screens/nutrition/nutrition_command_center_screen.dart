@@ -367,19 +367,22 @@ class _NutritionCommandCenterScreenState
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
-                            children: const [
-                              Icon(
+                            children: [
+                              const Icon(
                                 Icons.water_drop_rounded,
                                 color: Color(0xFF007AFF),
                                 size: 20,
                               ),
-                              SizedBox(width: 8),
-                              Text(
-                                'Klimatická hydratace & Nutriční plán',
-                                style: TextStyle(
-                                  color: AppTheme.shellText,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                              const SizedBox(width: 8),
+                              Semantics(
+                                header: true,
+                                child: const Text(
+                                  'Klimatická hydratace & Nutriční plán',
+                                  style: TextStyle(
+                                    color: AppTheme.shellText,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],

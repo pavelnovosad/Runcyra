@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import '../../theme/app_motion.dart';
 
@@ -99,9 +100,9 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
     final formatted = RunCyraFormatters.formatPaceSeconds(
       seconds,
       fallback: '0:00',
-      respectUnitPreference: false,
+      respectUnitPreference: true,
     );
-    return '$formatted / km';
+    return '$formatted / ${UnitPreferencesService.instance.isImperial ? 'mi' : 'km'}';
   }
 
   @override

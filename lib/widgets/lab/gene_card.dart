@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/gene_locus.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_motion.dart';
 import 'gene_glyph.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
@@ -411,7 +412,9 @@ class _GeneCardState extends State<GeneCard>
       child: AnimatedBuilder(
         animation: _hold,
         builder: (BuildContext context, Widget? child) {
-          final double v = _hold.value;
+          final double v = AppMotion.reduced(context)
+              ? (_hold.value > 0 ? 1.0 : 0.0)
+              : _hold.value;
           return Container(
             width: double.infinity,
             height: 44,

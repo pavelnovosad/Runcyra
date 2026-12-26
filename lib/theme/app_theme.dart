@@ -159,6 +159,9 @@ class AppTheme {
         onSurface: shellText,
       ),
 
+      // High-contrast keyboard focus color (WCAG 2.2 SC 2.4.7 / 1.4.11 / 2.4.13).
+      focusColor: const Color(0xFF0055CC).withValues(alpha: 0.28),
+
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: shellText,
@@ -199,25 +202,79 @@ class AppTheme {
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF005FC6),
-          foregroundColor: primaryWhite,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          elevation: 0,
-        ),
+        style:
+            ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF005FC6),
+              foregroundColor: primaryWhite,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              elevation: 0,
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.focused)) {
+                  return const BorderSide(color: Color(0xFF003A8C), width: 2.5);
+                }
+                return BorderSide.none;
+              }),
+            ),
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: Color(0xFF7A7A80), width: 1.0),
-          foregroundColor: shellText,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+        style:
+            OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFF7A7A80), width: 1.0),
+              foregroundColor: shellText,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.focused)) {
+                  return const BorderSide(color: Color(0xFF0055CC), width: 2.5);
+                }
+                return const BorderSide(color: Color(0xFF7A7A80), width: 1.0);
+              }),
+            ),
+      ),
+
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: const Color(0xFF0055CC))
+            .copyWith(
+              side: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.focused)) {
+                  return const BorderSide(color: Color(0xFF0055CC), width: 2.0);
+                }
+                return BorderSide.none;
+              }),
+            ),
+      ),
+
+      filledButtonTheme: FilledButtonThemeData(
+        style:
+            FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF005FC6),
+              foregroundColor: primaryWhite,
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.focused)) {
+                  return const BorderSide(color: Color(0xFF003A8C), width: 2.5);
+                }
+                return BorderSide.none;
+              }),
+            ),
+      ),
+
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return const BorderSide(color: Color(0xFF0055CC), width: 2.0);
+            }
+            return BorderSide.none;
+          }),
         ),
       ),
 
@@ -297,7 +354,18 @@ class AppTheme {
           }
           return const Color(0xFFE5E5EA);
         }),
-        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return const Color(0xFF0055CC);
+          }
+          return Colors.transparent;
+        }),
+        trackOutlineWidth: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return 2.5;
+          }
+          return 0.0;
+        }),
       ),
 
       progressIndicatorTheme: const ProgressIndicatorThemeData(
@@ -310,7 +378,7 @@ class AppTheme {
         activeTrackColor: blueAccent,
         inactiveTrackColor: const Color(0xFFE5E5EA),
         thumbColor: Colors.white,
-        overlayColor: blueAccent.withValues(alpha: 0.14),
+        overlayColor: const Color(0xFF0055CC).withValues(alpha: 0.30),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
         trackHeight: 4,
       ),
