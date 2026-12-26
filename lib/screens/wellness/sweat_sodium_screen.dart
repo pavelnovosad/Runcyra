@@ -931,7 +931,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                               Row(
                                 children: [
                                   IconButton(
-                                    tooltip: 'Remove'.tr(),
+                                    tooltip: 'Decrease {label}'.trWith({
+                                      'label': 'Pre-run weight'.tr(),
+                                    }),
                                     icon: const Icon(
                                       Icons.remove,
                                       size: 12,
@@ -951,7 +953,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                                     ),
                                   ),
                                   IconButton(
-                                    tooltip: 'Add'.tr(),
+                                    tooltip: 'Increase {label}'.trWith({
+                                      'label': 'Pre-run weight'.tr(),
+                                    }),
                                     icon: const Icon(
                                       Icons.add,
                                       size: 12,
@@ -979,7 +983,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                               Row(
                                 children: [
                                   IconButton(
-                                    tooltip: 'Remove'.tr(),
+                                    tooltip: 'Decrease {label}'.trWith({
+                                      'label': 'Post-run weight'.tr(),
+                                    }),
                                     icon: const Icon(
                                       Icons.remove,
                                       size: 12,
@@ -999,7 +1005,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                                     ),
                                   ),
                                   IconButton(
-                                    tooltip: 'Add'.tr(),
+                                    tooltip: 'Increase {label}'.trWith({
+                                      'label': 'Post-run weight'.tr(),
+                                    }),
                                     icon: const Icon(
                                       Icons.add,
                                       size: 12,

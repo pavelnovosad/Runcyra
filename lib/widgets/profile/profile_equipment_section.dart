@@ -1617,24 +1617,27 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 const Spacer(),
 
                 // Expand / Collapse Details Button
-                IconButton(
-                  tooltip: isExpanded ? 'Collapse' : 'Expand details',
-                  icon: Icon(
-                    isExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: const Color(0xFF6C6C70),
-                    size: 20,
+                Semantics(
+                  expanded: isExpanded,
+                  child: IconButton(
+                    tooltip: isExpanded ? 'Collapse' : 'Expand details',
+                    icon: Icon(
+                      isExpanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      color: const Color(0xFF6C6C70),
+                      size: 20,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        if (isExpanded) {
+                          _expandedEquipmentIds.remove(item.id);
+                        } else {
+                          _expandedEquipmentIds.add(item.id);
+                        }
+                      });
+                    },
                   ),
-                  onPressed: () {
-                    setState(() {
-                      if (isExpanded) {
-                        _expandedEquipmentIds.remove(item.id);
-                      } else {
-                        _expandedEquipmentIds.add(item.id);
-                      }
-                    });
-                  },
                 ),
               ],
             ),

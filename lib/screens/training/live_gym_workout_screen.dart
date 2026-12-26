@@ -1332,6 +1332,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                       children: [
                         _MiniStepButton(
                           icon: Icons.remove,
+                          semanticLabel: 'Decrease {label}'.trWith({
+                            'label': 'Weight'.tr(),
+                          }),
                           onTap: () => _updateSetField(
                             exIdx,
                             setIdx,
@@ -1353,6 +1356,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                         ),
                         _MiniStepButton(
                           icon: Icons.add,
+                          semanticLabel: 'Increase {label}'.trWith({
+                            'label': 'Weight'.tr(),
+                          }),
                           onTap: () => _updateSetField(
                             exIdx,
                             setIdx,
@@ -1369,6 +1375,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                       children: [
                         _MiniStepButton(
                           icon: Icons.remove,
+                          semanticLabel: 'Decrease {label}'.trWith({
+                            'label': 'Reps'.tr(),
+                          }),
                           onTap: () =>
                               _updateSetField(exIdx, setIdx, reps: s.reps - 1),
                         ),
@@ -1385,6 +1394,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                         ),
                         _MiniStepButton(
                           icon: Icons.add,
+                          semanticLabel: 'Increase {label}'.trWith({
+                            'label': 'Reps'.tr(),
+                          }),
                           onTap: () =>
                               _updateSetField(exIdx, setIdx, reps: s.reps + 1),
                         ),
@@ -1503,15 +1515,20 @@ class _KpiTile extends StatelessWidget {
 
 class _MiniStepButton extends StatelessWidget {
   final IconData icon;
+  final String semanticLabel;
   final VoidCallback onTap;
 
-  const _MiniStepButton({required this.icon, required this.onTap});
+  const _MiniStepButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Upravit hodnotu',
+      label: semanticLabel,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(6),

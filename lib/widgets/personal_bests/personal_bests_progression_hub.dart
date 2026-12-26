@@ -376,61 +376,64 @@ class _PersonalBestsProgressionHubState
       child: Row(
         children: [
           Expanded(
-            child: InkWell(
-              onTap: () {
-                setState(() {
-                  _isSectionExpanded = !_isSectionExpanded;
-                });
-              },
-              borderRadius: BorderRadius.circular(24),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.emoji_events_outlined,
-                      color: Color(0xFF111111),
-                      size: 24,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: const Text(
-                              'Osobní rekordy',
-                              style: TextStyle(
-                                color: Color(0xFF111111),
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
+            child: Semantics(
+              expanded: _isSectionExpanded,
+              child: InkWell(
+                onTap: () {
+                  setState(() {
+                    _isSectionExpanded = !_isSectionExpanded;
+                  });
+                },
+                borderRadius: BorderRadius.circular(24),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.emoji_events_outlined,
+                        color: Color(0xFF111111),
+                        size: 24,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: const Text(
+                                'Osobní rekordy',
+                                style: TextStyle(
+                                  color: Color(0xFF111111),
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            strongest == null
-                                ? 'Sleduj své rekordy podle disciplín a posouvej limity.'
-                                : '$trackedCount sledovaných · nejlepší ${strongest.record.discipline} · další cíl ${closestUpgrade?.record.discipline ?? '--'}',
-                            style: const TextStyle(
-                              color: Color(0xFF6C6C70),
-                              fontSize: 12.5,
+                            const SizedBox(height: 4),
+                            Text(
+                              strongest == null
+                                  ? 'Sleduj své rekordy podle disciplín a posouvej limity.'
+                                  : '$trackedCount sledovaných · nejlepší ${strongest.record.discipline} · další cíl ${closestUpgrade?.record.discipline ?? '--'}',
+                              style: const TextStyle(
+                                color: Color(0xFF6C6C70),
+                                fontSize: 12.5,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    AnimatedRotation(
-                      duration: const Duration(milliseconds: 220),
-                      turns: _isSectionExpanded ? 0.0 : 0.5,
-                      child: const Icon(
-                        Icons.keyboard_arrow_up_rounded,
-                        color: Color(0xFF6C6C70),
-                        size: 28,
+                      AnimatedRotation(
+                        duration: const Duration(milliseconds: 220),
+                        turns: _isSectionExpanded ? 0.0 : 0.5,
+                        child: const Icon(
+                          Icons.keyboard_arrow_up_rounded,
+                          color: Color(0xFF6C6C70),
+                          size: 28,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1305,26 +1308,31 @@ class _PersonalBestsProgressionHubState
                                   ),
                                 ),
                               ),
-                              IconButton(
-                                tooltip: 'Collapse'.tr(),
-                                onPressed: () {
-                                  setState(() {
-                                    if (expanded) {
-                                      _expandedDisciplines.remove(
-                                        snapshot.record.discipline,
-                                      );
-                                    } else {
-                                      _expandedDisciplines.add(
-                                        snapshot.record.discipline,
-                                      );
-                                    }
-                                  });
-                                },
-                                icon: Icon(
-                                  expanded
-                                      ? Icons.keyboard_arrow_up_rounded
-                                      : Icons.keyboard_arrow_down_rounded,
-                                  color: const Color(0xFF334155),
+                              Semantics(
+                                expanded: expanded,
+                                child: IconButton(
+                                  tooltip: expanded
+                                      ? 'Collapse'.tr()
+                                      : 'Expand'.tr(),
+                                  onPressed: () {
+                                    setState(() {
+                                      if (expanded) {
+                                        _expandedDisciplines.remove(
+                                          snapshot.record.discipline,
+                                        );
+                                      } else {
+                                        _expandedDisciplines.add(
+                                          snapshot.record.discipline,
+                                        );
+                                      }
+                                    });
+                                  },
+                                  icon: Icon(
+                                    expanded
+                                        ? Icons.keyboard_arrow_up_rounded
+                                        : Icons.keyboard_arrow_down_rounded,
+                                    color: const Color(0xFF334155),
+                                  ),
                                 ),
                               ),
                             ],

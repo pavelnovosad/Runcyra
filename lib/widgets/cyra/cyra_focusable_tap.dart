@@ -15,6 +15,7 @@ class CyraFocusableTap extends StatefulWidget {
   final GestureTapCancelCallback? onTapCancel;
   final String? semanticLabel;
   final bool? selected;
+  final bool? expanded;
   final bool excludeSemantics;
   final BorderRadius borderRadius;
   final HitTestBehavior behavior;
@@ -30,6 +31,7 @@ class CyraFocusableTap extends StatefulWidget {
     this.onTapCancel,
     this.semanticLabel,
     this.selected,
+    this.expanded,
     this.excludeSemantics = false,
     this.borderRadius = const BorderRadius.all(Radius.circular(14)),
     this.behavior = HitTestBehavior.opaque,
@@ -112,6 +114,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
       button: true,
       enabled: true,
       selected: widget.selected,
+      expanded: widget.expanded,
       label: widget.semanticLabel,
       excludeSemantics: widget.excludeSemantics,
       child: FocusableActionDetector(

@@ -354,6 +354,7 @@ class _WatchlistCard extends StatelessWidget {
               ),
               CyraButton(
                 label: 'Remove'.tr(),
+                semanticLabel: 'Remove {name}'.trWith({'name': article.title}),
                 icon: Icons.bookmark_remove_rounded,
                 variant: CyraButtonVariant.ghost,
                 compact: true,

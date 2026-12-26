@@ -662,22 +662,25 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
 
   Widget _buildTechnicalInspectorButton() {
     return Center(
-      child: TextButton.icon(
-        onPressed: () {
-          setState(() {
-            _showRawJson = !_showRawJson;
-          });
-        },
-        icon: Icon(
-          _showRawJson ? Icons.expand_less_rounded : Icons.code_rounded,
-          size: 16,
-          color: Colors.white54,
-        ),
-        label: Text(
-          _showRawJson
-              ? 'Skrýt technickou specifikaci'
-              : 'Zobrazit Garmin Connect JSON & FIT specifikaci',
-          style: const TextStyle(color: Colors.white54, fontSize: 11),
+      child: Semantics(
+        expanded: _showRawJson,
+        child: TextButton.icon(
+          onPressed: () {
+            setState(() {
+              _showRawJson = !_showRawJson;
+            });
+          },
+          icon: Icon(
+            _showRawJson ? Icons.expand_less_rounded : Icons.code_rounded,
+            size: 16,
+            color: Colors.white54,
+          ),
+          label: Text(
+            _showRawJson
+                ? 'Skrýt technickou specifikaci'
+                : 'Zobrazit Garmin Connect JSON & FIT specifikaci',
+            style: const TextStyle(color: Colors.white54, fontSize: 11),
+          ),
         ),
       ),
     );

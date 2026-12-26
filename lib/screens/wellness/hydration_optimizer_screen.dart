@@ -736,7 +736,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                         Row(
                           children: [
                             IconButton(
-                              tooltip: 'Remove'.tr(),
+                              tooltip: 'Decrease {label}'.trWith({
+                                'label': 'Body weight'.tr(),
+                              }),
                               icon: const Icon(
                                 Icons.remove,
                                 size: 12,
@@ -759,7 +761,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Add'.tr(),
+                              tooltip: 'Increase {label}'.trWith({
+                                'label': 'Body weight'.tr(),
+                              }),
                               icon: const Icon(
                                 Icons.add,
                                 size: 12,

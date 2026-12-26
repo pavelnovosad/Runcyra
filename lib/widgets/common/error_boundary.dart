@@ -279,6 +279,7 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                   widget.errorDetail!.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 CyraFocusableTap(
+                  expanded: _showDetails,
                   onTap: () {
                     setState(() {
                       _showDetails = !_showDetails;

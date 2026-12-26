@@ -438,6 +438,9 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
                     },
                     icon: Icons.remove_circle_outline_rounded,
                     label: 'Remove'.tr(),
+                    semanticLabel: 'Remove {name}'.trWith({
+                      'name': ticket.athleteName,
+                    }),
                     variant: CyraButtonVariant.ghost,
                     accent: AppTheme.danger,
                   ),

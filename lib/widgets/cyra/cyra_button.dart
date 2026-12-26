@@ -23,6 +23,7 @@ class CyraButton extends StatefulWidget {
     this.expand = false,
     this.compact = false,
     this.padding,
+    this.semanticLabel,
   });
 
   final String label;
@@ -34,6 +35,9 @@ class CyraButton extends StatefulWidget {
   final bool expand;
   final bool compact;
   final EdgeInsetsGeometry? padding;
+
+  /// Optional accessible label override for repeated row actions.
+  final String? semanticLabel;
 
   @override
   State<CyraButton> createState() => _CyraButtonState();
@@ -176,7 +180,7 @@ class _CyraButtonState extends State<CyraButton> {
       container: true,
       button: true,
       enabled: enabled,
-      label: widget.label,
+      label: widget.semanticLabel ?? widget.label,
       onTap: enabled ? widget.onPressed : null,
       child: Opacity(
         opacity: opacity,

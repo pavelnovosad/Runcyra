@@ -1461,6 +1461,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                     _buildPaceInput(
                       zone.minPace,
                       (value) => onUpdate(zone.copyWith(minPace: value)),
+                      label: 'Min (faster)'.tr(context),
                     ),
                   ],
                 ),
@@ -1478,6 +1479,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                     _buildPaceInput(
                       zone.maxPace,
                       (value) => onUpdate(zone.copyWith(maxPace: value)),
+                      label: 'Max (slower)'.tr(context),
                     ),
                   ],
                 ),
@@ -1489,11 +1491,16 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     );
   }
 
-  Widget _buildPaceInput(double paceSeconds, Function(double) onUpdate) {
+  Widget _buildPaceInput(
+    double paceSeconds,
+    Function(double) onUpdate, {
+    String? label,
+  }) {
+    final resolvedLabel = label ?? 'Pace'.tr(context);
     return Row(
       children: [
         IconButton(
-          tooltip: 'Remove'.tr(),
+          tooltip: 'Decrease {label}'.trWith({'label': resolvedLabel}),
           icon: const Icon(Icons.remove, size: 18),
           onPressed: () {
             if (paceSeconds > 60) {
@@ -1534,7 +1541,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
           ),
         ),
         IconButton(
-          tooltip: 'Add'.tr(),
+          tooltip: 'Increase {label}'.trWith({'label': resolvedLabel}),
           icon: const Icon(Icons.add, size: 18),
           onPressed: () {
             if (paceSeconds < 600) {
@@ -1812,7 +1819,9 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Remove'.tr(),
+                tooltip: 'Decrease {label}'.trWith({
+                  'label': label.tr(context),
+                }),
                 onPressed: () => onUpdate(value - 5),
                 icon: const Icon(Icons.remove, size: 18),
                 padding: EdgeInsets.zero,
@@ -1834,7 +1843,9 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                 ),
               ),
               IconButton(
-                tooltip: 'Add'.tr(),
+                tooltip: 'Increase {label}'.trWith({
+                  'label': label.tr(context),
+                }),
                 onPressed: () => onUpdate(value + 5),
                 icon: const Icon(Icons.add, size: 18),
                 padding: EdgeInsets.zero,

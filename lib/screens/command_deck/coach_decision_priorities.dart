@@ -489,67 +489,73 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
       ),
       child: Column(
         children: [
-          InkWell(
-            onTap: () {
-              HapticService.selection();
-              setState(() {
-                _isShortcutsExpanded = !_isShortcutsExpanded;
-              });
-            },
-            borderRadius: BorderRadius.circular(18),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF2F2F7),
-                      borderRadius: BorderRadius.circular(9),
+          Semantics(
+            expanded: _isShortcutsExpanded,
+            child: InkWell(
+              onTap: () {
+                HapticService.selection();
+                setState(() {
+                  _isShortcutsExpanded = !_isShortcutsExpanded;
+                });
+              },
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Icon(
+                        Icons.apps_rounded,
+                        color: Color(0xFF1C1C1E),
+                        size: 16,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.apps_rounded,
-                      color: Color(0xFF1C1C1E),
-                      size: 16,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Všechny nástroje a zkratky',
-                          style: TextStyle(
-                            color: Color(0xFF1C1C1E),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.2,
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Všechny nástroje a zkratky',
+                            style: TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Přímý přístup k tréninku, výživě a záznamům',
-                          style: TextStyle(
-                            color: Color(0xFF6E6E73),
-                            fontSize: 11.5,
+                          SizedBox(height: 2),
+                          Text(
+                            'Přímý přístup k tréninku, výživě a záznamům',
+                            style: TextStyle(
+                              color: Color(0xFF6E6E73),
+                              fontSize: 11.5,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  AnimatedRotation(
-                    turns: _isShortcutsExpanded ? 0.5 : 0.0,
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    child: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: Color(0xFF6E6E73),
-                      size: 20,
+                    AnimatedRotation(
+                      turns: _isShortcutsExpanded ? 0.5 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      child: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Color(0xFF6E6E73),
+                        size: 20,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

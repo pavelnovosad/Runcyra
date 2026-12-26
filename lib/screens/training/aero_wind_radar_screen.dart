@@ -1487,6 +1487,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
 
           // Expandable advanced physics toggle
           CyraFocusableTap(
+            expanded: _showAdvancedPhysics,
             onTap: () {
               HapticService.light();
               setState(() => _showAdvancedPhysics = !_showAdvancedPhysics);

@@ -196,7 +196,7 @@ class FoodEntryTile extends StatelessWidget {
                     ],
                   ),
                   IconButton(
-                    tooltip: 'Delete'.tr(context),
+                    tooltip: 'Delete {name}'.trWith({'name': entry.food.name}),
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(
                       minWidth: 36,

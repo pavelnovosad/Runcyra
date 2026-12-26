@@ -1010,7 +1010,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                                 Row(
                                   children: [
                                     IconButton(
-                                      tooltip: 'Remove'.tr(),
+                                      tooltip: 'Decrease {label}'.trWith({
+                                        'label': 'Carbohydrates'.tr(),
+                                      }),
                                       icon: const Icon(
                                         Icons.remove,
                                         size: 14,
@@ -1035,7 +1037,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'Add'.tr(),
+                                      tooltip: 'Increase {label}'.trWith({
+                                        'label': 'Carbohydrates'.tr(),
+                                      }),
                                       icon: const Icon(
                                         Icons.add,
                                         size: 14,
@@ -1070,7 +1074,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                                 Row(
                                   children: [
                                     IconButton(
-                                      tooltip: 'Remove'.tr(),
+                                      tooltip: 'Decrease {label}'.trWith({
+                                        'label': 'Water'.tr(),
+                                      }),
                                       icon: const Icon(
                                         Icons.remove,
                                         size: 14,
@@ -1095,7 +1101,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'Add'.tr(),
+                                      tooltip: 'Increase {label}'.trWith({
+                                        'label': 'Water'.tr(),
+                                      }),
                                       icon: const Icon(
                                         Icons.add,
                                         size: 14,

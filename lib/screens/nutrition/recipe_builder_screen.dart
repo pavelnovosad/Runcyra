@@ -565,7 +565,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                       '${ingredient.amount.toStringAsFixed(0)} ${ingredient.food.servingUnit ?? _unit}',
                   accent: _accent,
                   trailing: IconButton(
-                    tooltip: 'Remove'.tr(),
+                    tooltip: 'Remove {name}'.trWith({
+                      'name': ingredient.food.name,
+                    }),
                     icon: const Icon(Icons.close_rounded),
                     color: AppTheme.shellMuted,
                     onPressed: () {

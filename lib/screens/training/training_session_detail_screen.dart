@@ -3785,45 +3785,48 @@ class _TrainingSessionDetailScreenState
                   ),
                 ],
               ),
-              InkWell(
-                onTap: () {
-                  HapticService.selection();
-                  setState(() => _showMap = !_showMap);
-                },
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      width: 0.8,
+              Semantics(
+                expanded: _showMap,
+                child: InkWell(
+                  onTap: () {
+                    HapticService.selection();
+                    setState(() => _showMap = !_showMap);
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _showMap
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        size: 16,
-                        color: const Color(0xFF6C6C70),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        width: 0.8,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _showMap ? 'Skrýt mapu' : 'Zobrazit mapu'.tr(),
-                        style: const TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _showMap
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          size: 16,
+                          color: const Color(0xFF6C6C70),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          _showMap ? 'Skrýt mapu' : 'Zobrazit mapu'.tr(),
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

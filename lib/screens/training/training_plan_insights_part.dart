@@ -6389,7 +6389,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
             children: [
               _stepperButton(
                 Icons.remove,
-                'Remove'.tr(),
+                'Decrease {label}'.trWith({'label': title.tr()}),
                 value > min ? () => onChanged(value - 1) : null,
               ),
               Expanded(
@@ -6407,7 +6407,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
               ),
               _stepperButton(
                 Icons.add,
-                'Add'.tr(),
+                'Increase {label}'.trWith({'label': title.tr()}),
                 value < max ? () => onChanged(value + 1) : null,
               ),
             ],
@@ -6496,6 +6496,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
         children: [
           CyraFocusableTap(
             behavior: HitTestBehavior.opaque,
+            expanded: isExpanded,
             onTap: () {
               HapticService.selection();
               _setPlanState(() {

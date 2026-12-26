@@ -869,25 +869,34 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         children: [
           Row(
             children: [
-              IconButton(
-                tooltip: 'Collapse'.tr(),
-                icon: Icon(
-                  _showRotationGuidelines
-                      ? Icons.expand_less
-                      : Icons.help_outline_rounded,
-                  color: _neonCyan,
-                  size: 18,
+              Semantics(
+                expanded: _showRotationGuidelines,
+                child: IconButton(
+                  tooltip: _showRotationGuidelines
+                      ? 'Collapse'.tr()
+                      : 'Expand'.tr(),
+                  icon: Icon(
+                    _showRotationGuidelines
+                        ? Icons.expand_less
+                        : Icons.help_outline_rounded,
+                    color: _neonCyan,
+                    size: 18,
+                  ),
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () {
+                    setState(() {
+                      _showRotationGuidelines = !_showRotationGuidelines;
+                    });
+                  },
                 ),
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                padding: EdgeInsets.zero,
-                onPressed: () {
-                  setState(() {
-                    _showRotationGuidelines = !_showRotationGuidelines;
-                  });
-                },
               ),
               const SizedBox(width: 8),
               CyraFocusableTap(
+                expanded: _showRotationGuidelines,
                 onTap: () {
                   setState(() {
                     _showRotationGuidelines = !_showRotationGuidelines;
@@ -1742,187 +1751,197 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
       child: Column(
         children: [
           // Main row
-          InkWell(
-            onTap: () {
-              setState(() {
-                if (isExpanded) {
-                  _expandedEquipmentIds.remove(item.id);
-                } else {
-                  _expandedEquipmentIds.add(item.id);
-                }
-              });
-            },
-            borderRadius: BorderRadius.circular(20),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Avatar
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: categoryColor.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
+          Semantics(
+            expanded: isExpanded,
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  if (isExpanded) {
+                    _expandedEquipmentIds.remove(item.id);
+                  } else {
+                    _expandedEquipmentIds.add(item.id);
+                  }
+                });
+              },
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Avatar
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: categoryColor.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            item.category == EquipmentCategory.bike
+                                ? Icons.directions_bike_rounded
+                                : Icons.directions_run_rounded,
+                            color: categoryColor,
+                            size: 20,
+                          ),
                         ),
-                        child: Icon(
-                          item.category == EquipmentCategory.bike
-                              ? Icons.directions_bike_rounded
-                              : Icons.directions_run_rounded,
-                          color: categoryColor,
+                        const SizedBox(width: 12),
+
+                        // Title & Badges
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      item.name,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  if (item.isDefault) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _neonCyan.withValues(
+                                          alpha: 0.15,
+                                        ),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.star_rounded,
+                                            color: _neonCyan,
+                                            size: 10,
+                                          ),
+                                          SizedBox(width: 2),
+                                          Text(
+                                            'DEFAULT'.tr(),
+                                            style: TextStyle(
+                                              color: _neonCyan,
+                                              fontSize: 7,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                  if (stats.isCarbonPlated) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _neonPink.withValues(
+                                          alpha: 0.15,
+                                        ),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.bolt_rounded,
+                                            color: _neonPink,
+                                            size: 10,
+                                          ),
+                                          SizedBox(width: 2),
+                                          Text(
+                                            'CARBON'.tr(),
+                                            style: TextStyle(
+                                              color: _neonPink,
+                                              fontSize: 7,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${item.brand?.displayName ?? "Custom setup"} • ${UnitPreferencesService.instance.formatDistance(stats.displayDistanceKm, decimals: 1)}',
+                                style: const TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // Toggle Icon
+                        Icon(
+                          isExpanded
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          color: _textMuted,
                           size: 20,
                         ),
-                      ),
-                      const SizedBox(width: 12),
-
-                      // Title & Badges
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    item.name,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                if (item.isDefault) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _neonCyan.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.star_rounded,
-                                          color: _neonCyan,
-                                          size: 10,
-                                        ),
-                                        SizedBox(width: 2),
-                                        Text(
-                                          'DEFAULT'.tr(),
-                                          style: TextStyle(
-                                            color: _neonCyan,
-                                            fontSize: 7,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                                if (stats.isCarbonPlated) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _neonPink.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.bolt_rounded,
-                                          color: _neonPink,
-                                          size: 10,
-                                        ),
-                                        SizedBox(width: 2),
-                                        Text(
-                                          'CARBON'.tr(),
-                                          style: TextStyle(
-                                            color: _neonPink,
-                                            fontSize: 7,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${item.brand?.displayName ?? "Custom setup"} • ${UnitPreferencesService.instance.formatDistance(stats.displayDistanceKm, decimals: 1)}',
-                              style: const TextStyle(
-                                color: _textMuted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Toggle Icon
-                      Icon(
-                        isExpanded
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        color: _textMuted,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Health bar
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: health.progress.clamp(0.0, 1.0),
-                      minHeight: 6,
-                      backgroundColor: Colors.white.withValues(alpha: 0.05),
-                      valueColor: AlwaysStoppedAnimation<Color>(health.color),
-                      semanticsLabel: health.label,
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 6),
+                    const SizedBox(height: 10),
 
-                  // Health Caption
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        health.label,
-                        style: TextStyle(
-                          color: health.color,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
+                    // Health bar
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: health.progress.clamp(0.0, 1.0),
+                        minHeight: 6,
+                        backgroundColor: Colors.white.withValues(alpha: 0.05),
+                        valueColor: AlwaysStoppedAnimation<Color>(health.color),
+                        semanticsLabel: health.label,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+
+                    // Health Caption
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          health.label,
+                          style: TextStyle(
+                            color: health.color,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      Text(
-                        health.value,
-                        style: const TextStyle(color: _textMuted, fontSize: 9),
-                      ),
-                    ],
-                  ),
+                        Text(
+                          health.value,
+                          style: const TextStyle(
+                            color: _textMuted,
+                            fontSize: 9,
+                          ),
+                        ),
+                      ],
+                    ),
 
-                  if (item.category == EquipmentCategory.runningShoes ||
-                      item.category == EquipmentCategory.spikes) ...[
-                    const SizedBox(height: 12),
-                    // 4-Phase Lifespan indicator
-                    _buildLifespanIndicatorRow(stats.effectiveDistanceKm),
+                    if (item.category == EquipmentCategory.runningShoes ||
+                        item.category == EquipmentCategory.spikes) ...[
+                      const SizedBox(height: 12),
+                      // 4-Phase Lifespan indicator
+                      _buildLifespanIndicatorRow(stats.effectiveDistanceKm),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

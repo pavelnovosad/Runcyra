@@ -233,22 +233,29 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                     ),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: () {
-                    HapticService.selection();
-                    setState(() => _show3DBiomechanics = !_show3DBiomechanics);
-                  },
-                  icon: Icon(
-                    _show3DBiomechanics ? Icons.expand_less : Icons.view_in_ar,
-                    color: _primaryColor,
-                    size: 18,
-                  ),
-                  label: Text(
-                    _show3DBiomechanics ? 'HIDE 3D'.tr() : 'SHOW 3D'.tr(),
-                    style: TextStyle(
+                Semantics(
+                  expanded: _show3DBiomechanics,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      HapticService.selection();
+                      setState(
+                        () => _show3DBiomechanics = !_show3DBiomechanics,
+                      );
+                    },
+                    icon: Icon(
+                      _show3DBiomechanics
+                          ? Icons.expand_less
+                          : Icons.view_in_ar,
                       color: _primaryColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      size: 18,
+                    ),
+                    label: Text(
+                      _show3DBiomechanics ? 'HIDE 3D'.tr() : 'SHOW 3D'.tr(),
+                      style: TextStyle(
+                        color: _primaryColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ),

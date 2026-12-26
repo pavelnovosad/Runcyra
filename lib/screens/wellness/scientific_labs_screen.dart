@@ -927,79 +927,82 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
               // Archive Collapsible Header Button
               Material(
                 color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    HapticService.selection();
-                    setState(() {
-                      _isArchiveExpanded = !_isArchiveExpanded;
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryLightGray,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        width: 0.8,
+                child: Semantics(
+                  expanded: _isArchiveExpanded,
+                  child: InkWell(
+                    onTap: () {
+                      HapticService.selection();
+                      setState(() {
+                        _isArchiveExpanded = !_isArchiveExpanded;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.06),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: const Icon(
-                            Icons.science_outlined,
-                            color: Colors.white70,
-                            size: 18,
-                          ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryLightGray,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          width: 0.8,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _isArchiveExpanded
-                                    ? 'Sbalit vědecký archiv'
-                                    : 'Vědecký archiv (${allModules.length} modulů)',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.2,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.06),
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: const Icon(
+                              Icons.science_outlined,
+                              color: Colors.white70,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _isArchiveExpanded
+                                      ? 'Sbalit vědecký archiv'
+                                      : 'Vědecký archiv (${allModules.length} modulů)',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 1.5),
-                              Text(
-                                _isArchiveExpanded
-                                    ? 'Kliknutím skryjete rozšířenou knihovnu'
-                                    : 'Experimentální, kognitivní a doplňkové laboratoře',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.5),
-                                  fontSize: 11,
+                                const SizedBox(height: 1.5),
+                                Text(
+                                  _isArchiveExpanded
+                                      ? 'Kliknutím skryjete rozšířenou knihovnu'
+                                      : 'Experimentální, kognitivní a doplňkové laboratoře',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.5),
+                                    fontSize: 11,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        Icon(
-                          _isArchiveExpanded
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.keyboard_arrow_down_rounded,
-                          color: Colors.white54,
-                          size: 22,
-                        ),
-                      ],
+                          Icon(
+                            _isArchiveExpanded
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            color: Colors.white54,
+                            size: 22,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
