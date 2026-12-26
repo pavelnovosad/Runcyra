@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../../models/best_estimated_effort.dart';
 import '../../services/haptic_service.dart';
 import '../../services/map/map_config.dart';
+import '../common/single_pointer_zoom_controls.dart';
 import 'best_efforts_medal_grid.dart';
 
 /// Full interactive section for completed workout summaries showcasing
@@ -40,6 +41,12 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
     }
     _recomputeFullRouteCache();
     _recomputeHighlightedCache();
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
   }
 
   @override
@@ -317,6 +324,23 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                               ],
                             ),
                         ],
+                      ),
+                    ),
+                    // Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: SinglePointerZoomControls(
+                        axis: Axis.horizontal,
+                        visualSize: 32,
+                        onZoomIn: () => SinglePointerZoomControls.zoomMapBy(
+                          _mapController,
+                          1.0,
+                        ),
+                        onZoomOut: () => SinglePointerZoomControls.zoomMapBy(
+                          _mapController,
+                          -1.0,
+                        ),
                       ),
                     ),
                     // Label overlay on map

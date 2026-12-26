@@ -7,6 +7,7 @@ import '../../models/matched_route_cluster.dart';
 import '../../services/haptic_service.dart';
 import '../../services/map/map_config.dart';
 import '../../services/training/route_fingerprint_matcher.dart';
+import '../common/single_pointer_zoom_controls.dart';
 
 /// Interactive Ghost Duel Map & Scrubber Slider comparing Today's Run with Athlete's Best Historical Run.
 ///
@@ -332,6 +333,23 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
                           },
                         ),
                       ],
+                    ),
+                  ),
+                  // Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)
+                  Positioned(
+                    bottom: 6,
+                    right: 6,
+                    child: SinglePointerZoomControls(
+                      axis: Axis.horizontal,
+                      visualSize: 32,
+                      onZoomIn: () => SinglePointerZoomControls.zoomMapBy(
+                        _mapController,
+                        1.0,
+                      ),
+                      onZoomOut: () => SinglePointerZoomControls.zoomMapBy(
+                        _mapController,
+                        -1.0,
+                      ),
                     ),
                   ),
                   // Map Overlay HUD: Live Split Comparison

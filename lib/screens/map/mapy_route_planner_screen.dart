@@ -19,6 +19,7 @@ import '../../services/map/map_config.dart';
 import '../../services/map/mapy_route_planner_service.dart';
 import '../../services/map/saved_routes_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../widgets/common/single_pointer_zoom_controls.dart';
 import 'widgets/route_elevation_profile_sheet.dart';
 import 'widgets/route_itinerary_sheet.dart';
 
@@ -1256,6 +1257,17 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // 0. Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)
+          SinglePointerZoomControls(
+            dark: false,
+            visualSize: 40,
+            onZoomIn: () =>
+                SinglePointerZoomControls.zoomMapBy(_mapController, 1.0),
+            onZoomOut: () =>
+                SinglePointerZoomControls.zoomMapBy(_mapController, -1.0),
+          ),
+          const SizedBox(height: 10),
+
           // 1. Layer Picker Button (white circular with overlapping diamonds)
           _buildFloatingWhiteButton(
             icon: Icons.layers_outlined,

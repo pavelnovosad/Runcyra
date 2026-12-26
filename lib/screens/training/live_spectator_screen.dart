@@ -169,6 +169,9 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
             options: MapOptions(
               initialCenter: effectivePosition,
               initialZoom: 16.5,
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+              ),
               onMapReady: () {
                 _isMapReady = true;
               },

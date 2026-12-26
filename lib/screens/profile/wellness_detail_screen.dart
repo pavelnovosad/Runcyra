@@ -481,20 +481,39 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
   }
 
   Widget _stateChip(String label, bool active, {String? detail}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: _cardElevated,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: _borderColor, width: 0.5),
-      ),
-      child: Text(
-        detail == null ? label : '$label: $detail',
-        style: TextStyle(
-          color: active ? _textPrimary : _textSecondary,
-          fontWeight: FontWeight.w600,
-          fontSize: 11.5,
-          fontFeatures: const [ui.FontFeature.tabularFigures()],
+    final text = detail == null ? label : '$label: $detail';
+    return Semantics(
+      label: detail == null
+          ? '$label: ${active ? 'Active'.tr() : 'Disconnected'.tr()}'
+          : text,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: _cardElevated,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: _borderColor, width: 0.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (detail == null) ...[
+              Icon(
+                active ? Icons.sensors_rounded : Icons.sensors_off_rounded,
+                size: 13,
+                color: active ? _textPrimary : _textSecondary,
+              ),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              detail == null ? (active ? '$label • ON' : '$label • OFF') : text,
+              style: TextStyle(
+                color: active ? _textPrimary : _textSecondary,
+                fontWeight: FontWeight.w600,
+                fontSize: 11.5,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
         ),
       ),
     );

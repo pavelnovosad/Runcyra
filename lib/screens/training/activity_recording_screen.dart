@@ -23,6 +23,7 @@ import '../../services/nutrition/smart_hydration_service.dart';
 import '../../services/training/activity_recording_service.dart';
 import '../../services/training/guided_route_tracker.dart';
 import '../../services/training/live_interval_controller.dart';
+import '../../widgets/common/single_pointer_zoom_controls.dart';
 import '../../services/training/race_pacing_strategizer_service.dart';
 import '../../services/training/recording_checkpoint_store.dart';
 import '../../services/training/session_heart_rate_backfill_service.dart';
@@ -4487,6 +4488,21 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   ),
                 ),
               ),
+            Positioned(
+              bottom: 10,
+              left: 8,
+              child: SinglePointerZoomControls(
+                dark: _isDarkMap,
+                onZoomIn: () {
+                  setState(() => _followUser = false);
+                  SinglePointerZoomControls.zoomMapBy(_mapController, 1.0);
+                },
+                onZoomOut: () {
+                  setState(() => _followUser = false);
+                  SinglePointerZoomControls.zoomMapBy(_mapController, -1.0);
+                },
+              ),
+            ),
             Positioned(
               bottom: 60,
               right: 8,

@@ -1042,18 +1042,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Semantics(
                   container: true,
                   excludeSemantics: true,
-                  label: 'Apple Health',
+                  label: 'Apple Health: Connected'.tr(),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Color(0xFF248A3D),
-                          shape: BoxShape.circle,
-                        ),
-                        child: SizedBox(width: 6, height: 6),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 13,
+                        color: Color(0xFF248A3D),
                       ),
-                      SizedBox(width: 6),
+                      SizedBox(width: 5),
                       Text(
                         'Apple Health',
                         style: TextStyle(

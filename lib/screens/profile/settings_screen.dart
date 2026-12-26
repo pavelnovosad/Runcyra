@@ -648,46 +648,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-                decoration: BoxDecoration(
-                  color: AppTheme.shellSurface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: items[i].connected
-                        ? AppTheme.success.withValues(alpha: 0.28)
-                        : AppTheme.shellBorder,
+              child: Semantics(
+                container: true,
+                label:
+                    '${items[i].label}: ${items[i].connected ? 'Connected'.tr(context) : 'Disconnected'.tr(context)}',
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 9,
                   ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
+                  decoration: BoxDecoration(
+                    color: AppTheme.shellSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: items[i].connected
+                          ? AppTheme.success.withValues(alpha: 0.28)
+                          : AppTheme.shellBorder,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        items[i].connected
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        size: 13,
                         color: items[i].connected
                             ? AppTheme.success
-                            : Colors.black.withValues(alpha: 0.16),
+                            : AppTheme.shellMuted,
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        items[i].label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: items[i].connected
-                              ? AppTheme.shellText
-                              : AppTheme.shellMuted,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          items[i].label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: items[i].connected
+                                ? AppTheme.shellText
+                                : AppTheme.shellMuted,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -9,6 +9,7 @@ import '../../widgets/cyra/cyra_card.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/apple_metric_score_card.dart';
+import '../../widgets/common/single_pointer_zoom_controls.dart';
 import '../main_shell.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/social/gym_workout_story_share_modal.dart';
@@ -3452,6 +3453,32 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                     ],
                                   ),
                                 ),
+                              ),
+                            ),
+
+                            // 6. Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)
+                            Positioned(
+                              bottom: 8,
+                              right: 8,
+                              child: SinglePointerZoomControls(
+                                dark: false,
+                                visualSize: 34,
+                                onZoomIn: () =>
+                                    SinglePointerZoomControls.zoomTransformBy(
+                                      _transformationController,
+                                      1.35,
+                                      minScale: 1.0,
+                                      maxScale: 2.8,
+                                    ),
+                                onZoomOut: () =>
+                                    SinglePointerZoomControls.zoomTransformBy(
+                                      _transformationController,
+                                      1 / 1.35,
+                                      minScale: 1.0,
+                                      maxScale: 2.8,
+                                    ),
+                                onReset: () => _transformationController.value =
+                                    Matrix4.identity(),
                               ),
                             ),
 

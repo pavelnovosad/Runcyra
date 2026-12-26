@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../models/privacy_zone.dart';
 import '../../services/haptic_service.dart';
+import '../common/single_pointer_zoom_controls.dart';
 import '../../services/map/map_config.dart';
 import '../../services/privacy/privacy_geofence_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
@@ -37,6 +38,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
   final TextEditingController _nameController = TextEditingController(
     text: 'Domov',
   );
+  final MapController _mapController = MapController();
 
   PrivacyZoneType _selectedType = PrivacyZoneType.home;
   double _radiusMeters = 100.0;
@@ -148,6 +150,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
   @override
   void dispose() {
     _nameController.dispose();
+    _mapController.dispose();
     super.dispose();
   }
 
@@ -317,6 +320,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         child: Stack(
                           children: [
                             FlutterMap(
+                              mapController: _mapController,
                               options: MapOptions(
                                 initialCenter: _selectedLocation!,
                                 initialZoom: 16.5,
@@ -379,6 +383,24 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                                   ],
                                 ),
                               ],
+                            ),
+                            Positioned(
+                              bottom: 6,
+                              right: 6,
+                              child: SinglePointerZoomControls(
+                                axis: Axis.horizontal,
+                                visualSize: 32,
+                                onZoomIn: () =>
+                                    SinglePointerZoomControls.zoomMapBy(
+                                      _mapController,
+                                      1.0,
+                                    ),
+                                onZoomOut: () =>
+                                    SinglePointerZoomControls.zoomMapBy(
+                                      _mapController,
+                                      -1.0,
+                                    ),
+                              ),
                             ),
                             Positioned(
                               top: 10,

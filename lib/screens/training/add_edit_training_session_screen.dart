@@ -17,6 +17,7 @@ import 'activity_recording_screen.dart';
 import '../../services/weather/weather_service.dart';
 import '../../widgets/training/gps_route_recording_card.dart';
 import '../../widgets/map/map_tile_presets.dart';
+import '../../widgets/common/single_pointer_zoom_controls.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
@@ -68,6 +69,7 @@ class _AddEditTrainingSessionScreenState
   final TrainingService _trainingService = TrainingService();
   final UserProfileService _profileService = UserProfileService();
   final ActivityImportService _importService = ActivityImportService();
+  final MapController _routePreviewMapController = MapController();
 
   late DateTime _dateTime;
   late double _distance;
@@ -234,6 +236,7 @@ class _AddEditTrainingSessionScreenState
     _elevationController.dispose();
     _durationDisplayController.dispose();
     _trainingTagController.dispose();
+    _routePreviewMapController.dispose();
     super.dispose();
   }
 
@@ -1607,29 +1610,52 @@ class _AddEditTrainingSessionScreenState
                           ),
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: FlutterMap(
-                          options: MapOptions(
-                            initialCenter: ll.LatLng(
-                              _route!.first.latitude,
-                              _route!.first.longitude,
-                            ),
-                            initialZoom: 14.0,
-                          ),
+                        child: Stack(
                           children: [
-                            MapTilePresets.outdoor(darkMode: true),
-                            PolylineLayer(
-                              polylines: [
-                                Polyline(
-                                  points: _route!
-                                      .map(
-                                        (p) =>
-                                            ll.LatLng(p.latitude, p.longitude),
-                                      )
-                                      .toList(),
-                                  color: const Color(0xFFFF5A36),
-                                  strokeWidth: 4.0,
+                            FlutterMap(
+                              mapController: _routePreviewMapController,
+                              options: MapOptions(
+                                initialCenter: ll.LatLng(
+                                  _route!.first.latitude,
+                                  _route!.first.longitude,
+                                ),
+                                initialZoom: 14.0,
+                              ),
+                              children: [
+                                MapTilePresets.outdoor(darkMode: true),
+                                PolylineLayer(
+                                  polylines: [
+                                    Polyline(
+                                      points: _route!
+                                          .map(
+                                            (p) => ll.LatLng(
+                                              p.latitude,
+                                              p.longitude,
+                                            ),
+                                          )
+                                          .toList(),
+                                      color: const Color(0xFFFF5A36),
+                                      strokeWidth: 4.0,
+                                    ),
+                                  ],
                                 ),
                               ],
+                            ),
+                            Positioned(
+                              bottom: 8,
+                              right: 8,
+                              child: SinglePointerZoomControls(
+                                onZoomIn: () =>
+                                    SinglePointerZoomControls.zoomMapBy(
+                                      _routePreviewMapController,
+                                      1.0,
+                                    ),
+                                onZoomOut: () =>
+                                    SinglePointerZoomControls.zoomMapBy(
+                                      _routePreviewMapController,
+                                      -1.0,
+                                    ),
+                              ),
                             ),
                           ],
                         ),

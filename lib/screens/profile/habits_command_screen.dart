@@ -264,12 +264,23 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                   ).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(
-                  '${preview.readinessSignal}/100',
-                  style: TextStyle(
-                    color: _signalColor(preview.readinessSignal),
-                    fontWeight: FontWeight.w800,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _signalIcon(preview.readinessSignal),
+                      size: 14,
+                      color: _signalColor(preview.readinessSignal),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${preview.readinessSignal}/100 · ${_signalLabel(preview.readinessSignal)}',
+                      style: TextStyle(
+                        color: _signalColor(preview.readinessSignal),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -715,6 +726,26 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
       return _accentAmber;
     }
     return const Color(0xFFFF3B30);
+  }
+
+  IconData _signalIcon(int score) {
+    if (score >= 75) {
+      return Icons.trending_up_rounded;
+    }
+    if (score >= 55) {
+      return Icons.trending_flat_rounded;
+    }
+    return Icons.trending_down_rounded;
+  }
+
+  String _signalLabel(int score) {
+    if (score >= 75) {
+      return 'OK';
+    }
+    if (score >= 55) {
+      return 'MID';
+    }
+    return 'LOW';
   }
 
   Future<void> _updateHabitProgress(HabitProgress progress, int delta) async {

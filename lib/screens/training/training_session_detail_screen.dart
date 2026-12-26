@@ -23,6 +23,7 @@ import '../../models/zone_data.dart';
 import '../../services/habits/habit_service.dart';
 import '../../services/map_conquest_season_service.dart';
 import '../../services/map_service.dart';
+import '../../services/privacy/privacy_geofence_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/streak_meaning_service.dart';
@@ -64,6 +65,7 @@ import '../../widgets/analytics/metabolic_ramp_test_modal.dart';
 import '../../services/export/gpx_export_service.dart';
 import '../../services/training/workout_comparison_service.dart';
 import 'workout_comparison_screen.dart';
+import '../../widgets/common/single_pointer_zoom_controls.dart';
 
 MapConquestContributionSummary _buildConquestSummaryIsolate(
   ({List<GpsRoute> routes, DateTime referenceDate}) args,
@@ -159,6 +161,7 @@ class _TrainingSessionDetailScreenState
   bool _showMap = true;
   bool _isDarkMap = true;
   bool _colorRouteByPace = true;
+  final MapController _routeMapController = MapController();
   static const String _mapDarkModePrefKey = 'recording_map_dark_mode';
   final ValueNotifier<ll.LatLng?> _scrubbedPosition = ValueNotifier<ll.LatLng?>(
     null,
@@ -251,6 +254,7 @@ class _TrainingSessionDetailScreenState
     );
     _scrubbedPosition.dispose();
     _syncedScrubProgress.dispose();
+    _routeMapController.dispose();
     super.dispose();
   }
 
@@ -3315,36 +3319,68 @@ class _TrainingSessionDetailScreenState
           const SizedBox(height: 12),
           SizedBox(
             height: 220,
-            child: FlutterMap(
-              options: MapOptions(
-                initialCameraFit: _buildRouteCameraFit(),
-                initialCenter: _getRouteCenter(),
-                initialZoom: 13,
-                backgroundColor: Colors.transparent,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.none,
-                ),
-              ),
-              children: [
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: widget.session.route!
+            child: Builder(
+              builder: (context) {
+                final maskedOverlayPoints = PrivacyGeofenceService.instance
+                    .maskPolylineForExport(
+                      widget.session.route!
                           .map((p) => ll.LatLng(p.latitude, p.longitude))
                           .toList(),
-                      color: useLightText ? Colors.white : Colors.black,
-                      strokeWidth: 9,
+                    );
+                if (maskedOverlayPoints.length < 2) {
+                  return Center(
+                    child: Text(
+                      'Route hidden by privacy zone'.tr(context),
+                      style: TextStyle(
+                        color: _overlayTextColor(useLightText, alpha: 0.8),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    Polyline(
-                      points: widget.session.route!
-                          .map((p) => ll.LatLng(p.latitude, p.longitude))
-                          .toList(),
-                      color: const Color(0xFFFF6B2C),
-                      strokeWidth: 5,
+                  );
+                }
+                final overlayCenter = ll.LatLng(
+                  maskedOverlayPoints
+                          .map((p) => p.latitude)
+                          .reduce((a, b) => a + b) /
+                      maskedOverlayPoints.length,
+                  maskedOverlayPoints
+                          .map((p) => p.longitude)
+                          .reduce((a, b) => a + b) /
+                      maskedOverlayPoints.length,
+                );
+                return FlutterMap(
+                  options: MapOptions(
+                    initialCameraFit: CameraFit.bounds(
+                      bounds: LatLngBounds.fromPoints(maskedOverlayPoints),
+                      padding: const EdgeInsets.all(28),
+                      maxZoom: 16,
+                    ),
+                    initialCenter: overlayCenter,
+                    initialZoom: 13,
+                    backgroundColor: Colors.transparent,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.none,
+                    ),
+                  ),
+                  children: [
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: maskedOverlayPoints,
+                          color: useLightText ? Colors.white : Colors.black,
+                          strokeWidth: 9,
+                        ),
+                        Polyline(
+                          points: maskedOverlayPoints,
+                          color: const Color(0xFFFF6B2C),
+                          strokeWidth: 5,
+                        ),
+                      ],
                     ),
                   ],
-                ),
-              ],
+                );
+              },
             ),
           ),
         ],
@@ -3808,6 +3844,7 @@ class _TrainingSessionDetailScreenState
                         child: Stack(
                           children: [
                             FlutterMap(
+                              mapController: _routeMapController,
                               options: MapOptions(
                                 initialCameraFit: _buildRouteCameraFit(),
                                 initialCenter: _getRouteCenter(),
@@ -3857,6 +3894,23 @@ class _TrainingSessionDetailScreenState
                                   },
                                 ),
                               ],
+                            ),
+                            Positioned(
+                              top: 8,
+                              right: 8,
+                              child: SinglePointerZoomControls(
+                                dark: _isDarkMap,
+                                onZoomIn: () =>
+                                    SinglePointerZoomControls.zoomMapBy(
+                                      _routeMapController,
+                                      1.0,
+                                    ),
+                                onZoomOut: () =>
+                                    SinglePointerZoomControls.zoomMapBy(
+                                      _routeMapController,
+                                      -1.0,
+                                    ),
+                              ),
                             ),
                             if (hasPaceData)
                               Positioned(

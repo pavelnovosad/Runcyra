@@ -1354,7 +1354,7 @@ class _MapScreenState extends State<MapScreen> {
                 }
               },
               interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all,
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
               ),
             ),
             children: [

@@ -4,6 +4,7 @@ import '../services/preferences/unit_preferences_service.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'common/single_pointer_zoom_controls.dart';
 
 List<GraphDataPoint> downsampleGraphPoints(
   List<GraphDataPoint> data, {
@@ -190,6 +191,27 @@ class _TrainingGraphState extends State<TrainingGraph> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)
+        Align(
+          alignment: Alignment.centerRight,
+          child: SinglePointerZoomControls(
+            axis: Axis.horizontal,
+            visualSize: 28,
+            onZoomIn: () => SinglePointerZoomControls.zoomTransformBy(
+              _transformController,
+              1.4,
+              minScale: 1.0,
+              maxScale: 5.0,
+            ),
+            onZoomOut: () => SinglePointerZoomControls.zoomTransformBy(
+              _transformController,
+              1 / 1.4,
+              minScale: 1.0,
+              maxScale: 5.0,
+            ),
+            onReset: () => _transformController.value = Matrix4.identity(),
+          ),
+        ),
         // Interactive graph with zoom/pan
         InteractiveViewer(
           transformationController: _transformController,
