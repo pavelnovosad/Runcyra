@@ -1668,93 +1668,100 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         _recordingService.elapsed.inSeconds > 30) {
       final shouldFinish = await showModalBottomSheet<bool>(
         context: context,
+        barrierLabel: MaterialLocalizations.of(
+          context,
+        ).modalBarrierDismissLabel,
         backgroundColor: const Color(0xFFF2F2F7),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        builder: (ctx) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Finish workout?'.tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.4,
+        builder: (ctx) => ModalSemanticsScope(
+          label: 'Finish recording',
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Stops GPS recording and saves the workout to your journal ({dist}, {duration}).'
-                      .trWith({
-                        'dist': UnitPreferencesService.instance.formatDistance(
-                          _recordingService.distanceKm,
-                        ),
-                        'duration': _formatDuration(_recordingService.elapsed),
-                      }, ctx),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 14,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF3B30),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
+                  const SizedBox(height: 20),
+                  Semantics(
+                    header: true,
                     child: Text(
-                      'Yes, finish & save'.tr(ctx),
+                      'Finish workout?'.tr(ctx),
                       style: const TextStyle(
-                        fontSize: 16,
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 20,
                         fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: Text(
-                      'Back to workout'.tr(ctx),
-                      style: const TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                  const SizedBox(height: 8),
+                  Text(
+                    'Stops GPS recording and saves the workout to your journal ({dist}, {duration}).'
+                        .trWith({
+                          'dist': UnitPreferencesService.instance
+                              .formatDistance(_recordingService.distanceKm),
+                          'duration': _formatDuration(
+                            _recordingService.elapsed,
+                          ),
+                        }, ctx),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF6C6C70),
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF3B30),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        'Yes, finish & save'.tr(ctx),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: Text(
+                        'Back to workout'.tr(ctx),
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1809,185 +1816,189 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     HapticService.selection();
     showModalBottomSheet(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       backgroundColor: const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 8, bottom: 12),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(2),
+        return ModalSemanticsScope(
+          label: 'Activity options',
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 8, bottom: 12),
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      'Options'.tr(ctx),
-                      style: const TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Options'.tr(ctx),
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.water_drop_outlined,
-                  color: Color(0xFF007AFF),
-                ),
-                title: Text(
-                  'Hydration & climate strategy'.tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 16,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openHydrationAdvisor();
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.flag_rounded,
-                  color: Color(0xFF248A3D),
-                ),
-                title: Text(
-                  'Tactical race plan'.tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 16,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const TacticalRacePacingScreen(),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.air_rounded,
-                  color: Color(0xFFD97706),
-                ),
-                title: Text(
-                  'Wind aero radar'.tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 16,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const AeroWindRadarScreen(),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.directions_run_rounded,
-                  color: Color(0xFFAF52DE),
-                ),
-                title: Text(
-                  'Running dynamics lab'.tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 16,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const BiomechanicsLabScreen(),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.stadium_rounded,
-                  color: Color(0xFF007AFF),
-                ),
-                title: Text(
-                  'Track 400m tactics'.tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 16,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const TrackOvalTacticsScreen(),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.auto_graph_rounded,
-                  color: Color(0xFFFF5E3A),
-                ),
-                title: Text(
-                  'Race pace strategy'.tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 16,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openRacePacingStrategizer();
-                },
-              ),
-              if (_recordingService.isRecording) ...[
-                Divider(color: Colors.black.withValues(alpha: 0.08)),
                 ListTile(
                   leading: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: Color(0xFFFF3B30),
+                    Icons.water_drop_outlined,
+                    color: Color(0xFF007AFF),
                   ),
                   title: Text(
-                    'Discard workout recording'.tr(ctx),
+                    'Hydration & climate strategy'.tr(ctx),
                     style: const TextStyle(
-                      color: Color(0xFFFF3B30),
+                      color: Color(0xFF1C1C1E),
                       fontSize: 16,
                     ),
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _discardRecording();
+                    _openHydrationAdvisor();
                   },
                 ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.flag_rounded,
+                    color: Color(0xFF248A3D),
+                  ),
+                  title: Text(
+                    'Tactical race plan'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 16,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TacticalRacePacingScreen(),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.air_rounded,
+                    color: Color(0xFFD97706),
+                  ),
+                  title: Text(
+                    'Wind aero radar'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 16,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AeroWindRadarScreen(),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.directions_run_rounded,
+                    color: Color(0xFFAF52DE),
+                  ),
+                  title: Text(
+                    'Running dynamics lab'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 16,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const BiomechanicsLabScreen(),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.stadium_rounded,
+                    color: Color(0xFF007AFF),
+                  ),
+                  title: Text(
+                    'Track 400m tactics'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 16,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TrackOvalTacticsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.auto_graph_rounded,
+                    color: Color(0xFFFF5E3A),
+                  ),
+                  title: Text(
+                    'Race pace strategy'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 16,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openRacePacingStrategizer();
+                  },
+                ),
+                if (_recordingService.isRecording) ...[
+                  Divider(color: Colors.black.withValues(alpha: 0.08)),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Color(0xFFFF3B30),
+                    ),
+                    title: Text(
+                      'Discard workout recording'.tr(ctx),
+                      style: const TextStyle(
+                        color: Color(0xFFFF3B30),
+                        fontSize: 16,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _discardRecording();
+                    },
+                  ),
+                ],
+                const SizedBox(height: 8),
               ],
-              const SizedBox(height: 8),
-            ],
+            ),
           ),
         );
       },
@@ -2229,111 +2240,124 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                         .tr(context);
                                     await showModalBottomSheet<void>(
                                       context: context,
+                                      barrierLabel: MaterialLocalizations.of(
+                                        context,
+                                      ).modalBarrierDismissLabel,
                                       backgroundColor: const Color(0xFFFFFFFF),
                                       shape: const RoundedRectangleBorder(
                                         borderRadius: BorderRadius.vertical(
                                           top: Radius.circular(20),
                                         ),
                                       ),
-                                      builder: (sheetCtx) => SafeArea(
-                                        child: Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                            20,
-                                            16,
-                                            20,
-                                            20,
-                                          ),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              Semantics(
-                                                header: true,
-                                                child: const Text(
-                                                  'Live Safety Beacon',
-                                                  style: TextStyle(
-                                                    color: Color(0xFF1C1C1E),
-                                                    fontSize: 18,
-                                                    fontWeight: FontWeight.w700,
+                                      builder: (sheetCtx) => ModalSemanticsScope(
+                                        label: 'Live Beacon',
+                                        child: SafeArea(
+                                          child: Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                              20,
+                                              16,
+                                              20,
+                                              20,
+                                            ),
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                Semantics(
+                                                  header: true,
+                                                  child: const Text(
+                                                    'Live Safety Beacon',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF1C1C1E),
+                                                      fontSize: 18,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                              const SizedBox(height: 6),
-                                              Semantics(
-                                                liveRegion: true,
-                                                child: Text(
-                                                  statusText,
-                                                  style: TextStyle(
-                                                    color: iconColor,
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w600,
+                                                const SizedBox(height: 6),
+                                                Semantics(
+                                                  liveRegion: true,
+                                                  child: Text(
+                                                    statusText,
+                                                    style: TextStyle(
+                                                      color: iconColor,
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                              const SizedBox(height: 16),
-                                              FilledButton.icon(
-                                                onPressed: () async {
-                                                  Navigator.pop(sheetCtx);
-                                                  final shared =
-                                                      await LiveBeaconService
-                                                          .instance
-                                                          .shareBeaconLink();
-                                                  if (!shared &&
-                                                      context.mounted) {
+                                                const SizedBox(height: 16),
+                                                FilledButton.icon(
+                                                  onPressed: () async {
+                                                    Navigator.pop(sheetCtx);
+                                                    final shared =
+                                                        await LiveBeaconService
+                                                            .instance
+                                                            .shareBeaconLink();
+                                                    if (!shared &&
+                                                        context.mounted) {
+                                                      messenger.showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(
+                                                            LiveBeaconService
+                                                                    .instance
+                                                                    .lastSyncError
+                                                                    .value ??
+                                                                'Failed to publish Live Beacon to server. Link was not shared.'
+                                                                    .tr(
+                                                                      context,
+                                                                    ),
+                                                          ),
+                                                          backgroundColor:
+                                                              Color(0xFFB91C1C),
+                                                        ),
+                                                      );
+                                                    }
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.ios_share_rounded,
+                                                  ),
+                                                  label: Text(
+                                                    'Share Live Beacon link'.tr(
+                                                      sheetCtx,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                OutlinedButton.icon(
+                                                  onPressed: () {
+                                                    LiveBeaconService.instance
+                                                        .stopBeacon();
+                                                    Navigator.pop(sheetCtx);
                                                     messenger.showSnackBar(
                                                       SnackBar(
                                                         content: Text(
-                                                          LiveBeaconService
-                                                                  .instance
-                                                                  .lastSyncError
-                                                                  .value ??
-                                                              'Failed to publish Live Beacon to server. Link was not shared.'
-                                                                  .tr(context),
-                                                        ),
-                                                        backgroundColor: Color(
-                                                          0xFFB91C1C,
+                                                          stoppedMsg,
                                                         ),
                                                       ),
                                                     );
-                                                  }
-                                                },
-                                                icon: const Icon(
-                                                  Icons.ios_share_rounded,
-                                                ),
-                                                label: Text(
-                                                  'Share Live Beacon link'.tr(
-                                                    sheetCtx,
+                                                  },
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                        foregroundColor:
+                                                            const Color(
+                                                              0xFFFF3B30,
+                                                            ),
+                                                      ),
+                                                  icon: const Icon(
+                                                    Icons.stop_circle_outlined,
                                                   ),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 8),
-                                              OutlinedButton.icon(
-                                                onPressed: () {
-                                                  LiveBeaconService.instance
-                                                      .stopBeacon();
-                                                  Navigator.pop(sheetCtx);
-                                                  messenger.showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(stoppedMsg),
+                                                  label: Text(
+                                                    'Stop Live Beacon'.tr(
+                                                      sheetCtx,
                                                     ),
-                                                  );
-                                                },
-                                                style: OutlinedButton.styleFrom(
-                                                  foregroundColor: const Color(
-                                                    0xFFFF3B30,
                                                   ),
                                                 ),
-                                                icon: const Icon(
-                                                  Icons.stop_circle_outlined,
-                                                ),
-                                                label: Text(
-                                                  'Stop Live Beacon'.tr(
-                                                    sheetCtx,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -2921,6 +2945,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     final isCycling = _selectedType.isCyclingLike;
     showModalBottomSheet<void>(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       isScrollControlled: true,
       backgroundColor: const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(
@@ -2928,99 +2953,102 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       ),
       builder: (ctx) {
         final selectedId = _selectedGear?.id;
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    (isCycling
-                            ? 'Active bike for ride'
-                            : 'Active shoes for run')
-                        .tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  (isCycling
-                          ? 'Distance will be automatically added to the selected bike after saving.'
-                          : 'Distance will be automatically added to the selected shoes after saving.')
-                      .tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                for (final item in _availableGear)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: IconlyIcon(
-                      glyph: item.category == EquipmentCategory.bike
-                          ? IconlyGlyph.route
-                          : IconlyGlyph.shoe,
-                      style: IconlyStyle.bulk,
-                      size: 20,
-                      color: const Color(0xFF007AFF),
-                    ),
-                    title: Text(
-                      item.name,
+        return ModalSemanticsScope(
+          label: 'Select gear',
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      (isCycling
+                              ? 'Active bike for ride'
+                              : 'Active shoes for run')
+                          .tr(ctx),
                       style: const TextStyle(
                         color: Color(0xFF1C1C1E),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    (isCycling
+                            ? 'Distance will be automatically added to the selected bike after saving.'
+                            : 'Distance will be automatically added to the selected shoes after saving.')
+                        .tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF6C6C70),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final item in _availableGear)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: IconlyIcon(
+                        glyph: item.category == EquipmentCategory.bike
+                            ? IconlyGlyph.route
+                            : IconlyGlyph.shoe,
+                        style: IconlyStyle.bulk,
+                        size: 20,
+                        color: const Color(0xFF007AFF),
+                      ),
+                      title: Text(
+                        item.name,
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${UnitPreferencesService.instance.distanceInPreferredUnit(item.totalDistance).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(item.effectiveMaxDistanceKm, decimals: 0)}${item.isDefault ? ' • ${'Default'.tr(ctx)}' : ''}',
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12,
+                        ),
+                      ),
+                      trailing: selectedId == item.id
+                          ? const Icon(
+                              Icons.check_circle_rounded,
+                              color: Color(0xFF248A3D),
+                            )
+                          : null,
+                      onTap: () {
+                        setState(() => _selectedGear = item);
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                  Divider(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    height: 20,
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.add_circle_outline_rounded,
+                      color: Color(0xFF007AFF),
+                      size: 20,
+                    ),
+                    title: Text(
+                      (isCycling ? 'Add a new bike' : 'Add new shoes').tr(ctx),
+                      style: const TextStyle(
+                        color: Color(0xFF007AFF),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: Text(
-                      '${UnitPreferencesService.instance.distanceInPreferredUnit(item.totalDistance).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(item.effectiveMaxDistanceKm, decimals: 0)}${item.isDefault ? ' • ${'Default'.tr(ctx)}' : ''}',
-                      style: const TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: selectedId == item.id
-                        ? const Icon(
-                            Icons.check_circle_rounded,
-                            color: Color(0xFF248A3D),
-                          )
-                        : null,
                     onTap: () {
-                      setState(() => _selectedGear = item);
                       Navigator.of(ctx).pop();
+                      _showQuickAddGearSheet();
                     },
                   ),
-                Divider(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  height: 20,
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.add_circle_outline_rounded,
-                    color: Color(0xFF007AFF),
-                    size: 20,
-                  ),
-                  title: Text(
-                    (isCycling ? 'Add a new bike' : 'Add new shoes').tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF007AFF),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _showQuickAddGearSheet();
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -3033,12 +3061,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     final isCycling = _selectedType.isCyclingLike;
     final added = await showModalBottomSheet<EquipmentItem>(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       isScrollControlled: true,
       backgroundColor: const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => _QuickAddGearSheet(isCycling: isCycling),
+      builder: (_) => ModalSemanticsScope(
+        label: isCycling ? 'Add bike' : 'Add running shoes',
+        child: _QuickAddGearSheet(isCycling: isCycling),
+      ),
     );
     if (added != null && mounted) {
       await _loadGearCatalog(forType: _selectedType);
@@ -3308,276 +3340,284 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
     await showModalBottomSheet<void>(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       isScrollControlled: true,
       backgroundColor: const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            return SafeArea(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Saved Routes & GPX'.tr(ctx),
-                          style: const TextStyle(
-                            color: Color(0xFF1C1C1E),
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Select a route for live map navigation or upload your own GPX.'
-                            .tr(ctx),
-                        style: const TextStyle(
-                          color: Color(0xFF6C6C70),
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF007AFF),
-                            backgroundColor: Colors.white,
-                            side: BorderSide(
-                              color: const Color(
-                                0xFF007AFF,
-                              ).withValues(alpha: 0.45),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.of(ctx).pop();
-                            unawaited(_importGpxAsGuidedRoute());
-                          },
-                          icon: const Icon(Icons.upload_file_rounded, size: 18),
-                          label: Text(
-                            'Import GPX file'.tr(ctx),
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      if (routes.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 20),
+        return ModalSemanticsScope(
+          label: 'Saved routes',
+          child: StatefulBuilder(
+            builder: (ctx, setSheetState) {
+              return SafeArea(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
                           child: Text(
-                            'No saved routes yet. Save one in Route Planner or upload a GPX file above.'
-                                .tr(ctx),
+                            'Saved Routes & GPX'.tr(ctx),
                             style: const TextStyle(
-                              color: Color(0xFF6C6C70),
-                              fontSize: 13,
-                              height: 1.4,
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        )
-                      else
-                        Flexible(
-                          child: SizedBox(
-                            height: (routes.length * 82.0).clamp(
-                              0.0,
-                              MediaQuery.sizeOf(ctx).height * 0.55,
-                            ),
-                            child: ListView.separated(
-                              itemCount: routes.length,
-                              separatorBuilder: (_, _) => Divider(
-                                color: Colors.black.withValues(alpha: 0.08),
-                                height: 12,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Select a route for live map navigation or upload your own GPX.'
+                              .tr(ctx),
+                          style: const TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF007AFF),
+                              backgroundColor: Colors.white,
+                              side: BorderSide(
+                                color: const Color(
+                                  0xFF007AFF,
+                                ).withValues(alpha: 0.45),
                               ),
-                              itemBuilder: (_, index) {
-                                final item = routes[index];
-                                return ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: MiniRouteSilhouette(
-                                    route: item.points,
-                                    accentColor: const Color(0xFF007AFF),
-                                  ),
-                                  title: Text(
-                                    item.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Color(0xFF1C1C1E),
-                                      fontWeight: FontWeight.w600,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              unawaited(_importGpxAsGuidedRoute());
+                            },
+                            icon: const Icon(
+                              Icons.upload_file_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              'Import GPX file'.tr(ctx),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        if (routes.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            child: Text(
+                              'No saved routes yet. Save one in Route Planner or upload a GPX file above.'
+                                  .tr(ctx),
+                              style: const TextStyle(
+                                color: Color(0xFF6C6C70),
+                                fontSize: 13,
+                                height: 1.4,
+                              ),
+                            ),
+                          )
+                        else
+                          Flexible(
+                            child: SizedBox(
+                              height: (routes.length * 82.0).clamp(
+                                0.0,
+                                MediaQuery.sizeOf(ctx).height * 0.55,
+                              ),
+                              child: ListView.separated(
+                                itemCount: routes.length,
+                                separatorBuilder: (_, _) => Divider(
+                                  color: Colors.black.withValues(alpha: 0.08),
+                                  height: 12,
+                                ),
+                                itemBuilder: (_, index) {
+                                  final item = routes[index];
+                                  return ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: MiniRouteSilhouette(
+                                      route: item.points,
+                                      accentColor: const Color(0xFF007AFF),
                                     ),
-                                  ),
-                                  subtitle: Text(
-                                    '${UnitPreferencesService.instance.formatDistance(item.distanceKm, decimals: 1)} • +${UnitPreferencesService.instance.formatElevation(item.elevationGainMeters)}',
-                                    style: const TextStyle(
-                                      color: Color(0xFF6C6C70),
-                                      fontSize: 12,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
-                                      ],
+                                    title: Text(
+                                      item.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFF1C1C1E),
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                  ),
-                                  trailing: PopupMenuButton<String>(
-                                    color: Colors.white,
-                                    icon: const Icon(
-                                      Icons.more_horiz_rounded,
-                                      color: Color(0xFF6C6C70),
-                                      size: 20,
+                                    subtitle: Text(
+                                      '${UnitPreferencesService.instance.formatDistance(item.distanceKm, decimals: 1)} • +${UnitPreferencesService.instance.formatElevation(item.elevationGainMeters)}',
+                                      style: const TextStyle(
+                                        color: Color(0xFF6C6C70),
+                                        fontSize: 12,
+                                        fontFeatures: [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
-                                    onSelected: (action) async {
-                                      if (action == 'rename') {
-                                        final renamed =
-                                            await _promptRenameSavedRoute(
-                                              service,
-                                              item,
-                                            );
-                                        if (renamed != null) {
+                                    trailing: PopupMenuButton<String>(
+                                      color: Colors.white,
+                                      icon: const Icon(
+                                        Icons.more_horiz_rounded,
+                                        color: Color(0xFF6C6C70),
+                                        size: 20,
+                                      ),
+                                      onSelected: (action) async {
+                                        if (action == 'rename') {
+                                          final renamed =
+                                              await _promptRenameSavedRoute(
+                                                service,
+                                                item,
+                                              );
+                                          if (renamed != null) {
+                                            routes = routes
+                                                .map(
+                                                  (r) => r.id == renamed.id
+                                                      ? renamed
+                                                      : r,
+                                                )
+                                                .toList(growable: false);
+                                            if (ctx.mounted) {
+                                              setSheetState(() {});
+                                            }
+                                          }
+                                        } else if (action == 'export_gpx') {
+                                          await _exportSavedRouteGpx(item);
+                                        } else if (action == 'delete') {
+                                          final confirmed = await showDialog<bool>(
+                                            context: ctx,
+                                            builder: (dialogCtx) => AlertDialog(
+                                              title: Semantics(
+                                                header: true,
+                                                child: Text(
+                                                  'Delete route?'.tr(dialogCtx),
+                                                ),
+                                              ),
+                                              content: Text(item.name),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.of(
+                                                    dialogCtx,
+                                                  ).pop(false),
+                                                  child: Text(
+                                                    'Cancel'.tr(dialogCtx),
+                                                  ),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () => Navigator.of(
+                                                    dialogCtx,
+                                                  ).pop(true),
+                                                  style: TextButton.styleFrom(
+                                                    foregroundColor:
+                                                        const Color(0xFFFF3B30),
+                                                  ),
+                                                  child: Text(
+                                                    'Delete'.tr(dialogCtx),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          if (confirmed != true) return;
+                                          await service.delete(item.id);
                                           routes = routes
-                                              .map(
-                                                (r) => r.id == renamed.id
-                                                    ? renamed
-                                                    : r,
-                                              )
+                                              .where((r) => r.id != item.id)
                                               .toList(growable: false);
                                           if (ctx.mounted) {
                                             setSheetState(() {});
                                           }
                                         }
-                                      } else if (action == 'export_gpx') {
-                                        await _exportSavedRouteGpx(item);
-                                      } else if (action == 'delete') {
-                                        final confirmed = await showDialog<bool>(
-                                          context: ctx,
-                                          builder: (dialogCtx) => AlertDialog(
-                                            title: Semantics(
-                                              header: true,
-                                              child: Text(
-                                                'Delete route?'.tr(dialogCtx),
+                                      },
+                                      itemBuilder: (menuCtx) => [
+                                        PopupMenuItem<String>(
+                                          value: 'rename',
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.edit_outlined,
+                                                size: 18,
+                                                color: Color(0xFF48484A),
                                               ),
-                                            ),
-                                            content: Text(item.name),
-                                            actions: [
-                                              TextButton(
-                                                onPressed: () => Navigator.of(
-                                                  dialogCtx,
-                                                ).pop(false),
-                                                child: Text(
-                                                  'Cancel'.tr(dialogCtx),
-                                                ),
-                                              ),
-                                              TextButton(
-                                                onPressed: () => Navigator.of(
-                                                  dialogCtx,
-                                                ).pop(true),
-                                                style: TextButton.styleFrom(
-                                                  foregroundColor: const Color(
-                                                    0xFFFF3B30,
-                                                  ),
-                                                ),
-                                                child: Text(
-                                                  'Delete'.tr(dialogCtx),
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                'Rename'.tr(menuCtx),
+                                                style: const TextStyle(
+                                                  color: Color(0xFF1C1C1E),
                                                 ),
                                               ),
                                             ],
                                           ),
-                                        );
-                                        if (confirmed != true) return;
-                                        await service.delete(item.id);
-                                        routes = routes
-                                            .where((r) => r.id != item.id)
-                                            .toList(growable: false);
-                                        if (ctx.mounted) {
-                                          setSheetState(() {});
-                                        }
-                                      }
-                                    },
-                                    itemBuilder: (menuCtx) => [
-                                      PopupMenuItem<String>(
-                                        value: 'rename',
-                                        child: Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.edit_outlined,
-                                              size: 18,
-                                              color: Color(0xFF48484A),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Text(
-                                              'Rename'.tr(menuCtx),
-                                              style: const TextStyle(
-                                                color: Color(0xFF1C1C1E),
-                                              ),
-                                            ),
-                                          ],
                                         ),
-                                      ),
-                                      PopupMenuItem<String>(
-                                        value: 'export_gpx',
-                                        child: Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.ios_share_rounded,
-                                              size: 18,
-                                              color: Color(0xFF007AFF),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Text(
-                                              'Export GPX'.tr(menuCtx),
-                                              style: const TextStyle(
-                                                color: Color(0xFF1C1C1E),
+                                        PopupMenuItem<String>(
+                                          value: 'export_gpx',
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.ios_share_rounded,
+                                                size: 18,
+                                                color: Color(0xFF007AFF),
                                               ),
-                                            ),
-                                          ],
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                'Export GPX'.tr(menuCtx),
+                                                style: const TextStyle(
+                                                  color: Color(0xFF1C1C1E),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                      PopupMenuItem<String>(
-                                        value: 'delete',
-                                        child: Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.delete_outline_rounded,
-                                              size: 18,
-                                              color: Color(0xFFFF3B30),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Text(
-                                              'Delete'.tr(menuCtx),
-                                              style: const TextStyle(
+                                        PopupMenuItem<String>(
+                                          value: 'delete',
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.delete_outline_rounded,
+                                                size: 18,
                                                 color: Color(0xFFFF3B30),
                                               ),
-                                            ),
-                                          ],
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                'Delete'.tr(menuCtx),
+                                                style: const TextStyle(
+                                                  color: Color(0xFFFF3B30),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                  onTap: () {
-                                    Navigator.of(ctx).pop();
-                                    _activateSavedRoute(item);
-                                  },
-                                );
-                              },
+                                      ],
+                                    ),
+                                    onTap: () {
+                                      Navigator.of(ctx).pop();
+                                      _activateSavedRoute(item);
+                                    },
+                                  );
+                                },
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );
@@ -4087,6 +4127,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     HapticService.selection();
     showModalBottomSheet<void>(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       isScrollControlled: true,
       backgroundColor: const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(
@@ -4094,91 +4135,96 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       ),
       builder: (ctx) {
         final selected = _intervalController.selectedPreset?.id;
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Interval guide'.tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+        return ModalSemanticsScope(
+          label: 'Interval workout',
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Interval guide'.tr(ctx),
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Select a structured workout with automatic work and recovery countdown.'
-                      .tr(ctx),
-                  style: const TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.directions_run_rounded,
-                    color: Color(0xFF6C6C70),
-                  ),
-                  title: Text(
-                    'Free run (no intervals)'.tr(ctx),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Select a structured workout with automatic work and recovery countdown.'
+                        .tr(ctx),
                     style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF6C6C70),
+                      fontSize: 13,
                     ),
                   ),
-                  trailing: selected == null
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: Color(0xFF248A3D),
-                        )
-                      : null,
-                  onTap: () {
-                    setState(() => _intervalController.selectPreset(null));
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-                for (final preset in IntervalWorkoutPreset.builtInPresets)
+                  const SizedBox(height: 14),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(
-                      Icons.timer_outlined,
-                      color: Color(0xFFE86A42),
+                      Icons.directions_run_rounded,
+                      color: Color(0xFF6C6C70),
                     ),
                     title: Text(
-                      preset.name,
+                      'Free run (no intervals)'.tr(ctx),
                       style: const TextStyle(
                         color: Color(0xFF1C1C1E),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: Text(
-                      preset.subtitle,
-                      style: const TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: selected == preset.id
+                    trailing: selected == null
                         ? const Icon(
                             Icons.check_circle_rounded,
-                            color: Color(0xFFE86A42),
+                            color: Color(0xFF248A3D),
                           )
                         : null,
                     onTap: () {
-                      setState(() => _intervalController.selectPreset(preset));
+                      setState(() => _intervalController.selectPreset(null));
                       Navigator.of(ctx).pop();
                     },
                   ),
-              ],
+                  for (final preset in IntervalWorkoutPreset.builtInPresets)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.timer_outlined,
+                        color: Color(0xFFE86A42),
+                      ),
+                      title: Text(
+                        preset.name,
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        preset.subtitle,
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12,
+                        ),
+                      ),
+                      trailing: selected == preset.id
+                          ? const Icon(
+                              Icons.check_circle_rounded,
+                              color: Color(0xFFE86A42),
+                            )
+                          : null,
+                      onTap: () {
+                        setState(
+                          () => _intervalController.selectPreset(preset),
+                        );
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -5625,259 +5671,263 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     double humidity = 55.0;
     showModalBottomSheet(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       backgroundColor: const Color(0xFFF2F2F7),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final plan = _hydrationService.calculateHydrationPlan(
-              bodyWeightKg: _recordingService.runnerWeightKg,
-              estimatedDuration: _recordingService.isRecording
-                  ? (_recordingService.elapsed.inMinutes > 20
-                        ? _recordingService.elapsed
-                        : const Duration(minutes: 60))
-                  : const Duration(minutes: 60),
-              averageSpeedKmh: math.max(
-                8.0,
-                _recordingService.averageSpeedKmh ?? 10.0,
-              ),
-              ambientTemperatureC: tempC,
-              relativeHumidityPercent: humidity,
-            );
+        return ModalSemanticsScope(
+          label: 'Hydration advisor',
+          child: StatefulBuilder(
+            builder: (context, setModalState) {
+              final plan = _hydrationService.calculateHydrationPlan(
+                bodyWeightKg: _recordingService.runnerWeightKg,
+                estimatedDuration: _recordingService.isRecording
+                    ? (_recordingService.elapsed.inMinutes > 20
+                          ? _recordingService.elapsed
+                          : const Duration(minutes: 60))
+                    : const Duration(minutes: 60),
+                averageSpeedKmh: math.max(
+                  8.0,
+                  _recordingService.averageSpeedKmh ?? 10.0,
+                ),
+                ambientTemperatureC: tempC,
+                relativeHumidityPercent: humidity,
+              );
 
-            Color riskColor = const Color(0xFF248A3D);
-            if (plan.heatRisk == HeatIndexRisk.caution) {
-              riskColor = const Color(0xFFD97706);
-            } else if (plan.heatRisk == HeatIndexRisk.extremeCaution) {
-              riskColor = const Color(0xFFEA580C);
-            } else if (plan.heatRisk == HeatIndexRisk.danger) {
-              riskColor = const Color(0xFFD70015);
-            }
+              Color riskColor = const Color(0xFF248A3D);
+              if (plan.heatRisk == HeatIndexRisk.caution) {
+                riskColor = const Color(0xFFD97706);
+              } else if (plan.heatRisk == HeatIndexRisk.extremeCaution) {
+                riskColor = const Color(0xFFEA580C);
+              } else if (plan.heatRisk == HeatIndexRisk.danger) {
+                riskColor = const Color(0xFFD70015);
+              }
 
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.water_drop,
-                              color: Color(0xFF007AFF),
-                              size: 24,
-                            ),
-                            const SizedBox(width: 8),
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                'Smart Hydration & Climate'.tr(),
-                                style: const TextStyle(
-                                  color: Color(0xFF1C1C1E),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        IconButton(
-                          tooltip: 'Close'.tr(context),
-                          icon: const Icon(
-                            Icons.close,
-                            color: Color(0xFF6C6C70),
-                          ),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Ambient: ${UnitPreferencesService.instance.formatTemperature(tempC)}',
-                                style: const TextStyle(
-                                  color: Color(0xFF6C6C70),
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Slider(
-                                value: tempC,
-                                min: 5,
-                                max: 42,
-                                activeColor: const Color(0xFFFF5A36),
-                                onChanged: (v) =>
-                                    setModalState(() => tempC = v),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Humidity: ${humidity.toStringAsFixed(0)}%',
-                                style: const TextStyle(
-                                  color: Color(0xFF6C6C70),
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Slider(
-                                value: humidity,
-                                min: 20,
-                                max: 95,
-                                activeColor: const Color(0xFF007AFF),
-                                onChanged: (v) =>
-                                    setModalState(() => humidity = v),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: riskColor.withValues(alpha: 0.12),
-                        border: Border.all(
-                          color: riskColor.withValues(alpha: 0.35),
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
+              return Padding(
+                padding: EdgeInsets.only(
+                  left: 20,
+                  right: 20,
+                  top: 20,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Icon(
-                            Icons.thermostat_outlined,
-                            color: riskColor,
-                            size: 20,
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.water_drop,
+                                color: Color(0xFF007AFF),
+                                size: 24,
+                              ),
+                              const SizedBox(width: 8),
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  'Smart Hydration & Climate'.tr(),
+                                  style: const TextStyle(
+                                    color: Color(0xFF1C1C1E),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 10),
+                          IconButton(
+                            tooltip: 'Close'.tr(context),
+                            icon: const Icon(
+                              Icons.close,
+                              color: Color(0xFF6C6C70),
+                            ),
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'NOAA Heat Index: ${UnitPreferencesService.instance.formatTemperature(plan.effectiveTemperatureC, decimals: 1)} (${plan.heatRisk.label})',
-                                  style: TextStyle(
-                                    color: riskColor,
-                                    fontWeight: FontWeight.bold,
+                                  'Ambient: ${UnitPreferencesService.instance.formatTemperature(tempC)}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF6C6C70),
                                     fontSize: 12,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                Slider(
+                                  value: tempC,
+                                  min: 5,
+                                  max: 42,
+                                  activeColor: const Color(0xFFFF5A36),
+                                  onChanged: (v) =>
+                                      setModalState(() => tempC = v),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
-                                  plan.heatRisk.guidance,
+                                  'Humidity: ${humidity.toStringAsFixed(0)}%',
                                   style: const TextStyle(
-                                    color: Color(0xFF48484A),
-                                    fontSize: 11,
+                                    color: Color(0xFF6C6C70),
+                                    fontSize: 12,
                                   ),
+                                ),
+                                Slider(
+                                  value: humidity,
+                                  min: 20,
+                                  max: 95,
+                                  activeColor: const Color(0xFF007AFF),
+                                  onChanged: (v) =>
+                                      setModalState(() => humidity = v),
                                 ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MetricCard(
-                            label: 'Sweat Rate',
-                            value: '${plan.sweatRateMlPerHour.round()} ml/h',
-                          ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _MetricCard(
-                            label: 'Sodium Loss',
-                            value: '${plan.sodiumLossMgPerHour.round()} mg/h',
+                        decoration: BoxDecoration(
+                          color: riskColor.withValues(alpha: 0.12),
+                          border: Border.all(
+                            color: riskColor.withValues(alpha: 0.35),
                           ),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MetricCard(
-                            label: 'Sip Interval',
-                            value:
-                                '${plan.sipVolumeMl.round()} ml / ${plan.drinkingIntervalMinutes}m',
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _MetricCard(
-                            label: 'Carb Target',
-                            value: '${plan.carbsPerHourGrams.round()} g/h',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Actionable Nutrition Cues'.tr(),
-                      style: const TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    ...plan.actionableTips.map(
-                      (tip) => Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              '• ',
-                              style: TextStyle(
-                                color: Color(0xFF007AFF),
-                                fontSize: 14,
-                              ),
+                            Icon(
+                              Icons.thermostat_outlined,
+                              color: riskColor,
+                              size: 20,
                             ),
+                            const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
-                                tip,
-                                style: const TextStyle(
-                                  color: Color(0xFF48484A),
-                                  fontSize: 12,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'NOAA Heat Index: ${UnitPreferencesService.instance.formatTemperature(plan.effectiveTemperatureC, decimals: 1)} (${plan.heatRisk.label})',
+                                    style: TextStyle(
+                                      color: riskColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    plan.heatRisk.guidance,
+                                    style: const TextStyle(
+                                      color: Color(0xFF48484A),
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MetricCard(
+                              label: 'Sweat Rate',
+                              value: '${plan.sweatRateMlPerHour.round()} ml/h',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _MetricCard(
+                              label: 'Sodium Loss',
+                              value: '${plan.sodiumLossMgPerHour.round()} mg/h',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MetricCard(
+                              label: 'Sip Interval',
+                              value:
+                                  '${plan.sipVolumeMl.round()} ml / ${plan.drinkingIntervalMinutes}m',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _MetricCard(
+                              label: 'Carb Target',
+                              value: '${plan.carbsPerHourGrams.round()} g/h',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Actionable Nutrition Cues'.tr(),
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...plan.actionableTips.map(
+                        (tip) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                '• ',
+                                style: TextStyle(
+                                  color: Color(0xFF007AFF),
+                                  fontSize: 14,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  tip,
+                                  style: const TextStyle(
+                                    color: Color(0xFF48484A),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );
@@ -5890,295 +5940,299 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
     showModalBottomSheet(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       backgroundColor: const Color(0xFFF2F2F7),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final plan = _pacingStrategizer.generatePlan(
-              raceDistanceKm: distanceKm,
-              targetTime: Duration(minutes: targetMinutes),
-              strategy: strategy,
-            );
+        return ModalSemanticsScope(
+          label: 'Race pacing strategist',
+          child: StatefulBuilder(
+            builder: (context, setModalState) {
+              final plan = _pacingStrategizer.generatePlan(
+                raceDistanceKm: distanceKm,
+                targetTime: Duration(minutes: targetMinutes),
+                strategy: strategy,
+              );
 
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.auto_graph,
-                              color: Color(0xFFFF5A36),
-                              size: 24,
-                            ),
-                            const SizedBox(width: 8),
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                'Race Pacing Strategizer'.tr(),
-                                style: const TextStyle(
-                                  color: Color(0xFF1C1C1E),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        IconButton(
-                          tooltip: 'Close'.tr(context),
-                          icon: const Icon(
-                            Icons.close,
-                            color: Color(0xFF6C6C70),
-                          ),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Select Distance'.tr(),
-                      style: const TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        _buildDistanceChoice(
-                          label: UnitPreferencesService.instance.isImperial
-                              ? '3.1 mi'
-                              : '5 km',
-                          km: 5.0,
-                          selected: distanceKm == 5.0,
-                          onTap: () => setModalState(() {
-                            distanceKm = 5.0;
-                            targetMinutes = 24;
-                          }),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildDistanceChoice(
-                          label: UnitPreferencesService.instance.isImperial
-                              ? '6.2 mi'
-                              : '10 km',
-                          km: 10.0,
-                          selected: distanceKm == 10.0,
-                          onTap: () => setModalState(() {
-                            distanceKm = 10.0;
-                            targetMinutes = 50;
-                          }),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildDistanceChoice(
-                          label: UnitPreferencesService.instance.isImperial
-                              ? '13.1 mi'
-                              : '21.1 km',
-                          km: 21.0975,
-                          selected: (distanceKm - 21.0975).abs() < 0.1,
-                          onTap: () => setModalState(() {
-                            distanceKm = 21.0975;
-                            targetMinutes = 110;
-                          }),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildDistanceChoice(
-                          label: UnitPreferencesService.instance.isImperial
-                              ? '26.2 mi'
-                              : '42.2 km',
-                          km: 42.195,
-                          selected: (distanceKm - 42.195).abs() < 0.1,
-                          onTap: () => setModalState(() {
-                            distanceKm = 42.195;
-                            targetMinutes = 230;
-                          }),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Target Time'.tr(),
-                          style: const TextStyle(
-                            color: Color(0xFF6C6C70),
-                            fontSize: 12,
-                          ),
-                        ),
-                        Text(
-                          '${(targetMinutes ~/ 60) > 0 ? '${targetMinutes ~/ 60}h ' : ''}${targetMinutes % 60}m',
-                          style: const TextStyle(
-                            color: Color(0xFF1C1C1E),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Slider(
-                      value: targetMinutes.toDouble(),
-                      min: (distanceKm * 3.0).clamp(12.0, 300.0),
-                      max: (distanceKm * 9.0).clamp(30.0, 420.0),
-                      activeColor: const Color(0xFFFF5A36),
-                      onChanged: (v) =>
-                          setModalState(() => targetMinutes = v.round()),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Strategy Blueprint'.tr(),
-                      style: const TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<RacePacingStrategyType>(
-                      initialValue: strategy,
-                      dropdownColor: Colors.white,
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                            color: Colors.black.withValues(alpha: 0.1),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                            color: Colors.black.withValues(alpha: 0.1),
-                          ),
-                        ),
-                      ),
-                      items: RacePacingStrategyType.values.map((s) {
-                        return DropdownMenuItem(
-                          value: s,
-                          child: Text(
-                            s.title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (v) {
-                        if (v != null) setModalState(() => strategy = v);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      strategy.description,
-                      style: const TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              return Padding(
+                padding: EdgeInsets.only(
+                  left: 20,
+                  right: 20,
+                  top: 20,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Avg Pace: ${plan.formattedAveragePace}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              const Icon(
+                                Icons.auto_graph,
+                                color: Color(0xFFFF5A36),
+                                size: 24,
                               ),
-                              Text(
-                                'Total: ${plan.formattedTargetTime}',
-                                style: const TextStyle(
-                                  color: Color(0xFF5AC8FA),
-                                  fontWeight: FontWeight.bold,
+                              const SizedBox(width: 8),
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  'Race Pacing Strategizer'.tr(),
+                                  style: const TextStyle(
+                                    color: Color(0xFF1C1C1E),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          IconButton(
+                            tooltip: 'Close'.tr(context),
+                            icon: const Icon(
+                              Icons.close,
+                              color: Color(0xFF6C6C70),
+                            ),
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Select Distance'.tr(),
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _buildDistanceChoice(
+                            label: UnitPreferencesService.instance.isImperial
+                                ? '3.1 mi'
+                                : '5 km',
+                            km: 5.0,
+                            selected: distanceKm == 5.0,
+                            onTap: () => setModalState(() {
+                              distanceKm = 5.0;
+                              targetMinutes = 24;
+                            }),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildDistanceChoice(
+                            label: UnitPreferencesService.instance.isImperial
+                                ? '6.2 mi'
+                                : '10 km',
+                            km: 10.0,
+                            selected: distanceKm == 10.0,
+                            onTap: () => setModalState(() {
+                              distanceKm = 10.0;
+                              targetMinutes = 50;
+                            }),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildDistanceChoice(
+                            label: UnitPreferencesService.instance.isImperial
+                                ? '13.1 mi'
+                                : '21.1 km',
+                            km: 21.0975,
+                            selected: (distanceKm - 21.0975).abs() < 0.1,
+                            onTap: () => setModalState(() {
+                              distanceKm = 21.0975;
+                              targetMinutes = 110;
+                            }),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildDistanceChoice(
+                            label: UnitPreferencesService.instance.isImperial
+                                ? '26.2 mi'
+                                : '42.2 km',
+                            km: 42.195,
+                            selected: (distanceKm - 42.195).abs() < 0.1,
+                            onTap: () => setModalState(() {
+                              distanceKm = 42.195;
+                              targetMinutes = 230;
+                            }),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
                           Text(
-                            '1st Half: ${plan.firstHalfTime.inMinutes}m ${plan.firstHalfTime.inSeconds % 60}s  •  2nd Half: ${plan.secondHalfTime.inMinutes}m ${plan.secondHalfTime.inSeconds % 60}s',
+                            'Target Time'.tr(),
                             style: const TextStyle(
-                              color: Colors.white60,
-                              fontSize: 11,
+                              color: Color(0xFF6C6C70),
+                              fontSize: 12,
+                            ),
+                          ),
+                          Text(
+                            '${(targetMinutes ~/ 60) > 0 ? '${targetMinutes ~/ 60}h ' : ''}${targetMinutes % 60}m',
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        icon: const Icon(Icons.check_circle_outline),
-                        label: Text(
-                          'Set as Virtual Ghost Pacer (${plan.formattedAveragePace})'
-                              .tr(),
+                      Slider(
+                        value: targetMinutes.toDouble(),
+                        min: (distanceKm * 3.0).clamp(12.0, 300.0),
+                        max: (distanceKm * 9.0).clamp(30.0, 420.0),
+                        activeColor: const Color(0xFFFF5A36),
+                        onChanged: (v) =>
+                            setModalState(() => targetMinutes = v.round()),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Strategy Blueprint'.tr(),
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12,
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF5A36),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<RacePacingStrategyType>(
+                        initialValue: strategy,
+                        dropdownColor: Colors.white,
+                        decoration: InputDecoration(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: Colors.black.withValues(alpha: 0.1),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(
+                              color: Colors.black.withValues(alpha: 0.1),
+                            ),
                           ),
                         ),
-                        onPressed: () {
-                          setState(() {
-                            _selectedGhostPace = plan.averagePaceSecondsPerKm;
-                            _recordingService.setGhostTargetPace(
-                              plan.averagePaceSecondsPerKm,
-                            );
-                          });
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Virtual Ghost Pacer locked at ${plan.formattedAveragePace}!'
-                                    .tr(),
+                        items: RacePacingStrategyType.values.map((s) {
+                          return DropdownMenuItem(
+                            value: s,
+                            child: Text(
+                              s.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
                               ),
-                              backgroundColor: const Color(0xFF10B981),
                             ),
                           );
+                        }).toList(),
+                        onChanged: (v) {
+                          if (v != null) setModalState(() => strategy = v);
                         },
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Text(
+                        strategy.description,
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 11,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.04),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Avg Pace: ${plan.formattedAveragePace}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  'Total: ${plan.formattedTargetTime}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF5AC8FA),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '1st Half: ${plan.firstHalfTime.inMinutes}m ${plan.firstHalfTime.inSeconds % 60}s  •  2nd Half: ${plan.secondHalfTime.inMinutes}m ${plan.secondHalfTime.inSeconds % 60}s',
+                              style: const TextStyle(
+                                color: Colors.white60,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.check_circle_outline),
+                          label: Text(
+                            'Set as Virtual Ghost Pacer (${plan.formattedAveragePace})'
+                                .tr(),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFF5A36),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _selectedGhostPace = plan.averagePaceSecondsPerKm;
+                              _recordingService.setGhostTargetPace(
+                                plan.averagePaceSecondsPerKm,
+                              );
+                            });
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Virtual Ghost Pacer locked at ${plan.formattedAveragePace}!'
+                                      .tr(),
+                                ),
+                                backgroundColor: const Color(0xFF10B981),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );

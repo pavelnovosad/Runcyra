@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+
+import 'modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/haptic_service.dart';
@@ -71,6 +73,9 @@ class _CyraContextMenuState extends State<CyraContextMenu> {
       PageRouteBuilder<void>(
         opaque: false,
         barrierDismissible: true,
+        barrierLabel: MaterialLocalizations.of(
+          context,
+        ).modalBarrierDismissLabel,
         barrierColor: Colors.black.withValues(alpha: 0.30),
         transitionDuration: const Duration(milliseconds: 260),
         reverseTransitionDuration: const Duration(milliseconds: 200),
@@ -162,157 +167,163 @@ class _CyraContextMenuOverlay extends StatelessWidget {
     final placeBelow =
         spaceBelow >= menuHeight + 16.0 || targetOffset.dy < 200.0;
 
-    return FocusScope(
-      autofocus: true,
-      child: CallbackShortcuts(
-        bindings: <ShortcutActivator, VoidCallback>{
-          const SingleActivator(LogicalKeyboardKey.escape): () =>
-              Navigator.of(context).pop(),
-        },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).pop(),
-          child: AnimatedBuilder(
-            animation: curved,
-            builder: (context, _) {
-              return BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: 16.0 * curved.value,
-                  sigmaY: 16.0 * curved.value,
-                ),
-                child: Stack(
-                  children: <Widget>[
-                    // Target Preview (gently scaled up)
-                    Positioned(
-                      left: targetOffset.dx,
-                      top: targetOffset.dy.clamp(
-                        safeTop + 8.0,
-                        screenSize.height - targetSize.height - safeBottom,
-                      ),
-                      width: targetSize.width,
-                      height: targetSize.height,
-                      child: Transform.scale(
-                        scale: 1.0 + (0.03 * curved.value),
-                        alignment: Alignment.center,
-                        child: Material(
-                          type: MaterialType.transparency,
-                          child: preview,
+    return ModalSemanticsScope(
+      label: 'Context menu',
+      child: FocusScope(
+        autofocus: true,
+        child: CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.escape): () =>
+                Navigator.of(context).pop(),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).pop(),
+            child: AnimatedBuilder(
+              animation: curved,
+              builder: (context, _) {
+                return BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: 16.0 * curved.value,
+                    sigmaY: 16.0 * curved.value,
+                  ),
+                  child: Stack(
+                    children: <Widget>[
+                      // Target Preview (gently scaled up)
+                      Positioned(
+                        left: targetOffset.dx,
+                        top: targetOffset.dy.clamp(
+                          safeTop + 8.0,
+                          screenSize.height - targetSize.height - safeBottom,
+                        ),
+                        width: targetSize.width,
+                        height: targetSize.height,
+                        child: Transform.scale(
+                          scale: 1.0 + (0.03 * curved.value),
+                          alignment: Alignment.center,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: preview,
+                          ),
                         ),
                       ),
-                    ),
 
-                    // Glass Context Menu Container
-                    Positioned(
-                      left: (targetOffset.dx + targetSize.width / 2 - 125.0)
-                          .clamp(16.0, screenSize.width - 266.0),
-                      top: placeBelow
-                          ? (targetOffset.dy + targetSize.height + 12.0)
-                          : (targetOffset.dy - menuHeight - 12.0),
-                      width: 250.0,
-                      child: Opacity(
-                        opacity: curved.value.clamp(0.0, 1.0),
-                        child: Transform.scale(
-                          scale: 0.88 + (0.12 * curved.value),
-                          alignment: placeBelow
-                              ? Alignment.topCenter
-                              : Alignment.bottomCenter,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14.0),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.96),
-                                  borderRadius: BorderRadius.circular(14.0),
-                                  border: Border.all(
-                                    color: Colors.black.withValues(alpha: 0.08),
-                                    width: 0.6,
-                                  ),
-                                  boxShadow: const <BoxShadow>[
-                                    BoxShadow(
-                                      color: Color(0x1F000000),
-                                      blurRadius: 24,
-                                      offset: Offset(0, 10),
+                      // Glass Context Menu Container
+                      Positioned(
+                        left: (targetOffset.dx + targetSize.width / 2 - 125.0)
+                            .clamp(16.0, screenSize.width - 266.0),
+                        top: placeBelow
+                            ? (targetOffset.dy + targetSize.height + 12.0)
+                            : (targetOffset.dy - menuHeight - 12.0),
+                        width: 250.0,
+                        child: Opacity(
+                          opacity: curved.value.clamp(0.0, 1.0),
+                          child: Transform.scale(
+                            scale: 0.88 + (0.12 * curved.value),
+                            alignment: placeBelow
+                                ? Alignment.topCenter
+                                : Alignment.bottomCenter,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14.0),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.96),
+                                    borderRadius: BorderRadius.circular(14.0),
+                                    border: Border.all(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      width: 0.6,
                                     ),
-                                  ],
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: List<Widget>.generate(
-                                    actions.length,
-                                    (index) {
-                                      final action = actions[index];
-                                      final isDestructive =
-                                          action.isDestructive;
-                                      final itemColor = isDestructive
-                                          ? const Color(0xFFFF3B30)
-                                          : const Color(0xFF1C1C1E);
+                                    boxShadow: const <BoxShadow>[
+                                      BoxShadow(
+                                        color: Color(0x1F000000),
+                                        blurRadius: 24,
+                                        offset: Offset(0, 10),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: List<Widget>.generate(
+                                      actions.length,
+                                      (index) {
+                                        final action = actions[index];
+                                        final isDestructive =
+                                            action.isDestructive;
+                                        final itemColor = isDestructive
+                                            ? const Color(0xFFFF3B30)
+                                            : const Color(0xFF1C1C1E);
 
-                                      return Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: <Widget>[
-                                          Semantics(
-                                            button: true,
-                                            label: action.label,
-                                            child: InkWell(
-                                              focusColor: const Color(
-                                                0xFF0055CC,
-                                              ).withValues(alpha: 0.80),
-                                              onTap: () {
-                                                HapticService.selection();
-                                                Navigator.of(context).pop();
-                                                action.onTap();
-                                              },
-                                              child: Container(
-                                                height: 48.0,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 16.0,
-                                                    ),
-                                                alignment: Alignment.center,
-                                                child: Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: <Widget>[
-                                                    Expanded(
-                                                      child: Text(
-                                                        action.label,
-                                                        style: TextStyle(
-                                                          fontSize: 16.0,
-                                                          fontWeight:
-                                                              FontWeight.w400,
-                                                          color: itemColor,
-                                                          letterSpacing: -0.2,
+                                        return Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: <Widget>[
+                                            Semantics(
+                                              button: true,
+                                              label: action.label,
+                                              child: InkWell(
+                                                focusColor: const Color(
+                                                  0xFF0055CC,
+                                                ).withValues(alpha: 0.80),
+                                                onTap: () {
+                                                  HapticService.selection();
+                                                  Navigator.of(context).pop();
+                                                  action.onTap();
+                                                },
+                                                child: Container(
+                                                  height: 48.0,
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 16.0,
+                                                      ),
+                                                  alignment: Alignment.center,
+                                                  child: Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceBetween,
+                                                    children: <Widget>[
+                                                      Expanded(
+                                                        child: Text(
+                                                          action.label,
+                                                          style: TextStyle(
+                                                            fontSize: 16.0,
+                                                            fontWeight:
+                                                                FontWeight.w400,
+                                                            color: itemColor,
+                                                            letterSpacing: -0.2,
+                                                          ),
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
                                                         ),
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
                                                       ),
-                                                    ),
-                                                    if (action.trailing != null)
-                                                      action.trailing!
-                                                    else if (action.icon !=
-                                                        null)
-                                                      Icon(
-                                                        action.icon,
-                                                        size: 20.0,
-                                                        color: itemColor,
-                                                      ),
-                                                  ],
+                                                      if (action.trailing !=
+                                                          null)
+                                                        action.trailing!
+                                                      else if (action.icon !=
+                                                          null)
+                                                        Icon(
+                                                          action.icon,
+                                                          size: 20.0,
+                                                          color: itemColor,
+                                                        ),
+                                                    ],
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                          if (index < actions.length - 1)
-                                            Container(
-                                              height: 0.5,
-                                              color: Colors.black.withValues(
-                                                alpha: 0.08,
+                                            if (index < actions.length - 1)
+                                              Container(
+                                                height: 0.5,
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.08,
+                                                ),
                                               ),
-                                            ),
-                                        ],
-                                      );
-                                    },
+                                          ],
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),
@@ -320,11 +331,11 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

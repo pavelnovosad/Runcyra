@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
@@ -1257,214 +1259,220 @@ class _RaceResultScreenState extends State<RaceResultScreen>
     final photoBytes = _getPhotoFinishBytes(r.photoFinishBase64);
     showDialog<void>(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       builder: (ctx) {
-        return Dialog(
-          backgroundColor: const Color(0xFF0C1017),
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: _gold.withValues(alpha: 0.4)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: const Text(
-                        '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
-                        style: TextStyle(
-                          color: _gold,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Zavřít',
-                      icon: const Icon(
-                        Icons.close,
-                        color: Colors.white70,
-                        size: 20,
-                      ),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final width = constraints.maxWidth;
-                    return GestureDetector(
-                      onHorizontalDragUpdate: (details) {
-                        _photoFinishScrubNotifier.value =
-                            (_photoFinishScrubNotifier.value +
-                                    (details.delta.dx / width))
-                                .clamp(0.0, 1.0);
-                      },
-                      child: Container(
-                        height: 260,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Stack(
-                            children: [
-                              Positioned.fill(
-                                child: Image.memory(
-                                  photoBytes,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 960,
-                                  gaplessPlayback: true,
-                                  semanticLabel: 'Photo finish capture',
-                                ),
-                              ),
-                              Positioned.fill(
-                                child: ValueListenableBuilder<double>(
-                                  valueListenable: _photoFinishScrubNotifier,
-                                  builder: (context, scrub, _) {
-                                    final deltaMs = (scrub - 0.5) * 80.0;
-                                    final deltaStr = deltaMs.abs() < 0.2
-                                        ? '0.0 ms'
-                                        : (deltaMs > 0
-                                              ? '+${deltaMs.toStringAsFixed(1)} ms'
-                                              : '${deltaMs.toStringAsFixed(1)} ms');
-                                    return Stack(
-                                      children: [
-                                        Positioned(
-                                          left: width * scrub - 1,
-                                          top: 0,
-                                          bottom: 0,
-                                          child: Container(
-                                            width: 2,
-                                            color: Colors.redAccent,
-                                          ),
-                                        ),
-                                        Positioned(
-                                          top: 8,
-                                          left: 8,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black87,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                              border: Border.all(
-                                                color: _cyan.withValues(
-                                                  alpha: 0.5,
-                                                ),
-                                              ),
-                                            ),
-                                            child: Text(
-                                              'POZICE: $deltaStr | WA TR19 (TRUP)',
-                                              style: const TextStyle(
-                                                color: _cyan,
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
+        return ModalSemanticsScope(
+          label: '1000 FPS Slit-Scan High Speed Inspector',
+          child: Dialog(
+            backgroundColor: const Color(0xFF0C1017),
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 24,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: _gold.withValues(alpha: 0.4)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
+                          style: TextStyle(
+                            color: _gold,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                SliderTheme(
-                  data: SliderTheme.of(ctx).copyWith(
-                    activeTrackColor: _cyan,
-                    inactiveTrackColor: Colors.white12,
-                    thumbColor: Colors.red,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 7,
+                      IconButton(
+                        tooltip: 'Zavřít',
+                        icon: const Icon(
+                          Icons.close,
+                          color: Colors.white70,
+                          size: 20,
+                        ),
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth;
+                      return GestureDetector(
+                        onHorizontalDragUpdate: (details) {
+                          _photoFinishScrubNotifier.value =
+                              (_photoFinishScrubNotifier.value +
+                                      (details.delta.dx / width))
+                                  .clamp(0.0, 1.0);
+                        },
+                        child: Container(
+                          height: 260,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: Image.memory(
+                                    photoBytes,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 960,
+                                    gaplessPlayback: true,
+                                    semanticLabel: 'Photo finish capture',
+                                  ),
+                                ),
+                                Positioned.fill(
+                                  child: ValueListenableBuilder<double>(
+                                    valueListenable: _photoFinishScrubNotifier,
+                                    builder: (context, scrub, _) {
+                                      final deltaMs = (scrub - 0.5) * 80.0;
+                                      final deltaStr = deltaMs.abs() < 0.2
+                                          ? '0.0 ms'
+                                          : (deltaMs > 0
+                                                ? '+${deltaMs.toStringAsFixed(1)} ms'
+                                                : '${deltaMs.toStringAsFixed(1)} ms');
+                                      return Stack(
+                                        children: [
+                                          Positioned(
+                                            left: width * scrub - 1,
+                                            top: 0,
+                                            bottom: 0,
+                                            child: Container(
+                                              width: 2,
+                                              color: Colors.redAccent,
+                                            ),
+                                          ),
+                                          Positioned(
+                                            top: 8,
+                                            left: 8,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.black87,
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                                border: Border.all(
+                                                  color: _cyan.withValues(
+                                                    alpha: 0.5,
+                                                  ),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                'POZICE: $deltaStr | WA TR19 (TRUP)',
+                                                style: const TextStyle(
+                                                  color: _cyan,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  SliderTheme(
+                    data: SliderTheme.of(ctx).copyWith(
+                      activeTrackColor: _cyan,
+                      inactiveTrackColor: Colors.white12,
+                      thumbColor: Colors.red,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 7,
+                      ),
+                    ),
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: _photoFinishScrubNotifier,
+                      builder: (context, scrub, _) => Slider(
+                        value: scrub,
+                        min: 0.0,
+                        max: 1.0,
+                        onChanged: (val) =>
+                            _photoFinishScrubNotifier.value = val,
+                      ),
                     ),
                   ),
-                  child: ValueListenableBuilder<double>(
-                    valueListenable: _photoFinishScrubNotifier,
-                    builder: (context, scrub, _) => Slider(
-                      value: scrub,
-                      min: 0.0,
-                      max: 1.0,
-                      onChanged: (val) => _photoFinishScrubNotifier.value = val,
-                    ),
+                  // Single-pointer tap step controls (WCAG 2.2 SC 2.5.7)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () {
+                          _photoFinishScrubNotifier.value =
+                              (_photoFinishScrubNotifier.value - (1.0 / 80.0))
+                                  .clamp(0.0, 1.0);
+                        },
+                        icon: const Icon(
+                          Icons.chevron_left_rounded,
+                          color: _cyan,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          '-1 ms',
+                          style: TextStyle(color: _cyan, fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          _photoFinishScrubNotifier.value = 0.5;
+                        },
+                        child: const Text(
+                          '0 ms',
+                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          _photoFinishScrubNotifier.value =
+                              (_photoFinishScrubNotifier.value + (1.0 / 80.0))
+                                  .clamp(0.0, 1.0);
+                        },
+                        icon: const Icon(
+                          Icons.chevron_right_rounded,
+                          color: _cyan,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          '+1 ms',
+                          style: TextStyle(color: _cyan, fontSize: 12),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                // Single-pointer tap step controls (WCAG 2.2 SC 2.5.7)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () {
-                        _photoFinishScrubNotifier.value =
-                            (_photoFinishScrubNotifier.value - (1.0 / 80.0))
-                                .clamp(0.0, 1.0);
-                      },
-                      icon: const Icon(
-                        Icons.chevron_left_rounded,
-                        color: _cyan,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        '-1 ms',
-                        style: TextStyle(color: _cyan, fontSize: 12),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        _photoFinishScrubNotifier.value = 0.5;
-                      },
-                      child: const Text(
-                        '0 ms',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () {
-                        _photoFinishScrubNotifier.value =
-                            (_photoFinishScrubNotifier.value + (1.0 / 80.0))
-                                .clamp(0.0, 1.0);
-                      },
-                      icon: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: _cyan,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        '+1 ms',
-                        style: TextStyle(color: _cyan, fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Pravidlo World Athletics TR19: Měření probíhá v okamžiku, kdy jakákoli část trupu atleta protne vertikální cílovou rovinu.',
-                  style: TextStyle(color: Colors.white54, fontSize: 11),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Pravidlo World Athletics TR19: Měření probíhá v okamžiku, kdy jakákoli část trupu atleta protne vertikální cílovou rovinu.',
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
           ),
         );

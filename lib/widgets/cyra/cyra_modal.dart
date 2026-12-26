@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'modal_semantics_scope.dart';
+
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import 'cyra_button.dart';
@@ -38,6 +40,7 @@ class CyraModal {
       isDismissible: true,
       enableDrag: true,
       isScrollControlled: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       backgroundColor: Colors.transparent,
       elevation: 0,
       builder: (context) {
@@ -46,10 +49,7 @@ class CyraModal {
         final topInset = mediaQuery.viewPadding.top;
         final maxHeight = mediaQuery.size.height - topInset - 20;
 
-        return Semantics(
-          scopesRoute: true,
-          explicitChildNodes: true,
-          namesRoute: true,
+        return ModalSemanticsScope(
           label: title ?? 'Action sheet',
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxHeight),
@@ -248,6 +248,7 @@ class CyraModal {
       isDismissible: isDismissible,
       enableDrag: enableDrag,
       isScrollControlled: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       backgroundColor: Colors.transparent,
       elevation: 0,
       builder: (context) => _CyraBottomSheetContainer(
@@ -273,6 +274,7 @@ class CyraModal {
 
     return showDialog<bool>(
       context: context,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       builder: (context) => _CyraDialog(
         title: title,
         message: message,
@@ -303,10 +305,7 @@ class _CyraBottomSheetContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Semantics(
-      scopesRoute: true,
-      explicitChildNodes: true,
-      namesRoute: true,
+    return ModalSemanticsScope(
       label: title ?? 'Sheet',
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
@@ -393,75 +392,82 @@ class _CyraDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.96),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: Colors.black.withValues(alpha: 0.08),
-              width: 0.8,
+    return ModalSemanticsScope(
+      label: title,
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: Colors.black.withValues(alpha: 0.08),
+                width: 0.8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.14),
+                  blurRadius: 28,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.14),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.shellText,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppTheme.shellMuted,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: Text(
-                      cancelLabel,
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontWeight: FontWeight.w600,
-                      ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Semantics(
+                  header: true,
+                  headingLevel: 1,
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.shellText,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  CyraButton(
-                    label: confirmLabel,
-                    variant: isDanger
-                        ? CyraButtonVariant.danger
-                        : CyraButtonVariant.primary,
-                    accent: accent,
-                    onPressed: () => Navigator.of(context).pop(true),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  message,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppTheme.shellMuted,
+                    height: 1.45,
                   ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: Text(
+                        cancelLabel,
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    CyraButton(
+                      label: confirmLabel,
+                      variant: isDanger
+                          ? CyraButtonVariant.danger
+                          : CyraButtonVariant.primary,
+                      accent: accent,
+                      onPressed: () => Navigator.of(context).pop(true),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
