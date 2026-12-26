@@ -295,6 +295,98 @@ class RouteItinerarySheet extends StatelessWidget {
                             ),
                           ),
 
+                          // Single-pointer move up/down alternatives (WCAG 2.2 SC 2.5.7)
+                          if (stops.length > 1) ...[
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                              icon: const Icon(
+                                Icons.arrow_upward_rounded,
+                                size: 18,
+                              ),
+                              color: index > 0
+                                  ? Colors.black54
+                                  : Colors.black12,
+                              tooltip: 'Posunout výše',
+                              onPressed: index > 0
+                                  ? () {
+                                      HapticService.selection();
+                                      final list = List<PlannerStop>.from(
+                                        stops,
+                                      );
+                                      final moved = list.removeAt(index);
+                                      list.insert(index - 1, moved);
+                                      final updated = <PlannerStop>[];
+                                      for (int i = 0; i < list.length; i++) {
+                                        final isSt = i == 0;
+                                        final isDest = i == list.length - 1;
+                                        updated.add(
+                                          list[i].copyWith(
+                                            title: isSt
+                                                ? 'Start'
+                                                : (isDest
+                                                      ? 'Cíl'
+                                                      : 'Bod ${i + 1}'),
+                                            isStart: isSt,
+                                            isDestination: isDest,
+                                            orderIndex: i,
+                                          ),
+                                        );
+                                      }
+                                      onStopsChanged(updated);
+                                    }
+                                  : null,
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                              icon: const Icon(
+                                Icons.arrow_downward_rounded,
+                                size: 18,
+                              ),
+                              color: index < stops.length - 1
+                                  ? Colors.black54
+                                  : Colors.black12,
+                              tooltip: 'Posunout níže',
+                              onPressed: index < stops.length - 1
+                                  ? () {
+                                      HapticService.selection();
+                                      final list = List<PlannerStop>.from(
+                                        stops,
+                                      );
+                                      final moved = list.removeAt(index);
+                                      list.insert(index + 1, moved);
+                                      final updated = <PlannerStop>[];
+                                      for (int i = 0; i < list.length; i++) {
+                                        final isSt = i == 0;
+                                        final isDest = i == list.length - 1;
+                                        updated.add(
+                                          list[i].copyWith(
+                                            title: isSt
+                                                ? 'Start'
+                                                : (isDest
+                                                      ? 'Cíl'
+                                                      : 'Bod ${i + 1}'),
+                                            isStart: isSt,
+                                            isDestination: isDest,
+                                            orderIndex: i,
+                                          ),
+                                        );
+                                      }
+                                      onStopsChanged(updated);
+                                    }
+                                  : null,
+                            ),
+                          ],
+
                           // Delete button (allowed when more than 2 stops)
                           if (stops.length > 2)
                             IconButton(

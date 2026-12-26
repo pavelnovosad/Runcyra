@@ -1397,6 +1397,53 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                     ),
                   ),
                 ),
+                // Single-pointer tap step controls (WCAG 2.2 SC 2.5.7)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () {
+                        _photoFinishScrubNotifier.value =
+                            (_photoFinishScrubNotifier.value - (1.0 / 80.0))
+                                .clamp(0.0, 1.0);
+                      },
+                      icon: const Icon(
+                        Icons.chevron_left_rounded,
+                        color: _cyan,
+                        size: 18,
+                      ),
+                      label: const Text(
+                        '-1 ms',
+                        style: TextStyle(color: _cyan, fontSize: 12),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        _photoFinishScrubNotifier.value = 0.5;
+                      },
+                      child: const Text(
+                        '0 ms',
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () {
+                        _photoFinishScrubNotifier.value =
+                            (_photoFinishScrubNotifier.value + (1.0 / 80.0))
+                                .clamp(0.0, 1.0);
+                      },
+                      icon: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: _cyan,
+                        size: 18,
+                      ),
+                      label: const Text(
+                        '+1 ms',
+                        style: TextStyle(color: _cyan, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 4),
                 const Text(
                   'Pravidlo World Athletics TR19: Měření probíhá v okamžiku, kdy jakákoli část trupu atleta protne vertikální cílovou rovinu.',

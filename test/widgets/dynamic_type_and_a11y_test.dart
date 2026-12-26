@@ -259,7 +259,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.byType(ProfileScreen), findsOneWidget);
-      expect(find.bySemanticsLabel('Apple Health'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'Apple Health: ')), findsOneWidget);
       expect(tester.takeException(), isNull);
       handle.dispose();
       await flushPendingTimers(tester);

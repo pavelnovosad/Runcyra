@@ -32,6 +32,30 @@ class FoodEntryTile extends StatelessWidget {
     }
   }
 
+  Future<bool> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Delete meal?'.tr(dialogContext)),
+        content: Text(entry.food.name),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('Cancel'.tr(dialogContext)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFFF453A),
+            ),
+            child: Text('Delete'.tr(dialogContext)),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final accent = _mealColor(entry.mealType);
@@ -39,29 +63,7 @@ class FoodEntryTile extends StatelessWidget {
     return Dismissible(
       key: Key(entry.id),
       direction: DismissDirection.endToStart,
-      confirmDismiss: (_) async {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text('Delete meal?'.tr(dialogContext)),
-            content: Text(entry.food.name),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text('Cancel'.tr(dialogContext)),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFFF453A),
-                ),
-                child: Text('Delete'.tr(dialogContext)),
-              ),
-            ],
-          ),
-        );
-        return confirmed == true;
-      },
+      confirmDismiss: (_) => _confirmDelete(context),
       onDismissed: (_) {
         HapticService.medium();
         onDelete();
@@ -192,6 +194,26 @@ class FoodEntryTile extends StatelessWidget {
                         ],
                       ),
                     ],
+                  ),
+                  IconButton(
+                    tooltip: 'Delete'.tr(context),
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: Color(0xFF8E8E93),
+                    ),
+                    onPressed: () async {
+                      if (await _confirmDelete(context)) {
+                        HapticService.medium();
+                        onDelete();
+                      }
+                    },
                   ),
                 ],
               ),
