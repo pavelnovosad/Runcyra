@@ -131,15 +131,18 @@ jobs:
 
   repo-security-and-iac:
     name: Repo Security, IaC, Lockfiles & Script Linters
-    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
       security-events: write
     env:
-      RESOLVED_BASE_SHA: ${{ needs.changes.outputs.base_sha }}
+      GH_TOKEN: ${{ github.token }}
+      EVENT_NAME: ${{ github.event_name }}
       EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      REF_NAME: ${{ github.ref_name }}
+      REPO_NAME: ${{ github.repository }}
 
     steps:
       - name: Checkout Repository
@@ -189,7 +192,13 @@ jobs:
           echo "${GITLEAKS_SHA256}  /tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sha256sum -c -
           tar -xzf "/tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -C /tmp gitleaks
           gitleaks_log_opts="-1"
-          base_sha="${RESOLVED_BASE_SHA:-${EVENT_BASE_SHA:-}}"
+          base_sha="${EVENT_BASE_SHA:-}"
+          if [ "${EVENT_NAME:-}" = "push" ]; then
+            last_green_sha=$(gh api "repos/${REPO_NAME}/actions/workflows/ci.yml/runs?branch=${REF_NAME}&status=success&event=push&per_page=1" --jq '.workflow_runs[0].head_sha // ""' 2>/dev/null || true)
+            if [ -n "$last_green_sha" ] && git cat-file -e "${last_green_sha}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$last_green_sha" HEAD 2>/dev/null; then
+              base_sha="$last_green_sha"
+            fi
+          fi
           if [ -n "${base_sha:-}" ] && [ "${base_sha}" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
             if [ -n "$(git rev-list "${base_sha}..HEAD" 2>/dev/null)" ]; then
               gitleaks_log_opts="${base_sha}..HEAD"
