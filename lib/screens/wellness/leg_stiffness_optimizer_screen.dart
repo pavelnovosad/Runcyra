@@ -590,13 +590,20 @@ class _LegStiffnessOptimizerScreenState
               animation: _strideController,
               builder: (context, child) {
                 return RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _LegSpringPainter(
-                      animationVal: _strideController.value,
-                      dutyFactor: dutyFactor,
-                      deltaY: _deltaY,
-                      particles: _particles,
-                      accentColor: _selectedFootwear.accentColor,
+                  child: Semantics(
+                    image: true,
+                    label:
+                        'Leg spring stiffness simulation, duty factor ${(dutyFactor * 100).round()}%',
+                    child: ExcludeSemantics(
+                      child: CustomPaint(
+                        painter: _LegSpringPainter(
+                          animationVal: _strideController.value,
+                          dutyFactor: dutyFactor,
+                          deltaY: _deltaY,
+                          particles: _particles,
+                          accentColor: _selectedFootwear.accentColor,
+                        ),
+                      ),
                     ),
                   ),
                 );
@@ -645,9 +652,15 @@ class _LegStiffnessOptimizerScreenState
               animation: _strideController,
               builder: (context, child) {
                 return RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _MuscleEmgPainter(
-                      animationVal: _strideController.value,
+                  child: Semantics(
+                    image: true,
+                    label: 'Muscle EMG activation waveforms chart',
+                    child: ExcludeSemantics(
+                      child: CustomPaint(
+                        painter: _MuscleEmgPainter(
+                          animationVal: _strideController.value,
+                        ),
+                      ),
                     ),
                   ),
                 );

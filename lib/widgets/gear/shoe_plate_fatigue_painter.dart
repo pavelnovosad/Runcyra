@@ -56,18 +56,25 @@ class _ShoePlateFatigueVisualizerState extends State<ShoePlateFatigueVisualizer>
       animation: _deflectController,
       builder: (context, _) {
         return RepaintBoundary(
-          child: CustomPaint(
-            size: const Size(double.infinity, 120),
-            isComplex: true,
-            willChange: true,
-            painter: _ShoePlatePainter(
-              rigidity: widget.rigidity,
-              mileageRatio: (widget.mileageKm / widget.maxMileageKm).clamp(
-                0.0,
-                1.0,
+          child: Semantics(
+            image: true,
+            label:
+                'Carbon plate stiffness chart, ${(widget.rigidity * 100).round()}% rigidity at ${widget.mileageKm.round()} of ${widget.maxMileageKm.round()} km',
+            child: ExcludeSemantics(
+              child: CustomPaint(
+                size: const Size(double.infinity, 120),
+                isComplex: true,
+                willChange: true,
+                painter: _ShoePlatePainter(
+                  rigidity: widget.rigidity,
+                  mileageRatio: (widget.mileageKm / widget.maxMileageKm).clamp(
+                    0.0,
+                    1.0,
+                  ),
+                  accentColor: widget.accentColor,
+                  bouncePhase: _deflectController.value,
+                ),
               ),
-              accentColor: widget.accentColor,
-              bouncePhase: _deflectController.value,
             ),
           ),
         );

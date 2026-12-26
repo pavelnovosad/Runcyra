@@ -304,13 +304,20 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                         height: 65,
                         width: double.infinity,
                         child: RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _LiveHrvWavePainter(
-                              animationValue: _waveController.value,
-                              bubbleScale: _bubbleScale.value,
-                              heartRate: _currentHeartRate,
-                              neonCyan: _neonCyan,
-                              neonPurple: _neonPurple,
+                          child: Semantics(
+                            image: true,
+                            label:
+                                'Live HRV breathing wave, heart rate $_currentHeartRate bpm',
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                painter: _LiveHrvWavePainter(
+                                  animationValue: _waveController.value,
+                                  bubbleScale: _bubbleScale.value,
+                                  heartRate: _currentHeartRate,
+                                  neonCyan: _neonCyan,
+                                  neonPurple: _neonPurple,
+                                ),
+                              ),
                             ),
                           ),
                         ),

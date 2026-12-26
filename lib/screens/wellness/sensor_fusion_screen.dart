@@ -336,17 +336,24 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                       child: RepaintBoundary(
                         child: AnimatedBuilder(
                           animation: _streamController,
-                          builder: (context, _) => CustomPaint(
-                            painter: _SensorConstellationPainter(
-                              streamPhase:
-                                  _streamController.value * math.pi * 2,
-                              heartRateSource: _heartRatePriority,
-                              powerSource: _powerPriority,
-                              gpsSource: _gpsPriority,
-                              colorCyan: _neonCyan,
-                              colorPurple: _neonPurple,
-                              colorGold: _neonGold,
-                              colorPink: _neonPink,
+                          builder: (context, _) => Semantics(
+                            image: true,
+                            label:
+                                'Sensor fusion constellation for heart rate, power, and GPS',
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                painter: _SensorConstellationPainter(
+                                  streamPhase:
+                                      _streamController.value * math.pi * 2,
+                                  heartRateSource: _heartRatePriority,
+                                  powerSource: _powerPriority,
+                                  gpsSource: _gpsPriority,
+                                  colorCyan: _neonCyan,
+                                  colorPurple: _neonPurple,
+                                  colorGold: _neonGold,
+                                  colorPink: _neonPink,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -699,11 +706,17 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                                   height: 20,
                                   width: double.infinity,
                                   child: RepaintBoundary(
-                                    child: CustomPaint(
-                                      painter: _GlucoseSparklinePainter(
-                                        _glucoseHistory,
-                                        _neonPurple,
-                                        tick,
+                                    child: Semantics(
+                                      image: true,
+                                      label: 'Live glucose trend sparkline',
+                                      child: ExcludeSemantics(
+                                        child: CustomPaint(
+                                          painter: _GlucoseSparklinePainter(
+                                            _glucoseHistory,
+                                            _neonPurple,
+                                            tick,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),

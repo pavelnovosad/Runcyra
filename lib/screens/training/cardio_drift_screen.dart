@@ -208,11 +208,18 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                         height: 180,
                         width: double.infinity,
                         child: RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _DecouplingSplitPainter(
-                              driftBpm: _heartRateDriftBpm,
-                              colorCyan: _neonCyan,
-                              colorPink: _neonPink,
+                          child: Semantics(
+                            image: true,
+                            label:
+                                'Cardiac drift decoupling curve, drift ${_heartRateDriftBpm.toStringAsFixed(1)} bpm',
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                painter: _DecouplingSplitPainter(
+                                  driftBpm: _heartRateDriftBpm,
+                                  colorCyan: _neonCyan,
+                                  colorPink: _neonPink,
+                                ),
+                              ),
                             ),
                           ),
                         ),

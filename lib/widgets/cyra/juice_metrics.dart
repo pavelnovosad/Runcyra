@@ -287,12 +287,18 @@ class RadialTickArcGauge extends StatelessWidget {
               duration: duration,
               curve: AppMotion.standard,
               builder: (context, animatedProgress, _) {
-                return CustomPaint(
-                  size: Size(width, height),
-                  painter: _RadialTickArcPainter(
-                    progress: animatedProgress,
-                    activeColor: activeColor,
-                    tickCount: tickCount,
+                return Semantics(
+                  image: true,
+                  label: '$valueText $unitText',
+                  child: ExcludeSemantics(
+                    child: CustomPaint(
+                      size: Size(width, height),
+                      painter: _RadialTickArcPainter(
+                        progress: animatedProgress,
+                        activeColor: activeColor,
+                        tickCount: tickCount,
+                      ),
+                    ),
                   ),
                 );
               },
@@ -459,21 +465,27 @@ class MicroSlatBarChart extends StatelessWidget {
                 SizedBox(
                   height: barHeight,
                   width: 24,
-                  child: CustomPaint(
-                    painter: _MicroSlatColumnPainter(
-                      ratio: ratio,
-                      hasValue: v > 0,
-                      maxSlats: maxSlats,
-                      activeColor: isToday
-                          ? highlightColor
-                          : (v > 0
-                                ? filledColor
-                                : const Color(
-                                    0xFF1C1C1E,
-                                  ).withValues(alpha: 0.14)),
-                      emptyTrackColor: isSelected
-                          ? const Color(0xFF1C1C1E).withValues(alpha: 0.10)
-                          : const Color(0xFF1C1C1E).withValues(alpha: 0.05),
+                  child: Semantics(
+                    image: true,
+                    label: '${(ratio * 100).round()}% bar',
+                    child: ExcludeSemantics(
+                      child: CustomPaint(
+                        painter: _MicroSlatColumnPainter(
+                          ratio: ratio,
+                          hasValue: v > 0,
+                          maxSlats: maxSlats,
+                          activeColor: isToday
+                              ? highlightColor
+                              : (v > 0
+                                    ? filledColor
+                                    : const Color(
+                                        0xFF1C1C1E,
+                                      ).withValues(alpha: 0.14)),
+                          emptyTrackColor: isSelected
+                              ? const Color(0xFF1C1C1E).withValues(alpha: 0.10)
+                              : const Color(0xFF1C1C1E).withValues(alpha: 0.05),
+                        ),
+                      ),
                     ),
                   ),
                 ),

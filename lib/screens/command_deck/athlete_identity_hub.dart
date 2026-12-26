@@ -128,37 +128,40 @@ class AthleteIdentityHub extends StatelessWidget {
                 SizedBox(
                   width: 70,
                   height: 70,
-                  child: CustomPaint(
-                    painter: _ReadinessArcPainter(
-                      progress: score / 100.0,
-                      color: scoreColor,
-                    ),
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '$score',
-                            style: const TextStyle(
-                              color: Color(0xFF1C1C1E),
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                              letterSpacing: -0.6,
-                              height: 1.0,
+                  child: Semantics(
+                    label: 'Readiness score $score out of 100',
+                    child: CustomPaint(
+                      painter: _ReadinessArcPainter(
+                        progress: score / 100.0,
+                        color: scoreColor,
+                      ),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$score',
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                                letterSpacing: -0.6,
+                                height: 1.0,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'INDEX',
-                            style: TextStyle(
-                              color: Color(0xFF6E6E73),
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
+                            const SizedBox(height: 2),
+                            const Text(
+                              'INDEX',
+                              style: TextStyle(
+                                color: Color(0xFF6E6E73),
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

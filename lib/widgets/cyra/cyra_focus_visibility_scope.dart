@@ -110,7 +110,7 @@ class _CyraFocusVisibilityScopeState extends State<CyraFocusVisibilityScope> {
       return;
     }
 
-    final scrollable = Scrollable.maybeOf(focusContext);
+    final scrollable = Scrollable.maybeOf(focusContext, axis: Axis.vertical);
     if (scrollable == null) return;
     final position = scrollable.position;
     if (!position.hasPixels || !position.hasContentDimensions) return;

@@ -86,6 +86,7 @@ class CyraScaffold extends StatelessWidget {
           top: safeAreaTop,
           child: CyraFocusVisibilityScope(
             topObscuredHeight: safeAreaTop ? 0.0 : topObscured,
+            bottomObscuredHeight: floatingActionButton != null ? 88.0 : 0.0,
             child: body,
           ),
         ),

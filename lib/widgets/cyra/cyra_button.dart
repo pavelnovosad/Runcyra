@@ -102,11 +102,13 @@ class _CyraButtonState extends State<CyraButton> {
                             : accent.withValues(alpha: 0.05))),
             border: Border.all(
               color: _focused && enabled
-                  ? const Color(0xFF0A192F)
+                  ? (isPrimary
+                        ? const Color(0xFFFFFFFF)
+                        : const Color(0xFF000000))
                   : (isPrimary
                         ? Colors.white.withValues(alpha: 0.18)
                         : (isDanger ? const Color(0xFFB91C1C) : aaAccent)),
-              width: _focused && enabled ? 2.5 : 1.2,
+              width: _focused && enabled ? 3.0 : 1.2,
             ),
             boxShadow: isPrimary && enabled
                 ? AppElevation.shadows(CyraElevation.e1, glow: accent)

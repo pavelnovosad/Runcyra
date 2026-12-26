@@ -305,11 +305,18 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         child: RepaintBoundary(
                           child: ValueListenableBuilder<int>(
                             valueListenable: _controlsTick,
-                            builder: (context, _, _) => CustomPaint(
-                              painter: _EnvironmentalPaceShiftPainter(
-                                penaltyFactor: _climatePenaltyFactor,
-                                colorBlue: _accentBlue,
-                                colorCoral: _accentCoral,
+                            builder: (context, _, _) => Semantics(
+                              image: true,
+                              label:
+                                  'Environmental pace shift chart, climate penalty ${(_climatePenaltyFactor * 100).toStringAsFixed(1)}%',
+                              child: ExcludeSemantics(
+                                child: CustomPaint(
+                                  painter: _EnvironmentalPaceShiftPainter(
+                                    penaltyFactor: _climatePenaltyFactor,
+                                    colorBlue: _accentBlue,
+                                    colorCoral: _accentCoral,
+                                  ),
+                                ),
                               ),
                             ),
                           ),

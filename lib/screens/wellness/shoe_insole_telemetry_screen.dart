@@ -353,16 +353,23 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 height: 240,
                 width: double.infinity,
                 child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _FootPressurePainter(
-                      strikePattern: _strikePattern,
-                      pulseValue: _pulseWave,
-                      colorCyan: _neonCyan,
-                      colorPink: _neonPink,
-                      colorGold: _neonGold,
-                      colorPurple: _neonPurple,
-                      pronationLeft: _pronationLeft,
-                      pronationRight: _pronationRight,
+                  child: Semantics(
+                    image: true,
+                    label:
+                        'Insole foot pressure heatmap, strike pattern $_strikePattern',
+                    child: ExcludeSemantics(
+                      child: CustomPaint(
+                        painter: _FootPressurePainter(
+                          strikePattern: _strikePattern,
+                          pulseValue: _pulseWave,
+                          colorCyan: _neonCyan,
+                          colorPink: _neonPink,
+                          colorGold: _neonGold,
+                          colorPurple: _neonPurple,
+                          pronationLeft: _pronationLeft,
+                          pronationRight: _pronationRight,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -913,11 +920,18 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 child: SizedBox(
                   height: 100,
                   child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: _FootstrikeAnglePainter(
-                        angleDegrees: _footstrikeAngle,
-                        colorCyan: _neonCyan,
-                        colorPink: _neonPink,
+                    child: Semantics(
+                      image: true,
+                      label:
+                          'Footstrike pitch angle diagram, ${_footstrikeAngle.toStringAsFixed(1)} degrees',
+                      child: ExcludeSemantics(
+                        child: CustomPaint(
+                          painter: _FootstrikeAnglePainter(
+                            angleDegrees: _footstrikeAngle,
+                            colorCyan: _neonCyan,
+                            colorPink: _neonPink,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -1014,14 +1028,21 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
             height: 80,
             width: double.infinity,
             child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _PronationCyclePainter(
-                  pronationLeft: _pronationLeft,
-                  pronationRight: _pronationRight,
-                  pulseWave: _pulseWave,
-                  colorCyan: _neonCyan,
-                  colorPurple: _neonPurple,
-                  colorGold: _neonGold,
+              child: Semantics(
+                image: true,
+                label:
+                    'Pronation cycle chart, left ${_pronationLeft.toStringAsFixed(1)}, right ${_pronationRight.toStringAsFixed(1)}',
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    painter: _PronationCyclePainter(
+                      pronationLeft: _pronationLeft,
+                      pronationRight: _pronationRight,
+                      pulseWave: _pulseWave,
+                      colorCyan: _neonCyan,
+                      colorPurple: _neonPurple,
+                      colorGold: _neonGold,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1187,12 +1208,19 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
             height: 90,
             width: double.infinity,
             child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _StrideLengthProgressPainter(
-                  currentStride: _strideLength,
-                  distanceCovered: _simulatedDistance,
-                  colorPurple: _neonPurple,
-                  colorCyan: _neonCyan,
+              child: Semantics(
+                image: true,
+                label:
+                    'Stride length progression chart, ${_strideLength.toStringAsFixed(2)} m',
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    painter: _StrideLengthProgressPainter(
+                      currentStride: _strideLength,
+                      distanceCovered: _simulatedDistance,
+                      colorPurple: _neonPurple,
+                      colorCyan: _neonCyan,
+                    ),
+                  ),
                 ),
               ),
             ),

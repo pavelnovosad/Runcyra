@@ -1335,11 +1335,18 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
             SizedBox(
               height: 110,
               child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _NeurotransmitterChartPainter(
-                    screenTime: _screenTimeHours,
-                    training: _dailyTrainingHours,
-                    resilienceActive: _talentResilience,
+                child: Semantics(
+                  image: true,
+                  label:
+                      'Neurotransmitter balance chart for dopamine, adenosine, and cortisol',
+                  child: ExcludeSemantics(
+                    child: CustomPaint(
+                      painter: _NeurotransmitterChartPainter(
+                        screenTime: _screenTimeHours,
+                        training: _dailyTrainingHours,
+                        resilienceActive: _talentResilience,
+                      ),
+                    ),
                   ),
                 ),
               ),
