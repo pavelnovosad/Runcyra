@@ -144,7 +144,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
 
   Widget _buildCtaHeader(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -163,13 +163,16 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
               sourceFeature: 'banner_ad_cta',
               initialTier: SubscriptionTier.plus,
             ),
-            child: Text(
-              'REMOVE ADS WITH PLUS'.tr(context),
-              style: const TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFAD1457),
-                letterSpacing: 0.8,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Text(
+                'REMOVE ADS WITH PLUS'.tr(context),
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFAD1457),
+                  letterSpacing: 0.8,
+                ),
               ),
             ),
           ),

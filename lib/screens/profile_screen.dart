@@ -1087,7 +1087,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         return Wrap(
           spacing: 8,
-          runSpacing: 4,
+          runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             CyraFocusableTap(
@@ -1099,30 +1099,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   initialTabIndex: 0,
                 );
               },
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${following.length}',
-                      style: const TextStyle(
-                        color: Color(0xFF111111),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${following.length}',
+                        style: const TextStyle(
+                          color: Color(0xFF111111),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Text(
-                      'Sleduji',
-                      style: TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 4),
+                      const Text(
+                        'Sleduji',
+                        style: TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

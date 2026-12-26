@@ -73,20 +73,34 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
       onTapDown: widget.onTapDown,
       onTapUp: widget.onTapUp,
       onTapCancel: widget.onTapCancel,
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: widget.borderRadius,
-          border: _focused
-              ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
-              : (_hovered && enabled
-                    ? Border.all(
-                        color: const Color(0xFF007AFF).withValues(alpha: 0.25),
-                        width: 1.0,
-                      )
-                    : null),
+      child: ConstrainedBox(
+        constraints: enabled
+            ? const BoxConstraints(minWidth: 24, minHeight: 24)
+            : const BoxConstraints(),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: widget.borderRadius,
+            border: _focused
+                ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
+                : (_hovered && enabled
+                      ? Border.all(
+                          color: const Color(
+                            0xFF007AFF,
+                          ).withValues(alpha: 0.25),
+                          width: 1.0,
+                        )
+                      : null),
+          ),
+          child: enabled
+              ? Align(
+                  widthFactor: 1.0,
+                  heightFactor: 1.0,
+                  alignment: Alignment.center,
+                  child: widget.child,
+                )
+              : widget.child,
         ),
-        child: widget.child,
       ),
     );
 

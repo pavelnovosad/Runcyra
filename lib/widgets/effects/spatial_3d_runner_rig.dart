@@ -362,7 +362,9 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
     return CyraFocusableTap(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+        constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6.0),
         decoration: BoxDecoration(
           color: const Color(0xFF1E293B).withValues(alpha: 0.8),
           borderRadius: BorderRadius.circular(6.0),
