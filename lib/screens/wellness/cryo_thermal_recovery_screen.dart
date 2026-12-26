@@ -1232,13 +1232,17 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                 children: [
                   const Icon(Icons.air_rounded, color: _neonIce, size: 20),
                   const SizedBox(width: 8),
-                  Text(
-                    'SOVEREIGN BREATH COACH'.tr(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+                  Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: Text(
+                      'SOVEREIGN BREATH COACH'.tr(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
                     ),
                   ),
                 ],

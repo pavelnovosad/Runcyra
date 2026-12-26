@@ -1351,6 +1351,8 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                   label: isPinned
                       ? '${'Unpin'.tr()}: ${module.title}'
                       : '${'Pin'.tr()}: ${module.title}',
+                  excludeSemantics: true,
+                  onTap: () => _togglePin(module.title),
                   child: CyraFocusableTap(
                     semanticLabel: isPinned
                         ? '${'Unpin'.tr()}: ${module.title}'

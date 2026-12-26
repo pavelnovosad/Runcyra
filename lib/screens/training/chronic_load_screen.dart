@@ -422,13 +422,17 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(
-                  'CTL (FITNESS) vs. ATL (FATIGUE) CURVES'.tr(),
-                  style: const TextStyle(
-                    color: _textWhite,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
+                child: Semantics(
+                  header: true,
+                  headingLevel: 2,
+                  child: Text(
+                    'CTL (FITNESS) vs. ATL (FATIGUE) CURVES'.tr(),
+                    style: const TextStyle(
+                      color: _textWhite,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
               ),

@@ -194,13 +194,17 @@ class _SportsIntelligenceReportsScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'NEXT-DAY READINESS (PREDICTOR)'.tr(),
-            style: const TextStyle(
-              color: _neonCyan,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
+          Semantics(
+            header: true,
+            headingLevel: 2,
+            child: Text(
+              'NEXT-DAY READINESS (PREDICTOR)'.tr(),
+              style: const TextStyle(
+                color: _neonCyan,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+              ),
             ),
           ),
           const SizedBox(height: 16),

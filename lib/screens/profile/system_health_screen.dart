@@ -491,13 +491,17 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(
-                  'APPLE METRICKIT DIAGNOSTICS'.tr(),
-                  style: const TextStyle(
-                    color: _neonCyan,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+                child: Semantics(
+                  header: true,
+                  headingLevel: 2,
+                  child: Text(
+                    'APPLE METRICKIT DIAGNOSTICS'.tr(),
+                    style: const TextStyle(
+                      color: _neonCyan,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ),

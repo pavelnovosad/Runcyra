@@ -466,6 +466,10 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                   children: _presetColors.map((color) {
                     final isSelected = _activeColor == color;
                     return CyraFocusableTap(
+                      semanticLabel:
+                          'Overlay color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+                      selected: isSelected,
+                      excludeSemantics: true,
                       onTap: () {
                         HapticService.selection();
                         setState(() => _activeColor = color);

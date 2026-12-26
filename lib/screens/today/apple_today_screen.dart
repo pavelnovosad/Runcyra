@@ -1050,6 +1050,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     return Expanded(
       child: CyraFocusableTap(
         semanticLabel: title,
+        selected: isSelected,
+        excludeSemantics: true,
         borderRadius: BorderRadius.circular(12),
         onTap: () {
           HapticFeedback.selectionClick();
@@ -1103,6 +1105,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     return Expanded(
       child: CyraFocusableTap(
         semanticLabel: label,
+        selected: isSelected,
+        excludeSemantics: true,
         borderRadius: BorderRadius.circular(10),
         onTap: () {
           HapticFeedback.selectionClick();
@@ -1311,6 +1315,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                 semanticLabel: spm > 0
                                     ? 'Metronome $spm SPM'
                                     : 'Metronome off',
+                                selected: selectedMetronome == spm,
+                                excludeSemantics: true,
                                 borderRadius: BorderRadius.circular(12),
                                 onTap: () {
                                   HapticFeedback.selectionClick();
@@ -1803,6 +1809,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             const SizedBox(height: 14),
                             CyraFocusableTap(
                               semanticLabel: 'Command Deck',
+                              excludeSemantics: true,
                               borderRadius: BorderRadius.circular(18),
                               onTap: widget.onOpenCommandDeck,
                               child: Container(
@@ -2074,6 +2081,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             semanticLabel: 'More metrics & recent activity'.tr(
                               context,
                             ),
+                            excludeSemantics: true,
                             borderRadius: BorderRadius.circular(18),
                             onTap: () => _showMoreInsightsSheet(context),
                             child: Container(
@@ -2249,6 +2257,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                 Expanded(
                   child: CyraFocusableTap(
                     semanticLabel: m.label,
+                    selected: _todayIntensityMode == m.id,
+                    excludeSemantics: true,
                     borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       HapticService.selection();

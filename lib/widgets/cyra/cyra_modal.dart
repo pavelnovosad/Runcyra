@@ -90,6 +90,7 @@ class CyraModal {
                                       if (title != null)
                                         Semantics(
                                           header: true,
+                                          headingLevel: 1,
                                           child: Text(
                                             title,
                                             style: const TextStyle(
@@ -347,6 +348,7 @@ class _CyraBottomSheetContainer extends StatelessWidget {
               if (title != null) ...<Widget>[
                 Semantics(
                   header: true,
+                  headingLevel: 1,
                   child: Text(
                     title!,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(

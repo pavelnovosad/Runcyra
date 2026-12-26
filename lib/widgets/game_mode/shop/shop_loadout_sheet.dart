@@ -448,6 +448,7 @@ class _PresetSlot extends StatelessWidget {
       semanticLabel: saved == null
           ? 'Uložit současnou výbavu do slotu ${index + 1}'
           : 'Nasadit výbavu ${saved.name}',
+      excludeSemantics: true,
       borderRadius: BorderRadius.circular(12),
       onTap: saved == null ? onSave : onApply,
       child: Container(

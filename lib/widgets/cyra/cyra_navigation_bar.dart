@@ -113,6 +113,7 @@ class CyraSliverNavigationBar extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Semantics(
                         header: true,
+                        headingLevel: 1,
                         child: Text(
                           effectiveTitle,
                           style: const TextStyle(
@@ -163,6 +164,7 @@ class CyraSliverNavigationBar extends StatelessWidget {
                                 ],
                                 Semantics(
                                   header: true,
+                                  headingLevel: 1,
                                   child: Text(
                                     largeTitle,
                                     maxLines: textScale > 1.35 ? 2 : 1,

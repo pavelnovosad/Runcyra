@@ -431,13 +431,17 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'FYZIOLOGICKÁ KALIBRACE TRATI',
-            style: TextStyle(
-              color: Color(0xFF6C6C70),
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
+          Semantics(
+            header: true,
+            headingLevel: 2,
+            child: const Text(
+              'FYZIOLOGICKÁ KALIBRACE TRATI',
+              style: TextStyle(
+                color: Color(0xFF6C6C70),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
+              ),
             ),
           ),
           const SizedBox(height: 10),

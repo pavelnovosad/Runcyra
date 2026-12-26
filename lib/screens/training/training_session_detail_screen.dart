@@ -3996,8 +3996,10 @@ class _TrainingSessionDetailScreenState
                               child: Semantics(
                                 button: true,
                                 label: _isDarkMap
-                                    ? 'Přepnout mapu na světlý režim'
-                                    : 'Přepnout mapu na tmavý režim',
+                                    ? 'Switch map to light mode'.tr(context)
+                                    : 'Switch map to dark mode'.tr(context),
+                                excludeSemantics: true,
+                                onTap: () => unawaited(_toggleMapDarkMode()),
                                 child: CyraFocusableTap(
                                   semanticLabel: _isDarkMap
                                       ? 'Switch map to light mode'.tr(context)

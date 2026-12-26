@@ -46,6 +46,7 @@ import '../../widgets/map/mini_route_silhouette.dart';
 import '../../widgets/map/segment_finish_celebration_dialog.dart';
 import '../../widgets/map/territory_share_card_modal.dart';
 import '../../services/haptic_service.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/training/live_split_hud_banner.dart';
 import '../../models/live/live_models.dart';
@@ -656,6 +657,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     final nextValue = !_autoPauseEnabled;
     setState(() => _autoPauseEnabled = nextValue);
     _recordingService.setAutoPauseEnabled(nextValue);
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        'Auto-Pause ${nextValue ? 'zapnuto' : 'vypnuto'}',
+      ),
+    );
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_autoPausePrefKey, nextValue);
@@ -2837,6 +2844,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       semanticLabel: isEmpty
           ? (isCycling ? 'Add a new bike' : 'Add new running shoes').tr(context)
           : 'Select active shoes or bike for recording'.tr(context),
+      excludeSemantics: true,
       borderRadius: BorderRadius.circular(12),
       onTap: isEmpty ? _showQuickAddGearSheet : _showGearPickerSheet,
       child: Container(
@@ -3062,6 +3070,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       label: hasActiveRoute
           ? 'Active guided route {name}'.trWith({'name': routeName}, context)
           : 'Select saved route or import GPX'.tr(context),
+      excludeSemantics: true,
+      onTap: _showSavedRoutesSheet,
       child: CyraFocusableTap(
         onTap: _showSavedRoutesSheet,
         behavior: HitTestBehavior.opaque,
@@ -3809,6 +3819,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           child: Semantics(
             button: true,
             label: 'Auto-Pause ${_autoPauseEnabled ? "zapnuto" : "vypnuto"}',
+            excludeSemantics: true,
+            onTap: () => unawaited(_toggleAutoPause()),
             child: CyraFocusableTap(
               onTap: () => unawaited(_toggleAutoPause()),
               behavior: HitTestBehavior.opaque,
@@ -3873,6 +3885,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           child: Semantics(
             button: true,
             label: 'Select interval workout'.tr(context),
+            excludeSemantics: true,
+            onTap: _showIntervalPresetSheet,
             child: CyraFocusableTap(
               onTap: _showIntervalPresetSheet,
               behavior: HitTestBehavior.opaque,

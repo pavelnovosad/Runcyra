@@ -1320,6 +1320,8 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                       container: true,
                       button: true,
                       label: 'Close'.tr(),
+                      excludeSemantics: true,
+                      onTap: dismiss,
                       child: CyraFocusableTap(
                         onTap: dismiss,
                         behavior: HitTestBehavior.opaque,

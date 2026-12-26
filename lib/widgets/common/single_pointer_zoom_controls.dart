@@ -144,6 +144,11 @@ class _ZoomIconButton extends StatelessWidget {
       child: Semantics(
         button: true,
         label: label,
+        excludeSemantics: true,
+        onTap: () {
+          HapticService.selection();
+          onTap();
+        },
         child: CyraFocusableTap(
           semanticLabel: label,
           borderRadius: BorderRadius.circular(minTargetSize / 2),

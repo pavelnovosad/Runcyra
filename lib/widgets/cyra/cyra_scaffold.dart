@@ -134,9 +134,13 @@ class _GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
         automaticallyImplyLeading: automaticallyImplyLeading,
         leading: leading,
         title: titleWidget != null
-            ? Semantics(header: true, child: titleWidget)
+            ? Semantics(header: true, headingLevel: 1, child: titleWidget)
             : (title != null
-                  ? Semantics(header: true, child: Text(title!))
+                  ? Semantics(
+                      header: true,
+                      headingLevel: 1,
+                      child: Text(title!),
+                    )
                   : null),
         actions: actions,
         bottom: bottom,

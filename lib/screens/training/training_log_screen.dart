@@ -872,6 +872,18 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             Semantics(
               button: true,
               label: _isSearchExpanded ? 'Zavřít hledání' : 'Hledat v deníku',
+              excludeSemantics: true,
+              onTap: () {
+                HapticService.selection();
+                setState(() {
+                  _isSearchExpanded = !_isSearchExpanded;
+                  if (!_isSearchExpanded) {
+                    _searchDebounce?.cancel();
+                    _searchController.clear();
+                    _searchQuery = '';
+                  }
+                });
+              },
               child: CyraFocusableTap(
                 onTap: () {
                   HapticService.selection();

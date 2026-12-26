@@ -88,6 +88,7 @@ class _GeneCardState extends State<GeneCard>
       button: true,
       selected: widget.selected,
       label: _semanticLabel(),
+      excludeSemantics: true,
       onTap: widget.onSelect,
       child: CyraFocusableTap(
         onTap: widget.onSelect,

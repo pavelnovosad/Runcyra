@@ -1210,6 +1210,10 @@ class _Special3DEffectsShowcaseScreenState
   Widget _buildColorDot(Color col) {
     final bool isSel = _hologramColor == col;
     return CyraFocusableTap(
+      semanticLabel:
+          'Hologram color #${col.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+      selected: isSel,
+      excludeSemantics: true,
       onTap: () {
         setState(() => _hologramColor = col);
         HapticService.light();

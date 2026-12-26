@@ -6,6 +6,8 @@ import 'package:athletics_app/screens/profile/system_health_screen.dart';
 import 'package:athletics_app/screens/training/chronic_load_screen.dart';
 import 'package:athletics_app/screens/training/zone_calibration_screen.dart';
 import 'package:athletics_app/screens/wellness/sweat_sodium_screen.dart';
+import 'package:athletics_app/widgets/app_cinematic_background.dart';
+import 'package:athletics_app/widgets/cyra/cyra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -223,6 +225,89 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         _expectHeadingLevelOne(tester);
       }
+    } finally {
+      handle.dispose();
+    }
+  });
+
+  testWidgets('Shared Cyra primitives expose headingLevel 1 and 2 hierarchy', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        _wrap(
+          const CyraScaffold(
+            variant: AppBackgroundVariant.training,
+            title: 'Page Title',
+            body: Column(
+              children: [
+                CyraSectionHeader(title: 'Section One'),
+                CyraGroupedSection(
+                  header: 'Group Two',
+                  children: [Text('Item')],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final root = tester.getSemantics(find.byType(MaterialApp));
+      final nodes = _collectNodes(root);
+      expect(
+        nodes.any((n) {
+          final d = n.getSemanticsData();
+          return d.flagsCollection.isHeader &&
+              d.headingLevel == 1 &&
+              d.label.contains('Page Title');
+        }),
+        isTrue,
+      );
+      expect(
+        nodes.any((n) {
+          final d = n.getSemanticsData();
+          return d.flagsCollection.isHeader &&
+              d.headingLevel == 2 &&
+              d.label.contains('SECTION ONE');
+        }),
+        isTrue,
+      );
+      expect(
+        nodes.any((n) {
+          final d = n.getSemanticsData();
+          return d.flagsCollection.isHeader &&
+              d.headingLevel == 2 &&
+              d.label.contains('GROUP TWO');
+        }),
+        isTrue,
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          const Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                CyraSliverNavigationBar(largeTitle: 'Sliver Title'),
+                SliverToBoxAdapter(child: SizedBox(height: 100)),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final sliverNodes = _collectNodes(
+        tester.getSemantics(find.byType(MaterialApp)),
+      );
+      expect(
+        sliverNodes.any((n) {
+          final d = n.getSemanticsData();
+          return d.flagsCollection.isHeader && d.headingLevel == 1;
+        }),
+        isTrue,
+      );
     } finally {
       handle.dispose();
     }

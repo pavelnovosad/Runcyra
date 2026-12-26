@@ -598,6 +598,8 @@ class _ShopButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: CyraFocusableTap(
         onTap: onTap,
         child: Container(

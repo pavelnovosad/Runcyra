@@ -662,6 +662,14 @@ class _AppleRunnerOnboardingScreenState
                 child: Semantics(
                   button: true,
                   selected: !UnitPreferencesService.instance.isImperial,
+                  label: 'Metric',
+                  excludeSemantics: true,
+                  onTap: () {
+                    HapticService.selection();
+                    unawaited(
+                      UnitPreferencesService.instance.setImperial(false),
+                    );
+                  },
                   child: CyraFocusableTap(
                     onTap: () {
                       HapticService.selection();
@@ -713,6 +721,14 @@ class _AppleRunnerOnboardingScreenState
                 child: Semantics(
                   button: true,
                   selected: UnitPreferencesService.instance.isImperial,
+                  label: 'Imperial',
+                  excludeSemantics: true,
+                  onTap: () {
+                    HapticService.selection();
+                    unawaited(
+                      UnitPreferencesService.instance.setImperial(true),
+                    );
+                  },
                   child: CyraFocusableTap(
                     onTap: () {
                       HapticService.selection();

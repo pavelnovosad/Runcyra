@@ -705,6 +705,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                             .isImperial
                                         ? 'Snížit váhu o 5 lb'
                                         : 'Snížit váhu o 2,5 kg',
+                                    excludeSemantics: true,
+                                    onTap: () =>
+                                        _updateSetWeight(exIndex, setIdx, -2.5),
                                     child: CyraFocusableTap(
                                       onTap: () => _updateSetWeight(
                                         exIndex,
@@ -748,6 +751,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                             .isImperial
                                         ? 'Zvýšit váhu o 5 lb'
                                         : 'Zvýšit váhu o 2,5 kg',
+                                    excludeSemantics: true,
+                                    onTap: () =>
+                                        _updateSetWeight(exIndex, setIdx, 2.5),
                                     child: CyraFocusableTap(
                                       onTap: () => _updateSetWeight(
                                         exIndex,
@@ -789,6 +795,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                   Semantics(
                                     button: true,
                                     label: 'Snížit počet opakování',
+                                    excludeSemantics: true,
+                                    onTap: () =>
+                                        _updateSetReps(exIndex, setIdx, -1),
                                     child: CyraFocusableTap(
                                       onTap: () =>
                                           _updateSetReps(exIndex, setIdx, -1),
@@ -813,6 +822,9 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                   Semantics(
                                     button: true,
                                     label: 'Zvýšit počet opakování',
+                                    excludeSemantics: true,
+                                    onTap: () =>
+                                        _updateSetReps(exIndex, setIdx, 1),
                                     child: CyraFocusableTap(
                                       onTap: () =>
                                           _updateSetReps(exIndex, setIdx, 1),

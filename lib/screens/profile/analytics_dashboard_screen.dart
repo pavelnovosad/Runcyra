@@ -424,13 +424,17 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'FEATURE POPULARITY (ACCESS COUNT)'.tr(),
-            style: TextStyle(
-              color: _neonCyan,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
+          Semantics(
+            header: true,
+            headingLevel: 2,
+            child: Text(
+              'FEATURE POPULARITY (ACCESS COUNT)'.tr(),
+              style: TextStyle(
+                color: _neonCyan,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
           const SizedBox(height: 16),

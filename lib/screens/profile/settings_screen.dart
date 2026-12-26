@@ -28,6 +28,7 @@ import '../../services/offline/offline_mutation_queue.dart';
 import '../../services/payment/payment_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/haptic_service.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/performance/graphics_quality_service.dart';
 import '../../widgets/game/stadium_guide_dialog.dart';
 import 'privacy_policy_screen.dart';
@@ -1915,6 +1916,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 AppRefreshService.instance.bump(
                   domains: const {RefreshDomain.settings},
                 );
+                if (context.mounted) {
+                  unawaited(
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      '${'Reduce motion'.tr(context)}: ${value ? 'On' : 'Off'}',
+                    ),
+                  );
+                }
               },
             ),
           ),
@@ -1935,6 +1944,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               activeColor: const Color(0xFF34C759),
               onChanged: (bool value) async {
                 await AppMotion.setPauseLiveUpdates(value);
+                if (context.mounted) {
+                  unawaited(
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      '${'Pause live updates'.tr(context)}: ${value ? 'On' : 'Off'}',
+                    ),
+                  );
+                }
               },
             ),
           ),

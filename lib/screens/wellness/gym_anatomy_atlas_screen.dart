@@ -3364,6 +3364,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                       top: py - 14,
                                       child: CyraFocusableTap(
                                         behavior: HitTestBehavior.opaque,
+                                        semanticLabel:
+                                            (landmark['label'] ??
+                                                    landmark['key'])
+                                                .toString(),
+                                        selected: isSel,
+                                        excludeSemantics: true,
                                         onTap: () {
                                           _selectMuscle(
                                             landmark['key'] as String,
@@ -4532,6 +4538,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     final bool isSelected = _muscleViewSide == side;
     return CyraFocusableTap(
       semanticLabel: label,
+      selected: isSelected,
+      excludeSemantics: true,
       borderRadius: BorderRadius.circular(8),
       onTap: () {
         setState(() {
@@ -4589,6 +4597,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     final bool isSelected = _selectedMuscleKey == key;
     return CyraFocusableTap(
       semanticLabel: label,
+      selected: isSelected,
+      excludeSemantics: true,
       borderRadius: BorderRadius.circular(12),
       onTap: () {
         _selectMuscle(key, preferredSide: preferredSide);
@@ -5516,6 +5526,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               Semantics(
                 button: true,
                 label: 'Snížit hodnotu',
+                excludeSemantics: true,
+                onTap: onDecrement,
                 child: CyraFocusableTap(
                   onTap: onDecrement,
                   child: Container(
@@ -5536,6 +5548,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               Semantics(
                 button: true,
                 label: 'Zvýšit hodnotu',
+                excludeSemantics: true,
+                onTap: onIncrement,
                 child: CyraFocusableTap(
                   onTap: onIncrement,
                   child: Container(

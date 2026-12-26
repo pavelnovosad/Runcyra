@@ -51,6 +51,7 @@ class CyraSectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
+              headingLevel: 2,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,

@@ -787,6 +787,8 @@ class _GlassCircleButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Akce živého sledování',
+      excludeSemantics: true,
+      onTap: onTap,
       child: CyraFocusableTap(
         onTap: onTap,
         child: Container(

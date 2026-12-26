@@ -1362,6 +1362,10 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                           right: 12,
                                         ),
                                         child: CyraFocusableTap(
+                                          semanticLabel:
+                                              'Theme color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+                                          selected: isSelected,
+                                          excludeSemantics: true,
                                           onTap: () {
                                             HapticService.selection();
                                             setSheetState(
@@ -2254,6 +2258,10 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                     return Padding(
                                       padding: const EdgeInsets.only(right: 12),
                                       child: CyraFocusableTap(
+                                        semanticLabel:
+                                            'Theme color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+                                        selected: isSelected,
+                                        excludeSemantics: true,
                                         onTap: () {
                                           HapticService.selection();
                                           setSheetState(

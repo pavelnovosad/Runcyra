@@ -593,6 +593,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
                     child: CyraFocusableTap(
                       onTap: used ? null : () => _triggerSkill(skillId),
                       semanticLabel: name,
+                      excludeSemantics: true,
                       borderRadius: BorderRadius.circular(32),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,

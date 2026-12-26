@@ -72,6 +72,7 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
       selected: widget.selected,
       enabled: widget.state != TalentNodeState.locked,
       label: _semanticLabel(),
+      excludeSemantics: true,
       onTap: widget.onTap,
       child: Opacity(
         opacity: Curves.easeOut.transform(e),

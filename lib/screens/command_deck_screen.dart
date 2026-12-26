@@ -3429,6 +3429,7 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
     return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       semanticLabel: widget.title,
+      excludeSemantics: true,
       onTapDown: (_) {
         HapticService.selection();
         setState(() => _isPressed = true);
