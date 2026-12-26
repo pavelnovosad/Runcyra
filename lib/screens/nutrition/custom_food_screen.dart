@@ -260,12 +260,16 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                     ),
 
                     const SizedBox(height: 28),
-                    Text(
-                      'Serving Definition'.tr(),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 17,
-                        color: AppTheme.shellText,
+                    Semantics(
+                      header: true,
+                      headingLevel: 2,
+                      child: Text(
+                        'Serving Definition'.tr(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                          color: AppTheme.shellText,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),

@@ -95,13 +95,17 @@ class RaceCompanionScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            companion.title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.4,
+          Semantics(
+            header: true,
+            headingLevel: 1,
+            child: Text(
+              companion.title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.4,
+              ),
             ),
           ),
           const SizedBox(height: 10),

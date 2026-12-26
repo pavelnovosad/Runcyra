@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 
 /// An action item within a [CyraContextMenu].
 class CyraContextMenuAction {
@@ -71,6 +72,7 @@ class _CyraContextMenuState extends State<CyraContextMenu> {
 
     Navigator.of(context).push(
       PageRouteBuilder<void>(
+        settings: const RouteSettings(name: '/context_menu'),
         opaque: false,
         barrierDismissible: true,
         barrierLabel: MaterialLocalizations.of(
@@ -122,7 +124,7 @@ class _CyraContextMenuState extends State<CyraContextMenu> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14.0),
               border: _isFocused
-                  ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
+                  ? Border.all(color: AppTheme.accessibleBlue, width: 2.0)
                   : null,
             ),
             child: widget.child,
@@ -254,7 +256,7 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                                         final isDestructive =
                                             action.isDestructive;
                                         final itemColor = isDestructive
-                                            ? const Color(0xFFFF3B30)
+                                            ? const Color(0xFFB91C1C)
                                             : const Color(0xFF1C1C1E);
 
                                         return Column(

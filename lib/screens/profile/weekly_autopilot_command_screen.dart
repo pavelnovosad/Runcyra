@@ -104,6 +104,7 @@ class _WeeklyAutopilotCommandScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Weekly Autopilot'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -383,6 +384,7 @@ class _WeeklyAutopilotCommandScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/adaptive_alert_command_screen'),
         builder: (context) =>
             AdaptiveAlertCommandScreen(profile: widget.profile),
       ),

@@ -69,6 +69,7 @@ class TalentPresetsSheet extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
+                  headingLevel: 3,
                   child: Text(
                     'ULOŽENÉ BUILDY',
                     style: TextStyle(

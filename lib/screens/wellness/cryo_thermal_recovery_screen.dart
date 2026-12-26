@@ -871,36 +871,39 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           ),
           const SizedBox(height: 6),
           DropdownButtonHideUnderline(
-            child: DropdownButton<ContrastProtocol>(
-              dropdownColor: AppTheme.shellSurface,
-              value: _selectedProtocol,
-              icon: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: _neonIce,
-              ),
-              isExpanded: true,
-              items: _protocols.map((protocol) {
-                return DropdownMenuItem<ContrastProtocol>(
-                  value: protocol,
-                  child: Text(
-                    protocol.title,
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
+            child: Semantics(
+              label: 'Zvolený contrast protokol',
+              child: DropdownButton<ContrastProtocol>(
+                dropdownColor: AppTheme.shellSurface,
+                value: _selectedProtocol,
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: _neonIce,
+                ),
+                isExpanded: true,
+                items: _protocols.map((protocol) {
+                  return DropdownMenuItem<ContrastProtocol>(
+                    value: protocol,
+                    child: Text(
+                      protocol.title,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
-                  ),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() {
-                    _selectedProtocol = val;
-                    _resetSessionState();
-                  });
-                  HapticService.selection();
-                }
-              },
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() {
+                      _selectedProtocol = val;
+                      _resetSessionState();
+                    });
+                    HapticService.selection();
+                  }
+                },
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -1343,6 +1346,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
   Widget _buildBreathingOptionChip(String type) {
     final isSelected = _breathingPattern == type;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         setState(() {
           _breathingPattern = type;
@@ -1389,7 +1394,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           builder: (context, _, _) => Semantics(
             image: true,
             label:
-                'Thermography chart, core ${_coreTemp.toStringAsFixed(1)} °C, skin ${_skinTemp.toStringAsFixed(1)} °C',
+                'Thermography chart, core ${UnitPreferencesService.instance.formatTemperature(_coreTemp, decimals: 1)}, skin ${UnitPreferencesService.instance.formatTemperature(_skinTemp, decimals: 1)}',
             child: ExcludeSemantics(
               child: CustomPaint(
                 painter: _ThermographyPainter(

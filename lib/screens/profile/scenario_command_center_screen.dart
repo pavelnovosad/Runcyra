@@ -103,6 +103,7 @@ class _ScenarioCommandCenterScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Scenario Planner'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -433,6 +434,7 @@ class _ScenarioCommandCenterScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

@@ -4126,6 +4126,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                       Expanded(
                         child: Semantics(
                           header: true,
+                          headingLevel: 2,
                           child: Text(
                             title,
                             style: const TextStyle(

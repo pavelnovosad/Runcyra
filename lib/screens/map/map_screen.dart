@@ -667,13 +667,19 @@ class _MapScreenState extends State<MapScreen> {
       onPrimaryAction: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const ActivityRecordingScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/activity_recording_screen'),
+            builder: (_) => const ActivityRecordingScreen(),
+          ),
         ).then((_) => _loadRoutes());
       },
       onPlanRoute: (_) {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const MapyRoutePlannerScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/mapy_route_planner_screen'),
+            builder: (_) => const MapyRoutePlannerScreen(),
+          ),
         );
       },
       onShare: territory.ownerType == TerritoryOwnerType.player
@@ -728,7 +734,10 @@ class _MapScreenState extends State<MapScreen> {
       onStartRun: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const ActivityRecordingScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/activity_recording_screen'),
+            builder: (_) => const ActivityRecordingScreen(),
+          ),
         ).then((_) => _loadRoutes());
       },
     );
@@ -983,6 +992,7 @@ class _MapScreenState extends State<MapScreen> {
                     const SizedBox(height: 6),
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: const Text(
                         'Vrstvy mapy',
                         style: TextStyle(
@@ -1133,6 +1143,8 @@ class _MapScreenState extends State<MapScreen> {
   }) {
     return Expanded(
       child: CyraFocusableTap(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           HapticService.selection();
           onTap();
@@ -1180,13 +1192,16 @@ class _MapScreenState extends State<MapScreen> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          Switch.adaptive(
-            value: value,
-            activeTrackColor: AppTheme.blueAccent,
-            onChanged: (v) {
-              HapticService.selection();
-              onChanged(v);
-            },
+          Semantics(
+            label: label,
+            child: Switch.adaptive(
+              value: value,
+              activeTrackColor: AppTheme.blueAccent,
+              onChanged: (v) {
+                HapticService.selection();
+                onChanged(v);
+              },
+            ),
           ),
         ],
       ),
@@ -1440,27 +1455,31 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: TextField(
-                              controller: _searchController,
-                              focusNode: _searchFocusNode,
-                              onChanged: _onSearchChanged,
-                              style: TextStyle(
-                                color: _chromeText,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Hledat místo nebo oblast...',
-                                hintStyle: TextStyle(
-                                  color: _chromeMuted,
-                                  fontSize: 14,
+                            child: Semantics(
+                              label: 'Hledat místo nebo oblast',
+                              textField: true,
+                              child: TextField(
+                                controller: _searchController,
+                                focusNode: _searchFocusNode,
+                                onChanged: _onSearchChanged,
+                                style: TextStyle(
+                                  color: _chromeText,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w500,
                                 ),
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                filled: false,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
+                                decoration: InputDecoration(
+                                  hintText: 'Hledat místo nebo oblast...',
+                                  hintStyle: TextStyle(
+                                    color: _chromeMuted,
+                                    fontSize: 14,
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
                               ),
                             ),
                           ),
@@ -1760,6 +1779,9 @@ class _MapScreenState extends State<MapScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(
+                                    name: '/mapy_route_planner_screen',
+                                  ),
                                   builder: (_) =>
                                       const MapyRoutePlannerScreen(),
                                 ),
@@ -1816,6 +1838,9 @@ class _MapScreenState extends State<MapScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(
+                                    name: '/activity_recording_screen',
+                                  ),
                                   builder: (_) =>
                                       const ActivityRecordingScreen(),
                                 ),

@@ -301,13 +301,17 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.energy,
       hueShift: 0.2,
-      title: const Text(
-        'Metabolický Monitor',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Metabolický Monitor',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       actions: [

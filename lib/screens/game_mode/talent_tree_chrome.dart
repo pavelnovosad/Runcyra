@@ -128,6 +128,7 @@ Future<bool?> showTalentDialog(
       ),
       title: Semantics(
         header: true,
+        headingLevel: 1,
         child: Text(
           title,
           style: const TextStyle(
@@ -261,6 +262,7 @@ Future<String?> _askPresetName(
       ),
       title: Semantics(
         header: true,
+        headingLevel: 1,
         child: Text(
           'Name Build'.tr(),
           style: const TextStyle(
@@ -270,18 +272,24 @@ Future<String?> _askPresetName(
           ),
         ),
       ),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          hintText: 'Sprinter, Distance runner…'.tr(),
-          hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
-          enabledBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: palette.core.withValues(alpha: 0.3)),
-          ),
-          focusedBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: palette.core),
+      content: Semantics(
+        label: 'Sprinter, Distance runner…'.tr(),
+        textField: true,
+        child: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'Sprinter, Distance runner…'.tr(),
+            hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
+            enabledBorder: UnderlineInputBorder(
+              borderSide: BorderSide(
+                color: palette.core.withValues(alpha: 0.3),
+              ),
+            ),
+            focusedBorder: UnderlineInputBorder(
+              borderSide: BorderSide(color: palette.core),
+            ),
           ),
         ),
       ),

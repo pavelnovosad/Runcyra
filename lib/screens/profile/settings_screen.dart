@@ -912,6 +912,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute<void>(
+                  settings: const RouteSettings(name: '/help_center_screen'),
                   builder: (_) => const HelpCenterScreen(),
                 ),
               );
@@ -1993,6 +1994,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '/privacy_policy_screen'),
                 builder: (context) => const PrivacyPolicyScreen(),
               ),
             );
@@ -2023,6 +2025,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '/user_context_screen'),
                 builder: (context) => const UserContextScreen(),
               ),
             );
@@ -2783,6 +2786,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: '/system_health_screen'),
                   builder: (context) => const SystemHealthScreen(),
                 ),
               );
@@ -2797,7 +2801,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const HelpCenterScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: '/help_center_screen'),
+                builder: (context) => const HelpCenterScreen(),
+              ),
             );
           },
         ),
@@ -2834,6 +2841,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           padding: const EdgeInsets.all(16),
                           child: Semantics(
                             header: true,
+                            headingLevel: 2,
                             child: Text(
                               'Session timeout'.tr(sheetCtx),
                               style: const TextStyle(
@@ -2887,6 +2895,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '/data_privacy_screen'),
                 builder: (context) => const DataPrivacyScreen(),
               ),
             );
@@ -2902,6 +2911,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '/privacy_policy_screen'),
                 builder: (context) => const PrivacyPolicyScreen(),
               ),
             );
@@ -2917,6 +2927,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '/terms_of_service_screen'),
                 builder: (context) => const TermsOfServiceScreen(),
               ),
             );

@@ -39,6 +39,45 @@ class AppTheme {
   // Universal WCAG 2.2 focus ring color (>=3.30:1 across #000000–#FFFFFF).
   static const Color focusRingColor = Color(0xFF1476FF);
 
+  // High-contrast accessible blue (>=5.45:1 on #F2F2F7, >=6.08:1 white text on it).
+  static const Color accessibleBlue = Color(0xFF005FC6);
+
+  /// Computes WCAG 2.2 relative contrast ratio between [a] and [b].
+  static double contrastRatio(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final lighter = la > lb ? la : lb;
+    final darker = la > lb ? lb : la;
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  /// Adjusts [foreground] lightness until it reaches at least [minRatio]
+  /// contrast against [background], preserving hue and saturation.
+  static Color ensureContrast(
+    Color foreground,
+    Color background, {
+    double minRatio = 4.5,
+  }) {
+    if (contrastRatio(foreground, background) >= minRatio) {
+      return foreground;
+    }
+    final hsl = HSLColor.fromColor(foreground);
+    final darken = background.computeLuminance() >= 0.35;
+    var candidate = hsl;
+    for (var i = 0; i < 40; i++) {
+      final nextLightness = darken
+          ? (candidate.lightness - 0.025).clamp(0.0, 1.0)
+          : (candidate.lightness + 0.025).clamp(0.0, 1.0);
+      candidate = candidate.withLightness(nextLightness);
+      final color = candidate.toColor();
+      if (contrastRatio(color, background) >= minRatio) {
+        return color;
+      }
+      if (nextLightness == 0.0 || nextLightness == 1.0) break;
+    }
+    return darken ? const Color(0xFF1C1C1E) : Colors.white;
+  }
+
   // Sovereign Functional Accents
   static const Color cyanAccent =
       SovereignColors.strainCyan; // Strain / Pace / Speed #00B2FF

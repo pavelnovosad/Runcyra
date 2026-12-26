@@ -224,13 +224,17 @@ class _AltitudeAcclimatizationScreenState
   Widget build(BuildContext context) {
     return AppSectionScaffold(
       variant: AppBackgroundVariant.wellness,
-      title: const Text(
-        'Výškový Trénink & Hypoxie',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Výškový Trénink & Hypoxie',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(

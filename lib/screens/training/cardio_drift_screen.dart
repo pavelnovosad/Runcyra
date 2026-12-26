@@ -135,13 +135,17 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
   Widget build(BuildContext context) {
     return AppSectionScaffold(
       variant: AppBackgroundVariant.cardio,
-      title: Text(
-        'Cardiovascular Drift (PW:HR)'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 18,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'Cardiovascular Drift (PW:HR)'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 18,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       extendBodyBehindAppBar: false,

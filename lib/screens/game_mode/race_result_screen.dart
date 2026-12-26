@@ -1284,6 +1284,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                     children: [
                       Semantics(
                         header: true,
+                        headingLevel: 3,
                         child: const Text(
                           '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
                           style: TextStyle(

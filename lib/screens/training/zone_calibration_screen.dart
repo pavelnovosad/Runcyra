@@ -384,6 +384,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
         ),
         title: Semantics(
           header: true,
+          headingLevel: 1,
           child: Text(
             'Training Zone Calibration Center'.tr(),
             style: const TextStyle(
@@ -450,25 +451,28 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
                         ],
                       ),
                     ),
-                    Switch.adaptive(
-                      value: zoneConfig.autoCalibrate,
-                      activeThumbColor: _neonCyan,
-                      activeTrackColor: _neonCyan.withValues(alpha: 0.3),
-                      onChanged: (val) async {
-                        HapticService.light();
-                        UserZoneConfig nextConfig;
-                        if (val && _estimatedConfig != null) {
-                          // Apply estimated config automatically
-                          nextConfig = _estimatedConfig!.copyWith(
-                            autoCalibrate: true,
-                          );
-                        } else {
-                          nextConfig = zoneConfig.copyWith(
-                            autoCalibrate: false,
-                          );
-                        }
-                        await _saveConfig(nextConfig);
-                      },
+                    Semantics(
+                      label: 'Auto-Adapt to Training Data'.tr(),
+                      child: Switch.adaptive(
+                        value: zoneConfig.autoCalibrate,
+                        activeThumbColor: _neonCyan,
+                        activeTrackColor: _neonCyan.withValues(alpha: 0.3),
+                        onChanged: (val) async {
+                          HapticService.light();
+                          UserZoneConfig nextConfig;
+                          if (val && _estimatedConfig != null) {
+                            // Apply estimated config automatically
+                            nextConfig = _estimatedConfig!.copyWith(
+                              autoCalibrate: true,
+                            );
+                          } else {
+                            nextConfig = zoneConfig.copyWith(
+                              autoCalibrate: false,
+                            );
+                          }
+                          await _saveConfig(nextConfig);
+                        },
+                      ),
                     ),
                   ],
                 ),

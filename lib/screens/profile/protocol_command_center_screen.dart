@@ -107,6 +107,7 @@ class _ProtocolCommandCenterScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Protocol Command'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -516,6 +517,7 @@ class _ProtocolCommandCenterScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

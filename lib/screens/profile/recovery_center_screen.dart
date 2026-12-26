@@ -188,6 +188,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
               const SizedBox(height: 2),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   'Recovery Center'.tr(),
                   style: const TextStyle(
@@ -1033,19 +1034,26 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
       case RecoveryCenterActionRoute.training:
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const TrainingPlanScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/training_plan_screen'),
+            builder: (context) => const TrainingPlanScreen(),
+          ),
         );
         break;
       case RecoveryCenterActionRoute.nutrition:
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const NutritionScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/nutrition_screen'),
+            builder: (context) => const NutritionScreen(),
+          ),
         );
         break;
       case RecoveryCenterActionRoute.sleep:
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/sleep_command_center_screen'),
             builder: (context) => const SleepCommandCenterScreen(),
           ),
         );
@@ -1054,6 +1062,9 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/device_signal_command_screen',
+            ),
             builder: (context) => DeviceSignalCommandScreen(onUpdated: _load),
           ),
         );
@@ -1065,6 +1076,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/health_records_vault_screen'),
         builder: (context) => HealthRecordsVaultScreen(profile: widget.profile),
       ),
     );

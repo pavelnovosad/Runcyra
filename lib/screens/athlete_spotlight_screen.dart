@@ -108,6 +108,7 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
                     Expanded(
                       child: Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: Text(
                           'Karta atleta'.tr(),
                           style: const TextStyle(

@@ -106,6 +106,7 @@ class _WeeklyOperatingSystemScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Weekly OS'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -412,6 +413,7 @@ class _WeeklyOperatingSystemScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -488,6 +490,7 @@ class _WeeklyOperatingSystemScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/client_plan_export_screen'),
         builder: (context) => ClientPlanExportScreen(profile: widget.profile),
       ),
     );

@@ -77,6 +77,7 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
 
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   isNewPr ? 'NOVÝ OSOBNÍ REKORD! 🏆' : 'SEGMENT DOKONČEN! 🏁',
                   style: TextStyle(

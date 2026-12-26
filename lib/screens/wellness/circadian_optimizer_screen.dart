@@ -176,13 +176,17 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.recovery,
       hueShift: 0.43,
-      title: const Text(
-        'Chronobiologický Plánovač',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Chronobiologický Plánovač',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(
@@ -1172,25 +1176,28 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                             ],
                           ),
                         ),
-                        Switch.adaptive(
-                          value: _raceAdapterActive,
-                          activeThumbColor: _neonCyan,
-                          activeTrackColor: _neonCyan.withValues(alpha: 0.5),
-                          onChanged: (val) {
-                            setState(() {
-                              _raceAdapterActive = val;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  _raceAdapterActive
-                                      ? 'Závodní časový adaptér aktivován! Spánek bude posouván o -15 minut denně.'
-                                      : 'Závodní adaptér vypnut.',
+                        Semantics(
+                          label: 'Závodní časový adaptér',
+                          child: Switch.adaptive(
+                            value: _raceAdapterActive,
+                            activeThumbColor: _neonCyan,
+                            activeTrackColor: _neonCyan.withValues(alpha: 0.5),
+                            onChanged: (val) {
+                              setState(() {
+                                _raceAdapterActive = val;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    _raceAdapterActive
+                                        ? 'Závodní časový adaptér aktivován! Spánek bude posouván o -15 minut denně.'
+                                        : 'Závodní adaptér vypnut.',
+                                  ),
+                                  backgroundColor: _neonCyan,
                                 ),
-                                backgroundColor: _neonCyan,
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
                       ],
                     ),

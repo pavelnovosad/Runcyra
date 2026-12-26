@@ -93,13 +93,17 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.cardio,
       hueShift: 0.44,
-      title: const Text(
-        'Spánkový HRV Spektrogram',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Spánkový HRV Spektrogram',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(
@@ -224,6 +228,9 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
                           Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: const RouteSettings(
+                                name: '/hrv_readiness_diagnostic_screen',
+                              ),
                               builder: (_) =>
                                   const HrvReadinessDiagnosticScreen(),
                             ),

@@ -242,6 +242,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
               const SizedBox(height: 16),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   'Performance Lab'.tr(),
                   style: const TextStyle(
@@ -262,6 +263,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
             const Spacer(),
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 'Performance Lab'.tr(),
                 style: const TextStyle(
@@ -1595,6 +1597,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title.tr(),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

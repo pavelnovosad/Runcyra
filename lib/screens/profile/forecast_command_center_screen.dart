@@ -105,6 +105,7 @@ class _ForecastCommandCenterScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Forecast Command'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -450,6 +451,7 @@ class _ForecastCommandCenterScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

@@ -209,6 +209,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/add_food_screen'),
         builder: (_) => AddFoodScreen(
           initialFood: recipe.toFoodPortion(),
           initialMealType: recipe.course.defaultMealType,
@@ -267,6 +268,9 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(
+                                    name: '/recipe_detail_screen',
+                                  ),
                                   builder: (_) => RecipeDetailScreen(
                                     recipe: recipe,
                                     selectedDate: widget.selectedDate,
@@ -304,13 +308,17 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Build meals that are actually good.'.tr(),
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
+          Semantics(
+            header: true,
+            headingLevel: 2,
+            child: Text(
+              'Build meals that are actually good.'.tr(),
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -331,31 +339,38 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: TextField(
-        controller: _searchController,
-        onChanged: _onRecipeSearchChanged,
-        style: const TextStyle(color: AppTheme.shellText),
-        decoration: InputDecoration(
-          hintText: 'Search chicken, oats, sweet, pasta...'.tr(),
-          hintStyle: const TextStyle(color: AppTheme.shellMuted),
-          prefixIcon: const Icon(Icons.search, color: AppTheme.shellMuted),
-          filled: true,
-          fillColor: AppTheme.shellSurface,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppTheme.shellBorder),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppTheme.shellBorder),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFFF9F0A), width: 1.2),
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: 14,
-            horizontal: 18,
+      child: Semantics(
+        label: 'Search chicken, oats, sweet, pasta...'.tr(),
+        textField: true,
+        child: TextField(
+          controller: _searchController,
+          onChanged: _onRecipeSearchChanged,
+          style: const TextStyle(color: AppTheme.shellText),
+          decoration: InputDecoration(
+            hintText: 'Search chicken, oats, sweet, pasta...'.tr(),
+            hintStyle: const TextStyle(color: AppTheme.shellMuted),
+            prefixIcon: const Icon(Icons.search, color: AppTheme.shellMuted),
+            filled: true,
+            fillColor: AppTheme.shellSurface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppTheme.shellBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppTheme.shellBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(
+                color: Color(0xFFFF9F0A),
+                width: 1.2,
+              ),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 14,
+              horizontal: 18,
+            ),
           ),
         ),
       ),
@@ -530,6 +545,8 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
                 final item = values[index];
                 final isActive = item == selected;
                 return CyraFocusableTap(
+                  selected: isActive,
+                  inMutuallyExclusiveGroup: true,
                   onTap: () {
                     if (isActive) return;
                     HapticService.selection();
@@ -1180,6 +1197,7 @@ class RecipeDetailScreen extends StatelessWidget {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '/add_food_screen'),
                       builder: (_) => AddFoodScreen(
                         initialFood: recipe.toFoodPortion(),
                         initialMealType: recipe.course.defaultMealType,

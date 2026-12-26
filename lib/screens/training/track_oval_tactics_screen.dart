@@ -145,12 +145,16 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Dráhový 400m Taktik & Fyzika Zatáček',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+            Semantics(
+              header: true,
+              headingLevel: 1,
+              child: const Text(
+                'Dráhový 400m Taktik & Fyzika Zatáček',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
             Text(
@@ -416,6 +420,8 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
             final laneNum = index + 1;
             final isSelected = laneNum == _selectedLane;
             return CyraFocusableTap(
+              selected: isSelected,
+              inMutuallyExclusiveGroup: true,
               onTap: () => _onLaneChanged(laneNum),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
@@ -507,7 +513,8 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
                 child: _buildMetricTile(
                   label: 'BOČNÍ SÍLA Fc',
                   value: '${maxLateralNewtons.toStringAsFixed(0)} N',
-                  sub: 'při váze $_athleteWeightKg kg',
+                  sub:
+                      'při váze ${UnitPreferencesService.instance.formatWeight(_athleteWeightKg, decimals: 0)}',
                   color: _neonCyan,
                 ),
               ),
@@ -637,150 +644,154 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
             final isSelected = _selectedSectorIndex == sec.sectorIndex;
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () {
-                  setState(() {
-                    _selectedSectorIndex =
-                        _selectedSectorIndex == sec.sectorIndex
-                        ? null
-                        : sec.sectorIndex;
-                  });
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFF30D158).withValues(alpha: 0.12)
-                        : Colors.black26,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
+              child: Semantics(
+                button: true,
+                selected: isSelected,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    setState(() {
+                      _selectedSectorIndex =
+                          _selectedSectorIndex == sec.sectorIndex
+                          ? null
+                          : sec.sectorIndex;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFF30D158)
-                          : Colors.white.withValues(alpha: 0.06),
-                      width: isSelected ? 1.5 : 1.0,
+                          ? const Color(0xFF30D158).withValues(alpha: 0.12)
+                          : Colors.black26,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFF30D158)
+                            : Colors.white.withValues(alpha: 0.06),
+                        width: isSelected ? 1.5 : 1.0,
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 22,
-                                height: 22,
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? const Color(0xFF30D158)
-                                      : Colors.white12,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    '${sec.sectorIndex}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                      color: isSelected
-                                          ? Colors.black
-                                          : Colors.white,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? const Color(0xFF30D158)
+                                        : Colors.white12,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      '${sec.sectorIndex}',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                        color: isSelected
+                                            ? Colors.black
+                                            : Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                sec.sectorName,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              Text(
-                                sec.formattedSplit,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: _neonGold,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white10,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  '${UnitPreferencesService.instance.speedInPreferredUnit(sec.avgSpeedKmh).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
+                                const SizedBox(width: 8),
+                                Text(
+                                  sec.sectorName,
                                   style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: _neonCyan,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      // Battery progress
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value:
-                                    sec.anaerobicBatteryRemainingPercent /
-                                    100.0,
-                                minHeight: 6,
-                                backgroundColor: Colors.white10,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  sec.anaerobicBatteryRemainingPercent > 50
-                                      ? _neonGreen
-                                      : (sec.anaerobicBatteryRemainingPercent >
-                                                25
-                                            ? _neonAmber
-                                            : _neonRed),
+                              ],
+                            ),
+                            Row(
+                              children: [
+                                Text(
+                                  sec.formattedSplit,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: _neonGold,
+                                  ),
                                 ),
-                                semanticsLabel: 'Anaerobic battery remaining',
+                                const SizedBox(width: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white10,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '${UnitPreferencesService.instance.speedInPreferredUnit(sec.avgSpeedKmh).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: _neonCyan,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        // Battery progress
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value:
+                                      sec.anaerobicBatteryRemainingPercent /
+                                      100.0,
+                                  minHeight: 6,
+                                  backgroundColor: Colors.white10,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    sec.anaerobicBatteryRemainingPercent > 50
+                                        ? _neonGreen
+                                        : (sec.anaerobicBatteryRemainingPercent >
+                                                  25
+                                              ? _neonAmber
+                                              : _neonRed),
+                                  ),
+                                  semanticsLabel: 'Anaerobic battery remaining',
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Kapacita: ${sec.anaerobicBatteryRemainingPercent}%',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white54,
+                            const SizedBox(width: 10),
+                            Text(
+                              'Kapacita: ${sec.anaerobicBatteryRemainingPercent}%',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white54,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        sec.tacticalCue,
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 1.35,
-                          color: Colors.white.withValues(alpha: 0.7),
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Text(
+                          sec.tacticalCue,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.35,
+                            color: Colors.white.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

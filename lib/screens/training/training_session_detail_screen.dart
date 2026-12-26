@@ -673,6 +673,7 @@ class _TrainingSessionDetailScreenState
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: const Text(
                       'Porovnat s jiným tréninkem',
                       style: TextStyle(
@@ -752,6 +753,7 @@ class _TrainingSessionDetailScreenState
     if (picked == null || !mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/workout_comparison_screen'),
         builder: (_) => WorkoutComparisonScreen(
           sessionA: widget.session,
           initialSessionB: picked,
@@ -971,6 +973,7 @@ class _TrainingSessionDetailScreenState
                             Expanded(
                               child: Semantics(
                                 header: true,
+                                headingLevel: 2,
                                 child: Text(
                                   'Overlay Studio'.tr(),
                                   style: const TextStyle(
@@ -1024,12 +1027,15 @@ class _TrainingSessionDetailScreenState
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Switch.adaptive(
-                              value: useLightOverlayText,
-                              onChanged: (value) {
-                                useLightOverlayText = value;
-                                setSheetState(() {});
-                              },
+                            Semantics(
+                              label: 'Světlý text',
+                              child: Switch.adaptive(
+                                value: useLightOverlayText,
+                                onChanged: (value) {
+                                  useLightOverlayText = value;
+                                  setSheetState(() {});
+                                },
+                              ),
                             ),
                             Text(
                               useLightOverlayText ? 'Bílá' : 'Černá',
@@ -1223,6 +1229,7 @@ class _TrainingSessionDetailScreenState
                     const SizedBox(height: 18),
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Text(
                         'Performance Card'.tr(),
                         style: const TextStyle(
@@ -2769,6 +2776,9 @@ class _TrainingSessionDetailScreenState
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/add_edit_training_session_screen',
+        ),
         builder: (context) =>
             AddEditTrainingSessionScreen(session: widget.session),
       ),
@@ -2782,6 +2792,9 @@ class _TrainingSessionDetailScreenState
       await Navigator.pushReplacement(
         context,
         MaterialPageRoute(
+          settings: const RouteSettings(
+            name: '/training_session_detail_screen',
+          ),
           builder: (context) => TrainingSessionDetailScreen(session: refreshed),
         ),
       );
@@ -2806,6 +2819,7 @@ class _TrainingSessionDetailScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/post_session_story_screen'),
         builder: (context) => PostSessionStoryScreen(
           label: story.label,
           headline: story.meaningHeadline,
@@ -2835,14 +2849,20 @@ class _TrainingSessionDetailScreenState
   void _openTrainingPlanner() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const TrainingPlanScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/training_plan_screen'),
+        builder: (context) => const TrainingPlanScreen(),
+      ),
     );
   }
 
   void _openNutritionLog() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const NutritionScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/nutrition_screen'),
+        builder: (context) => const NutritionScreen(),
+      ),
     );
   }
 
@@ -2865,6 +2885,7 @@ class _TrainingSessionDetailScreenState
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/streak_meaning_screen'),
         builder: (context) => StreakMeaningScreen(
           snapshot: snapshot,
           onOpenTraining: () {
@@ -2884,6 +2905,7 @@ class _TrainingSessionDetailScreenState
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(name: '/recovery_center_screen'),
                 builder: (context) => RecoveryCenterScreen(profile: profile),
               ),
             );
@@ -2896,7 +2918,10 @@ class _TrainingSessionDetailScreenState
   void _openMapConquest() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const MapScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/map_screen'),
+        builder: (context) => const MapScreen(),
+      ),
     );
   }
 
@@ -5808,6 +5833,7 @@ class _TrainingSessionDetailScreenState
               children: [
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     'Select gear'.tr(sheetContext),
                     style: const TextStyle(

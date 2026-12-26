@@ -121,6 +121,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                 ),
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     food.name,
                     style: const TextStyle(
@@ -371,50 +372,54 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          TextField(
-                            controller: _searchController,
-                            onSubmitted: _search,
-                            style: const TextStyle(
-                              color: AppTheme.shellText,
-                              fontSize: 14,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Search ingredient database...'.tr(),
-                              hintStyle: const TextStyle(
-                                color: AppTheme.shellMuted,
+                          Semantics(
+                            label: 'Search ingredient database...'.tr(),
+                            textField: true,
+                            child: TextField(
+                              controller: _searchController,
+                              onSubmitted: _search,
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 14,
                               ),
-                              prefixIcon: const Icon(
-                                Icons.search_rounded,
-                                color: AppTheme.shellMuted,
-                              ),
-                              suffixIcon: IconButton(
-                                tooltip: 'Send'.tr(),
-                                icon: const Icon(Icons.send_rounded),
-                                color: _accent,
-                                onPressed: () {
-                                  HapticService.selection();
-                                  _search(_searchController.text);
-                                },
-                              ),
-                              filled: true,
-                              fillColor: AppTheme.shellBackground,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                              decoration: InputDecoration(
+                                hintText: 'Search ingredient database...'.tr(),
+                                hintStyle: const TextStyle(
+                                  color: AppTheme.shellMuted,
                                 ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                prefixIcon: const Icon(
+                                  Icons.search_rounded,
+                                  color: AppTheme.shellMuted,
                                 ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
+                                suffixIcon: IconButton(
+                                  tooltip: 'Send'.tr(),
+                                  icon: const Icon(Icons.send_rounded),
                                   color: _accent,
-                                  width: 1.5,
+                                  onPressed: () {
+                                    HapticService.selection();
+                                    _search(_searchController.text);
+                                  },
+                                ),
+                                filled: true,
+                                fillColor: AppTheme.shellBackground,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(
+                                    color: AppTheme.shellBorder,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(
+                                    color: AppTheme.shellBorder,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(
+                                    color: _accent,
+                                    width: 1.5,
+                                  ),
                                 ),
                               ),
                             ),

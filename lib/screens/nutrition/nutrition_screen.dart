@@ -366,6 +366,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
           final result = await Navigator.push<bool>(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(
+                name: '/training_session_detail_screen',
+              ),
               builder: (context) =>
                   TrainingSessionDetailScreen(session: session),
             ),
@@ -382,6 +385,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
             builder: (dialogCtx) => AlertDialog(
               title: Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text('Delete meal?'.tr(dialogCtx)),
               ),
               content: Text(entry.food.name),
@@ -410,6 +414,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
           final result = await Navigator.push(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(
+                name: '/add_edit_training_session_screen',
+              ),
               builder: (context) =>
                   AddEditTrainingSessionScreen(initialDate: normalized),
             ),
@@ -778,6 +785,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 final food = await Navigator.push<Food?>(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(
+                      name: '/barcode_scanner_screen',
+                    ),
                     builder: (_) => const BarcodeScannerScreen(
                       category: NutritionCategory.meal,
                     ),
@@ -787,6 +797,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 await Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '/add_food_screen'),
                     builder: (_) => AddFoodScreen(
                       initialFood: food,
                       selectedDate: _selectedDate,
@@ -821,6 +832,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(name: '/recipe_hub_screen'),
                     builder: (_) =>
                         RecipeHubScreen(selectedDate: _selectedDate),
                   ),
@@ -839,6 +851,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(
+                      name: '/recommendation_screen',
+                    ),
                     builder: (_) => const RecommendationScreen(),
                   ),
                 ).then((_) {
@@ -915,6 +930,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(
+                  name: '/race_fueling_strategy_screen',
+                ),
                 builder: (_) => const RaceFuelingStrategyScreen(),
               ),
             );
@@ -1165,13 +1183,21 @@ class _NutritionScreenState extends State<NutritionScreen> {
     switch (selected) {
       case 'race_fueling':
         navigator.push(
-          MaterialPageRoute(builder: (_) => const RaceFuelingStrategyScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/race_fueling_strategy_screen',
+            ),
+            builder: (_) => const RaceFuelingStrategyScreen(),
+          ),
         );
         break;
       case 'calculator':
         navigator
             .push(
-              MaterialPageRoute(builder: (_) => const RecommendationScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: '/recommendation_screen'),
+                builder: (_) => const RecommendationScreen(),
+              ),
             )
             .then((_) {
               if (mounted) _loadData();
@@ -1180,6 +1206,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
       case 'command':
         navigator.push(
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/nutrition_command_center_screen',
+            ),
             builder: (_) =>
                 NutritionCommandCenterScreen(onOpenLog: () => navigator.pop()),
           ),
@@ -1187,7 +1216,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
         break;
       case 'tips':
         navigator.push(
-          MaterialPageRoute(builder: (_) => const NutritionTipsScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/nutrition_tips_screen'),
+            builder: (_) => const NutritionTipsScreen(),
+          ),
         );
         break;
       case 'theme':
@@ -1571,6 +1603,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
               ),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   'Edit {food}'.trWith({'food': entry.food.name}),
                   style: const TextStyle(
@@ -1597,6 +1630,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 children: MealType.values.map((t) {
                   final selected = tempMealType == t;
                   return CyraFocusableTap(
+                    selected: selected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       if (selected) return;
                       HapticService.selection();
@@ -1749,6 +1784,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/add_food_screen'),
         builder: (_) => AddFoodScreen(
           selectedDate: _selectedDate,
           initialMealType: preSelectedMeal,

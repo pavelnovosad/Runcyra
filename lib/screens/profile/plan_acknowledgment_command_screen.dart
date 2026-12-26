@@ -102,6 +102,7 @@ class _PlanAcknowledgmentCommandScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Plan Commitment'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -427,6 +428,7 @@ class _PlanAcknowledgmentCommandScreenState
       builder: (dialogCtx) => AlertDialog(
         title: Semantics(
           header: true,
+          headingLevel: 2,
           child: Text('Reset commitment loop?'.tr(dialogCtx)),
         ),
         actions: [
@@ -470,6 +472,7 @@ class _PlanAcknowledgmentCommandScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

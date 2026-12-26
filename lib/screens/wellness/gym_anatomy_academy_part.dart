@@ -995,6 +995,7 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                               children: [
                                 Semantics(
                                   header: true,
+                                  headingLevel: 3,
                                   child: Text(
                                     '3D DIAGNOSTIKA: ${exerciseName.toUpperCase()}',
                                     style: const TextStyle(
@@ -1742,6 +1743,7 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                             const SizedBox(width: 8),
                             Semantics(
                               header: true,
+                              headingLevel: 3,
                               child: const Text(
                                 'TVŮRCE VLASTNÍHO CVIKU',
                                 style: TextStyle(
@@ -1785,37 +1787,41 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              TextField(
-                                controller: nameController,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                ),
-                                decoration: InputDecoration(
-                                  filled: true,
-                                  fillColor: Colors.white.withValues(
-                                    alpha: 0.03,
+                              Semantics(
+                                label: 'Název cviku',
+                                textField: true,
+                                child: TextField(
+                                  controller: nameController,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
                                   ),
-                                  hintText:
-                                      'např. Rumunský mrtvý tah s jednoručkami',
-                                  hintStyle: const TextStyle(
-                                    color: Colors.white24,
-                                    fontSize: 11,
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(
-                                      color: Colors.white10,
+                                  decoration: InputDecoration(
+                                    filled: true,
+                                    fillColor: Colors.white.withValues(
+                                      alpha: 0.03,
                                     ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(
-                                      color: _neonGold,
+                                    hintText:
+                                        'např. Rumunský mrtvý tah s jednoručkami',
+                                    hintStyle: const TextStyle(
+                                      color: Colors.white24,
+                                      fontSize: 11,
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: const BorderSide(
+                                        color: Colors.white10,
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: const BorderSide(
+                                        color: _neonGold,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1967,28 +1973,31 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: Colors.white10),
                       ),
-                      child: DropdownButton<String>(
-                        value: primaryMuscle,
-                        dropdownColor: AppTheme.primaryLightGray,
-                        iconEnabledColor: _neonGold,
-                        underline: const SizedBox(),
-                        isExpanded: true,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
+                      child: Semantics(
+                        label: 'Primární zapojený sval',
+                        child: DropdownButton<String>(
+                          value: primaryMuscle,
+                          dropdownColor: AppTheme.primaryLightGray,
+                          iconEnabledColor: _neonGold,
+                          underline: const SizedBox(),
+                          isExpanded: true,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                          ),
+                          items: _muscleDatabase.keys.map((key) {
+                            final label = _muscleDatabase[key]!['name']!;
+                            return DropdownMenuItem<String>(
+                              value: key,
+                              child: Text(label),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setSheetState(() => primaryMuscle = val);
+                            }
+                          },
                         ),
-                        items: _muscleDatabase.keys.map((key) {
-                          final label = _muscleDatabase[key]!['name']!;
-                          return DropdownMenuItem<String>(
-                            value: key,
-                            child: Text(label),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            setSheetState(() => primaryMuscle = val);
-                          }
-                        },
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -2051,30 +2060,37 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
-                      controller: guideController,
-                      style: const TextStyle(color: Colors.white, fontSize: 11),
-                      maxLines: 2,
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.03),
-                        hintText:
-                            'např. 1. Uchopte jednoručky...\n2. Pomalu se předkloňte...',
-                        hintStyle: const TextStyle(
-                          color: Colors.white24,
-                          fontSize: 10,
+                    Semantics(
+                      label: 'Postup provedení',
+                      textField: true,
+                      child: TextField(
+                        controller: guideController,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Colors.white10),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: _neonGold),
+                        maxLines: 2,
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: 0.03),
+                          hintText:
+                              'např. 1. Uchopte jednoručky...\n2. Pomalu se předkloňte...',
+                          hintStyle: const TextStyle(
+                            color: Colors.white24,
+                            fontSize: 10,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(color: Colors.white10),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(color: _neonGold),
+                          ),
                         ),
                       ),
                     ),
@@ -2090,29 +2106,36 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    TextField(
-                      controller: benefitController,
-                      style: const TextStyle(color: Colors.white, fontSize: 11),
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.03),
-                        hintText:
-                            'např. Zvyšuje elasticitu svalů zadní strany stehen a předchází zranění.',
-                        hintStyle: const TextStyle(
-                          color: Colors.white24,
-                          fontSize: 10,
+                    Semantics(
+                      label: 'Hlavní přínos cviku',
+                      textField: true,
+                      child: TextField(
+                        controller: benefitController,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Colors.white10),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: _neonGold),
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: Colors.white.withValues(alpha: 0.03),
+                          hintText:
+                              'např. Zvyšuje elasticitu svalů zadní strany stehen a předchází zranění.',
+                          hintStyle: const TextStyle(
+                            color: Colors.white24,
+                            fontSize: 10,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(color: Colors.white10),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(color: _neonGold),
+                          ),
                         ),
                       ),
                     ),

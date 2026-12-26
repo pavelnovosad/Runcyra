@@ -164,6 +164,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
               const SizedBox(width: 8),
               Semantics(
                 header: true,
+                headingLevel: 3,
                 child: Text(
                   isDone
                       ? 'TEST DOKONČEN • CERTIFIKÁT'

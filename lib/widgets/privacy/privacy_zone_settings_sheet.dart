@@ -234,6 +234,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                           children: [
                             Semantics(
                               header: true,
+                              headingLevel: 2,
                               child: const Text(
                                 'Bezpečnostní zóna 100 m',
                                 style: TextStyle(
@@ -513,6 +514,8 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                       final isSelected = _selectedType == type;
                       return Expanded(
                         child: CyraFocusableTap(
+                          selected: isSelected,
+                          inMutuallyExclusiveGroup: true,
                           onTap: () {
                             HapticService.selection();
                             setState(() {
@@ -763,14 +766,17 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                                 ],
                               ),
                             ),
-                            Switch.adaptive(
-                              value: zone.isEnabled,
-                              activeTrackColor: const Color(0xFF30D158),
-                              activeThumbColor: Colors.white,
-                              onChanged: (val) {
-                                HapticService.light();
-                                _service.toggleZone(zone.id, val);
-                              },
+                            Semantics(
+                              label: zone.name,
+                              child: Switch.adaptive(
+                                value: zone.isEnabled,
+                                activeTrackColor: const Color(0xFF30D158),
+                                activeThumbColor: Colors.white,
+                                onChanged: (val) {
+                                  HapticService.light();
+                                  _service.toggleZone(zone.id, val);
+                                },
+                              ),
                             ),
                             IconButton(
                               tooltip: 'Delete privacy zone',

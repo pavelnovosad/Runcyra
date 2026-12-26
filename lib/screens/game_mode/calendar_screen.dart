@@ -385,6 +385,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               const SizedBox(height: 18),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   _meetName(w.meetId),
                   textAlign: TextAlign.center,

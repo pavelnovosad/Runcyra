@@ -127,6 +127,7 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                         const SizedBox(height: 4),
                         Semantics(
                           header: true,
+                          headingLevel: 2,
                           child: const Text(
                             'Obsazování území',
                             maxLines: 1,
@@ -268,6 +269,8 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
           final selected = _selectedTab == i;
           return Expanded(
             child: CyraFocusableTap(
+              selected: selected,
+              inMutuallyExclusiveGroup: true,
               onTap: () {
                 HapticService.selection();
                 setState(() => _selectedTab = i);
@@ -1054,6 +1057,7 @@ class TerritoryDetailSheet extends StatelessWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       territory.name,
                       style: const TextStyle(

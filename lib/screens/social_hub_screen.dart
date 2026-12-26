@@ -71,11 +71,15 @@ class SocialHubScreen extends StatelessWidget {
           foregroundColor: _inkPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          title: Text(
-            'Social Hub'.tr(),
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              color: _inkPrimary,
+          title: Semantics(
+            header: true,
+            headingLevel: 1,
+            child: Text(
+              'Social Hub'.tr(),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: _inkPrimary,
+              ),
             ),
           ),
           centerTitle: true,
@@ -118,6 +122,9 @@ class SocialHubScreen extends StatelessWidget {
                         HapticService.selection();
                         Navigator.of(context).push<void>(
                           MaterialPageRoute<void>(
+                            settings: const RouteSettings(
+                              name: '/team_roster_screen',
+                            ),
                             builder: (context) => const TeamRosterScreen(),
                           ),
                         );
@@ -129,6 +136,9 @@ class SocialHubScreen extends StatelessWidget {
                         HapticService.selection();
                         Navigator.of(context).push<void>(
                           MaterialPageRoute<void>(
+                            settings: const RouteSettings(
+                              name: '/relay_race_screen',
+                            ),
                             builder: (context) => const RelayRaceScreen(),
                           ),
                         );
@@ -140,6 +150,9 @@ class SocialHubScreen extends StatelessWidget {
                         HapticService.selection();
                         Navigator.of(context).push<void>(
                           MaterialPageRoute<void>(
+                            settings: const RouteSettings(
+                              name: '/combined_events_screen_loader',
+                            ),
                             builder: (context) =>
                                 const CombinedEventsScreenLoader(),
                           ),

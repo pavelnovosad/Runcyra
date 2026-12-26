@@ -370,6 +370,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
             Expanded(
               child: Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   '4x100m Relay Race'.tr(context),
                   maxLines: 1,

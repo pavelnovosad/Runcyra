@@ -893,40 +893,43 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        DropdownButton<double>(
-                          value: _dailyTrainingHours,
-                          dropdownColor: const Color(0xFF0D121F),
-                          underline: const SizedBox(),
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                        Semantics(
+                          label: 'Dnešní aktivní sportovní trénink',
+                          child: DropdownButton<double>(
+                            value: _dailyTrainingHours,
+                            dropdownColor: const Color(0xFF0D121F),
+                            underline: const SizedBox(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 0.0,
+                                child: Text('Žádný trénink (0.0 hod)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 0.5,
+                                child: Text('Lehký běh (0.5 hod)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 1.1,
+                                child: Text('Standardní kardio (1.1 hod)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 2.2,
+                                child: Text('Intenzivní trénink (2.2 hod)'),
+                              ),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _dailyTrainingHours = val;
+                                });
+                              }
+                            },
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 0.0,
-                              child: Text('Žádný trénink (0.0 hod)'),
-                            ),
-                            DropdownMenuItem(
-                              value: 0.5,
-                              child: Text('Lehký běh (0.5 hod)'),
-                            ),
-                            DropdownMenuItem(
-                              value: 1.1,
-                              child: Text('Standardní kardio (1.1 hod)'),
-                            ),
-                            DropdownMenuItem(
-                              value: 2.2,
-                              child: Text('Intenzivní trénink (2.2 hod)'),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _dailyTrainingHours = val;
-                              });
-                            }
-                          },
                         ),
                       ],
                     ),
@@ -1076,36 +1079,39 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                             'Délka trvání relace:',
                             style: TextStyle(color: _textMuted, fontSize: 11),
                           ),
-                          DropdownButton<int>(
-                            value: _focusDurationMinutes,
-                            dropdownColor: const Color(0xFF0D121F),
-                            underline: const SizedBox(),
-                            style: const TextStyle(
-                              color: _neonGreen,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                          Semantics(
+                            label: 'Délka trvání relace',
+                            child: DropdownButton<int>(
+                              value: _focusDurationMinutes,
+                              dropdownColor: const Color(0xFF0D121F),
+                              underline: const SizedBox(),
+                              style: const TextStyle(
+                                color: _neonGreen,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  value: 10,
+                                  child: Text('10 minut (Zrychleno)'.tr()),
+                                ),
+                                DropdownMenuItem(
+                                  value: 25,
+                                  child: Text('25 minut (Standard)'.tr()),
+                                ),
+                                DropdownMenuItem(
+                                  value: 45,
+                                  child: Text('45 minut (Deep work)'.tr()),
+                                ),
+                              ],
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() {
+                                    _focusDurationMinutes = val;
+                                  });
+                                }
+                              },
                             ),
-                            items: [
-                              DropdownMenuItem(
-                                value: 10,
-                                child: Text('10 minut (Zrychleno)'.tr()),
-                              ),
-                              DropdownMenuItem(
-                                value: 25,
-                                child: Text('25 minut (Standard)'.tr()),
-                              ),
-                              DropdownMenuItem(
-                                value: 45,
-                                child: Text('45 minut (Deep work)'.tr()),
-                              ),
-                            ],
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() {
-                                  _focusDurationMinutes = val;
-                                });
-                              }
-                            },
                           ),
                         ],
                       ),
@@ -1423,6 +1429,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
     final bool isSelected = _selectedDetailTab == index;
     return Expanded(
       child: CyraFocusableTap(
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           setState(() {
             _selectedDetailTab = index;

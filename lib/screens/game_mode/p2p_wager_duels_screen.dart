@@ -130,13 +130,17 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.arena,
       hueShift: 0.8,
-      title: Text(
-        'P2P Wager Duels'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'P2P Wager Duels'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(

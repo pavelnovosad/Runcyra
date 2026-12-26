@@ -101,6 +101,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: const Text(
                       'Vybrat trénink B k porovnání',
                       style: TextStyle(

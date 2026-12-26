@@ -101,6 +101,7 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Plan Export'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -368,6 +369,9 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/plan_acknowledgment_command_screen',
+        ),
         builder: (context) =>
             PlanAcknowledgmentCommandScreen(profile: widget.profile),
       ),
@@ -380,6 +384,7 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

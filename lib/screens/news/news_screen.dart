@@ -618,37 +618,44 @@ class _NewsScreenState extends State<NewsScreen> {
               ),
             ],
             const SizedBox(height: 16),
-            TextField(
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-              style: const TextStyle(color: Colors.white),
-              cursorColor: Colors.white,
-              decoration: InputDecoration(
-                hintText: 'Search headlines, publishers, or topics'.tr(),
-                hintStyle: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.62),
-                ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: Colors.white.withValues(alpha: 0.8),
-                ),
-                filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.10),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.08),
+            Semantics(
+              label: 'Search headlines, publishers, or topics'.tr(),
+              textField: true,
+              child: TextField(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+                style: const TextStyle(color: Colors.white),
+                cursorColor: Colors.white,
+                decoration: InputDecoration(
+                  hintText: 'Search headlines, publishers, or topics'.tr(),
+                  hintStyle: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.62),
                   ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.08),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: Colors.white.withValues(alpha: 0.8),
                   ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(color: Colors.white, width: 1.2),
+                  filled: true,
+                  fillColor: Colors.white.withValues(alpha: 0.10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: const BorderSide(
+                      color: Colors.white,
+                      width: 1.2,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1118,6 +1125,8 @@ class _NewsScreenState extends State<NewsScreen> {
     required Color badgeForeground,
   }) {
     return CyraFocusableTap(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
@@ -1309,6 +1318,7 @@ class _NewsScreenState extends State<NewsScreen> {
               children: [
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     title,
                     style: const TextStyle(
@@ -1860,6 +1870,7 @@ class _NewsScreenState extends State<NewsScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/news_watchlist_screen'),
         builder: (context) => NewsWatchlistScreen(
           savedArticles: _savedArticles,
           onOpenArticle: _openArticle,

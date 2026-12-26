@@ -2327,7 +2327,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       return;
     }
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainShell(initialIndex: 0)),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/main_shell'),
+        builder: (_) => const MainShell(initialIndex: 0),
+      ),
     );
   }
 
@@ -2373,13 +2376,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   tooltip: 'Zpět',
                   onPressed: () => _handleBack(context),
                 ),
-                title: const Text(
-                  'Svaly & Posilování',
-                  style: TextStyle(
-                    color: AppTheme.shellText,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                    letterSpacing: -0.3,
+                title: Semantics(
+                  header: true,
+                  headingLevel: 1,
+                  child: const Text(
+                    'Svaly & Posilování',
+                    style: TextStyle(
+                      color: AppTheme.shellText,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ),
                 actions: [
@@ -2500,6 +2507,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           final isSelected = _activeTopTab == index;
           return Expanded(
             child: CyraFocusableTap(
+              selected: isSelected,
+              inMutuallyExclusiveGroup: true,
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 setState(() => _activeTopTab = index);
@@ -4487,46 +4496,49 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   ),
                 ),
                 child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedExerciseCategory,
-                    dropdownColor: Colors.white,
-                    icon: const Icon(
-                      Icons.arrow_drop_down_rounded,
-                      color: AppTheme.shellMuted,
-                      size: 16,
+                  child: Semantics(
+                    label: 'Exercise category filter'.tr(),
+                    child: DropdownButton<String>(
+                      value: _selectedExerciseCategory,
+                      dropdownColor: Colors.white,
+                      icon: const Icon(
+                        Icons.arrow_drop_down_rounded,
+                        color: AppTheme.shellMuted,
+                        size: 16,
+                      ),
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() => _selectedExerciseCategory = val);
+                        }
+                      },
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'VŠECHNY',
+                          child: Text('Všechny cviky'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'NOHY',
+                          child: Text('Nohy & Běh'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'TLAKOVÉ',
+                          child: Text('Tlaky & Prsa'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'TAHOVÉ',
+                          child: Text('Tah & Záda'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'JÁDRO',
+                          child: Text('Core & Břicho'),
+                        ),
+                      ],
                     ),
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() => _selectedExerciseCategory = val);
-                      }
-                    },
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'VŠECHNY',
-                        child: Text('Všechny cviky'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'NOHY',
-                        child: Text('Nohy & Běh'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'TLAKOVÉ',
-                        child: Text('Tlaky & Prsa'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'TAHOVÉ',
-                        child: Text('Tah & Záda'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'JÁDRO',
-                        child: Text('Core & Břicho'),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -4543,6 +4555,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CyraFocusableTap(
+                        selected: isSelected,
                         onTap: () {
                           _showLogExerciseSetSheet(ex);
                         },
@@ -5536,6 +5549,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }) {
     final bool isSelected = (currentReadiness - targetReadiness).abs() <= 10.0;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         setState(() {
           _muscleFatigue[_selectedMuscleKey] = (100.0 - targetReadiness).clamp(
@@ -5706,32 +5721,36 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  style: const TextStyle(color: Colors.white, fontSize: 11),
-                  decoration: const InputDecoration(
-                    hintText:
-                        'Vyhledat sval, šlachu, vaz nebo syndrom (např. VMO, Achillovka, Soleus)...',
-                    hintStyle: TextStyle(color: _textMuted, fontSize: 9.5),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 8),
+                child: Semantics(
+                  label: 'Vyhledat sval, šlachu, vaz nebo syndrom',
+                  textField: true,
+                  child: TextField(
+                    controller: _searchController,
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                    decoration: const InputDecoration(
+                      hintText:
+                          'Vyhledat sval, šlachu, vaz nebo syndrom (např. VMO, Achillovka, Soleus)...',
+                      hintStyle: TextStyle(color: _textMuted, fontSize: 9.5),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(vertical: 8),
+                    ),
+                    onChanged: (val) {
+                      _searchDebounce?.cancel();
+                      final trimmed = val.trim().toLowerCase();
+                      if (trimmed.isEmpty) {
+                        setState(() => _searchQuery = '');
+                        return;
+                      }
+                      _searchDebounce = Timer(
+                        const Duration(milliseconds: 180),
+                        () {
+                          if (!mounted) return;
+                          setState(() => _searchQuery = trimmed);
+                        },
+                      );
+                    },
                   ),
-                  onChanged: (val) {
-                    _searchDebounce?.cancel();
-                    final trimmed = val.trim().toLowerCase();
-                    if (trimmed.isEmpty) {
-                      setState(() => _searchQuery = '');
-                      return;
-                    }
-                    _searchDebounce = Timer(
-                      const Duration(milliseconds: 180),
-                      () {
-                        if (!mounted) return;
-                        setState(() => _searchQuery = trimmed);
-                      },
-                    );
-                  },
                 ),
               ),
               if (_searchQuery.isNotEmpty)
@@ -5886,35 +5905,40 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     double pitch,
   ) {
     final isSelected = _selectedMuscleKey == muscleKey;
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedMuscleKey = muscleKey;
-          _rotationAngle = yaw;
-          _rotationAngleX = pitch;
-          _velocityAngle = 0.0;
-          _velocityAngleX = 0.0;
-          _isIsolateMode = true;
-          _explodeFactor = 0.35;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF5AC8FA).withValues(alpha: 0.15)
-              : Colors.white.withValues(alpha: 0.02),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF5AC8FA) : Colors.white10,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedMuscleKey = muscleKey;
+            _rotationAngle = yaw;
+            _rotationAngleX = pitch;
+            _velocityAngle = 0.0;
+            _velocityAngleX = 0.0;
+            _isIsolateMode = true;
+            _explodeFactor = 0.35;
+          });
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? const Color(0xFF5AC8FA).withValues(alpha: 0.15)
+                : Colors.white.withValues(alpha: 0.02),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isSelected ? const Color(0xFF5AC8FA) : Colors.white10,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? const Color(0xFF5AC8FA) : _textMuted,
-            fontSize: 7.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? const Color(0xFF5AC8FA) : _textMuted,
+              fontSize: 7.5,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            ),
           ),
         ),
       ),
@@ -7642,47 +7666,52 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 final czName = _muscleDatabase[key]!['name']!.split(' (').first;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8.0),
-                  child: InkWell(
-                    onTap: () => _selectMuscle(key),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? _neonCyan.withValues(alpha: 0.15)
-                            : Colors.white.withValues(alpha: 0.02),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isSelected
-                              ? _neonCyan
-                              : (fatigue > 50.0
-                                    ? _neonPink.withValues(alpha: 0.5)
-                                    : Colors.white10),
+                  child: Semantics(
+                    button: true,
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
+                    child: InkWell(
+                      onTap: () => _selectMuscle(key),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          if (fatigue > 0) ...[
-                            Icon(
-                              Icons.flash_on_rounded,
-                              color: fatigue > 50.0 ? _neonPink : _neonGold,
-                              size: 10,
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                          Text(
-                            czName,
-                            style: TextStyle(
-                              color: isSelected ? Colors.white : _textMuted,
-                              fontSize: 9,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? _neonCyan.withValues(alpha: 0.15)
+                              : Colors.white.withValues(alpha: 0.02),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSelected
+                                ? _neonCyan
+                                : (fatigue > 50.0
+                                      ? _neonPink.withValues(alpha: 0.5)
+                                      : Colors.white10),
                           ),
-                        ],
+                        ),
+                        child: Row(
+                          children: [
+                            if (fatigue > 0) ...[
+                              Icon(
+                                Icons.flash_on_rounded,
+                                color: fatigue > 50.0 ? _neonPink : _neonGold,
+                                size: 10,
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Text(
+                              czName,
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : _textMuted,
+                                fontSize: 9,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -8841,6 +8870,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     HapticFeedback.mediumImpact();
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/live_gym_workout_screen'),
         builder: (_) => LiveGymWorkoutScreen(
           routine: routine,
           initialWorkout: initialWorkout,

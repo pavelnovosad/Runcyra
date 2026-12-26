@@ -498,6 +498,7 @@ class _LegStiffnessOptimizerScreenState
                   ),
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       'STRIDE RECOIL & STIFFNESS'.tr(),
                       style: TextStyle(
@@ -874,49 +875,52 @@ class _LegStiffnessOptimizerScreenState
           ),
           const SizedBox(height: 4),
           DropdownButtonHideUnderline(
-            child: DropdownButton<FootwearModel>(
-              dropdownColor: AppTheme.shellSurface,
-              value: _selectedFootwear,
-              icon: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: _neonPink,
+            child: Semantics(
+              label: 'Volba běžecké obuvi',
+              child: DropdownButton<FootwearModel>(
+                dropdownColor: AppTheme.shellSurface,
+                value: _selectedFootwear,
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: _neonPink,
+                ),
+                isExpanded: true,
+                items: _footwear.map((shoe) {
+                  return DropdownMenuItem<FootwearModel>(
+                    value: shoe,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: shoe.accentColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          shoe.name,
+                          style: const TextStyle(
+                            color: _textWhite,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() {
+                      _selectedFootwear = val;
+                      _recalculateBiomechanics();
+                    });
+                    HapticService.selection();
+                  }
+                },
               ),
-              isExpanded: true,
-              items: _footwear.map((shoe) {
-                return DropdownMenuItem<FootwearModel>(
-                  value: shoe,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: shoe.accentColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        shoe.name,
-                        style: const TextStyle(
-                          color: _textWhite,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() {
-                    _selectedFootwear = val;
-                    _recalculateBiomechanics();
-                  });
-                  HapticService.selection();
-                }
-              },
             ),
           ),
           const SizedBox(height: 4),
@@ -965,42 +969,45 @@ class _LegStiffnessOptimizerScreenState
           ),
           const SizedBox(height: 4),
           DropdownButtonHideUnderline(
-            child: DropdownButton<SurfaceModel>(
-              dropdownColor: AppTheme.shellSurface,
-              value: _selectedSurface,
-              icon: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: _neonPurple,
-              ),
-              isExpanded: true,
-              items: _surfaces.map((surf) {
-                return DropdownMenuItem<SurfaceModel>(
-                  value: surf,
-                  child: Row(
-                    children: [
-                      Icon(surf.icon, color: _neonPurple, size: 16),
-                      const SizedBox(width: 8),
-                      Text(
-                        surf.name,
-                        style: const TextStyle(
-                          color: _textWhite,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
+            child: Semantics(
+              label: 'Volba tréninkového povrchu',
+              child: DropdownButton<SurfaceModel>(
+                dropdownColor: AppTheme.shellSurface,
+                value: _selectedSurface,
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: _neonPurple,
+                ),
+                isExpanded: true,
+                items: _surfaces.map((surf) {
+                  return DropdownMenuItem<SurfaceModel>(
+                    value: surf,
+                    child: Row(
+                      children: [
+                        Icon(surf.icon, color: _neonPurple, size: 16),
+                        const SizedBox(width: 8),
+                        Text(
+                          surf.name,
+                          style: const TextStyle(
+                            color: _textWhite,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() {
-                    _selectedSurface = val;
-                    _recalculateBiomechanics();
-                  });
-                  HapticService.selection();
-                }
-              },
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() {
+                      _selectedSurface = val;
+                      _recalculateBiomechanics();
+                    });
+                    HapticService.selection();
+                  }
+                },
+              ),
             ),
           ),
           const SizedBox(height: 4),

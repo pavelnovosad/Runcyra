@@ -138,54 +138,60 @@ class ShopToolbar extends StatelessWidget {
               Expanded(
                 child: SizedBox(
                   height: 42,
-                  child: TextField(
-                    controller: controller,
-                    style: const TextStyle(
-                      color: ShopTokens.text,
-                      fontSize: 13,
-                    ),
-                    cursorColor: ShopTokens.cyan,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: 'Hledat v ${piecesLocative(resultCount)}…',
-                      hintStyle: const TextStyle(
-                        color: ShopTokens.sub,
+                  child: Semantics(
+                    label: 'Hledat v ${piecesLocative(resultCount)}',
+                    textField: true,
+                    child: TextField(
+                      controller: controller,
+                      style: const TextStyle(
+                        color: ShopTokens.text,
                         fontSize: 13,
                       ),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: ShopTokens.sub,
-                        size: 18,
-                      ),
-                      suffixIcon: controller.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Vymazat hledání',
-                              icon: const Icon(
-                                Icons.close,
-                                color: ShopTokens.sub,
-                                size: 16,
+                      cursorColor: ShopTokens.cyan,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Hledat v ${piecesLocative(resultCount)}…',
+                        hintStyle: const TextStyle(
+                          color: ShopTokens.sub,
+                          fontSize: 13,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: ShopTokens.sub,
+                          size: 18,
+                        ),
+                        suffixIcon: controller.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Vymazat hledání',
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: ShopTokens.sub,
+                                  size: 16,
+                                ),
+                                onPressed: () => controller.clear(),
                               ),
-                              onPressed: () => controller.clear(),
-                            ),
-                      filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.05),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.08),
+                        filled: true,
+                        fillColor: Colors.white.withValues(alpha: 0.05),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 10,
                         ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.08),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
                         ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: ShopTokens.cyan),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: ShopTokens.cyan),
+                        ),
                       ),
                     ),
                   ),

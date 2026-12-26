@@ -713,6 +713,8 @@ class StravaWeeklyLogView extends StatelessWidget {
     final allPlannedDone = hasPlanned && planned.every((w) => w.isCompleted);
 
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         onDayTap(date);
@@ -1493,6 +1495,8 @@ class ActivityMonthCalendar extends StatelessWidget {
         : null;
 
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         onDayTap(date);
@@ -2037,6 +2041,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                       children: [
                         Semantics(
                           header: true,
+                          headingLevel: 2,
                           child: Text(
                             cachedCalendarDateFormat(
                               'EEEE',
@@ -3083,6 +3088,8 @@ class _PillTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraFocusableTap(
+      selected: isActive,
+      inMutuallyExclusiveGroup: true,
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),

@@ -105,6 +105,7 @@ class AthleteQrSheet extends StatelessWidget {
                   children: [
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Text(
                         name,
                         style: const TextStyle(
@@ -188,6 +189,9 @@ class AthleteQrSheet extends StatelessWidget {
                       Navigator.of(context).pop();
                       Navigator.of(context).push(
                         MaterialPageRoute(
+                          settings: const RouteSettings(
+                            name: '/athlete_qr_scanner_screen',
+                          ),
                           builder: (_) =>
                               AthleteQrScannerScreen(currentUserId: userId),
                         ),

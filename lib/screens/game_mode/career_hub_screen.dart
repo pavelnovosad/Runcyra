@@ -221,6 +221,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
     final data = SeasonEndData.fromBridge(msg);
     await Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/season_end_screen'),
         builder: (_) => SeasonEndScreen(data: data),
         fullscreenDialog: true,
       ),
@@ -683,6 +684,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
             HapticService.selection();
             Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/diamond_league_screen'),
                 builder: (context) => const DiamondLeagueScreen(),
               ),
             );
@@ -936,7 +938,10 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           onTap: () {
             HapticService.selection();
             Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ShoeLabScreen()),
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/shoe_lab_screen'),
+                builder: (_) => const ShoeLabScreen(),
+              ),
             );
           },
         ),
@@ -948,6 +953,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
             HapticService.selection();
             Navigator.of(context).push(
               MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/decathlon_hub_screen'),
                 builder: (_) => const DecathlonHubScreen(),
               ),
             );
@@ -961,6 +967,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
             HapticService.selection();
             Navigator.of(context).push(
               MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/diamond_league_screen'),
                 builder: (_) => const DiamondLeagueScreen(),
               ),
             );
@@ -1044,6 +1051,9 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                 HapticService.selection();
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
+                    settings: const RouteSettings(
+                      name: '/daily_challenges_screen',
+                    ),
                     builder: (_) => DailyChallengesScreen(
                       challenges: _buildDailyChallengesSeed(),
                     ),
@@ -1678,6 +1688,7 @@ class _SectionHeader extends StatelessWidget {
         const SizedBox(width: 8),
         Semantics(
           header: true,
+          headingLevel: 3,
           child: Text(
             title.tr().toUpperCase(),
             style: const TextStyle(
@@ -2011,6 +2022,7 @@ class _TrainingSheet extends StatelessWidget {
         const SizedBox(height: 16),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Choose Training'.tr(),
             style: TextStyle(
@@ -2102,6 +2114,7 @@ class _StatsHistorySheet extends StatelessWidget {
           const SizedBox(height: 16),
           Semantics(
             header: true,
+            headingLevel: 2,
             child: Text(
               'Stats History'.tr(),
               style: TextStyle(

@@ -110,6 +110,7 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/athlete_spotlight_screen'),
         builder: (context) => AthleteSpotlightScreen(entry: entry),
       ),
     );
@@ -193,6 +194,7 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Fantasy Athletics'.tr(),
             style: const TextStyle(

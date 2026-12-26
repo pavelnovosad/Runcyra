@@ -431,28 +431,32 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              dropdownColor: AppTheme.shellSurface,
-              style: const TextStyle(
-                color: AppTheme.shellText,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
+            child: Semantics(
+              label: label,
+              child: DropdownButton<String>(
+                value: value,
+                isExpanded: true,
+                dropdownColor: AppTheme.shellSurface,
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: AppTheme.shellMuted,
+                ),
+                items: items.entries
+                    .map(
+                      (e) =>
+                          DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  HapticService.selection();
+                  onChanged(val);
+                },
               ),
-              icon: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: AppTheme.shellMuted,
-              ),
-              items: items.entries
-                  .map(
-                    (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
-                  )
-                  .toList(),
-              onChanged: (val) {
-                HapticService.selection();
-                onChanged(val);
-              },
             ),
           ),
         ),

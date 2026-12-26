@@ -414,6 +414,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             child: IgnorePointer(
               child: Semantics(
                 header: true,
+                headingLevel: 2,
                 label: 'Route planner'.tr(context),
                 child: const SizedBox(width: 1, height: 1),
               ),
@@ -1485,6 +1486,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                   child: Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: const Text(
                       'Mapové podklady',
                       style: TextStyle(
@@ -1639,6 +1641,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           children: [
                             Semantics(
                               header: true,
+                              headingLevel: 2,
                               child: Text(
                                 _userProfile?.name ?? 'Běžec Runcyra',
                                 style: const TextStyle(
@@ -2332,6 +2335,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                   child: Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: const Text(
                       'Typ sportu a kola',
                       style: TextStyle(
@@ -2423,6 +2427,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                   child: Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: const Text(
                       'Čas odjezdu',
                       style: TextStyle(
@@ -3228,6 +3233,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     const SizedBox(height: 12),
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Text(
@@ -3255,49 +3261,55 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           onPressed: () => Navigator.pop(ctx),
                         ),
                         Expanded(
-                          child: TextField(
-                            autofocus: true,
-                            decoration: InputDecoration(
-                              hintText: isSelectingStart
-                                  ? 'Hledat začátek...'
-                                  : 'Hledat cíl trasy...',
-                              prefixIcon: Icon(
-                                Icons.search_rounded,
-                                color: isSelectingStart
-                                    ? const Color(0xFF00A300)
-                                    : const Color(0xFFE53935),
-                              ),
-                              suffixIcon: isSearching
-                                  ? Padding(
-                                      padding: const EdgeInsets.all(12),
-                                      child: SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: Semantics(
-                                          liveRegion: true,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            semanticsLabel: 'Loading'.tr(),
+                          child: Semantics(
+                            label: isSelectingStart
+                                ? 'Hledat začátek'
+                                : 'Hledat cíl trasy',
+                            textField: true,
+                            child: TextField(
+                              autofocus: true,
+                              decoration: InputDecoration(
+                                hintText: isSelectingStart
+                                    ? 'Hledat začátek...'
+                                    : 'Hledat cíl trasy...',
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  color: isSelectingStart
+                                      ? const Color(0xFF00A300)
+                                      : const Color(0xFFE53935),
+                                ),
+                                suffixIcon: isSearching
+                                    ? Padding(
+                                        padding: const EdgeInsets.all(12),
+                                        child: SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: Semantics(
+                                            liveRegion: true,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              semanticsLabel: 'Loading'.tr(),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    )
-                                  : null,
-                              filled: true,
-                              fillColor: const Color(0xFFF2F2F7),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
+                                      )
+                                    : null,
+                                filled: true,
+                                fillColor: const Color(0xFFF2F2F7),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide.none,
+                                ),
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide.none,
-                              ),
+                              onChanged: (val) {
+                                searchQuery = val;
+                                performSearch(val);
+                              },
                             ),
-                            onChanged: (val) {
-                              searchQuery = val;
-                              performSearch(val);
-                            },
                           ),
                         ),
                       ],
@@ -3714,6 +3726,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/activity_recording_screen'),
         builder: (_) => ActivityRecordingScreen(
           initialGuidedRoute: guidedPoints,
           initialGuidedRouteName: route.routePathSubtitle,
@@ -3865,6 +3878,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   const SizedBox(width: 8),
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: const Text(
                       'Předpověď opotřebení bot',
                       style: TextStyle(
@@ -3983,6 +3997,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       const SizedBox(width: 8),
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: const Text(
                           'Offline stažení koridoru',
                           style: TextStyle(
@@ -4135,6 +4150,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       const SizedBox(width: 8),
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: const Text(
                           'Generátor okruhů („Výlet po okolí“)',
                           style: TextStyle(

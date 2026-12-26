@@ -403,6 +403,7 @@ class _AppleRunnerOnboardingScreenState
           const SizedBox(height: 12),
           Semantics(
             header: true,
+            headingLevel: 2,
             excludeSemantics: true,
             label:
                 '${'Running telemetry'.tr(context)} ${'of the next generation'.tr(context)}',
@@ -793,6 +794,8 @@ class _AppleRunnerOnboardingScreenState
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: CyraFocusableTap(
+                selected: isSelected,
+                inMutuallyExclusiveGroup: true,
                 onTap: () {
                   HapticService.selection();
                   setState(() => _runnerLevelIndex = idx);
@@ -868,6 +871,8 @@ class _AppleRunnerOnboardingScreenState
                   ? 'Fitness & speed'.tr(context)
                   : goal.title.tr(context);
               return CyraFocusableTap(
+                selected: selected,
+                inMutuallyExclusiveGroup: true,
                 onTap: () {
                   HapticService.selection();
                   setState(() => _selectedGoal = goal);

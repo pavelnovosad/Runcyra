@@ -424,9 +424,13 @@ class _UserContextScreenState extends State<UserContextScreen>
     return Scaffold(
       backgroundColor: _bgGrouped,
       appBar: AppBar(
-        title: Text(
-          'Coaching Profile & Context'.tr(context),
-          style: const TextStyle(fontWeight: FontWeight.w700),
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'Coaching Profile & Context'.tr(context),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
         ),
         backgroundColor: _bgGrouped,
         foregroundColor: _inkPrimary,
@@ -797,35 +801,39 @@ class _UserContextScreenState extends State<UserContextScreen>
           children: List.generate(7, (index) {
             final dayVal = index + 1;
             final isSelected = selectedDays.contains(dayVal);
-            return InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () {
-                final list = List<int>.from(selectedDays);
-                if (list.contains(dayVal)) {
-                  list.remove(dayVal);
-                } else {
-                  list.add(dayVal);
-                }
-                onChanged(list);
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isSelected ? _accentBlue : _bgGrouped,
-                  border: Border.all(
-                    color: isSelected
-                        ? _accentBlue
-                        : Colors.black.withValues(alpha: 0.08),
+            return Semantics(
+              button: true,
+              selected: isSelected,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  final list = List<int>.from(selectedDays);
+                  if (list.contains(dayVal)) {
+                    list.remove(dayVal);
+                  } else {
+                    list.add(dayVal);
+                  }
+                  onChanged(list);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isSelected ? _accentBlue : _bgGrouped,
+                    border: Border.all(
+                      color: isSelected
+                          ? _accentBlue
+                          : Colors.black.withValues(alpha: 0.08),
+                    ),
                   ),
-                ),
-                child: Text(
-                  dayNames[index],
-                  style: TextStyle(
-                    color: isSelected ? Colors.white : _inkSecondary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                  child: Text(
+                    dayNames[index],
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : _inkSecondary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ),

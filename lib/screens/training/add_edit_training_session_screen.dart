@@ -472,6 +472,7 @@ class _AddEditTrainingSessionScreenState
   Future<void> _recordRouteLive() async {
     final session = await Navigator.of(context).push<TrainingSession?>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/activity_recording_screen'),
         builder: (context) =>
             const ActivityRecordingScreen(returnSessionOnly: true),
       ),
@@ -917,6 +918,8 @@ class _AddEditTrainingSessionScreenState
                 child: Padding(
                   padding: EdgeInsets.only(right: index < 9 ? 4.0 : 0.0),
                   child: CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       HapticService.selection();
                       setState(() => _perceivedExertion = step);
@@ -1013,6 +1016,8 @@ class _AddEditTrainingSessionScreenState
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: CyraFocusableTap(
+                    selected: selected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       if (_activityType == type) return;
                       HapticService.selection();
@@ -1227,6 +1232,7 @@ class _AddEditTrainingSessionScreenState
                   const SizedBox(height: 16),
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       'Equipment'.tr(),
                       style: const TextStyle(
@@ -1317,6 +1323,8 @@ class _AddEditTrainingSessionScreenState
     required VoidCallback onTap,
   }) {
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1464,6 +1472,8 @@ class _AddEditTrainingSessionScreenState
                 child: Padding(
                   padding: EdgeInsets.only(right: index < 4 ? 6.0 : 0.0),
                   child: CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       HapticService.selection();
                       onSelect(zone);
@@ -1820,35 +1830,39 @@ class _AddEditTrainingSessionScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        TextFormField(
-                          controller: _trainingTagController,
-                          style: const TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 14,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Easy run, intervals, race...'.tr(),
-                            hintStyle: TextStyle(
-                              color: AppTheme.shellMuted.withValues(
-                                alpha: 0.65,
+                        Semantics(
+                          label: 'Training Label'.tr(),
+                          textField: true,
+                          child: TextFormField(
+                            controller: _trainingTagController,
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 14,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Easy run, intervals, race...'.tr(),
+                              hintStyle: TextStyle(
+                                color: AppTheme.shellMuted.withValues(
+                                  alpha: 0.65,
+                                ),
+                                fontSize: 13.5,
                               ),
-                              fontSize: 13.5,
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.only(
+                                top: 4,
+                                bottom: 8,
+                              ),
                             ),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.only(
-                              top: 4,
-                              bottom: 8,
-                            ),
+                            textCapitalization: TextCapitalization.sentences,
+                            onChanged: (value) {
+                              setState(() {
+                                _trainingTag = value.trim().isEmpty
+                                    ? null
+                                    : value.trim();
+                              });
+                            },
                           ),
-                          textCapitalization: TextCapitalization.sentences,
-                          onChanged: (value) {
-                            setState(() {
-                              _trainingTag = value.trim().isEmpty
-                                  ? null
-                                  : value.trim();
-                            });
-                          },
                         ),
                         const SizedBox(height: 8),
                         Wrap(

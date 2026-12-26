@@ -397,34 +397,39 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
   Widget _buildMaterialChip(String title, TrophyMaterial mat) {
     final isSelected = _currentMaterial == mat;
     final color = _getAccentColor(mat);
-    return InkWell(
-      onTap: () {
-        HapticService.selection();
-        setState(() => _currentMaterial = mat);
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? color.withValues(alpha: 0.22)
-              : const Color(0xFF1E293B).withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? color : Colors.white.withValues(alpha: 0.1),
-            width: isSelected ? 1.4 : 0.8,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          setState(() => _currentMaterial = mat);
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? color.withValues(alpha: 0.22)
+                : const Color(0xFF1E293B).withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected ? color : Colors.white.withValues(alpha: 0.1),
+              width: isSelected ? 1.4 : 0.8,
+            ),
           ),
-        ),
-        child: Center(
-          widthFactor: 1.0,
-          heightFactor: 1.0,
-          child: Text(
-            title,
-            style: TextStyle(
-              color: isSelected ? color : Colors.white60,
-              fontSize: 9,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+          child: Center(
+            widthFactor: 1.0,
+            heightFactor: 1.0,
+            child: Text(
+              title,
+              style: TextStyle(
+                color: isSelected ? color : Colors.white60,
+                fontSize: 9,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              ),
             ),
           ),
         ),
@@ -435,39 +440,44 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
   Widget _buildDesignButton(String label, IconData icon, TrophyDesign design) {
     final isSelected = _currentDesign == design;
     final accent = _getAccentColor(_currentMaterial);
-    return InkWell(
-      onTap: () {
-        HapticService.selection();
-        setState(() => _currentDesign = design);
-      },
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? accent.withValues(alpha: 0.2)
-              : const Color(0xFF161618).withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected ? accent : Colors.white.withValues(alpha: 0.08),
-            width: isSelected ? 1.4 : 0.8,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13, color: isSelected ? accent : Colors.white60),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white60,
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              ),
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          setState(() => _currentDesign = design);
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? accent.withValues(alpha: 0.2)
+                : const Color(0xFF161618).withValues(alpha: 0.8),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected ? accent : Colors.white.withValues(alpha: 0.08),
+              width: isSelected ? 1.4 : 0.8,
             ),
-          ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: isSelected ? accent : Colors.white60),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : Colors.white60,
+                  fontSize: 10,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

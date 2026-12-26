@@ -149,13 +149,17 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.cardio,
       hueShift: 0.33,
-      title: Text(
-        'HRV Biofeedback Coach'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'HRV Biofeedback Coach'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(

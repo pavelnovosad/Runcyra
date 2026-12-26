@@ -118,6 +118,7 @@ class _CommunityCommandCenterScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Community Command Center'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -471,6 +472,7 @@ class _CommunityCommandCenterScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

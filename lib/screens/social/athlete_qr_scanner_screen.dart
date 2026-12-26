@@ -142,6 +142,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                 const SizedBox(height: 16),
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     'Spojeno s: ${athlete.name} ✓',
                     textAlign: TextAlign.center,
@@ -287,6 +288,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                 ),
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     'Skenovat kód atleta',
                     style: const TextStyle(

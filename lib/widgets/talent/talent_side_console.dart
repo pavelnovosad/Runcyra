@@ -74,6 +74,7 @@ class TalentSideConsole extends StatelessWidget {
               const SizedBox(width: 8),
               Semantics(
                 header: true,
+                headingLevel: 3,
                 child: Text(
                   'BIOMETRICKÝ RADAR',
                   style: TextStyle(

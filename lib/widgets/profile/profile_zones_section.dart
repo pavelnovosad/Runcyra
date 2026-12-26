@@ -772,33 +772,42 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             runSpacing: 8,
             children: Vo2TrendRange.values.map((range) {
               final selected = range == selectedRange;
-              return InkWell(
-                onTap: () => _selectedVo2Range.value = range,
-                borderRadius: BorderRadius.circular(10),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? const Color(0xFF007AFF)
-                        : const Color(0xFFF2F2F7),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
+              return Semantics(
+                button: true,
+                selected: selected,
+                inMutuallyExclusiveGroup: true,
+                child: InkWell(
+                  onTap: () => _selectedVo2Range.value = range,
+                  borderRadius: BorderRadius.circular(10),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
                       color: selected
                           ? const Color(0xFF007AFF)
-                          : Colors.black.withValues(alpha: 0.06),
-                      width: 0.8,
+                          : const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: selected
+                            ? const Color(0xFF007AFF)
+                            : Colors.black.withValues(alpha: 0.06),
+                        width: 0.8,
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    range.label,
-                    style: TextStyle(
-                      color: selected ? Colors.white : const Color(0xFF6C6C70),
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 13,
+                    child: Text(
+                      range.label,
+                      style: TextStyle(
+                        color: selected
+                            ? Colors.white
+                            : const Color(0xFF6C6C70),
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ),
@@ -1311,6 +1320,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   void _openZoneCalibrationScreen() {
     Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/zone_calibration_screen'),
         builder: (context) => ZoneCalibrationScreen(
           profile: widget.profile,
           sessions: widget.sessions,
@@ -1363,6 +1373,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                     children: [
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: Text(
                           'Edit Pace Zones'.tr(sheetContext),
                           style: const TextStyle(
@@ -1519,33 +1530,37 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
         ),
         Expanded(
-          child: TextField(
-            controller: TextEditingController(text: _formatPace(paceSeconds)),
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 8,
+          child: Semantics(
+            label: resolvedLabel,
+            textField: true,
+            child: TextField(
+              controller: TextEditingController(text: _formatPace(paceSeconds)),
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
               ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
-              ),
-            ),
-            onChanged: (value) {
-              final parts = value.split(':'.tr());
-              if (parts.length == 2) {
-                final mins = int.tryParse(parts[0]);
-                final secs = int.tryParse(parts[1]);
-                if (mins != null && secs != null) {
-                  final totalSecs = mins * 60 + secs;
-                  if (totalSecs >= 60 && totalSecs <= 600) {
-                    onUpdate(totalSecs.toDouble());
+              onChanged: (value) {
+                final parts = value.split(':'.tr());
+                if (parts.length == 2) {
+                  final mins = int.tryParse(parts[0]);
+                  final secs = int.tryParse(parts[1]);
+                  if (mins != null && secs != null) {
+                    final totalSecs = mins * 60 + secs;
+                    if (totalSecs >= 60 && totalSecs <= 600) {
+                      onUpdate(totalSecs.toDouble());
+                    }
                   }
                 }
-              }
-            },
+              },
+            ),
           ),
         ),
         IconButton(
@@ -1606,6 +1621,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                     children: [
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: Text(
                           'Edit ${isCycling ? 'Cycling' : 'Running'} Power'.tr(
                             sheetContext,
@@ -1679,29 +1695,35 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                                 children: [
                                   SizedBox(
                                     width: 80,
-                                    child: TextField(
-                                      keyboardType: TextInputType.number,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 18,
+                                    child: Semantics(
+                                      label: 'Critical Power (CP)'.tr(
+                                        sheetContext,
                                       ),
-                                      decoration: InputDecoration(
-                                        suffixText: 'W',
-                                        isDense: true,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                              vertical: 8,
-                                              horizontal: 12,
+                                      textField: true,
+                                      child: TextField(
+                                        keyboardType: TextInputType.number,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 18,
+                                        ),
+                                        decoration: InputDecoration(
+                                          suffixText: 'W',
+                                          isDense: true,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                vertical: 8,
+                                                horizontal: 12,
+                                              ),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              8,
                                             ),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
                                           ),
                                         ),
+                                        onChanged: (v) =>
+                                            ftp = int.tryParse(v) ?? ftp,
                                       ),
-                                      onChanged: (v) =>
-                                          ftp = int.tryParse(v) ?? ftp,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -1836,18 +1858,22 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
               Expanded(
-                child: TextField(
-                  controller: TextEditingController(text: '$value'),
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    contentPadding: const EdgeInsets.all(8),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
+                child: Semantics(
+                  label: label.tr(context),
+                  textField: true,
+                  child: TextField(
+                    controller: TextEditingController(text: '$value'),
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.all(8),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
                     ),
+                    onChanged: (v) => onUpdate(int.tryParse(v) ?? value),
                   ),
-                  onChanged: (v) => onUpdate(int.tryParse(v) ?? value),
                 ),
               ),
               IconButton(

@@ -470,6 +470,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         builder: (ctx) => AlertDialog(
           title: Semantics(
             header: true,
+            headingLevel: 2,
             child: Text('Session expiring soon'.tr(ctx)),
           ),
           content: Text(
@@ -614,6 +615,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       void pushRecording() {
         _navigatorKey.currentState?.push(
           MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/activity_recording_screen'),
             builder: (_) => const ActivityRecordingScreen(),
           ),
         );

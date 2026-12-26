@@ -1487,6 +1487,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       if (mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/training_session_detail_screen',
+            ),
             builder: (_) => TrainingSessionDetailScreen(session: session),
           ),
         );
@@ -1694,6 +1697,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   const SizedBox(height: 20),
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       'Finish workout?'.tr(ctx),
                       style: const TextStyle(
@@ -1843,6 +1847,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     alignment: Alignment.centerLeft,
                     child: Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Text(
                         'Options'.tr(ctx),
                         style: const TextStyle(
@@ -1888,6 +1893,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/tactical_race_pacing_screen',
+                        ),
                         builder: (_) => const TacticalRacePacingScreen(),
                       ),
                     );
@@ -1910,6 +1918,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/aero_wind_radar_screen',
+                        ),
                         builder: (_) => const AeroWindRadarScreen(),
                       ),
                     );
@@ -1932,6 +1943,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/biomechanics_lab_screen',
+                        ),
                         builder: (_) => const BiomechanicsLabScreen(),
                       ),
                     );
@@ -1954,6 +1968,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/track_oval_tactics_screen',
+                        ),
                         builder: (_) => const TrackOvalTacticsScreen(),
                       ),
                     );
@@ -2266,6 +2283,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                               children: [
                                                 Semantics(
                                                   header: true,
+                                                  headingLevel: 2,
                                                   child: const Text(
                                                     'Live Safety Beacon',
                                                     style: TextStyle(
@@ -2964,6 +2982,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       (isCycling
                               ? 'Active bike for ride'
@@ -3364,6 +3383,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       children: [
                         Semantics(
                           header: true,
+                          headingLevel: 2,
                           child: Text(
                             'Saved Routes & GPX'.tr(ctx),
                             style: const TextStyle(
@@ -3503,6 +3523,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                             builder: (dialogCtx) => AlertDialog(
                                               title: Semantics(
                                                 header: true,
+                                                headingLevel: 2,
                                                 child: Text(
                                                   'Delete route?'.tr(dialogCtx),
                                                 ),
@@ -3637,18 +3658,22 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             'Rename route'.tr(dialogCtx),
             style: const TextStyle(color: Color(0xFF1C1C1E)),
           ),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            style: const TextStyle(color: Color(0xFF1C1C1E)),
-            decoration: InputDecoration(
-              hintText: 'Route name'.tr(dialogCtx),
-              hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
-              filled: true,
-              fillColor: const Color(0xFFF2F2F7),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+          content: Semantics(
+            label: 'Route name'.tr(dialogCtx),
+            textField: true,
+            child: TextField(
+              controller: controller,
+              autofocus: true,
+              style: const TextStyle(color: Color(0xFF1C1C1E)),
+              decoration: InputDecoration(
+                hintText: 'Route name'.tr(dialogCtx),
+                hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                filled: true,
+                fillColor: const Color(0xFFF2F2F7),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
@@ -3797,6 +3822,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         right: entry.key < options.length - 1 ? 6 : 0,
                       ),
                       child: CyraFocusableTap(
+                        selected: isSelected,
+                        inMutuallyExclusiveGroup: true,
                         onTap: () {
                           HapticService.selection();
                           setState(() => _activeMetronomeSpm = spm);
@@ -4146,6 +4173,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       'Interval guide'.tr(ctx),
                       style: const TextStyle(
@@ -5249,6 +5277,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: CyraFocusableTap(
+        selected: isSelected,
         onTap: () {
           HapticFeedback.selectionClick();
           setState(() {
@@ -5731,6 +5760,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               const SizedBox(width: 8),
                               Semantics(
                                 header: true,
+                                headingLevel: 2,
                                 child: Text(
                                   'Smart Hydration & Climate'.tr(),
                                   style: const TextStyle(
@@ -5982,6 +6012,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               const SizedBox(width: 8),
                               Semantics(
                                 header: true,
+                                headingLevel: 2,
                                 child: Text(
                                   'Race Pacing Strategizer'.tr(),
                                   style: const TextStyle(
@@ -6101,44 +6132,47 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         ),
                       ),
                       const SizedBox(height: 8),
-                      DropdownButtonFormField<RacePacingStrategyType>(
-                        initialValue: strategy,
-                        dropdownColor: Colors.white,
-                        decoration: InputDecoration(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.1),
+                      Semantics(
+                        label: 'Strategy Blueprint'.tr(),
+                        child: DropdownButtonFormField<RacePacingStrategyType>(
+                          initialValue: strategy,
+                          dropdownColor: Colors.white,
+                          decoration: InputDecoration(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
                             ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.1),
-                            ),
-                          ),
-                        ),
-                        items: RacePacingStrategyType.values.map((s) {
-                          return DropdownMenuItem(
-                            value: s,
-                            child: Text(
-                              s.title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.1),
                               ),
                             ),
-                          );
-                        }).toList(),
-                        onChanged: (v) {
-                          if (v != null) setModalState(() => strategy = v);
-                        },
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.1),
+                              ),
+                            ),
+                          ),
+                          items: RacePacingStrategyType.values.map((s) {
+                            return DropdownMenuItem(
+                              value: s,
+                              child: Text(
+                                s.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (v) {
+                            if (v != null) setModalState(() => strategy = v);
+                          },
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -6245,28 +6279,33 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? const Color(0xFFFF5A36).withValues(alpha: 0.25)
-                : Colors.white10,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? const Color(0xFFFF5A36) : Colors.transparent,
-              width: 1.5,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: selected
+                  ? const Color(0xFFFF5A36).withValues(alpha: 0.25)
+                  : Colors.white10,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: selected ? const Color(0xFFFF5A36) : Colors.transparent,
+                width: 1.5,
+              ),
             ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : Colors.white70,
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: selected ? Colors.white : Colors.white70,
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+              ),
             ),
           ),
         ),
@@ -6423,6 +6462,8 @@ class _AppleActivityTypeSelector extends StatelessWidget {
           final isSelected = selectedType == item.$1;
           return Expanded(
             child: CyraFocusableTap(
+              selected: isSelected,
+              inMutuallyExclusiveGroup: true,
               onTap: () {
                 HapticFeedback.selectionClick();
                 onSelect(item.$1);
@@ -6582,6 +6623,8 @@ class _LiveSharingPrivacySelector extends StatelessWidget {
                     final selected = current == privacy;
                     return Expanded(
                       child: CyraFocusableTap(
+                        selected: selected,
+                        inMutuallyExclusiveGroup: true,
                         onTap: () {
                           HapticFeedback.selectionClick();
                           LiveBroadcastService.instance.setPrivacy(privacy);
@@ -7116,6 +7159,7 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
           children: [
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 (widget.isCycling ? 'Add bike' : 'Add running shoes').tr(
                   context,

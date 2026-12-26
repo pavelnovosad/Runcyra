@@ -895,12 +895,16 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
           'Upravit název tréninku',
           style: TextStyle(color: AppTheme.shellText),
         ),
-        content: TextField(
-          controller: controller,
-          style: const TextStyle(color: AppTheme.shellText),
-          decoration: const InputDecoration(
-            hintText: 'Název tréninku',
-            hintStyle: TextStyle(color: AppTheme.shellMuted),
+        content: Semantics(
+          label: 'Název tréninku',
+          textField: true,
+          child: TextField(
+            controller: controller,
+            style: const TextStyle(color: AppTheme.shellText),
+            decoration: const InputDecoration(
+              hintText: 'Název tréninku',
+              hintStyle: TextStyle(color: AppTheme.shellMuted),
+            ),
           ),
         ),
         actions: [
@@ -992,6 +996,7 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
           const SizedBox(height: 14),
           Semantics(
             header: true,
+            headingLevel: 2,
             child: const Text(
               'Katalog cviků (65+ cviků)',
               style: TextStyle(
@@ -1002,47 +1007,51 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            autofocus: true,
-            style: const TextStyle(color: AppTheme.shellText),
-            decoration: InputDecoration(
-              hintText: 'Hledat cvik (např. bench, dřep, shyby)...',
-              hintStyle: const TextStyle(
-                color: AppTheme.shellMuted,
-                fontSize: 13,
+          Semantics(
+            label: 'Hledat cvik',
+            textField: true,
+            child: TextField(
+              autofocus: true,
+              style: const TextStyle(color: AppTheme.shellText),
+              decoration: InputDecoration(
+                hintText: 'Hledat cvik (např. bench, dřep, shyby)...',
+                hintStyle: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 13,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: AppTheme.cyanAccent,
+                ),
+                filled: true,
+                fillColor: AppTheme.shellBackground,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppTheme.shellBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppTheme.shellBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppTheme.cyanAccent),
+                ),
               ),
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                color: AppTheme.cyanAccent,
-              ),
-              filled: true,
-              fillColor: AppTheme.shellBackground,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.shellBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.shellBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.cyanAccent),
-              ),
-            ),
-            onChanged: (val) {
-              _searchDebounce?.cancel();
-              if (val.isEmpty) {
-                if (_searchQuery.isNotEmpty) {
-                  setState(() => _searchQuery = '');
+              onChanged: (val) {
+                _searchDebounce?.cancel();
+                if (val.isEmpty) {
+                  if (_searchQuery.isNotEmpty) {
+                    setState(() => _searchQuery = '');
+                  }
+                  return;
                 }
-                return;
-              }
-              _searchDebounce = Timer(const Duration(milliseconds: 180), () {
-                if (!mounted || val == _searchQuery) return;
-                setState(() => _searchQuery = val);
-              });
-            },
+                _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+                  if (!mounted || val == _searchQuery) return;
+                  setState(() => _searchQuery = val);
+                });
+              },
+            ),
           ),
           const SizedBox(height: 12),
           Expanded(

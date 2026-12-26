@@ -126,6 +126,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
           children: [
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 'Welcome to RUNCYRA'.tr(),
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -272,7 +273,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                       onChanged: (_) => setState(() {}),
                       maxLength: 60,
                       style: const TextStyle(color: AppTheme.shellText),
-                      cursorColor: AppTheme.blueAccent,
+                      cursorColor: AppTheme.accessibleBlue,
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: 'Your athlete name',
@@ -415,7 +416,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
             FilledButton(
               onPressed: _isSaving ? null : _finish,
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.blueAccent,
+                backgroundColor: AppTheme.accessibleBlue,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 textStyle: const TextStyle(
@@ -477,7 +478,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     label: Text(option),
                     selected: option == selected,
                     onSelected: (_) => onSelect(option),
-                    selectedColor: AppTheme.blueAccent,
+                    selectedColor: AppTheme.accessibleBlue,
                     backgroundColor: AppTheme.shellSurfaceAlt,
                     labelStyle: TextStyle(
                       color: option == selected
@@ -487,7 +488,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     ),
                     side: BorderSide(
                       color: option == selected
-                          ? AppTheme.blueAccent
+                          ? AppTheme.accessibleBlue
                           : AppTheme.shellBorder,
                     ),
                     showCheckmark: false,
@@ -811,7 +812,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF007AFF), Color(0xFF5856D6)],
+                        colors: [Color(0xFF005FC6), Color(0xFF4745B8)],
                       ),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.2),
@@ -1059,6 +1060,9 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/privacy_policy_screen',
+                        ),
                         builder: (_) => const PrivacyPolicyScreen(),
                       ),
                     );
@@ -1093,6 +1097,9 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/terms_of_service_screen',
+                        ),
                         builder: (_) => const TermsOfServiceScreen(),
                       ),
                     );

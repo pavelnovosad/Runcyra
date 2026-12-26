@@ -193,7 +193,10 @@ class BridgeRouter {
     }
 
     _nav?.push(
-      MaterialPageRoute(builder: (_) => RaceResultScreen(result: data)),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/race_result_screen'),
+        builder: (_) => RaceResultScreen(result: data),
+      ),
     );
   }
 
@@ -201,6 +204,7 @@ class BridgeRouter {
     final data = OfflineProgressData.fromBridge(payload);
     _nav?.push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/offline_progress_screen'),
         fullscreenDialog: true,
         builder: (_) => OfflineProgressScreen(data: data),
       ),
@@ -211,6 +215,7 @@ class BridgeRouter {
     final data = SeasonEndData.fromBridge(payload);
     _nav?.push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/season_end_screen'),
         fullscreenDialog: true,
         builder: (_) => SeasonEndScreen(data: data),
       ),
@@ -220,7 +225,10 @@ class BridgeRouter {
   void _pushAchievements(Map<String, dynamic> payload) {
     final data = AchievementsData.fromBridge(payload);
     _nav?.push(
-      MaterialPageRoute(builder: (_) => AchievementsScreen(data: data)),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/achievements_screen'),
+        builder: (_) => AchievementsScreen(data: data),
+      ),
     );
   }
 
@@ -228,6 +236,7 @@ class BridgeRouter {
     final data = MeetLobbyData.fromBridge(payload);
     _nav?.push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/meet_lobby_screen'),
         fullscreenDialog: true,
         builder: (_) => MeetLobbyScreen(data: data),
       ),

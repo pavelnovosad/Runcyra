@@ -628,6 +628,7 @@ class _RouteElevationProfileSheetState
   Widget _buildSectionHeader(String title) {
     return Semantics(
       header: true,
+      headingLevel: 2,
       child: Text(
         title,
         style: const TextStyle(

@@ -357,6 +357,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
             Expanded(
               child: Semantics(
                 header: true,
+                headingLevel: 2,
                 child: const Text(
                   'TÝMOVÝ SQUAD ROSTER',
                   textAlign: TextAlign.center,
@@ -918,15 +919,22 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
               ),
-              child: TextField(
-                controller: _messageController,
-                style: const TextStyle(color: _inkPrimary, fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: 'Write a message...'.tr(),
-                  hintStyle: const TextStyle(color: _inkTertiary, fontSize: 13),
-                  border: InputBorder.none,
+              child: Semantics(
+                label: 'Write a message...'.tr(),
+                textField: true,
+                child: TextField(
+                  controller: _messageController,
+                  style: const TextStyle(color: _inkPrimary, fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: 'Write a message...'.tr(),
+                    hintStyle: const TextStyle(
+                      color: _inkTertiary,
+                      fontSize: 13,
+                    ),
+                    border: InputBorder.none,
+                  ),
+                  onSubmitted: (_) => _sendUserMessage(),
                 ),
-                onSubmitted: (_) => _sendUserMessage(),
               ),
             ),
           ),

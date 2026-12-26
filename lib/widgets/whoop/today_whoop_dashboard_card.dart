@@ -406,6 +406,9 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(
+                        name: '/device_signal_command_screen',
+                      ),
                       builder: (_) => DeviceSignalCommandScreen(
                         onUpdated: () async {
                           await _loadSnapshot();
@@ -720,7 +723,10 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
         HapticFeedback.lightImpact();
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const Vo2MaxEstimatorScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/vo2_max_estimator_screen'),
+            builder: (_) => const Vo2MaxEstimatorScreen(),
+          ),
         );
       },
       borderRadius: BorderRadius.circular(10),

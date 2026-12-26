@@ -105,6 +105,7 @@ class _AdaptiveSetupCommandScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Adaptive Setup'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -393,6 +394,7 @@ class _AdaptiveSetupCommandScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

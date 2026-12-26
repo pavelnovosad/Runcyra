@@ -202,37 +202,44 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
           Navigator.of(context).pop();
         },
       ),
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
-            decoration: BoxDecoration(
-              color: tier.color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: tier.color.withValues(alpha: 0.40),
-                width: 1.0,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4.5,
+              ),
+              decoration: BoxDecoration(
+                color: tier.color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: tier.color.withValues(alpha: 0.40),
+                  width: 1.0,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(tier.icon, color: tier.color, size: 15),
+                  const SizedBox(width: 6),
+                  Text(
+                    tier.displayName.toUpperCase(),
+                    style: TextStyle(
+                      color: tier.color,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(tier.icon, color: tier.color, size: 15),
-                const SizedBox(width: 6),
-                Text(
-                  tier.displayName.toUpperCase(),
-                  style: TextStyle(
-                    color: tier.color,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
       centerTitle: true,
       actions: [

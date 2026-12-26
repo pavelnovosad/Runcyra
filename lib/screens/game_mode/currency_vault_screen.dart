@@ -350,12 +350,16 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
-        title: Text(
-          'ATHLETE WEALTH & STORE'.tr(),
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.5,
-            fontSize: 18,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'ATHLETE WEALTH & STORE'.tr(),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.5,
+              fontSize: 18,
+            ),
           ),
         ),
         backgroundColor: AppTheme.shellBackground,

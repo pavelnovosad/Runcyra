@@ -90,6 +90,7 @@ class TalentHud extends StatelessWidget {
                     children: <Widget>[
                       Semantics(
                         header: true,
+                        headingLevel: 3,
                         child: Text(
                           'TALENTOVÝ NEXUS',
                           style: TextStyle(

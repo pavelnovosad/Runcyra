@@ -370,6 +370,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                       const SizedBox(width: 10),
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: Text(
                           meet.city,
                           style: const TextStyle(

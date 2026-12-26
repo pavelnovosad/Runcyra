@@ -344,6 +344,7 @@ class GarminRacePredictorCard extends StatelessWidget {
               const SizedBox(height: 18),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: const Text(
                   'Algoritmus Garmin Race Predictor',
                   style: TextStyle(

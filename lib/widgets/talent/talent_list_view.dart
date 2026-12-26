@@ -110,78 +110,85 @@ class _Row extends StatelessWidget {
 
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            color: selected
-                ? palette.core.withValues(alpha: 0.12)
-                : Colors.white.withValues(alpha: 0.028),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
               color: selected
-                  ? palette.core.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.06),
+                  ? palette.core.withValues(alpha: 0.12)
+                  : Colors.white.withValues(alpha: 0.028),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected
+                    ? palette.core.withValues(alpha: 0.55)
+                    : Colors.white.withValues(alpha: 0.06),
+              ),
             ),
-          ),
-          child: Row(
-            children: <Widget>[
-              // Indentation carries the tree depth that the canvas showed
-              // spatially.
-              SizedBox(width: placement.depth * 10.0),
-              TalentGlyph(
-                node: node,
-                palette: palette,
-                ambient: ambient,
-                size: 34,
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      node.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: lit
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: 0.8),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '+${lit ? node.investedBonus : node.statBonus} '
-                      '${TalentStatPalette.label(node.statKey)} · $_status',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.45),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+            child: Row(
+              children: <Widget>[
+                // Indentation carries the tree depth that the canvas showed
+                // spatially.
+                SizedBox(width: placement.depth * 10.0),
+                TalentGlyph(
+                  node: node,
+                  palette: palette,
+                  ambient: ambient,
+                  size: 34,
                 ),
-              ),
-              if (node.isActiveSkill)
-                const Icon(
-                  Icons.bolt_rounded,
-                  size: 15,
-                  color: Color(0xFFFF6B6B),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        node.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: lit
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.8),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '+${lit ? node.investedBonus : node.statBonus} '
+                        '${TalentStatPalette.label(node.statKey)} · $_status',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.45),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              const SizedBox(width: 4),
-              Icon(
-                lit ? Icons.verified_rounded : Icons.chevron_right_rounded,
-                size: 17,
-                color: lit ? palette.core : Colors.white.withValues(alpha: 0.3),
-              ),
-            ],
+                if (node.isActiveSkill)
+                  const Icon(
+                    Icons.bolt_rounded,
+                    size: 15,
+                    color: Color(0xFFFF6B6B),
+                  ),
+                const SizedBox(width: 4),
+                Icon(
+                  lit ? Icons.verified_rounded : Icons.chevron_right_rounded,
+                  size: 17,
+                  color: lit
+                      ? palette.core
+                      : Colors.white.withValues(alpha: 0.3),
+                ),
+              ],
+            ),
           ),
         ),
       ),

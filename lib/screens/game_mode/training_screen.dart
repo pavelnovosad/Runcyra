@@ -375,6 +375,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/gym_anatomy_atlas_screen'),
             builder: (context) => const GymAnatomyAtlasScreen(),
           ),
         );
@@ -609,6 +610,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     Expanded(
                       child: Semantics(
                         header: true,
+                        headingLevel: 3,
                         child: Text(
                           '3D OLYMPIC START BLOCKS & REACTION RIG'.tr(),
                           style: const TextStyle(

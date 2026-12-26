@@ -1266,60 +1266,67 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             ),
             child: Material(
               color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  HapticService.selection();
-                  setState(() {
-                    _selectedCoachStackIndex = index;
-                    if (_currentTab == 2 &&
-                        !_computedCoachStackGroups.contains(index)) {
-                      _ensureCoachStackGroupComputed(index);
-                    }
-                  });
-                },
-                borderRadius: BorderRadius.circular(20),
-                child: Ink(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? group.accent.withValues(alpha: 0.14)
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
+              child: Semantics(
+                button: true,
+                selected: isSelected,
+                inMutuallyExclusiveGroup: true,
+                child: InkWell(
+                  onTap: () {
+                    HapticService.selection();
+                    setState(() {
+                      _selectedCoachStackIndex = index;
+                      if (_currentTab == 2 &&
+                          !_computedCoachStackGroups.contains(index)) {
+                        _ensureCoachStackGroupComputed(index);
+                      }
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(20),
+                  child: Ink(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
                       color: isSelected
-                          ? group.accent
-                          : Colors.black.withValues(alpha: 0.07),
-                      width: isSelected ? 1.5 : 0.8,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
+                          ? group.accent.withValues(alpha: 0.14)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
                         color: isSelected
-                            ? group.accent.withValues(alpha: 0.14)
-                            : Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+                            ? group.accent
+                            : Colors.black.withValues(alpha: 0.07),
+                        width: isSelected ? 1.5 : 0.8,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        group.icon,
-                        color: isSelected ? group.accent : AppTheme.shellMuted,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        group.title,
-                        style: TextStyle(
+                      boxShadow: [
+                        BoxShadow(
                           color: isSelected
-                              ? AppTheme.shellText
-                              : AppTheme.shellMuted,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
+                              ? group.accent.withValues(alpha: 0.14)
+                              : Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          group.icon,
+                          color: isSelected
+                              ? group.accent
+                              : AppTheme.shellMuted,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          group.title,
+                          style: TextStyle(
+                            color: isSelected
+                                ? AppTheme.shellText
+                                : AppTheme.shellMuted,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1868,6 +1875,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       HapticService.selection();
                       setState(() {
@@ -2132,6 +2141,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           const SizedBox(height: 10),
           Semantics(
             header: true,
+            headingLevel: 1,
             child: Text(
               _czechGoalLabel(profile.goal),
               style: const TextStyle(
@@ -3327,6 +3337,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(
+                            name: '/mapy_route_planner_screen',
+                          ),
                           builder: (context) =>
                               MapyRoutePlannerScreen(profile: profile),
                         ),
@@ -3367,6 +3380,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(name: '/map_screen'),
                         builder: (context) => const MapScreen(),
                       ),
                     );
@@ -3849,83 +3863,88 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        padding: EdgeInsets.fromLTRB(
-          10,
-          selected ? 9 : 8,
-          14,
-          selected ? 9 : 8,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? bucket.accent
-              : Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected
-                ? Colors.white.withValues(alpha: 0.24)
-                : Colors.white.withValues(alpha: 0.12),
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.fromLTRB(
+            10,
+            selected ? 9 : 8,
+            14,
+            selected ? 9 : 8,
           ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: bucket.accent.withValues(alpha: 0.30),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: selected
-                    ? const Color(0xFF06111F).withValues(alpha: 0.12)
-                    : Colors.white.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                bucket.icon,
-                size: 19,
-                color: selected ? const Color(0xFF06111F) : bucket.accent,
-              ),
+          decoration: BoxDecoration(
+            color: selected
+                ? bucket.accent
+                : Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected
+                  ? Colors.white.withValues(alpha: 0.24)
+                  : Colors.white.withValues(alpha: 0.12),
             ),
-            const SizedBox(width: 9),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  bucket.label.tr(),
-                  style: TextStyle(
-                    color: selected
-                        ? const Color(0xFF06111F)
-                        : Colors.white.withValues(alpha: 0.88),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12.5,
-                  ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: bucket.accent.withValues(alpha: 0.30),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? const Color(0xFF06111F).withValues(alpha: 0.12)
+                      : Colors.white.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
                 ),
-                Text(
-                  bucket.subtitle.tr(),
-                  style: TextStyle(
-                    color: selected
-                        ? const Color(0xFF06111F).withValues(alpha: 0.68)
-                        : Colors.white.withValues(alpha: 0.48),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 10.5,
-                  ),
+                child: Icon(
+                  bucket.icon,
+                  size: 19,
+                  color: selected ? const Color(0xFF06111F) : bucket.accent,
                 ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(width: 9),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    bucket.label.tr(),
+                    style: TextStyle(
+                      color: selected
+                          ? const Color(0xFF06111F)
+                          : Colors.white.withValues(alpha: 0.88),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  Text(
+                    bucket.subtitle.tr(),
+                    style: TextStyle(
+                      color: selected
+                          ? const Color(0xFF06111F).withValues(alpha: 0.68)
+                          : Colors.white.withValues(alpha: 0.48),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -4355,6 +4374,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/activity_recording_screen'),
         builder: (_) => ActivityRecordingScreen(
           initialActivityType: activityType,
           initialTargetPace: targetPace,

@@ -106,13 +106,17 @@ class _Hero extends StatelessWidget {
             variant: CyraBadgeVariant.subtle,
           ),
           const SizedBox(height: 12),
-          Text(
-            snapshot.headline.tr(),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              height: 1.15,
+          Semantics(
+            header: true,
+            headingLevel: 1,
+            child: Text(
+              snapshot.headline.tr(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                height: 1.15,
+              ),
             ),
           ),
           const SizedBox(height: 10),

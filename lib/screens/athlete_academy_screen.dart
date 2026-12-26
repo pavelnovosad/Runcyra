@@ -184,12 +184,16 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        snapshot.academyName,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
+                      Semantics(
+                        header: true,
+                        headingLevel: 1,
+                        child: Text(
+                          snapshot.academyName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),

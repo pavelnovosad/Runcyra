@@ -176,6 +176,7 @@ class _Summary extends StatelessWidget {
       children: [
         Semantics(
           header: true,
+          headingLevel: 3,
           child: const Text(
             'NASAZENÁ VÝBAVA',
             style: TextStyle(

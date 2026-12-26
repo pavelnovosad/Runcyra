@@ -204,14 +204,18 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                'Taktický Závodní Plán',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
+              child: Semantics(
+                header: true,
+                headingLevel: 1,
+                child: Text(
+                  'Taktický Závodní Plán',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -225,6 +229,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(
+                    name: '/race_fueling_strategy_screen',
+                  ),
                   builder: (_) => RaceFuelingStrategyScreen(
                     distanceKm: _selectedPreset.distanceKm,
                     targetDuration: Duration(minutes: _targetMinutes),
@@ -242,6 +249,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(
+                    name: '/aero_wind_radar_screen',
+                  ),
                   builder: (_) =>
                       AeroWindRadarScreen(initialPreset: _selectedPreset),
                 ),
@@ -255,6 +265,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(
+                    name: '/track_oval_tactics_screen',
+                  ),
                   builder: (_) => const TrackOvalTacticsScreen(),
                 ),
               );
@@ -268,6 +281,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(
+                    name: '/biomechanics_lab_screen',
+                  ),
                   builder: (_) => const BiomechanicsLabScreen(),
                 ),
               );
@@ -572,31 +588,36 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
     return Expanded(
       child: Tooltip(
         message: tooltip,
-        child: InkWell(
-          onTap: () {
-            HapticService.selection();
-            setState(() => _strategy = type);
-          },
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? _brandOrange.withValues(alpha: 0.15)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isSelected ? _brandOrange : Colors.transparent,
-                width: 0.8,
+        child: Semantics(
+          button: true,
+          selected: isSelected,
+          inMutuallyExclusiveGroup: true,
+          child: InkWell(
+            onTap: () {
+              HapticService.selection();
+              setState(() => _strategy = type);
+            },
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? _brandOrange.withValues(alpha: 0.15)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected ? _brandOrange : Colors.transparent,
+                  width: 0.8,
+                ),
               ),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? _brandOrange : Colors.white60,
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? _brandOrange : Colors.white60,
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -1056,6 +1077,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(
+                    name: '/race_fueling_strategy_screen',
+                  ),
                   builder: (_) => RaceFuelingStrategyScreen(
                     distanceKm: _selectedPreset.distanceKm,
                     targetDuration: Duration(minutes: _targetMinutes),
@@ -1240,6 +1264,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(
+                    name: '/race_fueling_strategy_screen',
+                  ),
                   builder: (_) => RaceFuelingStrategyScreen(
                     distanceKm: _selectedPreset.distanceKm,
                     targetDuration: Duration(minutes: _targetMinutes),
@@ -1296,6 +1323,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(name: '/activity_recording_screen'),
               builder: (_) => ActivityRecordingScreen(
                 initialTargetPace: plan.averagePaceSecondsPerKm,
               ),

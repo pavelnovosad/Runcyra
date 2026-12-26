@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 import 'cyra_focusable_tap.dart';
 
 /// Premium glass card — the default container for grouped content.
@@ -57,8 +58,8 @@ class _CyraCardState extends State<CyraCard> {
         borderRadius: outerRadius,
         border: Border.all(
           color: _focused && isInteractive
-              ? const Color(0xFF007AFF)
-              : Colors.black.withValues(alpha: 0.06),
+              ? AppTheme.accessibleBlue
+              : Colors.black.withValues(alpha: isInteractive ? 0.16 : 0.08),
           width: _focused && isInteractive ? 2.0 : 0.8,
         ),
         boxShadow: widget.elevation == CyraElevation.e0

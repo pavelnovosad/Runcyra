@@ -111,6 +111,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     HapticService.selection();
     final outcome = await Navigator.of(context).push<RaceSimulationOutcome>(
       MaterialPageRoute<RaceSimulationOutcome>(
+        settings: const RouteSettings(name: '/race_simulator_screen'),
         builder: (context) => RaceSimulatorScreen(
           plan: RaceSimulationPlan(
             athlete: _athlete,
@@ -149,6 +150,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     HapticService.selection();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/physio_rehab_screen'),
         builder: (context) => PhysioRehabScreen(
           athlete: _athlete,
           onAthleteUpdated: (updated) {
@@ -166,6 +168,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     HapticService.selection();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/rhythm_runner_screen'),
         builder: (context) => RhythmRunnerScreen(
           athlete: _athlete,
           onAthleteUpdated: (updated) {
@@ -183,6 +186,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     HapticService.selection();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/hrv_breathing_screen'),
         builder: (context) => HrvBreathingScreen(
           onSessionCompleted: (hrvIndex, _) {
             if (!mounted) return;
@@ -243,6 +247,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     HapticService.selection();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/talent_tree_screen'),
         builder: (context) => TalentTreeScreen(
           athlete: _athlete,
           onAthleteSaved: (updated) {
@@ -260,6 +265,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     HapticService.selection();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/equipment_shop_screen'),
         builder: (context) => EquipmentShopScreen(
           initialCoins: 15000 + _athlete.prestige * 250,
           initialPrestige: _athlete.prestige,
@@ -295,13 +301,17 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
             ),
           ),
         ),
-        title: const Text(
-          'Herní svět',
-          style: TextStyle(
-            color: AppTheme.shellText,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: const Text(
+            'Herní svět',
+            style: TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+            ),
           ),
         ),
         actions: [
@@ -778,6 +788,7 @@ class _ZoneTile extends StatelessWidget {
           HapticService.selection();
           Navigator.of(context).push<void>(
             MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/achievements_screen'),
               builder: (context) => AchievementsScreen(
                 data: AchievementsData.fromGameState(
                   wins: athlete.wins,
@@ -797,6 +808,7 @@ class _ZoneTile extends StatelessWidget {
           HapticService.selection();
           Navigator.of(context).push<void>(
             MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/recipe_hub_screen'),
               builder: (context) =>
                   RecipeHubScreen(selectedDate: DateTime.now()),
             ),
@@ -810,6 +822,7 @@ class _ZoneTile extends StatelessWidget {
           HapticService.selection();
           Navigator.of(context).push<void>(
             MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/currency_vault_screen'),
               builder: (context) => const CurrencyVaultScreen(),
             ),
           );
@@ -822,6 +835,7 @@ class _ZoneTile extends StatelessWidget {
           HapticService.selection();
           Navigator.of(context).push<void>(
             MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/guild_fortress_screen'),
               builder: (context) => const GuildFortressScreen(),
             ),
           );

@@ -303,6 +303,7 @@ class _MainShellState extends State<MainShell> {
       case AppIntentActionType.startRecording:
         Navigator.of(context).push(
           MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/activity_recording_screen'),
             builder: (_) =>
                 ActivityRecordingScreen(initialActivityType: action.sport),
           ),
@@ -324,6 +325,7 @@ class _MainShellState extends State<MainShell> {
         if (!ActivityRecordingScreen.isScreenOpen) {
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/activity_recording_screen'),
               builder: (_) => const ActivityRecordingScreen(
                 initialActivityType: ActivityType.running,
               ),
@@ -457,13 +459,19 @@ class _MainShellState extends State<MainShell> {
     if (!kDebugMode || !mounted) return;
     switch (modalKey) {
       case 'settings':
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/settings_screen'),
+            builder: (_) => const SettingsScreen(),
+          ),
+        );
         break;
       case 'privacy':
         Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DataPrivacyScreen()),
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/data_privacy_screen'),
+            builder: (_) => const DataPrivacyScreen(),
+          ),
         );
         break;
       case 'paywall':
@@ -477,6 +485,7 @@ class _MainShellState extends State<MainShell> {
       case 'recording':
         Navigator.of(context).push(
           MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/activity_recording_screen'),
             builder: (_) => const ActivityRecordingScreen(),
           ),
         );
@@ -572,6 +581,9 @@ class _MainShellState extends State<MainShell> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(
+                  name: '/activity_recording_screen',
+                ),
                 builder: (_) => const ActivityRecordingScreen(),
               ),
             );
@@ -579,7 +591,10 @@ class _MainShellState extends State<MainShell> {
           onOpenCommandDeck: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const CommandDeckScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: '/command_deck_screen'),
+                builder: (_) => const CommandDeckScreen(),
+              ),
             );
           },
           onOpenTraining: () {
@@ -1316,7 +1331,10 @@ class _MainShellState extends State<MainShell> {
   void _openCommandDeck() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const CommandDeckScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/command_deck_screen'),
+        builder: (context) => const CommandDeckScreen(),
+      ),
     );
   }
 
@@ -1352,6 +1370,7 @@ class _MainShellState extends State<MainShell> {
                     children: [
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: Text(
                           _shellExperience.workspaceTitle.tr(context),
                           style: Theme.of(context).textTheme.titleLarge
@@ -1769,7 +1788,10 @@ class _MainShellState extends State<MainShell> {
       case _StarterSecondaryRoute.athletics:
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const EventHubScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/event_hub_screen'),
+            builder: (context) => const EventHubScreen(),
+          ),
         );
         break;
       case _StarterSecondaryRoute.profile:
@@ -1782,6 +1804,7 @@ class _MainShellState extends State<MainShell> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/feed_screen'),
             builder: (context) => const FeedScreen(currentUserId: 'me'),
           ),
         );

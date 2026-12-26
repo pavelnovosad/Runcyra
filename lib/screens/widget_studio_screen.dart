@@ -1196,6 +1196,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                 children: [
                                   Semantics(
                                     header: true,
+                                    headingLevel: 2,
                                     child: Text(
                                       'Edit card details'.tr(),
                                       style: Theme.of(context)
@@ -2018,6 +2019,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                           children: [
                             Semantics(
                               header: true,
+                              headingLevel: 2,
                               child: Text(
                                 'Live Glassmorphic Editor'.tr(),
                                 style: Theme.of(context).textTheme.titleLarge
@@ -2477,6 +2479,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title.tr(),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import '../services/preferences/unit_preferences_service.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
@@ -441,7 +442,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         _recordTap(cardId);
         Navigator.push(
           context,
-          MaterialPageRoute(
+          cyraPageRoute(
+            routeName: '/${card.onTapName}',
+            title: card.title,
             builder: (context) => card.builder(context, _profile),
           ),
         );
@@ -737,7 +740,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         if (card != null) {
           Navigator.push(
             context,
-            MaterialPageRoute(
+            cyraPageRoute(
+              routeName: '/${card.onTapName}',
+              title: card.title,
               builder: (context) => card.builder(context, _profile),
             ),
           );
@@ -818,27 +823,31 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: TextField(
-              controller: _searchController,
-              style: const TextStyle(
-                color: Color(0xFF1C1C1E),
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-              ),
-              cursorColor: const Color(0xFF007AFF),
-              decoration: InputDecoration(
-                hintText:
-                    'Hledat mezi ${_allCards.length}+ laboratorními moduly...',
-                hintStyle: const TextStyle(
-                  color: Color(0xFF6E6E73),
-                  fontSize: 13.5,
+            child: Semantics(
+              label: 'Hledat mezi ${_allCards.length}+ laboratorními moduly',
+              textField: true,
+              child: TextField(
+                controller: _searchController,
+                style: const TextStyle(
+                  color: Color(0xFF1C1C1E),
+                  fontSize: 14,
                   fontWeight: FontWeight.w400,
                 ),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                cursorColor: const Color(0xFF007AFF),
+                decoration: InputDecoration(
+                  hintText:
+                      'Hledat mezi ${_allCards.length}+ laboratorními moduly...',
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF6E6E73),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w400,
+                  ),
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                onChanged: _onSearchChanged,
               ),
-              onChanged: _onSearchChanged,
             ),
           ),
           ValueListenableBuilder<TextEditingValue>(
@@ -1105,7 +1114,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
           if (card != null) {
             Navigator.push(
               context,
-              MaterialPageRoute(
+              cyraPageRoute(
+                routeName: '/${card.onTapName}',
+                title: card.title,
                 builder: (context) => card.builder(context, _profile),
               ),
             );
@@ -1435,6 +1446,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
               children: [
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: const Text(
                     'Command Deck',
                     style: TextStyle(
@@ -1582,6 +1594,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/performance_lab_screen'),
             builder: (context) => PerformanceLabScreen(
               profile: profile,
               onOpenRecovery: _openProfile,
@@ -1658,21 +1671,30 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openProfile() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const ProfileScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/profile_screen'),
+        builder: (context) => const ProfileScreen(),
+      ),
     );
   }
 
   void _openSleep() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const SleepCommandCenterScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/sleep_command_center_screen'),
+        builder: (context) => const SleepCommandCenterScreen(),
+      ),
     );
   }
 
   void _openCycle() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const CycleCommandCenterScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/cycle_command_center_screen'),
+        builder: (context) => const CycleCommandCenterScreen(),
+      ),
     );
   }
 
@@ -1680,11 +1702,15 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/nutrition_command_center_screen'),
         builder: (context) => NutritionCommandCenterScreen(
           onOpenLog: () {
-            Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const NutritionScreen()));
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                settings: const RouteSettings(name: '/nutrition_screen'),
+                builder: (_) => const NutritionScreen(),
+              ),
+            );
           },
         ),
       ),
@@ -1695,6 +1721,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/recipe_hub_screen'),
         builder: (context) => RecipeHubScreen(selectedDate: DateTime.now()),
       ),
     );
@@ -1704,6 +1731,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/add_food_screen'),
         builder: (context) => AddFoodScreen(
           selectedDate: DateTime.now(),
           category: NutritionCategory.meal,
@@ -1717,6 +1745,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/barcode_scanner_screen'),
         builder: (context) =>
             const BarcodeScannerScreen(category: NutritionCategory.meal),
       ),
@@ -1727,6 +1756,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/custom_food_screen'),
         builder: (context) =>
             const CustomFoodScreen(category: NutritionCategory.meal),
       ),
@@ -1737,6 +1767,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/recipe_builder_screen'),
         builder: (context) =>
             const RecipeBuilderScreen(category: NutritionCategory.meal),
       ),
@@ -1746,35 +1777,50 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openIntakeRecommendation() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const RecommendationScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/recommendation_screen'),
+        builder: (context) => const RecommendationScreen(),
+      ),
     );
   }
 
   void _openNutritionTips() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const NutritionTipsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/nutrition_tips_screen'),
+        builder: (context) => const NutritionTipsScreen(),
+      ),
     );
   }
 
   void _openTrainingPlan() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const TrainingPlanScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/training_plan_screen'),
+        builder: (context) => const TrainingPlanScreen(),
+      ),
     );
   }
 
   void _openZoneCalibration() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const ZoneCalibrationScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/zone_calibration_screen'),
+        builder: (context) => const ZoneCalibrationScreen(),
+      ),
     );
   }
 
   void _openActivityRecorder() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const ActivityRecordingScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/activity_recording_screen'),
+        builder: (context) => const ActivityRecordingScreen(),
+      ),
     );
   }
 
@@ -1782,6 +1828,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/add_edit_training_session_screen',
+        ),
         builder: (context) => const AddEditTrainingSessionScreen(),
       ),
     );
@@ -1790,7 +1839,10 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openTrainingCalendar() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const TrainingCalendarScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/training_calendar_screen'),
+        builder: (context) => const TrainingCalendarScreen(),
+      ),
     );
   }
 
@@ -1798,6 +1850,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/glucose_command_center_screen'),
         builder: (context) => const GlucoseCommandCenterScreen(),
       ),
     );
@@ -1806,7 +1859,10 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openHabits() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const HabitsCommandScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/habits_command_screen'),
+        builder: (context) => const HabitsCommandScreen(),
+      ),
     );
   }
 
@@ -1818,6 +1874,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/challenge_control_center_screen'),
         builder: (context) => ChallengeControlCenterScreen(profile: profile),
       ),
     );
@@ -1831,6 +1888,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/athlete_academy_screen'),
         builder: (context) => AthleteAcademyScreen(profile: profile),
       ),
     );
@@ -1882,6 +1940,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/athlete_spotlight_screen'),
         builder: (context) => AthleteSpotlightScreen(entry: entry),
       ),
     );
@@ -1898,6 +1957,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/meet_radar_screen'),
         builder: (context) => MeetRadarScreen(
           entries: entries,
           onOpenAthlete: _openAthleteSpotlight,
@@ -1919,6 +1979,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/event_hub_screen'),
         builder: (context) => EventHubScreen(
           entries: entries,
           scheduledSessions: _sessions,
@@ -1940,6 +2001,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/fantasy_athletics_screen'),
         builder: (context) => FantasyAthleticsScreen(
           entries: entries,
           discipline: _resolveAthleticsDiscipline(identity.focusEvent),
@@ -2035,6 +2097,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/athletics_leaderboard_screen'),
         builder: (context) => AthleticsLeaderboardScreen(
           entries: entries,
           discipline: _resolveAthleticsDiscipline(identity.focusEvent),
@@ -2097,6 +2160,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/athletics_watchlist_screen'),
         builder: (context) => AthleticsWatchlistScreen(
           entries: followedEntries,
           discipline: _resolveAthleticsDiscipline(identity.focusEvent),
@@ -2123,6 +2187,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/protocol_command_center_screen'),
         builder: (context) => ProtocolCommandCenterScreen(profile: profile),
       ),
     );
@@ -2136,6 +2201,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/plan_acknowledgment_command_screen',
+        ),
         builder: (context) => PlanAcknowledgmentCommandScreen(profile: profile),
       ),
     );
@@ -2149,6 +2217,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/forecast_command_center_screen'),
         builder: (context) => ForecastCommandCenterScreen(profile: profile),
       ),
     );
@@ -2162,6 +2231,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/scenario_command_center_screen'),
         builder: (context) => ScenarioCommandCenterScreen(profile: profile),
       ),
     );
@@ -2175,6 +2245,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/adaptive_setup_command_screen'),
         builder: (context) => AdaptiveSetupCommandScreen(profile: profile),
       ),
     );
@@ -2188,6 +2259,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/day_planner_command_screen'),
         builder: (context) => DayPlannerCommandScreen(profile: profile),
       ),
     );
@@ -2201,6 +2273,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/weekly_autopilot_command_screen'),
         builder: (context) => WeeklyAutopilotCommandScreen(profile: profile),
       ),
     );
@@ -2214,6 +2287,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/adaptive_alert_command_screen'),
         builder: (context) => AdaptiveAlertCommandScreen(profile: profile),
       ),
     );
@@ -2227,6 +2301,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/adaptive_alert_routing_command_screen',
+        ),
         builder: (context) =>
             AdaptiveAlertRoutingCommandScreen(profile: profile),
       ),
@@ -2241,6 +2318,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/weekly_operating_system_screen'),
         builder: (context) => WeeklyOperatingSystemScreen(profile: profile),
       ),
     );
@@ -2254,6 +2332,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/client_plan_export_screen'),
         builder: (context) => ClientPlanExportScreen(profile: profile),
       ),
     );
@@ -2267,6 +2346,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/coach_weekly_orchestration_screen',
+        ),
         builder: (context) => CoachWeeklyOrchestrationScreen(profile: profile),
       ),
     );
@@ -2281,6 +2363,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/social_hub_screen'),
         builder: (context) => SocialHubScreen(
           social: social,
           challenges: challenges,
@@ -2317,6 +2400,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/community_command_center_screen'),
         builder: (context) => CommunityCommandCenterScreen(
           profile: profile,
           onOpenReviewInbox: _openReviewInbox,
@@ -2333,6 +2417,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/review_inbox_command_screen'),
         builder: (context) => ReviewInboxCommandScreen(profile: profile),
       ),
     );
@@ -2346,6 +2431,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/resource_vault_command_screen'),
         builder: (context) => ResourceVaultCommandScreen(profile: profile),
       ),
     );
@@ -2359,6 +2445,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/health_records_vault_screen'),
         builder: (context) => HealthRecordsVaultScreen(profile: profile),
       ),
     );
@@ -2383,6 +2470,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/wellness_detail_screen'),
         builder: (context) => WellnessDetailScreen(
           snapshot: snapshot,
           sources: sources,
@@ -2397,6 +2485,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/device_signal_command_screen'),
         builder: (context) => DeviceSignalCommandScreen(onUpdated: _load),
       ),
     );
@@ -2408,6 +2497,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: const TextStyle(
@@ -2451,6 +2541,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/widget_studio_screen'),
         builder: (context) => WidgetStudioScreen(profile: profile),
       ),
     );
@@ -2488,6 +2579,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/shareable_athlete_cards_screen'),
         builder: (context) => ShareableAthleteCardsScreen(
           cards: cards,
           athleteName: profile.name,
@@ -2501,6 +2593,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/feed_screen'),
         builder: (context) => const FeedScreen(currentUserId: 'me'),
       ),
     );
@@ -2509,7 +2602,10 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openNewsroom() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const NewsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/news_screen'),
+        builder: (context) => const NewsScreen(),
+      ),
     );
   }
 
@@ -2526,6 +2622,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/news_watchlist_screen'),
         builder: (context) => NewsWatchlistScreen(
           savedArticles: savedArticles,
           onOpenArticle: _openNewsArticle,
@@ -2546,18 +2643,21 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
     final session = latestSession.first;
     final summary = _activityStorytellingService.build(session);
-    final distanceLabel = session.distance.toStringAsFixed(
-      session.distance >= 10 ? 0 : 1,
+    final units = UnitPreferencesService.instance;
+    final distanceLabel = units.formatDistance(
+      session.distance,
+      decimals: session.distance >= 10 ? 0 : 1,
     );
     final metadataLine =
         '${DateFormat.yMMMd().format(session.dateTime)} · '
         '${session.activityType.displayName} · '
-        '$distanceLabel km · '
+        '$distanceLabel · '
         '${session.duration.inMinutes} min';
 
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/post_session_story_screen'),
         builder: (context) => PostSessionStoryScreen(
           label: summary.label,
           headline: summary.meaningHeadline,
@@ -2575,6 +2675,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(
+                  name: '/training_session_detail_screen',
+                ),
                 builder: (context) =>
                     TrainingSessionDetailScreen(session: session),
               ),
@@ -2604,6 +2707,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/streak_meaning_screen'),
         builder: (context) => StreakMeaningScreen(
           snapshot: snapshot,
           onOpenTraining: () {
@@ -2675,7 +2779,10 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openMapConquest() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const MapScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/map_screen'),
+        builder: (context) => const MapScreen(),
+      ),
     );
   }
 
@@ -2814,6 +2921,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/career_hub_screen'),
         builder: (context) => CareerHubScreen(athleteName: athlete.name),
       ),
     );
@@ -2827,6 +2935,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/training_screen'),
         builder: (context) => TrainingScreen(
           energy: athlete.energy,
           morale: athlete.morale,
@@ -2846,6 +2955,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/calendar_screen'),
         builder: (context) =>
             CalendarScreen(data: _buildSeasonCalendarData(athlete)),
       ),
@@ -2860,6 +2970,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/daily_challenges_screen'),
         builder: (context) => DailyChallengesScreen(
           challenges: _buildDailyChallengesSeed(athlete),
         ),
@@ -2875,6 +2986,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/unity_world_screen'),
         builder: (context) => UnityWorldScreen(
           athlete: athlete,
           initialAtmosphereKey: _campusAtmosphereKeyNow(),
@@ -2911,6 +3023,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/meet_lobby_screen'),
         builder: (context) => MeetLobbyScreen(
           data: MeetLobbyData(
             meetId: _slugify('${meetName}_${athlete.seasonWeek}'),
@@ -2949,6 +3062,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/stats_screen'),
         builder: (context) =>
             StatsScreen(data: _buildAthleteStatsData(athlete, leaderboard)),
       ),
@@ -2963,6 +3077,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/sponsor_screen'),
         builder: (context) => SponsorScreen(
           state: SponsorState(
             contractId: '',
@@ -2986,6 +3101,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/achievements_screen'),
         builder: (context) => AchievementsScreen(
           data: AchievementsData.fromGameState(
             wins: athlete.wins,
@@ -3006,6 +3122,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/talent_tree_screen'),
         builder: (context) => TalentTreeScreen(athlete: athlete),
       ),
     );
@@ -3019,6 +3136,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/physio_rehab_screen'),
         builder: (context) => PhysioRehabScreen(athlete: athlete),
       ),
     );
@@ -3032,6 +3150,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/rhythm_runner_screen'),
         builder: (context) => RhythmRunnerScreen(athlete: athlete),
       ),
     );
@@ -3193,6 +3312,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/race_companion_screen'),
         builder: (context) => RaceCompanionScreen(
           companion: brief.raceCompanion,
           onPrimaryAction: () {
@@ -3212,6 +3332,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/season_journey_screen'),
         builder: (context) => SeasonJourneyScreen(
           title: brief.headline,
           subtitle:
@@ -3339,6 +3460,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/equipment_shop_screen'),
         builder: (context) => EquipmentShopScreen(
           initialCoins: 0,
           initialPrestige: athlete.prestige,

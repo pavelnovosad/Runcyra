@@ -617,6 +617,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                         children: [
                           Semantics(
                             header: true,
+                            headingLevel: 2,
                             child: const Text(
                               'Historie silových tréninků',
                               style: TextStyle(
@@ -1710,6 +1711,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                             const SizedBox(height: 4),
                             Semantics(
                               header: true,
+                              headingLevel: 2,
                               child: Text(
                                 fullName,
                                 style: const TextStyle(

@@ -216,13 +216,17 @@ class _SupercompensationTaperScreenState
   Widget build(BuildContext context) {
     return AppSectionScaffold(
       variant: AppBackgroundVariant.energy,
-      title: Text(
-        'AI Supercompensation'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'AI Supercompensation'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(
@@ -704,6 +708,8 @@ class _SupercompensationTaperScreenState
   Widget _buildStrategyButton(int index, String label) {
     final isSelected = _selectedStrategy == index;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() {

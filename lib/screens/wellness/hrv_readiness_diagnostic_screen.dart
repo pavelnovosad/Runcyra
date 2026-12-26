@@ -265,13 +265,17 @@ class _HrvReadinessDiagnosticScreenState
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Ranní HRV Diagnostika',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
+            Semantics(
+              header: true,
+              headingLevel: 1,
+              child: const Text(
+                'Ranní HRV Diagnostika',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                ),
               ),
             ),
             Text(

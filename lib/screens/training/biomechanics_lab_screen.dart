@@ -96,16 +96,20 @@ class _BiomechanicsLabScreenState extends State<BiomechanicsLabScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Laboratoř Běžecké Dynamiky',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                  letterSpacing: -0.2,
+            Expanded(
+              child: Semantics(
+                header: true,
+                headingLevel: 1,
+                child: const Text(
+                  'Laboratoř Běžecké Dynamiky',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    letterSpacing: -0.2,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -473,24 +477,29 @@ class _BiomechanicsLabScreenState extends State<BiomechanicsLabScreen> {
 
   Widget _buildToggleChip(String label, int mode) {
     final isSelected = _footViewMode == mode;
-    return InkWell(
-      onTap: () {
-        HapticService.selection();
-        setState(() => _footViewMode = mode);
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected ? _accentSky : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.black : const Color(0xFF8E8E93),
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          setState(() => _footViewMode = mode);
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: isSelected ? _accentSky : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.black : const Color(0xFF8E8E93),
+              fontSize: 11,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -499,34 +508,38 @@ class _BiomechanicsLabScreenState extends State<BiomechanicsLabScreen> {
 
   Widget _buildZoneInspectChip(String key, String label) {
     final isSelected = _selectedZoneKey == key;
-    return InkWell(
-      onTap: () {
-        HapticService.selection();
-        setState(() {
-          _selectedZoneKey = isSelected ? null : key;
-        });
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? _accentSky.withValues(alpha: 0.20)
-              : Colors.white.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          setState(() {
+            _selectedZoneKey = isSelected ? null : key;
+          });
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
             color: isSelected
-                ? _accentSky
-                : Colors.white.withValues(alpha: 0.08),
-            width: 0.8,
+                ? _accentSky.withValues(alpha: 0.20)
+                : Colors.white.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected
+                  ? _accentSky
+                  : Colors.white.withValues(alpha: 0.08),
+              width: 0.8,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? _accentSky : const Color(0xFF8E8E93),
-            fontSize: 10.5,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? _accentSky : const Color(0xFF8E8E93),
+              fontSize: 10.5,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+            ),
           ),
         ),
       ),

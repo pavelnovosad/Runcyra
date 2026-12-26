@@ -216,13 +216,17 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
           unselectedLabelColor: _textMuted,
           labelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
         ),
-        title: Text(
-          'Aero & Running Economy'.tr(),
-          style: const TextStyle(
-            color: AppTheme.shellText,
-            fontWeight: FontWeight.w900,
-            fontSize: 20,
-            letterSpacing: 0.5,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'Aero & Running Economy'.tr(),
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontWeight: FontWeight.w900,
+              fontSize: 20,
+              letterSpacing: 0.5,
+            ),
           ),
         ),
         body: TabBarView(
@@ -1134,59 +1138,77 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
             ),
             child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: _selectedInjury,
-                hint: Text(
-                  'Žádné zranění (Optimální běh)',
-                  style: const TextStyle(color: _textWhite, fontSize: 12),
+              child: Semantics(
+                label: 'Injury'.tr(),
+                child: DropdownButton<String>(
+                  value: _selectedInjury,
+                  hint: Text(
+                    'Žádné zranění (Optimální běh)',
+                    style: const TextStyle(color: _textWhite, fontSize: 12),
+                  ),
+                  dropdownColor: AppTheme.primaryLightGray,
+                  icon: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: _neonCyan,
+                  ),
+                  items: [
+                    DropdownMenuItem<String>(
+                      value: null,
+                      child: Text(
+                        'Žádné zranění (Optimální běh)',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DropdownMenuItem<String>(
+                      value: 'knee',
+                      child: Text(
+                        'Bolest kolene (Knee Strain)'.tr(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DropdownMenuItem<String>(
+                      value: 'achilles',
+                      child: Text(
+                        'Bolest achilovky (Achilles Soreness)'.tr(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DropdownMenuItem<String>(
+                      value: 'ankle',
+                      child: Text(
+                        'Nestabilita kotníku (Ankle Instability)',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    DropdownMenuItem<String>(
+                      value: 'hip',
+                      child: Text(
+                        'Tuhost kyčlí (Hip Stiffness)',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    setState(() {
+                      _selectedInjury = val;
+                    });
+                  },
                 ),
-                dropdownColor: AppTheme.primaryLightGray,
-                icon: const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: _neonCyan,
-                ),
-                items: [
-                  DropdownMenuItem<String>(
-                    value: null,
-                    child: Text(
-                      'Žádné zranění (Optimální běh)',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                  DropdownMenuItem<String>(
-                    value: 'knee',
-                    child: Text(
-                      'Bolest kolene (Knee Strain)'.tr(),
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                  DropdownMenuItem<String>(
-                    value: 'achilles',
-                    child: Text(
-                      'Bolest achilovky (Achilles Soreness)'.tr(),
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                  DropdownMenuItem<String>(
-                    value: 'ankle',
-                    child: Text(
-                      'Nestabilita kotníku (Ankle Instability)',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                  DropdownMenuItem<String>(
-                    value: 'hip',
-                    child: Text(
-                      'Tuhost kyčlí (Hip Stiffness)',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                ],
-                onChanged: (val) {
-                  setState(() {
-                    _selectedInjury = val;
-                  });
-                },
               ),
             ),
           ),
@@ -1464,39 +1486,42 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                           ),
                         ),
                         child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _simulatedShoeAId,
-                            isExpanded: true,
-                            dropdownColor: AppTheme.primaryLightGray,
-                            icon: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: _neonCyan,
-                              size: 16,
-                            ),
-                            items: runningShoes.map((shoe) {
-                              return DropdownMenuItem<String>(
-                                value: shoe.id,
-                                child: Text(
-                                  shoe.name,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
+                          child: Semantics(
+                            label: 'BOTA A'.tr(),
+                            child: DropdownButton<String>(
+                              value: _simulatedShoeAId,
+                              isExpanded: true,
+                              dropdownColor: AppTheme.primaryLightGray,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: _neonCyan,
+                                size: 16,
+                              ),
+                              items: runningShoes.map((shoe) {
+                                return DropdownMenuItem<String>(
+                                  value: shoe.id,
+                                  child: Text(
+                                    shoe.name,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (val) {
-                              setState(() {
-                                _simulatedShoeAId = val;
-                                // Avoid choosing same shoe
-                                if (_simulatedShoeAId == _simulatedShoeBId) {
-                                  _simulatedShoeBId = runningShoes
-                                      .firstWhere((s) => s.id != val)
-                                      .id;
-                                }
-                              });
-                            },
+                                );
+                              }).toList(),
+                              onChanged: (val) {
+                                setState(() {
+                                  _simulatedShoeAId = val;
+                                  // Avoid choosing same shoe
+                                  if (_simulatedShoeAId == _simulatedShoeBId) {
+                                    _simulatedShoeBId = runningShoes
+                                        .firstWhere((s) => s.id != val)
+                                        .id;
+                                  }
+                                });
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -1529,39 +1554,42 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                           ),
                         ),
                         child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _simulatedShoeBId,
-                            isExpanded: true,
-                            dropdownColor: AppTheme.primaryLightGray,
-                            icon: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: _neonCyan,
-                              size: 16,
-                            ),
-                            items: runningShoes.map((shoe) {
-                              return DropdownMenuItem<String>(
-                                value: shoe.id,
-                                child: Text(
-                                  shoe.name,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
+                          child: Semantics(
+                            label: 'BOTA B'.tr(),
+                            child: DropdownButton<String>(
+                              value: _simulatedShoeBId,
+                              isExpanded: true,
+                              dropdownColor: AppTheme.primaryLightGray,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: _neonCyan,
+                                size: 16,
+                              ),
+                              items: runningShoes.map((shoe) {
+                                return DropdownMenuItem<String>(
+                                  value: shoe.id,
+                                  child: Text(
+                                    shoe.name,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (val) {
-                              setState(() {
-                                _simulatedShoeBId = val;
-                                // Avoid choosing same shoe
-                                if (_simulatedShoeBId == _simulatedShoeAId) {
-                                  _simulatedShoeAId = runningShoes
-                                      .firstWhere((s) => s.id != val)
-                                      .id;
-                                }
-                              });
-                            },
+                                );
+                              }).toList(),
+                              onChanged: (val) {
+                                setState(() {
+                                  _simulatedShoeBId = val;
+                                  // Avoid choosing same shoe
+                                  if (_simulatedShoeBId == _simulatedShoeAId) {
+                                    _simulatedShoeAId = runningShoes
+                                        .firstWhere((s) => s.id != val)
+                                        .id;
+                                  }
+                                });
+                              },
+                            ),
                           ),
                         ),
                       ),

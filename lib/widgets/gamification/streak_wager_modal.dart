@@ -117,6 +117,7 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                     children: [
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: const Text(
                           'Sázka na disciplínu',
                           style: TextStyle(
@@ -159,6 +160,8 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                 final isSelected = _selectedWorkouts == count;
                 return Expanded(
                   child: CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       HapticService.selection();
                       setState(() => _selectedWorkouts = count);
@@ -233,6 +236,8 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
 
                 return Expanded(
                   child: CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: affordable
                         ? () {
                             HapticService.selection();

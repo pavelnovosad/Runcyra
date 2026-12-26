@@ -153,13 +153,17 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.wellness,
       hueShift: 0.67,
-      title: Text(
-        'VO2 Max & Aerobic Threshold'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'VO2 Max & Aerobic Threshold'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(

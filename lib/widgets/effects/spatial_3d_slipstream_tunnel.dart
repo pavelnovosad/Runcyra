@@ -410,36 +410,41 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
 
   Widget _buildWindTypeChip(String title, SlipstreamWindType type) {
     final isSelected = _currentWindType == type;
-    return InkWell(
-      onTap: () {
-        HapticService.selection();
-        setState(() => _currentWindType = type);
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF00D1FA).withValues(alpha: 0.22)
-              : const Color(0xFF1E293B).withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          setState(() => _currentWindType = type);
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
             color: isSelected
-                ? const Color(0xFF00D1FA)
-                : Colors.white.withValues(alpha: 0.1),
-            width: isSelected ? 1.2 : 0.8,
+                ? const Color(0xFF00D1FA).withValues(alpha: 0.22)
+                : const Color(0xFF1E293B).withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF00D1FA)
+                  : Colors.white.withValues(alpha: 0.1),
+              width: isSelected ? 1.2 : 0.8,
+            ),
           ),
-        ),
-        child: Center(
-          widthFactor: 1.0,
-          heightFactor: 1.0,
-          child: Text(
-            title,
-            style: TextStyle(
-              color: isSelected ? const Color(0xFF00D1FA) : Colors.white60,
-              fontSize: 9.5,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+          child: Center(
+            widthFactor: 1.0,
+            heightFactor: 1.0,
+            child: Text(
+              title,
+              style: TextStyle(
+                color: isSelected ? const Color(0xFF00D1FA) : Colors.white60,
+                fontSize: 9.5,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              ),
             ),
           ),
         ),

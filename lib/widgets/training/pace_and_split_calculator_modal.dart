@@ -134,6 +134,7 @@ class _PaceAndSplitCalculatorModalState
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: const Text(
                       'Kalkulačka tempa & mezičasů',
                       style: TextStyle(
@@ -532,6 +533,8 @@ class _PaceAndSplitCalculatorModalState
     final isSelected = _strategy == strategy;
     return Expanded(
       child: CyraFocusableTap(
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           HapticFeedback.selectionClick();
           setState(() => _strategy = strategy);
@@ -694,6 +697,9 @@ class _PaceAndSplitCalculatorModalState
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(
+                      name: '/activity_recording_screen',
+                    ),
                     builder: (_) => ActivityRecordingScreen(
                       initialTargetPace: _paceSecondsPerKm,
                     ),

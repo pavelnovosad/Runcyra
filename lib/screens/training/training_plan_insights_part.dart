@@ -4773,6 +4773,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       'Readiness check-in'.tr(),
                       style: const TextStyle(
@@ -4967,6 +4968,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       plannedWorkout.title,
                       style: const TextStyle(
@@ -5290,6 +5292,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                 const SizedBox(height: 18),
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     bucket.title,
                     style: const TextStyle(
@@ -6615,6 +6618,8 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
     return Theme(
       data: ThemeData.light(),
       child: CyraFocusableTap(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           HapticService.selection();
           onTap();
@@ -7242,6 +7247,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                     builder: (dialogCtx) => AlertDialog(
                       title: Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: Text('Delete race event?'.tr(dialogCtx)),
                       ),
                       content: Text(existing.name),

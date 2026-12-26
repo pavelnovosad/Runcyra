@@ -431,6 +431,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                     Expanded(
                       child: Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: const Text(
                           'Rotace běžecké obuvi',
                           style: TextStyle(

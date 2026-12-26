@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
 
 enum CyraBadgeVariant { glow, outline, subtle, solid }
@@ -91,6 +92,9 @@ class _CyraBadgeState extends State<CyraBadge>
   Widget build(BuildContext context) {
     final accent = widget.accent ?? AppElevation.defaultGlow;
     final bool reduced = AppMotion.reduced(context);
+    final Color baseSurface = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF1C1C1E)
+        : Colors.white;
 
     Color bg;
     Border? border;
@@ -100,7 +104,13 @@ class _CyraBadgeState extends State<CyraBadge>
     switch (widget.variant) {
       case CyraBadgeVariant.glow:
         bg = accent.withValues(alpha: 0.16);
-        border = Border.all(color: accent.withValues(alpha: 0.6), width: 1);
+        final effectiveBg = Color.alphaBlend(bg, baseSurface);
+        final borderColor = AppTheme.ensureContrast(
+          accent,
+          baseSurface,
+          minRatio: 3.0,
+        );
+        border = Border.all(color: borderColor, width: 1);
         shadows = [
           BoxShadow(
             color: accent.withValues(alpha: 0.35),
@@ -108,13 +118,18 @@ class _CyraBadgeState extends State<CyraBadge>
             spreadRadius: -2,
           ),
         ];
-        fg = accent;
+        fg = AppTheme.ensureContrast(accent, effectiveBg, minRatio: 4.5);
         break;
       case CyraBadgeVariant.outline:
         bg = Colors.transparent;
-        border = Border.all(color: accent.withValues(alpha: 0.45), width: 1);
+        final borderColor = AppTheme.ensureContrast(
+          accent,
+          baseSurface,
+          minRatio: 3.0,
+        );
+        border = Border.all(color: borderColor, width: 1);
         shadows = null;
-        fg = accent;
+        fg = AppTheme.ensureContrast(accent, baseSurface, minRatio: 4.5);
         break;
       case CyraBadgeVariant.solid:
         bg = accent;
@@ -126,15 +141,26 @@ class _CyraBadgeState extends State<CyraBadge>
             offset: const Offset(0, 2),
           ),
         ];
-        final isLightAccent =
-            ThemeData.estimateBrightnessForColor(accent) == Brightness.light;
-        fg = isLightAccent ? const Color(0xFF1C1C1E) : Colors.white;
+        const darkInk = Color(0xFF1C1C1E);
+        fg =
+            AppTheme.contrastRatio(Colors.white, accent) >=
+                AppTheme.contrastRatio(darkInk, accent)
+            ? Colors.white
+            : darkInk;
         break;
       case CyraBadgeVariant.subtle:
         bg = accent.withValues(alpha: 0.10);
-        border = Border.all(color: accent.withValues(alpha: 0.22), width: 1);
+        final effectiveBg = Color.alphaBlend(bg, baseSurface);
+        border = Border.all(
+          color: AppTheme.ensureContrast(
+            accent,
+            baseSurface,
+            minRatio: 3.0,
+          ).withValues(alpha: 0.65),
+          width: 1,
+        );
         shadows = null;
-        fg = accent;
+        fg = AppTheme.ensureContrast(accent, effectiveBg, minRatio: 4.5);
         break;
     }
 
@@ -150,7 +176,7 @@ class _CyraBadgeState extends State<CyraBadge>
         color: bg,
         borderRadius: BorderRadius.circular(9999),
         border: _focused && widget.onTap != null
-            ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
+            ? Border.all(color: AppTheme.accessibleBlue, width: 2.0)
             : border,
         boxShadow: shadows,
       ),

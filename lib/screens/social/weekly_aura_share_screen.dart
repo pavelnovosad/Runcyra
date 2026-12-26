@@ -225,13 +225,17 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.social,
       hueShift: 0.75,
-      title: const Text(
-        'Týdenní Bio-Aura',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Týdenní Bio-Aura',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(
@@ -836,21 +840,23 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  Switch.adaptive(
-                                    value: _showReferralWatermark,
-                                    activeThumbColor: activeColor,
-                                    activeTrackColor: activeColor.withValues(
-                                      alpha: 0.5,
+                                  Semantics(
+                                    label: 'VIROVÝ VODOZNAK A REFERRAL QR',
+                                    child: Switch.adaptive(
+                                      value: _showReferralWatermark,
+                                      activeThumbColor: activeColor,
+                                      activeTrackColor: activeColor.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      inactiveThumbColor: _textMuted,
+                                      inactiveTrackColor: Colors.white
+                                          .withValues(alpha: 0.05),
+                                      onChanged: (val) {
+                                        setState(() {
+                                          _showReferralWatermark = val;
+                                        });
+                                      },
                                     ),
-                                    inactiveThumbColor: _textMuted,
-                                    inactiveTrackColor: Colors.white.withValues(
-                                      alpha: 0.05,
-                                    ),
-                                    onChanged: (val) {
-                                      setState(() {
-                                        _showReferralWatermark = val;
-                                      });
-                                    },
                                   ),
                                 ],
                               ),
@@ -1065,6 +1071,8 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
   Widget _buildAuraButton(int index, String label, Color color) {
     final isSelected = _selectedAuraType == index;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() {

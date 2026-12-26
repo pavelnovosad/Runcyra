@@ -962,6 +962,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               const SizedBox(height: 2),
                               Semantics(
                                 header: true,
+                                headingLevel: 2,
                                 child: Text(
                                   distanceLabel,
                                   style: const TextStyle(
@@ -1214,6 +1215,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                 plan.averagePaceSecondsPerKm / 60.0;
                             Navigator.of(context).push(
                               MaterialPageRoute(
+                                settings: const RouteSettings(
+                                  name: '/activity_recording_screen',
+                                ),
                                 builder: (_) => ActivityRecordingScreen(
                                   initialTargetPace: targetPaceMinPerKm,
                                 ),

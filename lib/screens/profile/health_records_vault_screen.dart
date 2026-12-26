@@ -122,6 +122,7 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Health Records'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -538,6 +539,7 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

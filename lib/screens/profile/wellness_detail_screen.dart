@@ -95,13 +95,17 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              'Recovery Dashboard'.tr(),
-              style: const TextStyle(
-                color: _textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
+            Semantics(
+              header: true,
+              headingLevel: 1,
+              child: Text(
+                'Recovery Dashboard'.tr(),
+                style: const TextStyle(
+                  color: _textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                ),
               ),
             ),
           ],
@@ -406,6 +410,8 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
           final isSelected = _visibleDays == days;
           return Expanded(
             child: CyraFocusableTap(
+              selected: isSelected,
+              inMutuallyExclusiveGroup: true,
               onTap: () {
                 if (!isSelected) {
                   HapticFeedback.lightImpact();
@@ -589,6 +595,7 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                 children: WellnessService.availableTags.map((tag) {
                   final selected = _selectedTags.contains(tag);
                   return CyraFocusableTap(
+                    selected: selected,
                     onTap: () {
                       HapticFeedback.selectionClick();
                       setState(() {
@@ -632,45 +639,49 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                 }).toList(),
               ),
               const SizedBox(height: 14),
-              TextField(
-                controller: _noteController,
-                minLines: 3,
-                maxLines: 5,
-                style: const TextStyle(
-                  color: _textPrimary,
-                  fontSize: 14,
-                  height: 1.4,
-                ),
-                decoration: InputDecoration(
-                  hintText:
-                      'Example: late dinner, tough work day, felt sore, slept in, easy run felt harder than usual...'
-                          .tr(),
-                  filled: true,
-                  fillColor: _cardElevated,
-                  hintStyle: const TextStyle(
-                    color: _textTertiary,
-                    fontSize: 13,
+              Semantics(
+                label: 'Wellness note',
+                textField: true,
+                child: TextField(
+                  controller: _noteController,
+                  minLines: 3,
+                  maxLines: 5,
+                  style: const TextStyle(
+                    color: _textPrimary,
+                    fontSize: 14,
+                    height: 1.4,
                   ),
-                  contentPadding: const EdgeInsets.all(14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: _borderColor,
-                      width: 0.5,
+                  decoration: InputDecoration(
+                    hintText:
+                        'Example: late dinner, tough work day, felt sore, slept in, easy run felt harder than usual...'
+                            .tr(),
+                    filled: true,
+                    fillColor: _cardElevated,
+                    hintStyle: const TextStyle(
+                      color: _textTertiary,
+                      fontSize: 13,
                     ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: _borderColor,
-                      width: 0.5,
+                    contentPadding: const EdgeInsets.all(14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: _borderColor,
+                        width: 0.5,
+                      ),
                     ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: palette.accent.withValues(alpha: 0.60),
-                      width: 1,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: _borderColor,
+                        width: 0.5,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: palette.accent.withValues(alpha: 0.60),
+                        width: 1,
+                      ),
                     ),
                   ),
                 ),

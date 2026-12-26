@@ -84,13 +84,17 @@ class _AiAutopilotScreenState extends State<AiAutopilotScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.training,
       hueShift: 0.12,
-      title: Text(
-        'AI Autopilot Plan'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'AI Autopilot Plan'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       extendBodyBehindAppBar: false,
@@ -145,20 +149,23 @@ class _AiAutopilotScreenState extends State<AiAutopilotScreen>
                               letterSpacing: 0.8,
                             ),
                           ),
-                          Switch.adaptive(
-                            activeThumbColor: _neonCyan,
-                            value: _isAutopilotEnabled,
-                            onChanged: (val) {
-                              HapticService.light();
-                              setState(() {
-                                _isAutopilotEnabled = val;
-                                if (!_isAutopilotEnabled) {
-                                  _strainBudget = 16.0; // Manual baseline
-                                } else {
-                                  _recalculateStrainBudget();
-                                }
-                              });
-                            },
+                          Semantics(
+                            label: 'STATUS AI AUTOPILOTA'.tr(),
+                            child: Switch.adaptive(
+                              activeThumbColor: _neonCyan,
+                              value: _isAutopilotEnabled,
+                              onChanged: (val) {
+                                HapticService.light();
+                                setState(() {
+                                  _isAutopilotEnabled = val;
+                                  if (!_isAutopilotEnabled) {
+                                    _strainBudget = 16.0; // Manual baseline
+                                  } else {
+                                    _recalculateStrainBudget();
+                                  }
+                                });
+                              },
+                            ),
                           ),
                         ],
                       ),

@@ -728,7 +728,10 @@ class _SportsIntelligenceReportsScreenState
       onPressed: () {
         HapticService.selection();
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (context) => const AiCoachChatScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/ai_coach_chat_screen'),
+            builder: (context) => const AiCoachChatScreen(),
+          ),
         );
       },
     );

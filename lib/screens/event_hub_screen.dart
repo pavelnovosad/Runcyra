@@ -234,6 +234,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
     }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/athlete_spotlight_screen'),
         builder: (context) => AthleteSpotlightScreen(entry: entry!),
       ),
     );
@@ -805,14 +806,19 @@ class _EventHubScreenState extends State<EventHubScreen> {
               ),
             ),
           ),
-          Switch.adaptive(
-            activeThumbColor: AppTheme.cyanAccent,
-            value: _filterByDiscipline,
-            onChanged: (val) {
-              setState(() {
-                _filterByDiscipline = val;
-              });
-            },
+          Semantics(
+            label: 'Show only matches for: {discipline}'.trWith({
+              'discipline': widget.discipline,
+            }),
+            child: Switch.adaptive(
+              activeThumbColor: AppTheme.cyanAccent,
+              value: _filterByDiscipline,
+              onChanged: (val) {
+                setState(() {
+                  _filterByDiscipline = val;
+                });
+              },
+            ),
           ),
         ],
       ),

@@ -126,6 +126,7 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
               const SizedBox(height: 12),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   'Sleep & Circadian Rhythm'.tr(),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -149,6 +150,7 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
             const Spacer(),
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 'Sleep & Circadian Rhythm'.tr(),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -688,6 +690,7 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

@@ -305,6 +305,7 @@ class _BiochemicalLabScreenState extends State<BiochemicalLabScreen>
       variant: AppBackgroundVariant.biometric,
       title: Semantics(
         header: true,
+        headingLevel: 1,
         child: const Text(
           'GENETICKÝ BIO-DOME',
           style: TextStyle(
@@ -700,6 +701,7 @@ class _BiochemicalLabScreenState extends State<BiochemicalLabScreen>
       Navigator.of(context)
           .push(
             MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/talent_tree_screen'),
               builder: (BuildContext context) =>
                   TalentTreeScreen(athlete: _genome.athlete),
             ),

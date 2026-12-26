@@ -309,6 +309,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
               const SizedBox(height: 10),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: const Text(
                   'Vliv návyků na regeneraci',
                   style: TextStyle(
@@ -502,6 +503,8 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
           final isSelected = _selectedFilterIndex == item.$2;
           return Expanded(
             child: CyraFocusableTap(
+              selected: isSelected,
+              inMutuallyExclusiveGroup: true,
               onTap: () {
                 if (!isSelected) {
                   HapticFeedback.selectionClick();

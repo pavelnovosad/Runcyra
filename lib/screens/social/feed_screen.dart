@@ -122,6 +122,8 @@ class _FeedScreenState extends State<FeedScreen> {
               child: Padding(
                 padding: EdgeInsets.only(right: i < filters.length - 1 ? 8 : 0),
                 child: CyraFocusableTap(
+                  selected: isSelected,
+                  inMutuallyExclusiveGroup: true,
                   onTap: () {
                     if (isSelected) return;
                     HapticService.selection();
@@ -374,11 +376,15 @@ class _FeedScreenState extends State<FeedScreen> {
           foregroundColor: AppTheme.shellText,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          title: Text(
-            'Activity Feed'.tr(),
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              color: AppTheme.shellText,
+          title: Semantics(
+            header: true,
+            headingLevel: 1,
+            child: Text(
+              'Activity Feed'.tr(),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppTheme.shellText,
+              ),
             ),
           ),
           centerTitle: true,
@@ -813,34 +819,42 @@ class _ActivityCard extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: TextField(
-                              controller: commentController,
-                              style: const TextStyle(
-                                color: AppTheme.shellText,
-                                fontSize: 13,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Write a comment...'.tr(),
-                                hintStyle: const TextStyle(
-                                  color: AppTheme.primaryGray,
+                            child: Semantics(
+                              label: 'Write a comment...'.tr(),
+                              textField: true,
+                              child: TextField(
+                                controller: commentController,
+                                style: const TextStyle(
+                                  color: AppTheme.shellText,
                                   fontSize: 13,
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 10,
-                                ),
-                                filled: true,
-                                fillColor: AppTheme.shellSurface,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: Colors.black.withValues(alpha: 0.08),
+                                decoration: InputDecoration(
+                                  hintText: 'Write a comment...'.tr(),
+                                  hintStyle: const TextStyle(
+                                    color: AppTheme.primaryGray,
+                                    fontSize: 13,
                                   ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: Colors.black.withValues(alpha: 0.08),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 10,
+                                  ),
+                                  filled: true,
+                                  fillColor: AppTheme.shellSurface,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),

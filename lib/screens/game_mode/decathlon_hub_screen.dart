@@ -196,38 +196,44 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  TextField(
-                    controller: textController,
-                    autofocus: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                    decoration: InputDecoration(
-                      hintText: discipline.isTime
-                          ? 'e.g. 10.45 or 4:18.20'.tr()
-                          : 'e.g. 7.85'.tr(),
-                      hintStyle: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 14,
+                  Semantics(
+                    label: discipline.isTime
+                        ? 'e.g. 10.45 or 4:18.20'.tr()
+                        : 'e.g. 7.85'.tr(),
+                    textField: true,
+                    child: TextField(
+                      controller: textController,
+                      autofocus: true,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
-                      filled: true,
-                      fillColor: AppTheme.shellBackground,
-                      suffixText: discipline.unit,
-                      suffixStyle: const TextStyle(color: Color(0xFF0284C7)),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(
-                          color: AppTheme.shellBorder,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                      decoration: InputDecoration(
+                        hintText: discipline.isTime
+                            ? 'e.g. 10.45 or 4:18.20'.tr()
+                            : 'e.g. 7.85'.tr(),
+                        hintStyle: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 14,
+                        ),
+                        filled: true,
+                        fillColor: AppTheme.shellBackground,
+                        suffixText: discipline.unit,
+                        suffixStyle: const TextStyle(color: Color(0xFF0284C7)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(
+                            color: AppTheme.shellBorder,
+                          ),
                         ),
                       ),
+                      onChanged: updatePreview,
                     ),
-                    onChanged: updatePreview,
                   ),
                   const SizedBox(height: 14),
                   Container(
@@ -810,38 +816,43 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              DropdownButton<int>(
-                value: _targetPoints,
-                dropdownColor: AppTheme.shellSurface,
-                style: TextStyle(
-                  color: statusColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
-                ),
-                underline: const SizedBox.shrink(),
-                items:
-                    (_selectedType == CombinedEventType.decathlon
-                            ? [7000, 7500, 8000, 8500, 9000]
-                            : [5000, 5500, 6000, 6500, 7000])
-                        .map(
-                          (pts) => DropdownMenuItem(
-                            value: pts,
-                            child: Text(
-                              '{pts} pts'.trWith({'pts': '$pts'}),
-                              style: const TextStyle(
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
+              Semantics(
+                label: 'TARGET POINT PROJECTION'.tr(),
+                child: DropdownButton<int>(
+                  value: _targetPoints,
+                  dropdownColor: AppTheme.shellSurface,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                  underline: const SizedBox.shrink(),
+                  items:
+                      (_selectedType == CombinedEventType.decathlon
+                              ? [7000, 7500, 8000, 8500, 9000]
+                              : [5000, 5500, 6000, 6500, 7000])
+                          .map(
+                            (pts) => DropdownMenuItem(
+                              value: pts,
+                              child: Text(
+                                '{pts} pts'.trWith({'pts': '$pts'}),
+                                style: const TextStyle(
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        )
-                        .toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    HapticService.selection();
-                    setState(() => _targetPoints = val);
-                  }
-                },
+                          )
+                          .toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      HapticService.selection();
+                      setState(() => _targetPoints = val);
+                    }
+                  },
+                ),
               ),
             ],
           ),
@@ -1165,6 +1176,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                       const SizedBox(width: 8),
                       Semantics(
                         header: true,
+                        headingLevel: 3,
                         child: Text(
                           '3D BALLISTIC TRAJECTORY: {event}'.trWith({
                             'event': entry.discipline.code,
@@ -1219,6 +1231,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               children: [
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     'Historic Profiles & Combined Benchmarks'.tr(),
                     style: const TextStyle(

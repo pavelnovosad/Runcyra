@@ -294,6 +294,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             ),
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 'PHYSIO REHAB CENTER'.tr(),
                 style: const TextStyle(

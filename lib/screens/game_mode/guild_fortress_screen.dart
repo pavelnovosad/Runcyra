@@ -113,13 +113,17 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
     return AppSectionScaffold(
       variant: AppBackgroundVariant.arena,
       hueShift: 0.7,
-      title: Text(
-        '3D Guild Fortress'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          '3D Guild Fortress'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(
@@ -200,60 +204,65 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                           final col = _getBuildingColor(entry.key);
                           return Padding(
                             padding: const EdgeInsets.only(right: 8.0),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: () {
-                                HapticService.selection();
-                                setState(() => _selectedBuilding = entry.key);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? col.withValues(alpha: 0.2)
-                                      : Colors.white.withValues(alpha: 0.04),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: isSelected ? col : Colors.white12,
+                            child: Semantics(
+                              button: true,
+                              selected: isSelected,
+                              inMutuallyExclusiveGroup: true,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () {
+                                  HapticService.selection();
+                                  setState(() => _selectedBuilding = entry.key);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
                                   ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: col,
-                                      ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? col.withValues(alpha: 0.2)
+                                        : Colors.white.withValues(alpha: 0.04),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: isSelected ? col : Colors.white12,
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      entry.key,
-                                      style: TextStyle(
-                                        color: isSelected
-                                            ? Colors.white
-                                            : _textMuted,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 11,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: col,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'v${entry.value['level']}',
-                                      style: TextStyle(
-                                        color: col,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 10,
-                                        fontFeatures: const [
-                                          ui.FontFeature.tabularFigures(),
-                                        ],
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        entry.key,
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? Colors.white
+                                              : _textMuted,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'v${entry.value['level']}',
+                                        style: TextStyle(
+                                          color: col,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 10,
+                                          fontFeatures: const [
+                                            ui.FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

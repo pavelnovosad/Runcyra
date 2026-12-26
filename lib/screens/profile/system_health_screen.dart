@@ -704,13 +704,16 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
                   ],
                 ),
               ),
-              Switch(
-                value: _isDegradedSimulation,
-                activeThumbColor: _neonPink,
-                activeTrackColor: _neonPink.withValues(alpha: 0.2),
-                inactiveThumbColor: AppTheme.shellMuted,
-                inactiveTrackColor: AppTheme.shellBorder,
-                onChanged: _toggleDegradedSimulation,
+              Semantics(
+                label: 'Simulate DB Outage (Degraded Mode)'.tr(),
+                child: Switch(
+                  value: _isDegradedSimulation,
+                  activeThumbColor: _neonPink,
+                  activeTrackColor: _neonPink.withValues(alpha: 0.2),
+                  inactiveThumbColor: AppTheme.shellMuted,
+                  inactiveTrackColor: AppTheme.shellBorder,
+                  onChanged: _toggleDegradedSimulation,
+                ),
               ),
             ],
           ),
@@ -1165,6 +1168,9 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(
+                    name: '/analytics_dashboard_screen',
+                  ),
                   builder: (context) => const AnalyticsDashboardScreen(),
                 ),
               );

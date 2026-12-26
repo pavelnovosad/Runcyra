@@ -129,6 +129,9 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                       HapticService.selection();
                       Navigator.of(context).push(
                         MaterialPageRoute(
+                          settings: const RouteSettings(
+                            name: '/athlete_search_screen',
+                          ),
                           builder: (_) => AthleteSearchScreen(
                             currentUserId: widget.currentUserId,
                           ),
@@ -170,38 +173,42 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 alignment: Alignment.center,
-                child: TextField(
-                  controller: _filterController,
-                  onChanged: (val) {
-                    final normalized = val.trim().toLowerCase();
-                    _filterDebounce?.cancel();
-                    if (normalized.isEmpty) {
-                      if (_filter.isNotEmpty) {
-                        setState(() => _filter = '');
+                child: Semantics(
+                  label: 'Filtrovat kamarády',
+                  textField: true,
+                  child: TextField(
+                    controller: _filterController,
+                    onChanged: (val) {
+                      final normalized = val.trim().toLowerCase();
+                      _filterDebounce?.cancel();
+                      if (normalized.isEmpty) {
+                        if (_filter.isNotEmpty) {
+                          setState(() => _filter = '');
+                        }
+                        return;
                       }
-                      return;
-                    }
-                    _filterDebounce = Timer(
-                      const Duration(milliseconds: 180),
-                      () {
-                        if (!mounted || normalized == _filter) return;
-                        setState(() => _filter = normalized);
-                      },
-                    );
-                  },
-                  style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                  decoration: InputDecoration(
-                    hintText: 'Filtrovat kamarády...',
-                    hintStyle: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.35),
-                      fontSize: 13,
-                    ),
-                    isDense: true,
-                    border: InputBorder.none,
-                    icon: Icon(
-                      Icons.search_rounded,
-                      size: 16,
-                      color: Colors.white.withValues(alpha: 0.4),
+                      _filterDebounce = Timer(
+                        const Duration(milliseconds: 180),
+                        () {
+                          if (!mounted || normalized == _filter) return;
+                          setState(() => _filter = normalized);
+                        },
+                      );
+                    },
+                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                    decoration: InputDecoration(
+                      hintText: 'Filtrovat kamarády...',
+                      hintStyle: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.35),
+                        fontSize: 13,
+                      ),
+                      isDense: true,
+                      border: InputBorder.none,
+                      icon: Icon(
+                        Icons.search_rounded,
+                        size: 16,
+                        color: Colors.white.withValues(alpha: 0.4),
+                      ),
                     ),
                   ),
                 ),
@@ -283,6 +290,8 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
     final selected = _selectedTab == index;
     return Expanded(
       child: CyraFocusableTap(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           HapticService.selection();
           setState(() => _selectedTab = index);
@@ -298,6 +307,7 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
           child: selected
               ? Semantics(
                   header: true,
+                  headingLevel: 3,
                   child: Text(
                     title,
                     style: const TextStyle(
@@ -404,17 +414,18 @@ class _FriendTile extends StatelessWidget {
                 children: [
                   Transform.scale(
                     scale: 0.7,
-                    child: CupertinoSwitch(
-                      value: athlete.canViewLiveTraining,
-                      activeTrackColor: const Color(0xFFFF5A36),
-                      onChanged: (value) {
-                        final targetKey =
-                            athlete.connectionId ?? athlete.userId;
-                        AthleteConnectionService.instance.updateLivePermission(
-                          targetKey,
-                          value,
-                        );
-                      },
+                    child: Semantics(
+                      label: 'Živé sledování: ${athlete.name}',
+                      child: CupertinoSwitch(
+                        value: athlete.canViewLiveTraining,
+                        activeTrackColor: const Color(0xFFFF5A36),
+                        onChanged: (value) {
+                          final targetKey =
+                              athlete.connectionId ?? athlete.userId;
+                          AthleteConnectionService.instance
+                              .updateLivePermission(targetKey, value);
+                        },
+                      ),
                     ),
                   ),
                   PopupMenuButton<String>(
@@ -467,6 +478,7 @@ class _FriendTile extends StatelessWidget {
                           builder: (dialogCtx) => AlertDialog(
                             title: Semantics(
                               header: true,
+                              headingLevel: 2,
                               child: Text('Remove follower?'.tr(dialogCtx)),
                             ),
                             content: Text(athlete.name),

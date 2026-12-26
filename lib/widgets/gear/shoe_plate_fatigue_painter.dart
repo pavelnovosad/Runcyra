@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../common/accessible_visual_encoding.dart';
 import '../../theme/app_motion.dart';
 
@@ -60,7 +61,7 @@ class _ShoePlateFatigueVisualizerState extends State<ShoePlateFatigueVisualizer>
           child: Semantics(
             image: true,
             label:
-                'Carbon plate stiffness chart, ${(widget.rigidity * 100).round()}% rigidity at ${widget.mileageKm.round()} of ${widget.maxMileageKm.round()} km',
+                'Carbon plate stiffness chart, ${(widget.rigidity * 100).round()}% rigidity at ${UnitPreferencesService.instance.distanceInPreferredUnit(widget.mileageKm).round()} of ${UnitPreferencesService.instance.formatDistance(widget.maxMileageKm, decimals: 0)}',
             child: ExcludeSemantics(
               child: CustomPaint(
                 size: const Size(double.infinity, 120),

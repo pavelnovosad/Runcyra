@@ -150,6 +150,7 @@ class _Special3DEffectsShowcaseScreenState
               children: [
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     '3D SPATIAL STUDIO'.tr(),
                     style: const TextStyle(
@@ -467,11 +468,14 @@ class _Special3DEffectsShowcaseScreenState
           style: const TextStyle(color: AppTheme.shellMuted, fontSize: 11.0),
         ),
         const SizedBox(width: 4.0),
-        Switch.adaptive(
-          value: value,
-          activeTrackColor: const Color(0xFF00D1FA).withValues(alpha: 0.5),
-          activeThumbColor: const Color(0xFF00D1FA),
-          onChanged: onChanged,
+        Semantics(
+          label: label,
+          child: Switch.adaptive(
+            value: value,
+            activeTrackColor: const Color(0xFF00D1FA).withValues(alpha: 0.5),
+            activeThumbColor: const Color(0xFF00D1FA),
+            onChanged: onChanged,
+          ),
         ),
       ],
     );

@@ -252,39 +252,44 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                           'Anytime',
                         ].map((t) {
                           final isSelected = supplementTiming == t;
-                          return InkWell(
-                            onTap: () {
-                              HapticService.selection();
-                              setDialogState(() => supplementTiming = t);
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? accent.withValues(alpha: 0.14)
-                                    : AppTheme.shellBackground,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? accent
-                                      : AppTheme.shellBorder,
+                          return Semantics(
+                            button: true,
+                            selected: isSelected,
+                            inMutuallyExclusiveGroup: true,
+                            child: InkWell(
+                              onTap: () {
+                                HapticService.selection();
+                                setDialogState(() => supplementTiming = t);
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
                                 ),
-                              ),
-                              child: Text(
-                                t.tr(),
-                                style: TextStyle(
+                                decoration: BoxDecoration(
                                   color: isSelected
-                                      ? accent
-                                      : AppTheme.shellText,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  fontSize: 12,
+                                      ? accent.withValues(alpha: 0.14)
+                                      : AppTheme.shellBackground,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? accent
+                                        : AppTheme.shellBorder,
+                                  ),
+                                ),
+                                child: Text(
+                                  t.tr(),
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? accent
+                                        : AppTheme.shellText,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
                             ),
@@ -629,6 +634,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/custom_food_screen'),
         builder: (_) => CustomFoodScreen(category: widget.category),
       ),
     );
@@ -639,6 +645,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/barcode_scanner_screen'),
         builder: (_) => widget.category == NutritionCategory.meal
             ? RecipeHubScreen(selectedDate: widget.selectedDate)
             : RecipeBuilderScreen(category: widget.category),
@@ -651,6 +658,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     final food = await Navigator.push<Food?>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/barcode_scanner_screen'),
         builder: (_) => BarcodeScannerScreen(category: widget.category),
       ),
     );
@@ -686,12 +694,16 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     return CyraScaffold(
       variant: AppBackgroundVariant.nutrition,
       extendBodyBehindAppBar: false,
-      titleWidget: Text(
-        widget.category.title,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          color: AppTheme.shellText,
+      titleWidget: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          widget.category.title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.shellText,
+          ),
         ),
       ),
       actions: [
@@ -996,22 +1008,28 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onSubmitted: _search,
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: widget.category.databaseHint,
-                      hintStyle: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 13.5,
+                  child: Semantics(
+                    label: widget.category.databaseHint,
+                    textField: true,
+                    child: TextField(
+                      controller: _searchController,
+                      onSubmitted: _search,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
                       ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: InputDecoration(
+                        hintText: widget.category.databaseHint,
+                        hintStyle: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 13.5,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1508,21 +1526,24 @@ class _AddFoodScreenState extends State<AddFoodScreen>
             ),
           ),
           Expanded(
-            child: TextField(
-              controller: _nlpController,
-              style: const TextStyle(color: AppTheme.shellText, fontSize: 13),
-              decoration: InputDecoration(
-                hintText: 'e.g. "3 eggs, 2 slices of bread and a banana"...'.tr(
-                  context,
+            child: Semantics(
+              label: 'Describe meal in natural language',
+              textField: true,
+              child: TextField(
+                controller: _nlpController,
+                style: const TextStyle(color: AppTheme.shellText, fontSize: 13),
+                decoration: InputDecoration(
+                  hintText: 'e.g. "3 eggs, 2 slices of bread and a banana"...'
+                      .tr(context),
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF8E8E93),
+                    fontSize: 12,
+                  ),
+                  border: InputBorder.none,
+                  isDense: true,
                 ),
-                hintStyle: const TextStyle(
-                  color: Color(0xFF8E8E93),
-                  fontSize: 12,
-                ),
-                border: InputBorder.none,
-                isDense: true,
+                onSubmitted: _parseAndPreviewMealText,
               ),
-              onSubmitted: _parseAndPreviewMealText,
             ),
           ),
           TextButton(

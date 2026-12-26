@@ -359,6 +359,7 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                                 // Hero Title
                                 Semantics(
                                   header: true,
+                                  headingLevel: 2,
                                   child: Text(
                                     widget.activityTitle,
                                     style: const TextStyle(

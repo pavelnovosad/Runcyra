@@ -500,6 +500,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
               const SizedBox(height: 10),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: const Text(
                   'Ranní Check-in návyků',
                   style: TextStyle(
@@ -642,13 +643,16 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
             ),
           ),
           const SizedBox(width: 8),
-          Switch.adaptive(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: iconColor,
-            activeTrackColor: iconColor.withValues(alpha: 0.35),
-            inactiveThumbColor: Colors.white,
-            inactiveTrackColor: const Color(0xFFE5E5EA),
+          Semantics(
+            label: title,
+            child: Switch.adaptive(
+              value: value,
+              onChanged: onChanged,
+              activeThumbColor: iconColor,
+              activeTrackColor: iconColor.withValues(alpha: 0.35),
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: const Color(0xFFE5E5EA),
+            ),
           ),
         ],
       ),

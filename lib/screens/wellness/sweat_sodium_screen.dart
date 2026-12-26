@@ -259,13 +259,17 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.91,
-      title: const Text(
-        'Skener Sodíku & Osmolality',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Skener Sodíku & Osmolality',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(

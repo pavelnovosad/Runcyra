@@ -416,6 +416,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
+                                    settings: const RouteSettings(
+                                      name: '/sensor_unlock_hub_screen',
+                                    ),
                                     builder: (context) => SensorUnlockHubScreen(
                                       profile: _profile!,
                                     ),
@@ -439,6 +442,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
+                                  settings: const RouteSettings(
+                                    name: '/settings_screen',
+                                  ),
                                   builder: (context) => const SettingsScreen(),
                                 ),
                               );
@@ -782,6 +788,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(
+                        name: '/sensor_unlock_hub_screen',
+                      ),
                       builder: (context) =>
                           SensorUnlockHubScreen(profile: _profile!),
                     ),
@@ -1191,6 +1200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       padding: const EdgeInsets.only(bottom: 12, top: 12),
       child: Semantics(
         header: true,
+        headingLevel: 2,
         child: Text(
           title,
           style: const TextStyle(
@@ -1212,6 +1222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/wellness_detail_screen'),
         builder: (context) => WellnessDetailScreen(
           snapshot: snapshot,
           sources: _wellnessSources,
@@ -1228,6 +1239,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/recovery_center_screen'),
         builder: (context) => RecoveryCenterScreen(profile: profile),
       ),
     );
@@ -1236,21 +1248,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _openTrainingPlanner() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const TrainingPlanScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/training_plan_screen'),
+        builder: (context) => const TrainingPlanScreen(),
+      ),
     );
   }
 
   void _openSettings() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const SettingsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/settings_screen'),
+        builder: (context) => const SettingsScreen(),
+      ),
     );
   }
 
   void _openScientificLabs() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const ScientificLabsScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/scientific_labs_screen'),
+        builder: (context) => const ScientificLabsScreen(),
+      ),
     );
   }
 
@@ -1264,6 +1285,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/equipment_shop_screen'),
         builder: (context) => EquipmentShopScreen(
           initialCoins: 0,
           initialPrestige: athlete.prestige,
@@ -1277,6 +1299,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/device_signal_command_screen'),
         builder: (context) =>
             DeviceSignalCommandScreen(onUpdated: _loadProfile),
       ),
@@ -1330,7 +1353,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showEditAthleteContextDialog() async {
     final updated = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (context) => const UserContextScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/user_context_screen'),
+        builder: (context) => const UserContextScreen(),
+      ),
     );
     if (updated == true) {
       _loadProfile();

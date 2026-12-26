@@ -290,6 +290,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                     ),
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Text(
                         'Barcode not found'.tr(),
                         style: Theme.of(context).textTheme.titleMedium,

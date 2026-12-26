@@ -660,44 +660,47 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                       vertical: 2,
                     ),
                     child: DropdownButtonHideUnderline(
-                      child: DropdownButton<ChatSession>(
-                        value: _currentSession,
-                        dropdownColor: AppTheme.shellSurface,
-                        isExpanded: true,
-                        hint: Text(
-                          'Vyberte konverzaci...'.tr(),
-                          style: const TextStyle(
-                            color: _textMuted,
-                            fontSize: 13,
-                          ),
-                        ),
-                        icon: const Icon(
-                          Icons.keyboard_arrow_down,
-                          color: _textMuted,
-                        ),
-                        items: _sessions.map((session) {
-                          return DropdownMenuItem<ChatSession>(
-                            value: session,
-                            child: Text(
-                              session.title,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: _textPrimary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
+                      child: Semantics(
+                        label: 'Vyberte konverzaci...'.tr(),
+                        child: DropdownButton<ChatSession>(
+                          value: _currentSession,
+                          dropdownColor: AppTheme.shellSurface,
+                          isExpanded: true,
+                          hint: Text(
+                            'Vyberte konverzaci...'.tr(),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 13,
                             ),
-                          );
-                        }).toList(),
-                        onChanged: (session) {
-                          if (session != null) {
-                            HapticService.selection();
-                            setState(() {
-                              _currentSession = session;
-                            });
-                            _loadMessages(session.id);
-                          }
-                        },
+                          ),
+                          icon: const Icon(
+                            Icons.keyboard_arrow_down,
+                            color: _textMuted,
+                          ),
+                          items: _sessions.map((session) {
+                            return DropdownMenuItem<ChatSession>(
+                              value: session,
+                              child: Text(
+                                session.title,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _textPrimary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (session) {
+                            if (session != null) {
+                              HapticService.selection();
+                              setState(() {
+                                _currentSession = session;
+                              });
+                              _loadMessages(session.id);
+                            }
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -868,6 +871,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                 const SizedBox(height: 10),
                 Semantics(
                   header: true,
+                  headingLevel: 1,
                   child: Text(
                     'Training Consultant'.tr(context),
                     style: const TextStyle(
@@ -1641,6 +1645,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
           const SizedBox(height: 12),
           Semantics(
             header: true,
+            headingLevel: 2,
             liveRegion: true,
             container: true,
             child: Text(
@@ -1684,6 +1689,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
           const SizedBox(height: 24),
           Semantics(
             header: true,
+            headingLevel: 2,
             liveRegion: true,
             container: true,
             child: Text(

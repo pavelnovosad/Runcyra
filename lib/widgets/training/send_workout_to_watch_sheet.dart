@@ -283,6 +283,8 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
     final isSelected = _selectedDevice == type;
     return Expanded(
       child: CyraFocusableTap(
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           HapticService.selection();
           setState(() {

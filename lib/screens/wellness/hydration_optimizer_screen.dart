@@ -174,13 +174,17 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.73,
-      title: Text(
-        'Hydratace & Osmolalita'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'Hydratace & Osmolalita'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(
@@ -999,62 +1003,68 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                     Row(
                       children: [
                         Expanded(
-                          child: DropdownButton<String>(
-                            dropdownColor: AppTheme.shellSurface,
-                            value: _selectedIngredient1,
-                            style: const TextStyle(
-                              color: _neonCyan,
-                              fontSize: 11,
+                          child: Semantics(
+                            label: 'Ingredience 1',
+                            child: DropdownButton<String>(
+                              dropdownColor: AppTheme.shellSurface,
+                              value: _selectedIngredient1,
+                              style: const TextStyle(
+                                color: _neonCyan,
+                                fontSize: 11,
+                              ),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() => _selectedIngredient1 = val);
+                                }
+                              },
+                              items: [
+                                DropdownMenuItem(
+                                  value: 'Zázvor',
+                                  child: Text('Zázvor (Stamina)'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Borůvky',
+                                  child: Text('Borůvky (Antiox)'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Matcha',
+                                  child: Text('Matcha (Speed)'.tr()),
+                                ),
+                              ],
                             ),
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _selectedIngredient1 = val);
-                              }
-                            },
-                            items: [
-                              DropdownMenuItem(
-                                value: 'Zázvor',
-                                child: Text('Zázvor (Stamina)'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Borůvky',
-                                child: Text('Borůvky (Antiox)'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Matcha',
-                                child: Text('Matcha (Speed)'.tr()),
-                              ),
-                            ],
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: DropdownButton<String>(
-                            dropdownColor: AppTheme.shellSurface,
-                            value: _selectedIngredient2,
-                            style: const TextStyle(
-                              color: _neonGold,
-                              fontSize: 11,
+                          child: Semantics(
+                            label: 'Ingredience 2',
+                            child: DropdownButton<String>(
+                              dropdownColor: AppTheme.shellSurface,
+                              value: _selectedIngredient2,
+                              style: const TextStyle(
+                                color: _neonGold,
+                                fontSize: 11,
+                              ),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() => _selectedIngredient2 = val);
+                                }
+                              },
+                              items: [
+                                DropdownMenuItem(
+                                  value: 'Kurkuma',
+                                  child: Text('Kurkuma (Shield)'.tr()),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Maca kořen',
+                                  child: Text('Maca (Power)'.tr()),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'Kakao',
+                                  child: Text('Kakao (Focus)'.tr()),
+                                ),
+                              ],
                             ),
-                            onChanged: (val) {
-                              if (val != null) {
-                                setState(() => _selectedIngredient2 = val);
-                              }
-                            },
-                            items: [
-                              DropdownMenuItem(
-                                value: 'Kurkuma',
-                                child: Text('Kurkuma (Shield)'.tr()),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Maca kořen',
-                                child: Text('Maca (Power)'.tr()),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Kakao',
-                                child: Text('Kakao (Focus)'.tr()),
-                              ),
-                            ],
                           ),
                         ),
                       ],

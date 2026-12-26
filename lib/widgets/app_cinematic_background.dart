@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import 'cyra/cyra_focusable_tap.dart';
 import 'cyra/cyra_landmark_scope.dart';
 import 'cyra/cyra_refresh_scope.dart';
+import 'cyra/cyra_route_title.dart';
 
 enum AppBackgroundVariant {
   profile,
@@ -87,7 +88,7 @@ class AppSectionScaffold extends StatelessWidget {
             ...?actions,
           ]
         : actions;
-    return CyraRefreshScope(
+    final scaffold = CyraRefreshScope(
       onRefresh: onRefresh,
       child: Scaffold(
         backgroundColor: AppTheme.shellBackground,
@@ -158,5 +159,16 @@ class AppSectionScaffold extends StatelessWidget {
         floatingActionButton: floatingActionButton,
       ),
     );
+    final rawTitle = title is Text ? (title as Text).data?.trim() : null;
+    if (rawTitle != null &&
+        rawTitle.isNotEmpty &&
+        !CyraMainLandmarkScope.hasAncestorMain(context)) {
+      return CyraRouteTitle(
+        title: rawTitle,
+        scopesRoute: false,
+        child: scaffold,
+      );
+    }
+    return scaffold;
   }
 }

@@ -193,6 +193,7 @@ class _ShoewiseRoutePlannerScreenState
           children: [
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 'AI Shoewise Route Planner'.tr(),
                 style: const TextStyle(
@@ -344,102 +345,105 @@ class _ShoewiseRoutePlannerScreenState
                 ),
               ),
               child: DropdownButtonHideUnderline(
-                child: DropdownButton<EquipmentItem>(
-                  dropdownColor: _cardBg,
-                  isExpanded: true,
-                  value: _selectedShoe,
-                  icon: const Icon(
-                    Icons.unfold_more_rounded,
-                    color: _textMuted,
-                    size: 20,
-                  ),
-                  items: _shoes.map((shoe) {
-                    final usage = _getShoeUsage(shoe);
-                    final wearPercent = usage?.wearPercentage ?? 0.0;
-                    final isCarbon = usage?.isCarbonPlated ?? false;
-                    final brandColor = shoe.brand?.color ?? _appleCyan;
+                child: Semantics(
+                  label: 'Running shoe'.tr(),
+                  child: DropdownButton<EquipmentItem>(
+                    dropdownColor: _cardBg,
+                    isExpanded: true,
+                    value: _selectedShoe,
+                    icon: const Icon(
+                      Icons.unfold_more_rounded,
+                      color: _textMuted,
+                      size: 20,
+                    ),
+                    items: _shoes.map((shoe) {
+                      final usage = _getShoeUsage(shoe);
+                      final wearPercent = usage?.wearPercentage ?? 0.0;
+                      final isCarbon = usage?.isCarbonPlated ?? false;
+                      final brandColor = shoe.brand?.color ?? _appleCyan;
 
-                    return DropdownMenuItem<EquipmentItem>(
-                      value: shoe,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: brandColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              shoe.name,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: _textWhite,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13.5,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                          ),
-                          if (isCarbon) ...[
-                            const SizedBox(width: 6),
+                      return DropdownMenuItem<EquipmentItem>(
+                        value: shoe,
+                        child: Row(
+                          children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
+                              width: 8,
+                              height: 8,
                               decoration: BoxDecoration(
-                                color: _applePurple.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: _applePurple.withValues(alpha: 0.35),
-                                  width: 0.5,
+                                color: brandColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                shoe.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _textWhite,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13.5,
+                                  letterSpacing: -0.2,
                                 ),
                               ),
-                              child: const Text(
-                                'CARBON',
-                                style: TextStyle(
-                                  color: _applePurple,
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.4,
+                            ),
+                            if (isCarbon) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
                                 ),
+                                decoration: BoxDecoration(
+                                  color: _applePurple.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: _applePurple.withValues(alpha: 0.35),
+                                    width: 0.5,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'CARBON',
+                                  style: TextStyle(
+                                    color: _applePurple,
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(width: 8),
+                            Text(
+                              '(${wearPercent.toStringAsFixed(0)}% opotřebení)',
+                              style: const TextStyle(
+                                color: _textMuted,
+                                fontSize: 11.5,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
                               ),
                             ),
                           ],
-                          const SizedBox(width: 8),
-                          Text(
-                            '(${wearPercent.toStringAsFixed(0)}% opotřebení)',
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 11.5,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      HapticService.selection();
-                      setState(() {
-                        _selectedShoe = val;
-                        if (_currentWeather != null) {
-                          _gearPlan = WeatherGearAdvisorService.instance
-                              .buildPlan(
-                                weather: _currentWeather!,
-                                shoe: val,
-                                targetDistanceKm: _targetDistance,
-                              );
-                        }
-                      });
-                      _generateRoute();
-                    }
-                  },
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        HapticService.selection();
+                        setState(() {
+                          _selectedShoe = val;
+                          if (_currentWeather != null) {
+                            _gearPlan = WeatherGearAdvisorService.instance
+                                .buildPlan(
+                                  weather: _currentWeather!,
+                                  shoe: val,
+                                  targetDistanceKm: _targetDistance,
+                                );
+                          }
+                        });
+                        _generateRoute();
+                      }
+                    },
+                  ),
                 ),
               ),
             ),
@@ -990,40 +994,45 @@ class _ShoewiseRoutePlannerScreenState
                 final isSelected = _selectedObjective == obj;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: InkWell(
-                    onTap: () {
-                      HapticService.selection();
-                      setState(() {
-                        _selectedObjective = obj;
-                      });
-                      _generateRoute();
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? _appleBlue.withValues(alpha: 0.16)
-                            : _cardSurface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isSelected
-                              ? _appleBlue
-                              : Colors.white.withValues(alpha: 0.06),
-                          width: isSelected ? 1.0 : 0.6,
+                  child: Semantics(
+                    button: true,
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
+                    child: InkWell(
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() {
+                          _selectedObjective = obj;
+                        });
+                        _generateRoute();
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
                         ),
-                      ),
-                      child: Text(
-                        obj.labelCzech,
-                        style: TextStyle(
-                          color: isSelected ? _appleBlue : _textMuted,
-                          fontSize: 11.5,
-                          fontWeight: isSelected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? _appleBlue.withValues(alpha: 0.16)
+                              : _cardSurface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSelected
+                                ? _appleBlue
+                                : Colors.white.withValues(alpha: 0.06),
+                            width: isSelected ? 1.0 : 0.6,
+                          ),
+                        ),
+                        child: Text(
+                          obj.labelCzech,
+                          style: TextStyle(
+                            color: isSelected ? _appleBlue : _textMuted,
+                            fontSize: 11.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
@@ -1435,6 +1444,7 @@ class _ShoewiseRoutePlannerScreenState
                       const SizedBox(width: 8),
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: const Text(
                           'BĚŽECKÝ ŠATNÍK & CHECKLIST',
                           style: TextStyle(
@@ -1700,7 +1710,7 @@ class _ShoewiseRoutePlannerScreenState
                             builder: (context, dist, _) => Semantics(
                               image: true,
                               label:
-                                  'Planned route preview, ${dist.toStringAsFixed(1)} km',
+                                  'Planned route preview, ${UnitPreferencesService.instance.formatDistance(dist, decimals: 1)}',
                               child: CustomPaint(
                                 painter: _MinimalistRoutePainter(
                                   isCarbon:
@@ -2011,6 +2021,9 @@ class _ShoewiseRoutePlannerScreenState
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(
+                  name: '/mapy_route_planner_screen',
+                ),
                 builder: (_) => MapyRoutePlannerScreen(
                   profile: widget.profile,
                   initialTargetDistanceKm: _targetDistance,

@@ -146,6 +146,7 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/health_records_vault_screen'),
             builder: (context) =>
                 HealthRecordsVaultScreen(profile: widget.profile),
           ),
@@ -155,6 +156,9 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/glucose_command_center_screen',
+            ),
             builder: (context) => const GlucoseCommandCenterScreen(),
           ),
         );
@@ -163,6 +167,7 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/sleep_command_center_screen'),
             builder: (context) => const SleepCommandCenterScreen(),
           ),
         );
@@ -170,7 +175,10 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
       case 'carbon_plate_wear':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const EquipmentShopScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/equipment_shop_screen'),
+            builder: (context) => const EquipmentShopScreen(),
+          ),
         );
         break;
       case 'lactate_threshold_turnpoint':
@@ -178,7 +186,10 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
       default:
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const TrainingPlanScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/training_plan_screen'),
+            builder: (context) => const TrainingPlanScreen(),
+          ),
         );
         break;
     }
@@ -226,13 +237,17 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                'Sensors & Telemetry'.tr(),
-                style: const TextStyle(
-                  color: _textPrimary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  letterSpacing: -0.3,
+              Semantics(
+                header: true,
+                headingLevel: 1,
+                child: Text(
+                  'Sensors & Telemetry'.tr(),
+                  style: const TextStyle(
+                    color: _textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
             ],
@@ -882,6 +897,8 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
 
     return Expanded(
       child: CyraFocusableTap(
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
         key: Key('segment_filter_$index'),
         behavior: HitTestBehavior.opaque,
         onTap: () {

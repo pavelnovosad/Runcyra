@@ -164,6 +164,7 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
             const SizedBox(height: 12),
             Semantics(
               header: true,
+              headingLevel: 1,
               child: Text(
                 headline,
                 style: TextStyle(

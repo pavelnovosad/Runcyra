@@ -218,13 +218,17 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.arena,
       hueShift: 0.6,
-      title: Text(
-        'EKG Guild Boss Raid'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'EKG Guild Boss Raid'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(

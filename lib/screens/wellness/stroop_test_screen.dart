@@ -137,13 +137,17 @@ class _StroopTestScreenState extends State<StroopTestScreen> {
     return AppSectionScaffold(
       variant: AppBackgroundVariant.neural,
       hueShift: 0.67,
-      title: const Text(
-        'Kognitivní Stroop Test',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Kognitivní Stroop Test',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(

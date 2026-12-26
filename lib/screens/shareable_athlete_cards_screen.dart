@@ -135,6 +135,9 @@ class _Hero extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(
+                        name: '/athlete_holographic_trophy_screen',
+                      ),
                       builder: (_) => AthleteHolographicTrophyScreen(
                         athleteName: athleteName,
                       ),
@@ -539,6 +542,7 @@ class _TransparentStickerExportModalState
             const SizedBox(height: 16),
             Semantics(
               header: true,
+              headingLevel: 3,
               child: const Text(
                 'TRANSPARENTNÍ SAMOLEPKA (IG / TIKTOK)',
                 style: TextStyle(

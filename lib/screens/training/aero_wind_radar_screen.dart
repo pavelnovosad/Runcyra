@@ -270,15 +270,19 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               ),
             ),
             const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Větrný Aero-Vektor Trati',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
+            Expanded(
+              child: Semantics(
+                header: true,
+                headingLevel: 1,
+                child: const Text(
+                  'Větrný Aero-Vektor Trati',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -910,6 +914,8 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
 
                 return Expanded(
                   child: CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       _stopTour();
                       HapticService.selection();
@@ -1250,6 +1256,8 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
   Widget _buildFilterChip(String label, String key) {
     final isSelected = _selectedAiFilter == key;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() => _selectedAiFilter = key);
@@ -1474,13 +1482,16 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   ),
                 ],
               ),
-              Switch.adaptive(
-                value: _isGustActive,
-                activeTrackColor: _neonAmber,
-                onChanged: (val) {
-                  HapticService.selection();
-                  setState(() => _isGustActive = val);
-                },
+              Semantics(
+                label: 'Poryvy větru (+35% turbulence)',
+                child: Switch.adaptive(
+                  value: _isGustActive,
+                  activeTrackColor: _neonAmber,
+                  onChanged: (val) {
+                    HapticService.selection();
+                    setState(() => _isGustActive = val);
+                  },
+                ),
               ),
             ],
           ),
@@ -1738,97 +1749,108 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                     final isPenalty = s.timeDeltaSeconds > 0;
                     final color = isPenalty ? _neonRed : _neonGreen;
 
-                    return InkWell(
-                      onTap: () {
-                        _stopTour();
-                        HapticService.selection();
-                        setState(() => _selectedKm = s.kmNumber);
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          border: isSelected
-                              ? Border.all(
-                                  color: _neonCyan.withValues(alpha: 0.3),
-                                )
-                              : null,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? _neonCyan.withValues(alpha: 0.15)
-                                    : Colors.white.withValues(alpha: 0.06),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                '${s.kmNumber}k',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: isSelected ? _neonCyan : Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                    return Semantics(
+                      button: true,
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      child: InkWell(
+                        onTap: () {
+                          _stopTour();
+                          HapticService.selection();
+                          setState(() => _selectedKm = s.kmNumber);
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                            border: isSelected
+                                ? Border.all(
+                                    color: _neonCyan.withValues(alpha: 0.3),
+                                  )
+                                : null,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? _neonCyan.withValues(alpha: 0.15)
+                                      : Colors.white.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '${s.kmNumber}k',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? _neonCyan
+                                        : Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      s.tacticalStatusLabel,
+                                      style: TextStyle(
+                                        color: color,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Kurz: ${s.courseHeadingDegrees.round()}° • Protivítr: ${s.headwindComponentMps.toStringAsFixed(1)} m/s',
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.5,
+                                        ),
+                                        fontSize: 9.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    s.tacticalStatusLabel,
+                                    '${isPenalty ? '+' : ''}${(UnitPreferencesService.instance.isImperial ? s.timeDeltaSeconds / UnitPreferencesService.kmToMiles : s.timeDeltaSeconds).toStringAsFixed(1)}s/${UnitPreferencesService.instance.distanceUnit}',
                                     style: TextStyle(
                                       color: color,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w900,
                                     ),
                                   ),
                                   Text(
-                                    'Kurz: ${s.courseHeadingDegrees.round()}° • Protivítr: ${s.headwindComponentMps.toStringAsFixed(1)} m/s',
+                                    '${s.aeroDragPowerWatts.round()} W',
                                     style: TextStyle(
                                       color: Colors.white.withValues(
-                                        alpha: 0.5,
+                                        alpha: 0.4,
                                       ),
-                                      fontSize: 9.5,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  '${isPenalty ? '+' : ''}${(UnitPreferencesService.instance.isImperial ? s.timeDeltaSeconds / UnitPreferencesService.kmToMiles : s.timeDeltaSeconds).toStringAsFixed(1)}s/${UnitPreferencesService.instance.distanceUnit}',
-                                  style: TextStyle(
-                                    color: color,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                Text(
-                                  '${s.aeroDragPowerWatts.round()} W',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.4),
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );

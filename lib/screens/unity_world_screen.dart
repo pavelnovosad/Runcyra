@@ -267,6 +267,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
             child: IgnorePointer(
               child: Semantics(
                 header: true,
+                headingLevel: 2,
                 label: 'Runcyra 3D Stadium',
                 child: const SizedBox(width: 1, height: 1),
               ),
@@ -817,6 +818,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
   Future<void> _openTalentTree() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/talent_tree_screen'),
         builder: (context) => TalentTreeScreen(athlete: _currentAthlete),
       ),
     );

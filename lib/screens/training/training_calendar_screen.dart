@@ -426,6 +426,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           final result = await Navigator.push<bool>(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(
+                name: '/training_session_detail_screen',
+              ),
               builder: (context) =>
                   TrainingSessionDetailScreen(session: session),
             ),
@@ -437,6 +440,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           final result = await Navigator.push(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(
+                name: '/add_edit_training_session_screen',
+              ),
               builder: (context) =>
                   AddEditTrainingSessionScreen(initialDate: normalized),
             ),
@@ -665,6 +671,8 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     required VoidCallback onTap,
   }) {
     return CyraFocusableTap(
+      selected: isActive,
+      inMutuallyExclusiveGroup: true,
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
@@ -692,6 +700,8 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   Widget _buildMetricLink(String label, StravaCalendarMetric metric) {
     final isActive = _metric == metric;
     return CyraFocusableTap(
+      selected: isActive,
+      inMutuallyExclusiveGroup: true,
       behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticService.selection();
@@ -724,6 +734,8 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     final activeColor = color ?? const Color(0xFFFF5E3A);
 
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() {
@@ -789,13 +801,17 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       padding: const EdgeInsets.fromLTRB(20, 8, 16, 6),
       child: Row(
         children: [
-          Text(
-            monthLabel,
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
+          Semantics(
+            header: true,
+            headingLevel: 2,
+            child: Text(
+              monthLabel,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
             ),
           ),
           const Spacer(),

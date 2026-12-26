@@ -217,13 +217,17 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.gear,
       hueShift: 0.57,
-      title: const Text(
-        'Biometrická Fúze Senzorů',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Biometrická Fúze Senzorů',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(
@@ -392,33 +396,36 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        DropdownButton<String>(
-                          value: _heartRatePriority,
-                          dropdownColor: const Color(0xFF0D121F),
-                          underline: const SizedBox(),
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                        Semantics(
+                          label: 'Snímání srdečního tepu',
+                          child: DropdownButton<String>(
+                            value: _heartRatePriority,
+                            dropdownColor: const Color(0xFF0D121F),
+                            underline: const SizedBox(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'POLAR',
+                                child: Text('Polar H10 (EKG hrudní pás)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'GARMIN',
+                                child: Text('Garmin Watch (Optické čidlo)'),
+                              ),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _heartRatePriority = val;
+                                  _recalculateFidelity();
+                                });
+                              }
+                            },
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'POLAR',
-                              child: Text('Polar H10 (EKG hrudní pás)'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'GARMIN',
-                              child: Text('Garmin Watch (Optické čidlo)'),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _heartRatePriority = val;
-                                _recalculateFidelity();
-                              });
-                            }
-                          },
                         ),
                       ],
                     ),
@@ -436,33 +443,38 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        DropdownButton<String>(
-                          value: _powerPriority,
-                          dropdownColor: const Color(0xFF0D121F),
-                          underline: const SizedBox(),
-                          style: const TextStyle(
-                            color: _neonPurple,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                        Semantics(
+                          label: 'Výpočet běžeckého výkonu (W)',
+                          child: DropdownButton<String>(
+                            value: _powerPriority,
+                            dropdownColor: const Color(0xFF0D121F),
+                            underline: const SizedBox(),
+                            style: const TextStyle(
+                              color: _neonPurple,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            items: [
+                              DropdownMenuItem(
+                                value: 'STRYD',
+                                child: Text(
+                                  'Stryd Footpod (Akcelerometr)'.tr(),
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'GARMIN_CALC',
+                                child: Text('Garmin OS (Výpočet z tlaku)'),
+                              ),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _powerPriority = val;
+                                  _recalculateFidelity();
+                                });
+                              }
+                            },
                           ),
-                          items: [
-                            DropdownMenuItem(
-                              value: 'STRYD',
-                              child: Text('Stryd Footpod (Akcelerometr)'.tr()),
-                            ),
-                            DropdownMenuItem(
-                              value: 'GARMIN_CALC',
-                              child: Text('Garmin OS (Výpočet z tlaku)'),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _powerPriority = val;
-                                _recalculateFidelity();
-                              });
-                            }
-                          },
                         ),
                       ],
                     ),
@@ -480,33 +492,36 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        DropdownButton<String>(
-                          value: _gpsPriority,
-                          dropdownColor: const Color(0xFF0D121F),
-                          underline: const SizedBox(),
-                          style: const TextStyle(
-                            color: _neonGold,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                        Semantics(
+                          label: 'Záznam trasy a nadm. výšky',
+                          child: DropdownButton<String>(
+                            value: _gpsPriority,
+                            dropdownColor: const Color(0xFF0D121F),
+                            underline: const SizedBox(),
+                            style: const TextStyle(
+                              color: _neonGold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            items: [
+                              DropdownMenuItem(
+                                value: 'GARMIN_GPS',
+                                child: Text('Garmin (Multi-Band GNSS)'.tr()),
+                              ),
+                              DropdownMenuItem(
+                                value: 'STRAVA_GPS',
+                                child: Text('Strava App (Telefon GPS)'.tr()),
+                              ),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _gpsPriority = val;
+                                  _recalculateFidelity();
+                                });
+                              }
+                            },
                           ),
-                          items: [
-                            DropdownMenuItem(
-                              value: 'GARMIN_GPS',
-                              child: Text('Garmin (Multi-Band GNSS)'.tr()),
-                            ),
-                            DropdownMenuItem(
-                              value: 'STRAVA_GPS',
-                              child: Text('Strava App (Telefon GPS)'.tr()),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _gpsPriority = val;
-                                _recalculateFidelity();
-                              });
-                            }
-                          },
                         ),
                       ],
                     ),
@@ -764,16 +779,19 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        Switch.adaptive(
-                          value: _simulateAnomaly,
-                          activeThumbColor: _neonPink,
-                          activeTrackColor: _neonPink.withValues(alpha: 0.5),
-                          onChanged: (val) {
-                            setState(() {
-                              _simulateAnomaly = val;
-                              _recalculateFidelity();
-                            });
-                          },
+                        Semantics(
+                          label: 'Simulace běžecké anomálie',
+                          child: Switch.adaptive(
+                            value: _simulateAnomaly,
+                            activeThumbColor: _neonPink,
+                            activeTrackColor: _neonPink.withValues(alpha: 0.5),
+                            onChanged: (val) {
+                              setState(() {
+                                _simulateAnomaly = val;
+                                _recalculateFidelity();
+                              });
+                            },
+                          ),
                         ),
                       ],
                     ),

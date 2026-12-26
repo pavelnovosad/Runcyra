@@ -89,10 +89,12 @@ class _CyraTextFieldState extends State<CyraTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final rawAccent = widget.accent ?? const Color(0xFF005FC6);
-    final effectiveAccent = rawAccent.computeLuminance() > 0.25
-        ? const Color(0xFF005FC6)
-        : rawAccent;
+    final rawAccent = widget.accent ?? AppTheme.accessibleBlue;
+    final effectiveAccent = AppTheme.ensureContrast(
+      rawAccent,
+      Colors.white,
+      minRatio: 4.5,
+    );
 
     return AnimatedContainer(
       duration: AppMotion.adapt(context, AppMotion.fast),

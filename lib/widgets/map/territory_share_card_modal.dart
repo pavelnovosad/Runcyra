@@ -174,6 +174,7 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                     Flexible(
                       child: Semantics(
                         header: true,
+                        headingLevel: 3,
                         child: Text(
                           widget.celebrationTitle!,
                           maxLines: 1,

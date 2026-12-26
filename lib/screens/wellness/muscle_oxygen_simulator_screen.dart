@@ -1601,6 +1601,7 @@ class _MuscleOxygenSimulatorScreenState
                         const SizedBox(height: 2),
                         Semantics(
                           header: true,
+                          headingLevel: 2,
                           child: Text(
                             czechName,
                             style: const TextStyle(

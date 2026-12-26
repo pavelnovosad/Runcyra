@@ -172,12 +172,16 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         elevation: 0,
         scrolledUnderElevation: 0.5,
         foregroundColor: _inkPrimary,
-        title: Text(
-          'Help Center'.tr(context),
-          style: const TextStyle(
-            color: _inkPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'Help Center'.tr(context),
+            style: const TextStyle(
+              color: _inkPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -240,6 +244,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute<void>(
+                            settings: const RouteSettings(
+                              name: '/data_privacy_screen',
+                            ),
                             builder: (_) => const DataPrivacyScreen(),
                           ),
                         );

@@ -129,13 +129,17 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.social,
       hueShift: 0.33,
-      title: const Text(
-        'Běžecký Story Creator',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'Běžecký Story Creator',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(
@@ -453,6 +457,8 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 6.0),
                                   child: CyraFocusableTap(
+                                    selected: isSelected,
+                                    inMutuallyExclusiveGroup: true,
                                     onTap: () {
                                       HapticService.selection();
                                       setState(() {
@@ -660,20 +666,22 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                    Switch.adaptive(
-                                      value: _showReferralWatermark,
-                                      activeThumbColor: _accentColor,
-                                      activeTrackColor: _accentColor.withValues(
-                                        alpha: 0.5,
+                                    Semantics(
+                                      label: 'VIROVÝ VODOZNAK A REFERRAL QR',
+                                      child: Switch.adaptive(
+                                        value: _showReferralWatermark,
+                                        activeThumbColor: _accentColor,
+                                        activeTrackColor: _accentColor
+                                            .withValues(alpha: 0.5),
+                                        inactiveThumbColor: _textMuted,
+                                        inactiveTrackColor: Colors.white
+                                            .withValues(alpha: 0.05),
+                                        onChanged: (val) {
+                                          setState(() {
+                                            _showReferralWatermark = val;
+                                          });
+                                        },
                                       ),
-                                      inactiveThumbColor: _textMuted,
-                                      inactiveTrackColor: Colors.white
-                                          .withValues(alpha: 0.05),
-                                      onChanged: (val) {
-                                        setState(() {
-                                          _showReferralWatermark = val;
-                                        });
-                                      },
                                     ),
                                   ],
                                 ),
@@ -911,6 +919,8 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
   Widget _buildThemeButton(int index, String label) {
     final isSelected = _selectedTheme == index;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() {
@@ -947,6 +957,8 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
   Widget _buildBackgroundButton(int index, String label) {
     final isSelected = _selectedBackground == index;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() {
@@ -982,6 +994,8 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
   Widget _buildColorDot(Color color, String label) {
     final isSelected = _accentColor == color;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() {

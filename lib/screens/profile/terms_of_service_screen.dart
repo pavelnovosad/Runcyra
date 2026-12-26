@@ -110,7 +110,10 @@ class TermsOfServiceScreen extends StatelessWidget {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute<void>(builder: (_) => const HelpCenterScreen()),
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/help_center_screen'),
+                builder: (_) => const HelpCenterScreen(),
+              ),
             );
           },
           icon: const Icon(Icons.help_outline_rounded, size: 16),
@@ -129,9 +132,13 @@ class TermsOfServiceScreen extends StatelessWidget {
         foregroundColor: _inkPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: Text(
-          'Terms of Service'.tr(),
-          style: const TextStyle(fontWeight: FontWeight.w700),
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'Terms of Service'.tr(),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
         ),
       ),
       body: SingleChildScrollView(

@@ -124,6 +124,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
               const SizedBox(height: 12),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   'Cycle Command Center'.tr(),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -146,6 +147,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
             const Spacer(),
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 'Cycle Command Center'.tr(),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -659,6 +661,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -694,27 +697,32 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
   }) {
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected
-                ? const Color(0xFFEC4899).withValues(alpha: 0.18)
-                : Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
               color: selected
-                  ? const Color(0xFFEC4899)
-                  : Colors.white.withValues(alpha: 0.08),
+                  ? const Color(0xFFEC4899).withValues(alpha: 0.18)
+                  : Colors.white.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected
+                    ? const Color(0xFFEC4899)
+                    : Colors.white.withValues(alpha: 0.08),
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.92),
-              fontWeight: FontWeight.w700,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.92),
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),

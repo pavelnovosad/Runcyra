@@ -453,6 +453,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
           variant: AppBackgroundVariant.gear,
           title: Semantics(
             header: true,
+            headingLevel: 1,
             child: Text(
               'ARSENAL'.tr(),
               style: const TextStyle(

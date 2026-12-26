@@ -369,13 +369,17 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.55,
-      title: const Text(
-        'CGM Metabolické Pacing',
-        style: TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: const Text(
+          'CGM Metabolické Pacing',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       actions: [
@@ -1298,38 +1302,41 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                           'Aktuální tréninkový týden:',
                           style: TextStyle(color: _textWhite, fontSize: 11),
                         ),
-                        DropdownButton<int>(
-                          dropdownColor: const Color(0xFF141722),
-                          value: _gutTrainingWeek,
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                        Semantics(
+                          label: 'Aktuální tréninkový týden',
+                          child: DropdownButton<int>(
+                            dropdownColor: const Color(0xFF141722),
+                            value: _gutTrainingWeek,
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _gutTrainingWeek = val;
+                                  _gutWeeklyTarget = val == 1
+                                      ? 60.0
+                                      : (val == 3 ? 75.0 : 90.0);
+                                });
+                              }
+                            },
+                            items: const [
+                              DropdownMenuItem(
+                                value: 1,
+                                child: Text('Týden 1-2 (Cíl 60g/h)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 3,
+                                child: Text('Týden 3-4 (Cíl 75g/h)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 6,
+                                child: Text('Týden 5-6+ (Cíl 90g/h)'),
+                              ),
+                            ],
                           ),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _gutTrainingWeek = val;
-                                _gutWeeklyTarget = val == 1
-                                    ? 60.0
-                                    : (val == 3 ? 75.0 : 90.0);
-                              });
-                            }
-                          },
-                          items: const [
-                            DropdownMenuItem(
-                              value: 1,
-                              child: Text('Týden 1-2 (Cíl 60g/h)'),
-                            ),
-                            DropdownMenuItem(
-                              value: 3,
-                              child: Text('Týden 3-4 (Cíl 75g/h)'),
-                            ),
-                            DropdownMenuItem(
-                              value: 6,
-                              child: Text('Týden 5-6+ (Cíl 90g/h)'),
-                            ),
-                          ],
                         ),
                       ],
                     ),

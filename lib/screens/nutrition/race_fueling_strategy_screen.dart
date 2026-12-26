@@ -487,6 +487,8 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
     required VoidCallback onTap,
   }) {
     return CyraFocusableTap(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -584,6 +586,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: const RouteSettings(name: '/recipe_hub_screen'),
                       builder: (_) =>
                           RecipeHubScreen(selectedDate: DateTime.now()),
                     ),

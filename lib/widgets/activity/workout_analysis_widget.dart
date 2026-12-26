@@ -371,6 +371,8 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                   final isSelected = index == _selectedSplitIndex;
 
                   return CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       setState(() {
                         _selectedSplitIndex = index;
@@ -584,124 +586,129 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
         ? _formatMetricValue(metric, metricValue)
         : '--';
 
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedSplitIndex = index;
-        });
-      },
-      borderRadius: BorderRadius.circular(16),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected
-              ? Colors.orange.withValues(alpha: 0.10)
-              : Colors.white.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedSplitIndex = index;
+          });
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
             color: selected
-                ? Colors.orange.withValues(alpha: 0.45)
-                : Colors.white.withValues(alpha: 0.08),
-            width: selected ? 1.4 : 1,
+                ? Colors.orange.withValues(alpha: 0.10)
+                : Colors.white.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? Colors.orange.withValues(alpha: 0.45)
+                  : Colors.white.withValues(alpha: 0.08),
+              width: selected ? 1.4 : 1,
+            ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '${split.number}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: color == Colors.orange
-                            ? Colors.orange.shade300
-                            : AppTheme.shellText,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '${split.number}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: color == Colors.orange
+                              ? Colors.orange.shade300
+                              : AppTheme.shellText,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _splitLabel(split),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_splitsData != null ? _formatSplitDistance(split, _splitsData!) : UnitPreferencesService.instance.formatDistance(split.distance, decimals: 2)}  ·  ${_formatDuration(split.time)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.shellMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        _splitLabel(split),
+                        metricText,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.w900,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${_splitsData != null ? _formatSplitDistance(split, _splitsData!) : UnitPreferencesService.instance.formatDistance(split.distance, decimals: 2)}  ·  ${_formatDuration(split.time)}',
+                        _metricLabel(metric),
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 11,
                           color: AppTheme.shellMuted,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
                   ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      metricText,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _miniMetric('Pace', split.formattedPace),
+                  if (split.avgHeartRate != null)
+                    _miniMetric('HR', '${split.avgHeartRate!.toInt()} bpm'),
+                  if (split.computedAvgSpeedKmh != null)
+                    _miniMetric(
+                      'Speed',
+                      _formatSpeed(split.computedAvgSpeedKmh!),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _metricLabel(metric),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.shellMuted,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  if (split.avgPower != null)
+                    _miniMetric('Power', '${split.avgPower} W'),
+                  if (split.cadence != null)
+                    _miniMetric('Cadence', '${split.cadence!.toInt()} spm'),
+                  if (split.elevationChange != null)
+                    _miniMetric(
+                      'Elev',
+                      '${split.elevationChange! >= 0 ? '+' : ''}${split.elevationChange!.toStringAsFixed(0)} m',
                     ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _miniMetric('Pace', split.formattedPace),
-                if (split.avgHeartRate != null)
-                  _miniMetric('HR', '${split.avgHeartRate!.toInt()} bpm'),
-                if (split.computedAvgSpeedKmh != null)
-                  _miniMetric(
-                    'Speed',
-                    _formatSpeed(split.computedAvgSpeedKmh!),
-                  ),
-                if (split.avgPower != null)
-                  _miniMetric('Power', '${split.avgPower} W'),
-                if (split.cadence != null)
-                  _miniMetric('Cadence', '${split.cadence!.toInt()} spm'),
-                if (split.elevationChange != null)
-                  _miniMetric(
-                    'Elev',
-                    '${split.elevationChange! >= 0 ? '+' : ''}${split.elevationChange!.toStringAsFixed(0)} m',
-                  ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -103,6 +103,7 @@ class _AdaptiveAlertRoutingCommandScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Alert Routing'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(

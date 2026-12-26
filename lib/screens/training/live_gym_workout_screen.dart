@@ -354,6 +354,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     children: [
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: const Text(
                           'Kalkulačka kotoučů',
                           style: TextStyle(
@@ -484,6 +485,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                         alignment: Alignment.centerLeft,
                         child: Semantics(
                           header: true,
+                          headingLevel: 2,
                           child: const Text(
                             'Přidat cvik',
                             style: TextStyle(
@@ -497,24 +499,31 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                      child: TextField(
-                        autofocus: true,
-                        style: const TextStyle(color: Colors.white),
-                        decoration: InputDecoration(
-                          hintText: 'Hledat cvik (dřep, bench, tah, lýtka...)',
-                          hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            color: Color(0xFF38BDF8),
+                      child: Semantics(
+                        label: 'Hledat cvik',
+                        textField: true,
+                        child: TextField(
+                          autofocus: true,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            hintText:
+                                'Hledat cvik (dřep, bench, tah, lýtka...)',
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF8E8E93),
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: Color(0xFF38BDF8),
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFF1C1C1E),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
-                          filled: true,
-                          fillColor: const Color(0xFF1C1C1E),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide.none,
-                          ),
+                          onChanged: (v) => setSheetState(() => query = v),
                         ),
-                        onChanged: (v) => setSheetState(() => query = v),
                       ),
                     ),
                     Expanded(
@@ -949,6 +958,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
             children: [
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   'Progres: ${ex.displayName}',
                   style: const TextStyle(

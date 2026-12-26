@@ -101,6 +101,7 @@ class _WorkoutIngestionPickerSheetState
         // Navigate to Gym Review Screen
         Navigator.of(context).push(
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/gym_workout_review_screen'),
             builder: (_) => GymWorkoutReviewScreen(
               initialWorkout: workout,
               onSaved: widget.onGymWorkoutSaved,
@@ -118,6 +119,7 @@ class _WorkoutIngestionPickerSheetState
         // Navigate to Plan Review Screen
         final savedPlan = await Navigator.of(context).push<ScannedTrainingPlan>(
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/training_plan_review_screen'),
             builder: (_) => TrainingPlanReviewScreen(
               initialPlan: plan,
               onPlanSaved: widget.onPlanSaved,
@@ -158,6 +160,7 @@ class _WorkoutIngestionPickerSheetState
         ),
         title: Semantics(
           header: true,
+          headingLevel: 1,
           child: Text(
             _mode == IngestionMode.gymWorkout
                 ? 'Vložit rozpis cviků'
@@ -175,35 +178,39 @@ class _WorkoutIngestionPickerSheetState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(
-                controller: textController,
-                maxLines: 8,
-                style: const TextStyle(
-                  color: AppTheme.shellText,
-                  fontSize: 13,
-                  fontFamily: 'monospace',
-                ),
-                decoration: InputDecoration(
-                  hintText: _mode == IngestionMode.gymWorkout
-                      ? 'Např.:\nBench 80kg 4x8\nDřep: 100 3x5\nTlaky JR 24kg 3x10\nShyby 4x10'
-                      : 'Např.:\nPo: 8 km volně\nÚt: Posilovna\nSt: Rozklus 2 km + 6x 1000m @ 3:55/km, meziklus 90s + výklus 2 km\nČt: Volno\nPá: 10 km tempo 4:15\nNe: Dlouhý běh 18 km',
-                  hintStyle: const TextStyle(
-                    color: AppTheme.shellMuted,
-                    fontSize: 12,
+              Semantics(
+                label: 'Workout or plan text',
+                textField: true,
+                child: TextField(
+                  controller: textController,
+                  maxLines: 8,
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 13,
+                    fontFamily: 'monospace',
                   ),
-                  filled: true,
-                  fillColor: AppTheme.shellBackground,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.shellBorder),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.shellBorder),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.cyanAccent),
+                  decoration: InputDecoration(
+                    hintText: _mode == IngestionMode.gymWorkout
+                        ? 'Např.:\nBench 80kg 4x8\nDřep: 100 3x5\nTlaky JR 24kg 3x10\nShyby 4x10'
+                        : 'Např.:\nPo: 8 km volně\nÚt: Posilovna\nSt: Rozklus 2 km + 6x 1000m @ 3:55/km, meziklus 90s + výklus 2 km\nČt: Volno\nPá: 10 km tempo 4:15\nNe: Dlouhý běh 18 km',
+                    hintStyle: const TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 12,
+                    ),
+                    filled: true,
+                    fillColor: AppTheme.shellBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppTheme.shellBorder),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppTheme.shellBorder),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppTheme.cyanAccent),
+                    ),
                   ),
                 ),
               ),
@@ -238,6 +245,9 @@ class _WorkoutIngestionPickerSheetState
                 final workout = _service.ingestGymWorkoutFromText(raw);
                 Navigator.of(context).push(
                   MaterialPageRoute(
+                    settings: const RouteSettings(
+                      name: '/gym_workout_review_screen',
+                    ),
                     builder: (_) => GymWorkoutReviewScreen(
                       initialWorkout: workout,
                       onSaved: widget.onGymWorkoutSaved,
@@ -252,6 +262,9 @@ class _WorkoutIngestionPickerSheetState
                 Navigator.of(context)
                     .push<ScannedTrainingPlan>(
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/training_plan_review_screen',
+                        ),
                         builder: (_) => TrainingPlanReviewScreen(
                           initialPlan: plan,
                           onPlanSaved: widget.onPlanSaved,
@@ -331,6 +344,7 @@ class _WorkoutIngestionPickerSheetState
                     children: [
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: const Text(
                           'Nahrát rozpis (Foto / Soubor)',
                           style: TextStyle(
@@ -407,6 +421,8 @@ class _WorkoutIngestionPickerSheetState
                     final spec = PlanSpecialization.values[idx];
                     final isSelected = _specialization == spec;
                     return CyraFocusableTap(
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
                       onTap: () {
                         HapticService.selection();
                         setState(() {
@@ -585,6 +601,8 @@ class _WorkoutIngestionPickerSheetState
   }) {
     final isSelected = _mode == mode;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() {

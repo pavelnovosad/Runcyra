@@ -124,13 +124,17 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
             Navigator.of(context).pop();
           },
         ),
-        title: Text(
-          'GAP Slope Pacing'.tr(),
-          style: const TextStyle(
-            color: _textWhite,
-            fontWeight: FontWeight.w900,
-            fontSize: 20,
-            letterSpacing: 0.5,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'GAP Slope Pacing'.tr(),
+            style: const TextStyle(
+              color: _textWhite,
+              fontWeight: FontWeight.w900,
+              fontSize: 20,
+              letterSpacing: 0.5,
+            ),
           ),
         ),
       ),

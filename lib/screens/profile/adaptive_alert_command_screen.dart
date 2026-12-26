@@ -101,6 +101,7 @@ class _AdaptiveAlertCommandScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Adaptive Alerts'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -130,6 +131,9 @@ class _AdaptiveAlertCommandScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/adaptive_alert_routing_command_screen',
+        ),
         builder: (context) =>
             AdaptiveAlertRoutingCommandScreen(profile: widget.profile),
       ),

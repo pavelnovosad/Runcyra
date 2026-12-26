@@ -745,6 +745,7 @@ class _RivalCard extends StatelessWidget {
                       children: [
                         Semantics(
                           header: true,
+                          headingLevel: 2,
                           child: Text(
                             rival.name,
                             style: const TextStyle(

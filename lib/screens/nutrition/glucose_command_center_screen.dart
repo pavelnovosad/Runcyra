@@ -98,6 +98,7 @@ class _GlucoseCommandCenterScreenState
         Flexible(
           child: Semantics(
             header: true,
+            headingLevel: 2,
             child: Text(
               'Glucose & Glycemic Response'.tr(),
               maxLines: 1,
@@ -903,6 +904,7 @@ class _GlucoseCommandCenterScreenState
                     ),
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Text(
                         'Connect CGM layer'.tr(),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -1003,6 +1005,7 @@ class _GlucoseCommandCenterScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

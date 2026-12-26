@@ -221,6 +221,9 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
                     HapticService.selection();
                     Navigator.of(context).push(
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/live_spectator_screen',
+                        ),
                         builder: (_) => LiveSpectatorScreen(runner: runner),
                       ),
                     );

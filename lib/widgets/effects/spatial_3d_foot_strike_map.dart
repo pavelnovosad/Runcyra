@@ -379,38 +379,43 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
 
   Widget _buildStrikeChip(String title, FootStrikeType type) {
     final isSelected = _currentStrike == type;
-    return InkWell(
-      onTap: () {
-        HapticService.selection();
-        setState(() => _currentStrike = type);
-        widget.onStrikeTypeChanged?.call(type);
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF00D1FA).withValues(alpha: 0.22)
-              : const Color(0xFF1E293B).withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          setState(() => _currentStrike = type);
+          widget.onStrikeTypeChanged?.call(type);
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
             color: isSelected
-                ? const Color(0xFF00D1FA)
-                : Colors.white.withValues(alpha: 0.1),
-            width: isSelected ? 1.2 : 0.8,
+                ? const Color(0xFF00D1FA).withValues(alpha: 0.22)
+                : const Color(0xFF1E293B).withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF00D1FA)
+                  : Colors.white.withValues(alpha: 0.1),
+              width: isSelected ? 1.2 : 0.8,
+            ),
           ),
-        ),
-        child: Center(
-          widthFactor: 1.0,
-          heightFactor: 1.0,
-          child: Text(
-            title,
-            style: TextStyle(
-              color: isSelected ? const Color(0xFF00D1FA) : Colors.white60,
-              fontSize: 10,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              letterSpacing: 0.5,
+          child: Center(
+            widthFactor: 1.0,
+            heightFactor: 1.0,
+            child: Text(
+              title,
+              style: TextStyle(
+                color: isSelected ? const Color(0xFF00D1FA) : Colors.white60,
+                fontSize: 10,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
         ),

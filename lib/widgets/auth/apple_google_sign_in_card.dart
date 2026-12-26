@@ -561,6 +561,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       'Cloud backup diagnostics'.tr(ctx),
                       style: const TextStyle(
@@ -1127,6 +1128,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(
+                            name: '/privacy_policy_screen',
+                          ),
                           builder: (_) => const PrivacyPolicyScreen(),
                         ),
                       );
@@ -1150,6 +1154,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
+                          settings: const RouteSettings(
+                            name: '/terms_of_service_screen',
+                          ),
                           builder: (_) => const TermsOfServiceScreen(),
                         ),
                       );

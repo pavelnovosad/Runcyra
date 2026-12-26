@@ -156,6 +156,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                     children: [
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: Text(
                           'Upravit ${day.dayName} (${DateFormat('d. M.').format(day.date)})',
                           style: const TextStyle(
@@ -537,6 +538,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     required VoidCallback onTap,
   }) {
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -671,6 +674,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
             const SizedBox(height: 16),
             Semantics(
               header: true,
+              headingLevel: 2,
               child: const Text(
                 'Původní rozpoznaný text plánu',
                 style: TextStyle(
@@ -1515,6 +1519,7 @@ class _WatchExportModalState extends State<_WatchExportModal> {
                 const SizedBox(width: 10),
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: const Text(
                     'Export intervalů do hodinek',
                     style: TextStyle(

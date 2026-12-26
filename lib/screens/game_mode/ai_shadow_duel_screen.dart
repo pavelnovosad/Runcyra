@@ -167,13 +167,17 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.arena,
       hueShift: 0.2,
-      title: Text(
-        'AI Shadow Duel'.tr(),
-        style: const TextStyle(
-          color: AppTheme.shellText,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-          letterSpacing: 0.5,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'AI Shadow Duel'.tr(),
+          style: const TextStyle(
+            color: AppTheme.shellText,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
       ),
       body: SafeArea(

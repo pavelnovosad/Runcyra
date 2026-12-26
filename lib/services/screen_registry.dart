@@ -273,7 +273,10 @@ List<AppScreenItem> getAppScreens() => [
     builder: (context, _) => NutritionCommandCenterScreen(
       onOpenLog: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const NutritionScreen()),
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/nutrition_screen'),
+          builder: (_) => const NutritionScreen(),
+        ),
       ),
     ),
     searchTags: [
@@ -703,6 +706,7 @@ List<AppScreenItem> getAppScreens() => [
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/review_inbox_command_screen'),
             builder: (context) => ReviewInboxCommandScreen(
               profile:
                   profile ??
@@ -1099,6 +1103,9 @@ class _WellnessDetailLoaderState extends State<WellnessDetailLoader> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/device_signal_command_screen',
+            ),
             builder: (context) =>
                 DeviceSignalCommandScreen(onUpdated: () async {}),
           ),
@@ -1808,6 +1815,9 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/challenge_control_center_screen',
+            ),
             builder: (context) =>
                 ChallengeControlCenterScreen(profile: _profile),
           ),
@@ -1817,6 +1827,9 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/challenge_control_center_screen',
+            ),
             builder: (context) =>
                 ChallengeControlCenterScreen(profile: _profile),
           ),
@@ -1826,12 +1839,18 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/community_command_center_screen',
+            ),
             builder: (context) => CommunityCommandCenterScreen(
               profile: _profile,
               onOpenReviewInbox: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: const RouteSettings(
+                      name: '/review_inbox_command_screen',
+                    ),
                     builder: (context) =>
                         ReviewInboxCommandScreen(profile: _profile),
                   ),
@@ -1845,6 +1864,7 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(name: '/widget_studio_screen'),
             builder: (context) => WidgetStudioScreen(profile: _profile),
           ),
         );
@@ -1853,6 +1873,9 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/challenge_control_center_screen',
+            ),
             builder: (context) =>
                 ChallengeControlCenterScreen(profile: _profile),
           ),

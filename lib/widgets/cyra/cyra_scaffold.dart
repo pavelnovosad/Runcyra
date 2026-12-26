@@ -5,6 +5,7 @@ import '../app_cinematic_background.dart';
 import 'cyra_focus_visibility_scope.dart';
 import 'cyra_landmark_scope.dart';
 import 'cyra_refresh_scope.dart';
+import 'cyra_route_title.dart';
 
 /// Standard screen scaffold for the whole app.
 ///
@@ -74,7 +75,7 @@ class CyraScaffold extends StatelessWidget {
               MediaQuery.paddingOf(context).top +
               (bottom?.preferredSize.height ?? 0)
         : 0.0;
-    return CyraRefreshScope(
+    final scaffold = CyraRefreshScope(
       onRefresh: onRefresh,
       child: Scaffold(
         backgroundColor: AppTheme.shellBackground,
@@ -109,6 +110,17 @@ class CyraScaffold extends StatelessWidget {
         ),
       ),
     );
+    final resolvedTitle = title?.trim();
+    if (resolvedTitle != null &&
+        resolvedTitle.isNotEmpty &&
+        !CyraMainLandmarkScope.hasAncestorMain(context)) {
+      return CyraRouteTitle(
+        title: resolvedTitle,
+        scopesRoute: false,
+        child: scaffold,
+      );
+    }
+    return scaffold;
   }
 }
 

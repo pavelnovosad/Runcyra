@@ -117,6 +117,7 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Review Inbox Command'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -476,6 +477,7 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
                   children: [
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Text(
                         template.title,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -533,21 +535,27 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
                                     .toList(growable: false),
                               )
                             else
-                              TextField(
-                                onChanged: (value) =>
-                                    answers[question.id] = value,
-                                style: const TextStyle(color: Colors.white),
-                                decoration: InputDecoration(
-                                  hintText: 'Type answer...',
-                                  hintStyle: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.4),
-                                  ),
-                                  filled: true,
-                                  fillColor: Colors.white.withValues(
-                                    alpha: 0.06,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                              Semantics(
+                                label: 'Type answer...',
+                                textField: true,
+                                child: TextField(
+                                  onChanged: (value) =>
+                                      answers[question.id] = value,
+                                  style: const TextStyle(color: Colors.white),
+                                  decoration: InputDecoration(
+                                    hintText: 'Type answer...',
+                                    hintStyle: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.4,
+                                      ),
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.white.withValues(
+                                      alpha: 0.06,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -595,6 +603,7 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

@@ -110,6 +110,7 @@ class _ResourceVaultCommandScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Resource Vault Command'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -466,6 +467,7 @@ class _ResourceVaultCommandScreenState
             children: [
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   item.title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -527,6 +529,7 @@ class _ResourceVaultCommandScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

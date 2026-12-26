@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
@@ -58,11 +59,15 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
-        title: Text(
-          'SHOE LAB & CARBON FORGE'.tr(),
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'SHOE LAB & CARBON FORGE'.tr(),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+            ),
           ),
         ),
         backgroundColor: AppTheme.shellBackground,
@@ -130,7 +135,8 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                           color: Color(0xFFD97706),
                           size: 12,
                         ),
-                        label: 'Foam wear: 340 / 600 km (57% · Mid-Life)',
+                        label:
+                            'Foam wear: ${UnitPreferencesService.instance.distanceInPreferredUnit(340).round()} / ${UnitPreferencesService.instance.formatDistance(600, decimals: 0)} (57% · Mid-Life)',
                         textStyle: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -211,24 +217,28 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                 border: Border.all(color: AppTheme.shellBorder),
               ),
               child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _selectedPin,
-                  isExpanded: true,
-                  dropdownColor: AppTheme.shellSurface,
-                  iconEnabledColor: AppTheme.shellText,
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontWeight: FontWeight.w600,
+                child: Semantics(
+                  label: 'SPIKE PIN CONFIGURATION'.tr(),
+                  child: DropdownButton<String>(
+                    value: _selectedPin,
+                    isExpanded: true,
+                    dropdownColor: AppTheme.shellSurface,
+                    iconEnabledColor: AppTheme.shellText,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    items: _pinOptions
+                        .map(
+                          (p) =>
+                              DropdownMenuItem(value: p, child: Text(p.tr())),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      HapticService.selection();
+                      setState(() => _selectedPin = v ?? _selectedPin);
+                    },
                   ),
-                  items: _pinOptions
-                      .map(
-                        (p) => DropdownMenuItem(value: p, child: Text(p.tr())),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    HapticService.selection();
-                    setState(() => _selectedPin = v ?? _selectedPin);
-                  },
                 ),
               ),
             ),

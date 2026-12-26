@@ -180,6 +180,7 @@ class ItemDetailPanel extends StatelessWidget {
                   const SizedBox(height: 10),
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       item.name,
                       style: const TextStyle(

@@ -9,6 +9,7 @@ import '../../localization/app_strings.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/training/training_service.dart';
@@ -477,6 +478,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                       children: [
                         Semantics(
                           header: true,
+                          headingLevel: 1,
                           child: Text(
                             'Scientific Labs'.tr(context),
                             style: const TextStyle(
@@ -516,84 +518,88 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                     width: 0.8,
                   ),
                 ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) {
-                    _searchDebounce?.cancel();
-                    if (val.isEmpty) {
-                      if (_searchQuery.isNotEmpty) {
-                        setState(() {
-                          _searchQuery = '';
-                          _searchQueryLower = '';
-                        });
-                      }
-                      return;
-                    }
-                    _searchDebounce = Timer(
-                      const Duration(milliseconds: 180),
-                      () {
-                        if (!mounted || val == _searchQuery) return;
-                        setState(() {
-                          _searchQuery = val;
-                          _searchQueryLower = val.toLowerCase();
-                        });
-                      },
-                    );
-                  },
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      vertical: 11,
-                      horizontal: 12,
-                    ),
-                    hintText: 'Search modules...'.tr(context),
-                    hintStyle: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.4),
-                      fontSize: 14,
-                    ),
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      color: Colors.white.withValues(alpha: 0.45),
-                      size: 18,
-                    ),
-                    prefixIconConstraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _searchController,
-                      builder: (context, value, _) {
-                        if (value.text.isEmpty) {
-                          return const SizedBox.shrink();
+                child: Semantics(
+                  label: 'Search modules...'.tr(context),
+                  textField: true,
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) {
+                      _searchDebounce?.cancel();
+                      if (val.isEmpty) {
+                        if (_searchQuery.isNotEmpty) {
+                          setState(() {
+                            _searchQuery = '';
+                            _searchQueryLower = '';
+                          });
                         }
-                        return Tooltip(
-                          message: 'Clear search'.tr(context),
-                          child: CyraFocusableTap(
-                            semanticLabel: 'Clear search'.tr(context),
-                            onTap: () {
-                              HapticService.light();
-                              _searchDebounce?.cancel();
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                                _searchQueryLower = '';
-                              });
-                            },
-                            child: Icon(
-                              Icons.cancel_rounded,
-                              color: Colors.white.withValues(alpha: 0.5),
-                              size: 16,
+                        return;
+                      }
+                      _searchDebounce = Timer(
+                        const Duration(milliseconds: 180),
+                        () {
+                          if (!mounted || val == _searchQuery) return;
+                          setState(() {
+                            _searchQuery = val;
+                            _searchQueryLower = val.toLowerCase();
+                          });
+                        },
+                      );
+                    },
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        vertical: 11,
+                        horizontal: 12,
+                      ),
+                      hintText: 'Search modules...'.tr(context),
+                      hintStyle: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.4),
+                        fontSize: 14,
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: Colors.white.withValues(alpha: 0.45),
+                        size: 18,
+                      ),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
+                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _searchController,
+                        builder: (context, value, _) {
+                          if (value.text.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Tooltip(
+                            message: 'Clear search'.tr(context),
+                            child: CyraFocusableTap(
+                              semanticLabel: 'Clear search'.tr(context),
+                              onTap: () {
+                                HapticService.light();
+                                _searchDebounce?.cancel();
+                                _searchController.clear();
+                                setState(() {
+                                  _searchQuery = '';
+                                  _searchQueryLower = '';
+                                });
+                              },
+                              child: Icon(
+                                Icons.cancel_rounded,
+                                color: Colors.white.withValues(alpha: 0.5),
+                                size: 16,
+                              ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
+                      suffixIconConstraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
+                      border: InputBorder.none,
                     ),
-                    suffixIconConstraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    border: InputBorder.none,
                   ),
                 ),
               ),
@@ -1178,7 +1184,12 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                     HapticService.selection();
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: act.builder),
+                      cyraPageRoute(
+                        routeName:
+                            '/lab_${act.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}',
+                        title: act.title,
+                        builder: act.builder,
+                      ),
                     );
                   },
                   borderRadius: BorderRadius.circular(10),
@@ -1229,6 +1240,8 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: CyraFocusableTap(
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           HapticService.selection();
           setState(() {
@@ -1292,7 +1305,15 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
     return _PressableLabCard(
       onTap: () {
         HapticService.selection();
-        Navigator.push(context, MaterialPageRoute(builder: module.builder));
+        Navigator.push(
+          context,
+          cyraPageRoute(
+            routeName:
+                '/lab_${module.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}',
+            title: module.title,
+            builder: module.builder,
+          ),
+        );
       },
       child: Container(
         padding: const EdgeInsets.all(14),

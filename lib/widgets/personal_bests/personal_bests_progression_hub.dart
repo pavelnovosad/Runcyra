@@ -402,6 +402,7 @@ class _PersonalBestsProgressionHubState
                           children: [
                             Semantics(
                               header: true,
+                              headingLevel: 2,
                               child: const Text(
                                 'Osobní rekordy',
                                 style: TextStyle(
@@ -574,6 +575,7 @@ class _PersonalBestsProgressionHubState
                     const SizedBox(height: 18),
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Text(
                         'Story Export'.tr(),
                         style: const TextStyle(
@@ -1065,31 +1067,39 @@ class _PersonalBestsProgressionHubState
         itemBuilder: (context, index) {
           final category = categories[index];
           final selected = category == _selectedCategory;
-          return InkWell(
-            onTap: () {
-              setState(() {
-                _selectedCategory = category;
-              });
-            },
-            borderRadius: BorderRadius.circular(999),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: selected ? const Color(0xFF007AFF) : Colors.white,
-                border: Border.all(
-                  color: selected
-                      ? const Color(0xFF007AFF)
-                      : Colors.black.withValues(alpha: 0.08),
+          return Semantics(
+            button: true,
+            selected: selected,
+            inMutuallyExclusiveGroup: true,
+            child: InkWell(
+              onTap: () {
+                setState(() {
+                  _selectedCategory = category;
+                });
+              },
+              borderRadius: BorderRadius.circular(999),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
                 ),
-              ),
-              child: Text(
-                category,
-                style: TextStyle(
-                  color: selected ? Colors.white : const Color(0xFF1C1C1E),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: selected ? const Color(0xFF007AFF) : Colors.white,
+                  border: Border.all(
+                    color: selected
+                        ? const Color(0xFF007AFF)
+                        : Colors.black.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Text(
+                  category,
+                  style: TextStyle(
+                    color: selected ? Colors.white : const Color(0xFF1C1C1E),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
                 ),
               ),
             ),

@@ -95,13 +95,17 @@ class _StatsScreenState extends State<StatsScreen> {
             background: const Color(0xFF09111D),
           ),
         ),
-        title: Text(
-          'ATHLETE STATISTICS'.tr(),
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.1,
-            fontSize: 15,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'ATHLETE STATISTICS'.tr(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.1,
+              fontSize: 15,
+            ),
           ),
         ),
         actions: [

@@ -124,6 +124,8 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
   Widget _buildFilterChip(String label, int index) {
     final isSelected = _selectedFilterIndex == index;
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() => _selectedFilterIndex = index);
@@ -182,6 +184,8 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
     }
 
     return CyraFocusableTap(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.light();
         widget.onEffortSelected?.call(effort);

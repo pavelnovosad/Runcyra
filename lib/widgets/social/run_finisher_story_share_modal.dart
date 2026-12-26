@@ -367,6 +367,7 @@ class _RunFinisherStoryShareModalState
                       ),
                       Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: const Text(
                           'Finisher Story & Sticker Studio',
                           maxLines: 1,
@@ -466,6 +467,8 @@ class _RunFinisherStoryShareModalState
                       final isSelected = t == _selectedTheme;
                       return Expanded(
                         child: CyraFocusableTap(
+                          selected: isSelected,
+                          inMutuallyExclusiveGroup: true,
                           onTap: () {
                             HapticService.selection();
                             setState(() => _selectedTheme = t);
@@ -650,6 +653,7 @@ class _RunFinisherStoryShareModalState
     required VoidCallback onTap,
   }) {
     return CyraFocusableTap(
+      selected: isActive,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -692,6 +696,8 @@ class _RunFinisherStoryShareModalState
     final isSelected = aspect == _selectedAspect;
     return Expanded(
       child: CyraFocusableTap(
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           HapticService.selection();
           setState(() => _selectedAspect = aspect);

@@ -121,6 +121,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       if (shouldShow && mounted) {
         Navigator.of(context).push(
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/apple_runner_onboarding_screen',
+            ),
             fullscreenDialog: true,
             builder: (_) => AppleRunnerOnboardingScreen(
               onFinish: () {
@@ -285,6 +288,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/activity_recording_screen'),
         builder: (_) => ActivityRecordingScreen(
           initialActivityType: activityType,
           initialTargetPace: workout.targetPaceSeconds?.toDouble(),
@@ -610,6 +614,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             children: [
                               Semantics(
                                 header: true,
+                                headingLevel: 2,
                                 child: Text(
                                   'Pre-run setup'.tr(ctx),
                                   style: const TextStyle(
@@ -991,6 +996,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(
+                                  name: '/tactical_race_pacing_screen',
+                                ),
                                 builder: (_) =>
                                     const TacticalRacePacingScreen(),
                               ),
@@ -999,6 +1007,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: const RouteSettings(
+                                  name: '/activity_recording_screen',
+                                ),
                                 builder: (_) => ActivityRecordingScreen(
                                   initialActivityType: ActivityType.running,
                                   initialEquipmentId: selectedShoe?.id,
@@ -1201,6 +1212,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             children: [
                               Semantics(
                                 header: true,
+                                headingLevel: 2,
                                 child: Text(
                                   'Audio Coach & Pacing'.tr(ctx),
                                   style: const TextStyle(
@@ -1509,6 +1521,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const RouteSettings(
+                    name: '/recovery_center_screen',
+                  ),
                   builder: (_) => RecoveryCenterScreen(profile: profile),
                 ),
               );
@@ -1632,6 +1647,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
+              settings: const RouteSettings(name: '/mapy_route_planner_screen'),
               builder: (_) => MapyRoutePlannerScreen(profile: _profile),
             ),
           );
@@ -1667,6 +1683,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                 const SizedBox(height: 16),
                 Semantics(
                   header: true,
+                  headingLevel: 3,
                   child: Text(
                     'RUNNING TOOLS'.tr(sheetCtx),
                     style: const TextStyle(
@@ -1768,6 +1785,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                         children: [
                           Semantics(
                             header: true,
+                            headingLevel: 2,
                             child: Text(
                               'More metrics & activity'.tr(sheetCtx),
                               style: const TextStyle(
@@ -1927,6 +1945,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                 children: [
                                   Semantics(
                                     header: true,
+                                    headingLevel: 1,
                                     child: Text(
                                       'Today'.tr(context),
                                       style: const TextStyle(
@@ -1981,6 +2000,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
+                                    settings: const RouteSettings(
+                                      name: '/cyra_arena_screen',
+                                    ),
                                     builder: (_) =>
                                         CyraArenaScreen(profile: _profile),
                                   ),
@@ -2047,6 +2069,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
+                                    settings: const RouteSettings(
+                                      name: '/training_plan_screen',
+                                    ),
                                     builder: (_) => const TrainingPlanScreen(),
                                   ),
                                 ).then((_) => _loadDashboardData());
@@ -2078,6 +2103,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
+                                    settings: const RouteSettings(
+                                      name: '/gym_anatomy_atlas_screen',
+                                    ),
                                     builder: (_) =>
                                         const GymAnatomyAtlasScreen(),
                                   ),
@@ -3624,6 +3652,9 @@ class _RecentActivityCard extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
+            settings: const RouteSettings(
+              name: '/training_session_detail_screen',
+            ),
             builder: (_) => TrainingSessionDetailScreen(session: s),
           ),
         ).then((_) => onRefresh?.call());
@@ -3888,6 +3919,9 @@ class _RecentActivityCard extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: '/add_edit_training_session_screen',
+                        ),
                         builder: (_) => const AddEditTrainingSessionScreen(),
                       ),
                     ).then((_) => onRefresh?.call());

@@ -444,6 +444,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                 Expanded(
                   child: Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: const Text(
                       'Sdílet trénink na Instagram',
                       style: TextStyle(
@@ -1491,6 +1492,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
     required VoidCallback onTap,
   }) {
     return CyraFocusableTap(
+      selected: selected,
       onTap: () {
         onTap();
         HapticFeedback.selectionClick();

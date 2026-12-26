@@ -111,6 +111,7 @@ class _ChallengeControlCenterScreenState
         const Spacer(),
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             'Challenge Control Center'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -837,6 +838,7 @@ class _ChallengeControlCenterScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -959,6 +961,7 @@ class _ChallengeControlCenterScreenState
                 children: [
                   Semantics(
                     header: true,
+                    headingLevel: 2,
                     child: Text(
                       'Forge a challenge'.tr(),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(

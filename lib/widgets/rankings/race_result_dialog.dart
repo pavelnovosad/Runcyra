@@ -178,6 +178,7 @@ class RaceResultDialog extends StatelessWidget {
                     Expanded(
                       child: Semantics(
                         header: true,
+                        headingLevel: 2,
                         child: Text(
                           '3D PODIUM CEREMONY'.tr(),
                           style: const TextStyle(

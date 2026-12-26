@@ -170,6 +170,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
           const SizedBox(height: 18),
           Semantics(
             header: true,
+            headingLevel: 2,
             child: Text(
               'Habits & Check-ins Command'.tr(),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -329,32 +330,36 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
             (value) => setState(() => _sleepQuality = value),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _checkInNoteController,
-            minLines: 2,
-            maxLines: 4,
-            style: const TextStyle(color: _inkPrimary),
-            decoration: InputDecoration(
-              hintText:
-                  'Optional note: travel, late meal, soreness pattern, work stress...',
-              hintStyle: const TextStyle(color: _inkTertiary),
-              filled: true,
-              fillColor: _bgGrouped,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.06),
+          Semantics(
+            label: 'Optional note',
+            textField: true,
+            child: TextField(
+              controller: _checkInNoteController,
+              minLines: 2,
+              maxLines: 4,
+              style: const TextStyle(color: _inkPrimary),
+              decoration: InputDecoration(
+                hintText:
+                    'Optional note: travel, late meal, soreness pattern, work stress...',
+                hintStyle: const TextStyle(color: _inkTertiary),
+                filled: true,
+                fillColor: _bgGrouped,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
                 ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.06),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
                 ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: _accentBlue),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: _accentBlue),
+                ),
               ),
             ),
           ),
@@ -822,6 +827,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
               children: [
                 Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     'Create custom habit'.tr(),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(

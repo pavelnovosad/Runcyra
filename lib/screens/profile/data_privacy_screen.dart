@@ -554,6 +554,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     final cs = Theme.of(context).colorScheme;
     return Semantics(
       header: true,
+      headingLevel: 3,
       child: Text(
         title.toUpperCase(),
         style: TextStyle(

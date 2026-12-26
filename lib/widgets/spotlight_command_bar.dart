@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/screen_registry.dart';
+import 'cyra/cyra_route_title.dart';
 import '../models/user_profile.dart';
 import '../localization/app_strings.dart';
 import '../theme/app_theme.dart';
@@ -172,7 +173,9 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
     widget.onClose();
     Navigator.push(
       context,
-      MaterialPageRoute(
+      cyraPageRoute(
+        routeName: '/${item.onTapName}',
+        title: item.title,
         builder: (context) => item.builder(context, widget.profile),
       ),
     );
@@ -290,26 +293,31 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                               ),
                               const SizedBox(width: 14),
                               Expanded(
-                                child: TextField(
-                                  controller: _searchController,
-                                  focusNode: _inputFocusNode,
-                                  onChanged: _onSearchChanged,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w500,
+                                child: Semantics(
+                                  label: 'Search or trigger intent...'.tr(
+                                    context,
                                   ),
-                                  decoration: InputDecoration(
-                                    hintText: 'Search or trigger intent...'.tr(
-                                      context,
-                                    ),
-                                    hintStyle: const TextStyle(
-                                      color: Colors.white38,
+                                  textField: true,
+                                  child: TextField(
+                                    controller: _searchController,
+                                    focusNode: _inputFocusNode,
+                                    onChanged: _onSearchChanged,
+                                    style: const TextStyle(
+                                      color: Colors.white,
                                       fontSize: 17,
+                                      fontWeight: FontWeight.w500,
                                     ),
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                    contentPadding: EdgeInsets.zero,
+                                    decoration: InputDecoration(
+                                      hintText: 'Search or trigger intent...'
+                                          .tr(context),
+                                      hintStyle: const TextStyle(
+                                        color: Colors.white38,
+                                        fontSize: 17,
+                                      ),
+                                      border: InputBorder.none,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -444,6 +452,8 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                 final titleText = item.title.tr(context);
                                 final subtitleText = item.subtitle.tr(context);
                                 return CyraFocusableTap(
+                                  selected: isSelected,
+                                  inMutuallyExclusiveGroup: true,
                                   onTap: () => _navigateToItem(item),
                                   child: Container(
                                     height: 64,

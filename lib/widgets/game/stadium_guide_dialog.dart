@@ -82,6 +82,7 @@ class StadiumGuideDialog extends StatelessWidget {
                           children: [
                             Semantics(
                               header: true,
+                              headingLevel: 2,
                               child: const Text(
                                 'RUNCYRA STADION',
                                 style: TextStyle(

@@ -545,6 +545,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
               Expanded(
                 child: Semantics(
                   header: true,
+                  headingLevel: 2,
                   child: Text(
                     'Welcome to {tier}!'.trWith({
                       'tier': tierName,
@@ -585,6 +586,8 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
     final isSelected = _selectedTier == tier;
     return Expanded(
       child: CyraFocusableTap(
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
         onTap: () {
           HapticService.selection();
           setState(() => _selectedTier = tier);
@@ -926,6 +929,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                               const SizedBox(height: 8),
                               Semantics(
                                 header: true,
+                                headingLevel: 2,
                                 child: Text(
                                   _selectedTier == SubscriptionTier.elite
                                       ? 'Runcyra ELITE'.tr(context)

@@ -161,6 +161,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
               const SizedBox(height: 12),
               Semantics(
                 header: true,
+                headingLevel: 2,
                 child: Text(
                   'Device Signal Command'.tr(),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -183,6 +184,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
             const Spacer(),
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 'Device Signal Command'.tr(),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -690,6 +692,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

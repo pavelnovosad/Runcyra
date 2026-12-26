@@ -99,6 +99,7 @@ class _NutritionCommandCenterScreenState
         Flexible(
           child: Semantics(
             header: true,
+            headingLevel: 2,
             child: Text(
               'Nutrition Dashboard'.tr(),
               maxLines: 1,
@@ -240,6 +241,9 @@ class _NutritionCommandCenterScreenState
                   HapticService.selection();
                   Navigator.of(context).push(
                     MaterialPageRoute(
+                      settings: const RouteSettings(
+                        name: '/glucose_command_center_screen',
+                      ),
                       builder: (_) => const GlucoseCommandCenterScreen(),
                     ),
                   );
@@ -386,6 +390,7 @@ class _NutritionCommandCenterScreenState
                               const SizedBox(width: 8),
                               Semantics(
                                 header: true,
+                                headingLevel: 2,
                                 child: const Text(
                                   'Klimatická hydratace & Nutriční plán',
                                   style: TextStyle(
@@ -1254,6 +1259,7 @@ class _NutritionCommandCenterScreenState
       children: [
         Semantics(
           header: true,
+          headingLevel: 2,
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

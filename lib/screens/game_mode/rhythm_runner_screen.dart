@@ -668,6 +668,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           const SizedBox(height: 10),
           Semantics(
             header: true,
+            headingLevel: 2,
             child: Text(
               'Select Story'.tr(),
               style: const TextStyle(

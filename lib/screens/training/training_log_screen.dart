@@ -551,6 +551,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/add_edit_training_session_screen',
+        ),
         builder: (context) => AddEditTrainingSessionScreen(
           initialDate: activity.date,
           importedName: activity.name,
@@ -564,6 +567,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/add_edit_training_session_screen',
+        ),
         builder: (context) => const AddEditTrainingSessionScreen(),
       ),
     );
@@ -573,7 +579,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   Future<void> _openActivityRecorder() async {
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (context) => const ActivityRecordingScreen()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/activity_recording_screen'),
+        builder: (context) => const ActivityRecordingScreen(),
+      ),
     );
     if (result == true) {
       await _loadSessions();
@@ -651,7 +660,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       case 'anatomy':
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const GymAnatomyAtlasScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/gym_anatomy_atlas_screen'),
+            builder: (_) => const GymAnatomyAtlasScreen(),
+          ),
         );
         break;
       case 'import':
@@ -735,6 +747,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                                 children: [
                                   Semantics(
                                     header: true,
+                                    headingLevel: 2,
                                     child: Text(
                                       _getPeriodTitle(),
                                       style: const TextStyle(
@@ -835,6 +848,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         return Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: CyraFocusableTap(
+                            selected: selected,
+                            inMutuallyExclusiveGroup: true,
                             onTap: () {
                               HapticService.selection();
                               setState(() => _sportFilter = filter);
@@ -934,76 +949,80 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         ),
         if (_isSearchExpanded) ...[
           const SizedBox(height: 8),
-          TextField(
-            controller: _searchController,
-            onChanged: (value) {
-              _searchDebounce?.cancel();
-              if (value.isEmpty) {
-                setState(() => _searchQuery = '');
-                return;
-              }
-              _searchDebounce = Timer(const Duration(milliseconds: 180), () {
-                if (!mounted) return;
-                setState(() => _searchQuery = value);
-              });
-            },
-            style: const TextStyle(color: AppTheme.shellText, fontSize: 13.5),
-            decoration: InputDecoration(
-              hintText: 'Hledat běh nebo poznámku...',
-              hintStyle: const TextStyle(
-                color: AppTheme.shellMuted,
-                fontSize: 13,
-              ),
-              isDense: true,
-              filled: true,
-              fillColor: Colors.white,
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                color: AppTheme.shellMuted,
-                size: 18,
-              ),
-              suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _searchController,
-                builder: (context, value, _) {
-                  if (value.text.isEmpty) return const SizedBox.shrink();
-                  return IconButton(
-                    tooltip: 'Clear'.tr(context),
-                    icon: const Icon(
-                      Icons.clear_rounded,
-                      color: AppTheme.shellMuted,
-                      size: 16,
-                    ),
-                    onPressed: () {
-                      _searchDebounce?.cancel();
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                  );
-                },
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  width: 0.8,
+          Semantics(
+            label: 'Hledat běh nebo poznámku',
+            textField: true,
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) {
+                _searchDebounce?.cancel();
+                if (value.isEmpty) {
+                  setState(() => _searchQuery = '');
+                  return;
+                }
+                _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+                  if (!mounted) return;
+                  setState(() => _searchQuery = value);
+                });
+              },
+              style: const TextStyle(color: AppTheme.shellText, fontSize: 13.5),
+              decoration: InputDecoration(
+                hintText: 'Hledat běh nebo poznámku...',
+                hintStyle: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 13,
                 ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  width: 0.8,
+                isDense: true,
+                filled: true,
+                fillColor: Colors.white,
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: AppTheme.shellMuted,
+                  size: 18,
                 ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(
-                  color: AppTheme.blueAccent,
-                  width: 1.0,
+                suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _searchController,
+                  builder: (context, value, _) {
+                    if (value.text.isEmpty) return const SizedBox.shrink();
+                    return IconButton(
+                      tooltip: 'Clear'.tr(context),
+                      icon: const Icon(
+                        Icons.clear_rounded,
+                        color: AppTheme.shellMuted,
+                        size: 16,
+                      ),
+                      onPressed: () {
+                        _searchDebounce?.cancel();
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    );
+                  },
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    width: 0.8,
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    width: 0.8,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: AppTheme.blueAccent,
+                    width: 1.0,
+                  ),
                 ),
               ),
             ),
@@ -1039,6 +1058,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   Widget _buildEmbeddedSegmentItem(String mode, String label) {
     final selected = _viewMode == mode;
     return CyraFocusableTap(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         HapticService.selection();
         setState(() => _viewMode = mode);
@@ -1855,6 +1876,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/weekly_autopilot_command_screen'),
         builder: (context) => WeeklyAutopilotCommandScreen(profile: profile),
       ),
     );
@@ -1864,6 +1886,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/sports_intelligence_reports_screen',
+        ),
         builder: (context) => const SportsIntelligenceReportsScreen(),
       ),
     );
@@ -1892,6 +1917,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/post_session_story_screen'),
         builder: (context) => PostSessionStoryScreen(
           label: summary.label,
           headline: summary.meaningHeadline,
@@ -1909,6 +1935,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const RouteSettings(
+                  name: '/training_session_detail_screen',
+                ),
                 builder: (context) =>
                     TrainingSessionDetailScreen(session: session),
               ),
@@ -1919,7 +1948,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             Navigator.of(context).pop();
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const NutritionScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: '/nutrition_screen'),
+                builder: (context) => const NutritionScreen(),
+              ),
             );
           },
         ),
@@ -1946,6 +1978,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/streak_meaning_screen'),
         builder: (context) => StreakMeaningScreen(
           snapshot: snapshot,
           onOpenTraining: () {
@@ -1955,7 +1988,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             Navigator.of(context).pop();
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const NutritionScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: '/nutrition_screen'),
+                builder: (context) => const NutritionScreen(),
+              ),
             );
           },
           onOpenRecovery: () async {
@@ -1965,6 +2001,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             if (!mounted) return;
             await navigator.push(
               MaterialPageRoute(
+                settings: const RouteSettings(name: '/recovery_center_screen'),
                 builder: (context) => RecoveryCenterScreen(profile: profile),
               ),
             );
@@ -2199,6 +2236,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/training_session_detail_screen'),
         builder: (context) => TrainingSessionDetailScreen(session: session),
       ),
     );
@@ -2210,6 +2248,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(
+          name: '/add_edit_training_session_screen',
+        ),
         builder: (context) => AddEditTrainingSessionScreen(session: session),
       ),
     );
@@ -2233,6 +2274,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        settings: const RouteSettings(name: '/post_session_story_screen'),
         builder: (context) => PostSessionStoryScreen(
           label: summary.label,
           headline: summary.meaningHeadline,
@@ -2875,6 +2917,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
             const SizedBox(height: 16),
             Semantics(
               header: true,
+              headingLevel: 2,
               child: Text(
                 widget.isMonthly
                     ? 'Měsíční objemový cíl'
@@ -3216,6 +3259,7 @@ class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
                     const SizedBox(width: 12),
                     Semantics(
                       header: true,
+                      headingLevel: 2,
                       child: Text(
                         'Import Activities'.tr(),
                         style: const TextStyle(
@@ -3256,6 +3300,7 @@ class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
                       final isSelected = _selectedIndices.contains(index);
 
                       return CyraFocusableTap(
+                        selected: isSelected,
                         onTap: () {
                           HapticService.selection();
                           setState(() {
