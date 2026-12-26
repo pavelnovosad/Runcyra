@@ -763,6 +763,7 @@ class _MainShellState extends State<MainShell> {
       child: Focus(
         focusNode: _mainContentFocusNode,
         canRequestFocus: true,
+        skipTraversal: true,
         child: ListenableBuilder(
           listenable: _mainContentFocusNode,
           builder: (context, child) {
@@ -2553,6 +2554,7 @@ class _SkipToMainContentButtonState extends State<_SkipToMainContentButton> {
         child: Semantics(
           button: true,
           label: 'Skip to main content',
+          onTap: widget.onActivate,
           child: Opacity(
             opacity: _focused ? 1.0 : 0.0,
             child: IgnorePointer(

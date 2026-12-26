@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/gene_locus.dart';
 import '../../services/haptic_service.dart';
@@ -48,6 +49,7 @@ class GeneCard extends StatefulWidget {
 class _GeneCardState extends State<GeneCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _hold;
+  bool _spliceFocused = false;
 
   @override
   void initState() {
@@ -400,93 +402,124 @@ class _GeneCardState extends State<GeneCard>
         ? 'PODRŽ PRO MUTACI'
         : 'NEDOSTATEK ZDROJŮ';
 
-    return Listener(
-      onPointerDown: _canSplice
-          ? (_) {
-              HapticService.selection();
-              _hold.forward();
+    return FocusableActionDetector(
+      enabled: _canSplice,
+      onShowFocusHighlight: (focused) {
+        if (_spliceFocused != focused && mounted) {
+          setState(() => _spliceFocused = focused);
+        }
+      },
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+      },
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            if (_canSplice) {
+              HapticService.heavy();
+              widget.onSplice();
             }
-          : null,
-      onPointerUp: _canSplice ? (_) => _hold.reverse() : null,
-      onPointerCancel: _canSplice ? (_) => _hold.reverse() : null,
-      child: AnimatedBuilder(
-        animation: _hold,
-        builder: (BuildContext context, Widget? child) {
-          final double v = AppMotion.reduced(context)
-              ? (_hold.value > 0 ? 1.0 : 0.0)
-              : _hold.value;
-          return Container(
-            width: double.infinity,
-            height: 44,
-            decoration: BoxDecoration(
-              color: _canSplice
-                  ? locus.color.withValues(alpha: 0.10)
-                  : Colors.white.withValues(alpha: 0.03),
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: _canSplice
-                    ? locus.color.withValues(alpha: 0.45 + 0.55 * v)
-                    : Colors.white.withValues(alpha: 0.07),
-                width: 1 + v,
-              ),
-              boxShadow: v > 0
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: locus.color.withValues(alpha: 0.35 * v),
-                        blurRadius: 20 * v,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  if (_canSplice)
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: v,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: <Color>[
-                              locus.color.withValues(alpha: 0.85),
-                              locus.color,
-                            ],
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        button: true,
+        enabled: _canSplice,
+        label: label,
+        onTap: _canSplice ? widget.onSplice : null,
+        child: Listener(
+          onPointerDown: _canSplice
+              ? (_) {
+                  HapticService.selection();
+                  _hold.forward();
+                }
+              : null,
+          onPointerUp: _canSplice ? (_) => _hold.reverse() : null,
+          onPointerCancel: _canSplice ? (_) => _hold.reverse() : null,
+          child: AnimatedBuilder(
+            animation: _hold,
+            builder: (BuildContext context, Widget? child) {
+              final double v = AppMotion.reduced(context)
+                  ? (_hold.value > 0 ? 1.0 : 0.0)
+                  : _hold.value;
+              return Container(
+                width: double.infinity,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: _canSplice
+                      ? locus.color.withValues(alpha: 0.10)
+                      : Colors.white.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
+                    color: _spliceFocused && _canSplice
+                        ? const Color(0xFF4DA3FF)
+                        : (_canSplice
+                              ? locus.color.withValues(alpha: 0.45 + 0.55 * v)
+                              : Colors.white.withValues(alpha: 0.07)),
+                    width: _spliceFocused && _canSplice ? 2.5 : 1 + v,
+                  ),
+                  boxShadow: v > 0
+                      ? <BoxShadow>[
+                          BoxShadow(
+                            color: locus.color.withValues(alpha: 0.35 * v),
+                            blurRadius: 20 * v,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: <Widget>[
+                      if (_canSplice)
+                        FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: v,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: <Color>[
+                                  locus.color.withValues(alpha: 0.85),
+                                  locus.color,
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Icon(
-                        widget.busy
-                            ? Icons.hourglass_top_rounded
-                            : _affordable
-                            ? Icons.biotech_rounded
-                            : Icons.lock_rounded,
-                        size: 15,
-                        color: _canSplice ? Colors.white : Colors.white24,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          color: _canSplice ? Colors.white : Colors.white30,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.0,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            widget.busy
+                                ? Icons.hourglass_top_rounded
+                                : _affordable
+                                ? Icons.biotech_rounded
+                                : Icons.lock_rounded,
+                            size: 15,
+                            color: _canSplice ? Colors.white : Colors.white24,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            label,
+                            style: TextStyle(
+                              color: _canSplice ? Colors.white : Colors.white30,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-          );
-        },
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

@@ -275,6 +275,7 @@ class _TrainingShellState extends State<TrainingShell> {
                       child: Focus(
                         focusNode: _trainingContentFocusNode,
                         canRequestFocus: true,
+                        skipTraversal: true,
                         child: ListenableBuilder(
                           listenable: _trainingContentFocusNode,
                           builder: (context, child) {
@@ -354,6 +355,7 @@ class _SkipToTrainingContentButtonState
       child: Semantics(
         button: true,
         label: 'Skip to training content',
+        onTap: widget.onActivate,
         child: ExcludeSemantics(
           child: Opacity(
             opacity: _focused ? 1.0 : 0.0,

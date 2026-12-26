@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
 import '../../localization/czech_plurals.dart';
@@ -78,6 +79,7 @@ class TalentDetailPanel extends StatefulWidget {
 class _TalentDetailPanelState extends State<TalentDetailPanel>
     with SingleTickerProviderStateMixin {
   late final AnimationController _hold;
+  bool _unlockFocused = false;
 
   @override
   void initState() {
@@ -690,86 +692,119 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
 
     // A raw [Listener] rather than a GestureDetector: the charge has to start
     // on the very first pointer event, not after the tap-arena deadline.
-    return Listener(
-      onPointerDown: _canUnlock
-          ? (_) {
-              HapticService.selection();
-              _hold.forward();
+    return FocusableActionDetector(
+      enabled: _canUnlock,
+      onShowFocusHighlight: (focused) {
+        if (_unlockFocused != focused && mounted) {
+          setState(() => _unlockFocused = focused);
+        }
+      },
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+      },
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            if (_canUnlock) {
+              HapticService.heavy();
+              widget.onUnlock();
             }
-          : null,
-      onPointerUp: _canUnlock ? (_) => _hold.reverse() : null,
-      onPointerCancel: _canUnlock ? (_) => _hold.reverse() : null,
-      child: AnimatedBuilder(
-        animation: _hold,
-        builder: (BuildContext context, Widget? child) {
-          final double v = AppMotion.reduced(context)
-              ? (_hold.value > 0 ? 1.0 : 0.0)
-              : _hold.value;
-          return Container(
-            width: double.infinity,
-            height: 46,
-            decoration: BoxDecoration(
-              color: _canUnlock
-                  ? p.core.withValues(alpha: 0.10)
-                  : Colors.white.withValues(alpha: 0.035),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: _canUnlock
-                    ? p.core.withValues(alpha: 0.5 + 0.5 * v)
-                    : Colors.white.withValues(alpha: 0.07),
-                width: 1 + v,
-              ),
-              boxShadow: v > 0
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: p.glow.withValues(alpha: 0.35 * v),
-                        blurRadius: 20 * v,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(13),
-              child: Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  if (_canUnlock)
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: v,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: <Color>[p.core, p.spark],
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        button: true,
+        enabled: _canUnlock,
+        label: label,
+        onTap: _canUnlock ? widget.onUnlock : null,
+        child: Listener(
+          onPointerDown: _canUnlock
+              ? (_) {
+                  HapticService.selection();
+                  _hold.forward();
+                }
+              : null,
+          onPointerUp: _canUnlock ? (_) => _hold.reverse() : null,
+          onPointerCancel: _canUnlock ? (_) => _hold.reverse() : null,
+          child: AnimatedBuilder(
+            animation: _hold,
+            builder: (BuildContext context, Widget? child) {
+              final double v = AppMotion.reduced(context)
+                  ? (_hold.value > 0 ? 1.0 : 0.0)
+                  : _hold.value;
+              return Container(
+                width: double.infinity,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: _canUnlock
+                      ? p.core.withValues(alpha: 0.10)
+                      : Colors.white.withValues(alpha: 0.035),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _unlockFocused && _canUnlock
+                        ? const Color(0xFF4DA3FF)
+                        : (_canUnlock
+                              ? p.core.withValues(alpha: 0.5 + 0.5 * v)
+                              : Colors.white.withValues(alpha: 0.07)),
+                    width: _unlockFocused && _canUnlock ? 2.5 : 1 + v,
+                  ),
+                  boxShadow: v > 0
+                      ? <BoxShadow>[
+                          BoxShadow(
+                            color: p.glow.withValues(alpha: 0.35 * v),
+                            blurRadius: 20 * v,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: <Widget>[
+                      if (_canUnlock)
+                        FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: v,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: <Color>[p.core, p.spark],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Icon(
-                        _canUnlock ? Icons.bolt_rounded : Icons.lock_rounded,
-                        size: 15,
-                        color: _canUnlock ? Colors.white : Colors.white24,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          color: _canUnlock ? Colors.white : Colors.white24,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.0,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            _canUnlock
+                                ? Icons.bolt_rounded
+                                : Icons.lock_rounded,
+                            size: 15,
+                            color: _canUnlock ? Colors.white : Colors.white24,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            label,
+                            style: TextStyle(
+                              color: _canUnlock ? Colors.white : Colors.white24,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-          );
-        },
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

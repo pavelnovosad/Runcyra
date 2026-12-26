@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../services/haptic_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/app_cinematic_background.dart';
@@ -34,6 +35,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
 
   // Touch-and-Hold Charging states
   bool _isCharging = false;
+  bool _orbFocused = false;
   late AnimationController _chargeController;
 
   // Bento Tab state
@@ -619,87 +621,138 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     const SizedBox(height: 15),
 
                     // Concentric gyroscopic 3D orb with hold-to-charge detection
-                    GestureDetector(
-                      onLongPressStart: (details) => _startCharging(),
-                      onLongPressEnd: (details) => _stopCharging(),
-                      onLongPressCancel: () => _stopCharging(),
-                      child: RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: Listenable.merge([
-                            _orbController,
-                            _chargeController,
-                          ]),
-                          child: Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                ValueListenableBuilder<double>(
-                                  valueListenable: _screenTimeDraft,
-                                  builder: (context, hours, _) => Text(
-                                    '${hours.toStringAsFixed(1)}h',
-                                    style: AppType.metricLarge(
-                                      color: Colors.white,
+                    FocusableActionDetector(
+                      onShowFocusHighlight: (focused) {
+                        if (_orbFocused != focused && mounted) {
+                          setState(() => _orbFocused = focused);
+                        }
+                      },
+                      shortcuts: const <ShortcutActivator, Intent>{
+                        SingleActivator(LogicalKeyboardKey.enter):
+                            ActivateIntent(),
+                        SingleActivator(LogicalKeyboardKey.space):
+                            ActivateIntent(),
+                      },
+                      actions: <Type, Action<Intent>>{
+                        ActivateIntent: CallbackAction<ActivateIntent>(
+                          onInvoke: (_) {
+                            if (_isCharging) {
+                              _stopCharging();
+                            } else {
+                              _startCharging();
+                            }
+                            return null;
+                          },
+                        ),
+                      },
+                      child: Semantics(
+                        button: true,
+                        label:
+                            'Homeostasis orb, press Enter or Space to toggle energy charge, or hold',
+                        onTap: () {
+                          if (_isCharging) {
+                            _stopCharging();
+                          } else {
+                            _startCharging();
+                          }
+                        },
+                        child: DecoratedBox(
+                          position: DecorationPosition.foreground,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            border: _orbFocused
+                                ? Border.all(
+                                    color: const Color(0xFF4DA3FF),
+                                    width: 2.5,
+                                  )
+                                : null,
+                          ),
+                          child: GestureDetector(
+                            onLongPressStart: (details) => _startCharging(),
+                            onLongPressEnd: (details) => _stopCharging(),
+                            onLongPressCancel: () => _stopCharging(),
+                            child: RepaintBoundary(
+                              child: AnimatedBuilder(
+                                animation: Listenable.merge([
+                                  _orbController,
+                                  _chargeController,
+                                ]),
+                                child: Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      ValueListenableBuilder<double>(
+                                        valueListenable: _screenTimeDraft,
+                                        builder: (context, hours, _) => Text(
+                                          '${hours.toStringAsFixed(1)}h',
+                                          style: AppType.metricLarge(
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        'SCREEN TIME'.tr(),
+                                        style: const TextStyle(
+                                          color: _textMuted,
+                                          fontSize: 8,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                builder: (context, staticChild) {
+                                  final double chargeVal =
+                                      _chargeController.value;
+                                  return SizedBox(
+                                    height: 180,
+                                    width: double.infinity,
+                                    child: CustomPaint(
+                                      painter: _HomeostasisOrbPainter(
+                                        socialsPct: _socialPct,
+                                        gamingPct: _gamingPct,
+                                        streamingPct: _streamingPct,
+                                        productivityPct: _productivityPct,
+                                        colorCyan: _neonCyan,
+                                        colorPurple: _neonPurple,
+                                        colorGold: _neonGold,
+                                        colorPink: _neonPink,
+                                        animationValue: _orbController.value,
+                                        focusRatio: _focusRatio,
+                                        isCharging: _isCharging,
+                                        chargeProgress: chargeVal,
+                                      ),
+                                      child: _isCharging
+                                          ? Center(
+                                              child: Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    '${(chargeVal * 100).toStringAsFixed(0)}%',
+                                                    style: AppType.metricLarge(
+                                                      color: _neonCyan,
+                                                    ),
+                                                  ),
+                                                  const Text(
+                                                    'FÚZE...',
+                                                    style: TextStyle(
+                                                      color: Colors.white70,
+                                                      fontSize: 8,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            )
+                                          : staticChild,
                                     ),
-                                  ),
-                                ),
-                                Text(
-                                  'SCREEN TIME'.tr(),
-                                  style: const TextStyle(
-                                    color: _textMuted,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
+                                  );
+                                },
+                              ),
                             ),
                           ),
-                          builder: (context, staticChild) {
-                            final double chargeVal = _chargeController.value;
-                            return SizedBox(
-                              height: 180,
-                              width: double.infinity,
-                              child: CustomPaint(
-                                painter: _HomeostasisOrbPainter(
-                                  socialsPct: _socialPct,
-                                  gamingPct: _gamingPct,
-                                  streamingPct: _streamingPct,
-                                  productivityPct: _productivityPct,
-                                  colorCyan: _neonCyan,
-                                  colorPurple: _neonPurple,
-                                  colorGold: _neonGold,
-                                  colorPink: _neonPink,
-                                  animationValue: _orbController.value,
-                                  focusRatio: _focusRatio,
-                                  isCharging: _isCharging,
-                                  chargeProgress: chargeVal,
-                                ),
-                                child: _isCharging
-                                    ? Center(
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Text(
-                                              '${(chargeVal * 100).toStringAsFixed(0)}%',
-                                              style: AppType.metricLarge(
-                                                color: _neonCyan,
-                                              ),
-                                            ),
-                                            const Text(
-                                              'FÚZE...',
-                                              style: TextStyle(
-                                                color: Colors.white70,
-                                                fontSize: 8,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    : staticChild,
-                              ),
-                            );
-                          },
                         ),
                       ),
                     ),

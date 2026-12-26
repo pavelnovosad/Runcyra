@@ -1929,7 +1929,7 @@ class _MuscleOxygenSimulatorScreenState
                       borderRadius: BorderRadius.circular(14),
                       border: _map3DFocused
                           ? Border.all(
-                              color: const Color(0xFF4DA3FF),
+                              color: const Color(0xFF0055CC),
                               width: 2.5,
                             )
                           : null,
@@ -2014,6 +2014,14 @@ class _MuscleOxygenSimulatorScreenState
                         builder: (context, constraints) {
                           final size = Size(constraints.maxWidth, 240);
                           return CyraFocusableTap(
+                            onTap: () {
+                              _keyboardMuscleIndex =
+                                  (_keyboardMuscleIndex + 1) %
+                                  _keyboardMuscles.length;
+                              _selectMuscle(
+                                _keyboardMuscles[_keyboardMuscleIndex],
+                              );
+                            },
                             onTapUp: (details) {
                               final muscle = _getMuscleAtOffsetForRotation(
                                 details.localPosition,
@@ -2072,6 +2080,14 @@ class _MuscleOxygenSimulatorScreenState
                         builder: (context, constraints) {
                           final size = Size(constraints.maxWidth, 240);
                           return CyraFocusableTap(
+                            onTap: () {
+                              _keyboardMuscleIndex =
+                                  (_keyboardMuscleIndex + 1) %
+                                  _keyboardMuscles.length;
+                              _selectMuscle(
+                                _keyboardMuscles[_keyboardMuscleIndex],
+                              );
+                            },
                             onTapUp: (details) {
                               final muscle = _getMuscleAtOffsetForRotation(
                                 details.localPosition,
