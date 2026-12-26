@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
 import 'cyra/cyra_focusable_tap.dart';
+import 'cyra/cyra_landmark_scope.dart';
 import 'cyra/cyra_refresh_scope.dart';
 
 enum AppBackgroundVariant {
@@ -149,7 +150,10 @@ class AppSectionScaffold extends StatelessWidget {
               ),
         body: ColoredBox(
           color: const Color(0xFFF2F2F7),
-          child: RepaintBoundary(child: body),
+          child: CyraMainLandmark(
+            label: 'Main content',
+            child: RepaintBoundary(child: body),
+          ),
         ),
         floatingActionButton: floatingActionButton,
       ),

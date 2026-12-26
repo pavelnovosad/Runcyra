@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../widgets/cyra/cyra_landmark_scope.dart';
 import '../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:async';
 import 'dart:io';
@@ -757,9 +758,7 @@ class _MainShellState extends State<MainShell> {
       ],
     );
 
-    final focusedBody = Semantics(
-      role: SemanticsRole.tabPanel,
-      container: true,
+    final focusedBody = CyraMainLandmark(
       label: 'Main content',
       child: Focus(
         focusNode: _mainContentFocusNode,
@@ -973,301 +972,312 @@ class _MainShellState extends State<MainShell> {
     List<AppShellDestination> destinations,
     int currentBarIndex,
   ) {
-    return Container(
-      width: 240,
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFFFFF),
-        border: Border(right: BorderSide(color: Color(0x14000000))),
-      ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFF5E3A).withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.flash_on_rounded,
-                      color: Color(0xFFFF5E3A),
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'RUNCYRA'.tr(),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Semantics(
-                button: true,
-                label: 'Search...'.tr(context),
-                child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      _showSpotlight = true;
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF2F2F7),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0x14000000)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.search_rounded,
-                          color: Color(0xFF3A3A3C),
-                          size: 18,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Search...'.tr(context),
-                          style: const TextStyle(
-                            color: Color(0xFF3A3A3C),
-                            fontSize: 13,
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE5E5EA),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            '⌘K',
-                            style: TextStyle(
-                              color: Color(0xFF3A3A3C),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                itemCount: destinations.length,
-                itemBuilder: (context, index) {
-                  final dest = destinations[index];
-                  final active = index == currentBarIndex;
-                  final resolvedLabel = _resolveShellTabLabel(
-                    context,
-                    dest.label,
-                  );
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Semantics(
-                      container: true,
-                      button: true,
-                      selected: active,
-                      label: resolvedLabel,
-                      child: InkWell(
-                        onTap: () => _onWorkspaceNavTap(index),
-                        borderRadius: BorderRadius.circular(12),
-                        child: AnimatedContainer(
-                          duration: AppMotion.adapt(context, AppMotion.fast),
-                          curve: AppMotion.standard,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: active
-                                ? dest.accent.withValues(alpha: 0.12)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: active
-                                  ? dest.accent.withValues(alpha: 0.25)
-                                  : Colors.transparent,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              AnimatedSwitcher(
-                                duration: AppMotion.adapt(
-                                  context,
-                                  AppMotion.fast,
-                                ),
-                                transitionBuilder: (child, animation) =>
-                                    ScaleTransition(
-                                      scale: animation,
-                                      child: FadeTransition(
-                                        opacity: animation,
-                                        child: child,
-                                      ),
-                                    ),
-                                child: Icon(
-                                  active ? dest.activeIcon : dest.icon,
-                                  key: ValueKey<bool>(active),
-                                  color: active
-                                      ? dest.accent
-                                      : const Color(0xFF6C6C70),
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              AnimatedDefaultTextStyle(
-                                duration: AppMotion.adapt(
-                                  context,
-                                  AppMotion.fast,
-                                ),
-                                curve: AppMotion.standard,
-                                style: TextStyle(
-                                  color: active
-                                      ? const Color(0xFF1C1C1E)
-                                      : const Color(0xFF6C6C70),
-                                  fontSize: 14,
-                                  fontWeight: active
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                ),
-                                child: Text(resolvedLabel),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            if (_profile?.appMode != AthleteAppMode.simple)
+    return Semantics(
+      role: SemanticsRole.navigation,
+      container: true,
+      label: 'Primary navigation',
+      child: Container(
+        width: 240,
+        decoration: const BoxDecoration(
+          color: Color(0xFFFFFFFF),
+          border: Border(right: BorderSide(color: Color(0x14000000))),
+        ),
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: _FocusableShellAction(
-                  label: _shellExperience.commandDeckLabel,
-                  borderRadius: 12,
-                  onTap: () {
-                    HapticService.selection();
-                    _openCommandDeck();
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF2F2F7),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        const IconlyIcon(
-                          glyph: IconlyGlyph.layers,
-                          style: IconlyStyle.bulk,
-                          size: 18,
-                          color: Color(0xFF1C1C1E),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _shellExperience.commandDeckLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF1C1C1E),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
                 ),
-              ),
-            if (_profile != null) ...[
-              const Divider(height: 1, color: Color(0xFFE5E5EA)),
-              Padding(
-                padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 16,
-                      backgroundColor: const Color(0xFFF2F2F7),
-                      child: Text(
-                        _profile!.name.trim().isNotEmpty
-                            ? _profile!.name
-                                  .trim()
-                                  .substring(0, 1)
-                                  .toUpperCase()
-                            : 'R',
-                        style: const TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontWeight: FontWeight.bold,
-                        ),
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF5E3A).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.flash_on_rounded,
+                        color: Color(0xFFFF5E3A),
+                        size: 18,
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _profile!.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF1C1C1E),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _profile!.appMode.displayName.tr(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF6E6E73),
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'RUNCYRA'.tr(),
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.5,
                       ),
                     ),
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Semantics(
+                  button: true,
+                  label: 'Search...'.tr(context),
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        _showSpotlight = true;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0x14000000)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.search_rounded,
+                            color: Color(0xFF3A3A3C),
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Search...'.tr(context),
+                            style: const TextStyle(
+                              color: Color(0xFF3A3A3C),
+                              fontSize: 13,
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE5E5EA),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              '⌘K',
+                              style: TextStyle(
+                                color: Color(0xFF3A3A3C),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  itemCount: destinations.length,
+                  itemBuilder: (context, index) {
+                    final dest = destinations[index];
+                    final active = index == currentBarIndex;
+                    final resolvedLabel = _resolveShellTabLabel(
+                      context,
+                      dest.label,
+                    );
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Semantics(
+                        container: true,
+                        button: true,
+                        selected: active,
+                        label: resolvedLabel,
+                        child: InkWell(
+                          onTap: () => _onWorkspaceNavTap(index),
+                          borderRadius: BorderRadius.circular(12),
+                          child: AnimatedContainer(
+                            duration: AppMotion.adapt(context, AppMotion.fast),
+                            curve: AppMotion.standard,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? dest.accent.withValues(alpha: 0.12)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: active
+                                    ? dest.accent.withValues(alpha: 0.25)
+                                    : Colors.transparent,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                AnimatedSwitcher(
+                                  duration: AppMotion.adapt(
+                                    context,
+                                    AppMotion.fast,
+                                  ),
+                                  transitionBuilder: (child, animation) =>
+                                      ScaleTransition(
+                                        scale: animation,
+                                        child: FadeTransition(
+                                          opacity: animation,
+                                          child: child,
+                                        ),
+                                      ),
+                                  child: Icon(
+                                    active ? dest.activeIcon : dest.icon,
+                                    key: ValueKey<bool>(active),
+                                    color: active
+                                        ? dest.accent
+                                        : const Color(0xFF6C6C70),
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                AnimatedDefaultTextStyle(
+                                  duration: AppMotion.adapt(
+                                    context,
+                                    AppMotion.fast,
+                                  ),
+                                  curve: AppMotion.standard,
+                                  style: TextStyle(
+                                    color: active
+                                        ? const Color(0xFF1C1C1E)
+                                        : const Color(0xFF6C6C70),
+                                    fontSize: 14,
+                                    fontWeight: active
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                  child: Text(resolvedLabel),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              if (_profile?.appMode != AthleteAppMode.simple)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: _FocusableShellAction(
+                    label: _shellExperience.commandDeckLabel,
+                    borderRadius: 12,
+                    onTap: () {
+                      HapticService.selection();
+                      _openCommandDeck();
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const IconlyIcon(
+                            glyph: IconlyGlyph.layers,
+                            style: IconlyStyle.bulk,
+                            size: 18,
+                            color: Color(0xFF1C1C1E),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _shellExperience.commandDeckLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              if (_profile != null) ...[
+                const Divider(height: 1, color: Color(0xFFE5E5EA)),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: const Color(0xFFF2F2F7),
+                        child: Text(
+                          _profile!.name.trim().isNotEmpty
+                              ? _profile!.name
+                                    .trim()
+                                    .substring(0, 1)
+                                    .toUpperCase()
+                              : 'R',
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _profile!.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _profile!.appMode.displayName.tr(context),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF6E6E73),
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -2542,6 +2552,7 @@ class _SkipToMainContentButtonState extends State<_SkipToMainContentButton> {
 
   @override
   Widget build(BuildContext context) {
+    final showButton = _focused || MediaQuery.accessibleNavigationOf(context);
     return SafeArea(
       child: FocusableActionDetector(
         onShowFocusHighlight: (focused) {
@@ -2566,23 +2577,23 @@ class _SkipToMainContentButtonState extends State<_SkipToMainContentButton> {
           label: 'Skip to main content',
           onTap: widget.onActivate,
           child: Opacity(
-            opacity: _focused ? 1.0 : 0.0,
+            opacity: showButton ? 1.0 : 0.0,
             child: IgnorePointer(
-              ignoring: !_focused,
+              ignoring: !showButton,
               child: GestureDetector(
                 onTap: widget.onActivate,
                 child: Container(
-                  constraints: _focused
+                  constraints: showButton
                       ? const BoxConstraints(minHeight: 44, minWidth: 44)
                       : const BoxConstraints.tightFor(width: 1, height: 1),
-                  padding: _focused
+                  padding: showButton
                       ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
                       : EdgeInsets.zero,
                   decoration: BoxDecoration(
                     color: const Color(0xFF0055CC),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: _focused
+                    boxShadow: showButton
                         ? [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.28),
@@ -2592,7 +2603,7 @@ class _SkipToMainContentButtonState extends State<_SkipToMainContentButton> {
                           ]
                         : null,
                   ),
-                  child: _focused
+                  child: showButton
                       ? const Text(
                           'Skip to main content',
                           style: TextStyle(

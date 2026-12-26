@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
@@ -86,25 +87,32 @@ class CyraSegmentedControl<T> extends StatelessWidget {
                 ),
               ),
               // Segment options
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (int i = 0; i < items.length; i++)
-                    Expanded(
-                      child: _CyraSegmentOption<T>(
-                        item: items[i],
-                        isSelected: i == safeIndex,
-                        compact: compact,
-                        accent: accent,
-                        onSelect: () {
-                          if (items[i].value != selectedValue) {
-                            HapticService.selection();
-                            onChanged(items[i].value);
-                          }
-                        },
+              Semantics(
+                role: items.isNotEmpty
+                    ? SemanticsRole.tabBar
+                    : SemanticsRole.none,
+                container: true,
+                explicitChildNodes: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (int i = 0; i < items.length; i++)
+                      Expanded(
+                        child: _CyraSegmentOption<T>(
+                          item: items[i],
+                          isSelected: i == safeIndex,
+                          compact: compact,
+                          accent: accent,
+                          onSelect: () {
+                            if (items[i].value != selectedValue) {
+                              HapticService.selection();
+                              onChanged(items[i].value);
+                            }
+                          },
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ],
           );
@@ -141,9 +149,11 @@ class _CyraSegmentOptionState<T> extends State<_CyraSegmentOption<T>> {
     final activeColor = widget.accent ?? AppTheme.shellText;
 
     return Semantics(
+      role: SemanticsRole.tab,
       container: true,
       button: true,
       selected: widget.isSelected,
+      inMutuallyExclusiveGroup: true,
       label: widget.item.label,
       onTap: widget.onSelect,
       child: FocusableActionDetector(

@@ -221,6 +221,7 @@ class _TrainingShellState extends State<TrainingShell> {
                                       child: Semantics(
                                         role: SemanticsRole.tab,
                                         selected: selected,
+                                        inMutuallyExclusiveGroup: true,
                                         container: true,
                                         label: _tabs[i].tr(context),
                                         onTap: selectTab,
@@ -334,6 +335,7 @@ class _SkipToTrainingContentButtonState
 
   @override
   Widget build(BuildContext context) {
+    final showButton = _focused || MediaQuery.accessibleNavigationOf(context);
     return FocusableActionDetector(
       onShowFocusHighlight: (focused) {
         if (_focused != focused && mounted) {
@@ -358,26 +360,26 @@ class _SkipToTrainingContentButtonState
         onTap: widget.onActivate,
         child: ExcludeSemantics(
           child: Opacity(
-            opacity: _focused ? 1.0 : 0.0,
+            opacity: showButton ? 1.0 : 0.0,
             child: IgnorePointer(
-              ignoring: !_focused,
+              ignoring: !showButton,
               child: GestureDetector(
                 onTap: widget.onActivate,
                 child: Container(
-                  constraints: _focused
+                  constraints: showButton
                       ? const BoxConstraints(minHeight: 44, minWidth: 44)
                       : const BoxConstraints.tightFor(width: 1, height: 1),
-                  margin: _focused
+                  margin: showButton
                       ? const EdgeInsets.fromLTRB(16, 4, 16, 2)
                       : EdgeInsets.zero,
-                  padding: _focused
+                  padding: showButton
                       ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
                       : EdgeInsets.zero,
                   decoration: BoxDecoration(
                     color: const Color(0xFF0055CC),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: _focused
+                    boxShadow: showButton
                         ? const <BoxShadow>[
                             BoxShadow(
                               color: Color(0xFF000000),
@@ -387,7 +389,7 @@ class _SkipToTrainingContentButtonState
                           ]
                         : null,
                   ),
-                  child: _focused
+                  child: showButton
                       ? const Text(
                           'Skip to training content',
                           style: TextStyle(

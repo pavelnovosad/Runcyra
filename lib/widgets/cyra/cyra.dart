@@ -20,6 +20,7 @@ export 'cyra_focus_visibility_scope.dart';
 export 'cyra_focusable_tap.dart';
 export 'cyra_grouped_list.dart';
 export 'cyra_input.dart';
+export 'cyra_landmark_scope.dart';
 export 'cyra_list_tile.dart';
 export 'cyra_metric_pill.dart';
 export 'cyra_modal.dart';

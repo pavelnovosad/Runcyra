@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../app_cinematic_background.dart';
 import 'cyra_focus_visibility_scope.dart';
+import 'cyra_landmark_scope.dart';
 import 'cyra_refresh_scope.dart';
 
 /// Standard screen scaffold for the whole app.
@@ -99,7 +100,10 @@ class CyraScaffold extends StatelessWidget {
             child: CyraFocusVisibilityScope(
               topObscuredHeight: safeAreaTop ? 0.0 : topObscured,
               bottomObscuredHeight: floatingActionButton != null ? 88.0 : 0.0,
-              child: body,
+              child: CyraMainLandmark(
+                label: title ?? 'Main content',
+                child: body,
+              ),
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../localization/czech_plurals.dart';
 import '../../../models/equipment_catalog.dart';
@@ -20,68 +21,75 @@ class SectionRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        itemCount: kShopSections.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final section = kShopSections[i];
-          final active = i == activeIndex;
-          return Semantics(
-            button: true,
-            selected: active,
-            label: section.label,
-            excludeSemantics: true,
-            child: CyraFocusableTap(
-              onTap: () => onSelect(i),
-              child: AnimatedContainer(
-                duration: AppMotion.fast,
-                curve: AppMotion.standard,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  gradient: active
-                      ? LinearGradient(
-                          colors: [
-                            ShopTokens.cyan.withValues(alpha: 0.28),
-                            ShopTokens.cyan.withValues(alpha: 0.08),
-                          ],
-                        )
-                      : null,
-                  color: active ? null : Colors.white.withValues(alpha: 0.04),
-                  border: Border.all(
-                    color: active
-                        ? ShopTokens.cyan
-                        : Colors.white.withValues(alpha: 0.08),
+    return Semantics(
+      role: SemanticsRole.navigation,
+      container: true,
+      label: 'Section navigation',
+      child: SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          itemCount: kShopSections.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, i) {
+            final section = kShopSections[i];
+            final active = i == activeIndex;
+            return Semantics(
+              button: true,
+              selected: active,
+              label: section.label,
+              excludeSemantics: true,
+              child: CyraFocusableTap(
+                onTap: () => onSelect(i),
+                child: AnimatedContainer(
+                  duration: AppMotion.fast,
+                  curve: AppMotion.standard,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    gradient: active
+                        ? LinearGradient(
+                            colors: [
+                              ShopTokens.cyan.withValues(alpha: 0.28),
+                              ShopTokens.cyan.withValues(alpha: 0.08),
+                            ],
+                          )
+                        : null,
+                    color: active ? null : Colors.white.withValues(alpha: 0.04),
+                    border: Border.all(
+                      color: active
+                          ? ShopTokens.cyan
+                          : Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        section.icon,
+                        size: 15,
+                        color: active ? ShopTokens.cyan : ShopTokens.sub,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        section.label,
+                        style: TextStyle(
+                          color: active ? ShopTokens.cyan : ShopTokens.sub,
+                          fontSize: 12.5,
+                          fontWeight: active
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      section.icon,
-                      size: 15,
-                      color: active ? ShopTokens.cyan : ShopTokens.sub,
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      section.label,
-                      style: TextStyle(
-                        color: active ? ShopTokens.cyan : ShopTokens.sub,
-                        fontSize: 12.5,
-                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

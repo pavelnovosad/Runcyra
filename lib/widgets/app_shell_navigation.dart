@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../services/haptic_service.dart';
 import '../theme/app_motion.dart';
@@ -55,78 +56,83 @@ class _AppShellNavigationBarState extends State<AppShellNavigationBar> {
     final destinations = widget.destinations;
     final currentIndex = _safeIndex;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        4,
-        12,
-        bottomInset > 0 ? bottomInset : 10,
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: Colors.black.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
-            ),
-          ],
+    return Semantics(
+      role: SemanticsRole.navigation,
+      container: true,
+      label: 'Primary navigation',
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          4,
+          12,
+          bottomInset > 0 ? bottomInset : 10,
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: Container(
-            width: double.infinity,
-            color: Colors.white.withValues(alpha: 0.94),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final count = destinations.isEmpty ? 1 : destinations.length;
-                final itemWidth = constraints.maxWidth / count;
-                return Stack(
-                  children: [
-                    AnimatedPositioned(
-                      duration: AppMotion.adapt(
-                        context,
-                        const Duration(milliseconds: 240),
-                      ),
-                      curve: AppMotion.emphasizedDecelerate,
-                      left: currentIndex * itemWidth + 2,
-                      top: 0,
-                      bottom: 0,
-                      width: (itemWidth - 4).clamp(0.0, double.infinity),
-                      child: IgnorePointer(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0x10111111),
-                            borderRadius: BorderRadius.circular(20),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: Colors.black.withValues(alpha: 0.08),
+              width: 0.8,
+            ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: Container(
+              width: double.infinity,
+              color: Colors.white.withValues(alpha: 0.94),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final count = destinations.isEmpty ? 1 : destinations.length;
+                  final itemWidth = constraints.maxWidth / count;
+                  return Stack(
+                    children: [
+                      AnimatedPositioned(
+                        duration: AppMotion.adapt(
+                          context,
+                          const Duration(milliseconds: 240),
+                        ),
+                        curve: AppMotion.emphasizedDecelerate,
+                        left: currentIndex * itemWidth + 2,
+                        top: 0,
+                        bottom: 0,
+                        width: (itemWidth - 4).clamp(0.0, double.infinity),
+                        child: IgnorePointer(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0x10111111),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    Row(
-                      children: List<Widget>.generate(destinations.length, (
-                        index,
-                      ) {
-                        final destination = destinations[index];
-                        final active = index == currentIndex;
-                        return Expanded(
-                          child: _ShellNavItem(
-                            destination: destination,
-                            active: active,
-                            compact: widget.compact,
-                            onTap: () => widget.onTap(index),
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
-                );
-              },
+                      Row(
+                        children: List<Widget>.generate(destinations.length, (
+                          index,
+                        ) {
+                          final destination = destinations[index];
+                          final active = index == currentIndex;
+                          return Expanded(
+                            child: _ShellNavItem(
+                              destination: destination,
+                              active: active,
+                              compact: widget.compact,
+                              onTap: () => widget.onTap(index),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

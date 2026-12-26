@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 /// Intent fired when a keyboard user requests a control's secondary /
@@ -23,6 +24,8 @@ class CyraFocusableTap extends StatefulWidget {
   final bool? selected;
   final bool? expanded;
   final bool excludeSemantics;
+  final bool inMutuallyExclusiveGroup;
+  final SemanticsRole? semanticRole;
   final BorderRadius borderRadius;
   final HitTestBehavior behavior;
 
@@ -39,6 +42,8 @@ class CyraFocusableTap extends StatefulWidget {
     this.selected,
     this.expanded,
     this.excludeSemantics = false,
+    this.inMutuallyExclusiveGroup = false,
+    this.semanticRole,
     this.borderRadius = const BorderRadius.all(Radius.circular(14)),
     this.behavior = HitTestBehavior.opaque,
   });
@@ -121,10 +126,12 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
     }
 
     return Semantics(
+      role: widget.semanticRole ?? SemanticsRole.none,
       button: true,
       enabled: true,
       selected: widget.selected,
       expanded: widget.expanded,
+      inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
       label: widget.semanticLabel,
       excludeSemantics: widget.excludeSemantics,
       onTap: widget.onTap,
