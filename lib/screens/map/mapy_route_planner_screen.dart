@@ -1462,11 +1462,17 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text(
-                  'Mapové podklady',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: const Text(
+                    'Mapové podklady',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
               const Divider(),
@@ -1596,12 +1602,15 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _userProfile?.name ?? 'Běžec Runcyra',
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black87,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              _userProfile?.name ?? 'Běžec Runcyra',
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black87,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -2265,11 +2274,17 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text(
-                  'Typ sportu a kola',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: const Text(
+                    'Typ sportu a kola',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
               const Divider(),
@@ -2343,11 +2358,17 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text(
-                  'Čas odjezdu',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: const Text(
+                    'Čas odjezdu',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
               const Divider(),
@@ -3136,6 +3157,22 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
+                  Semantics(
+                    header: true,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(
+                        isSelectingStart
+                            ? 'Vybrat start'
+                            : 'Vybrat cíl / zastávku',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                  ),
 
                   // Search bar with back arrow (IMG_8079.PNG)
                   Row(
@@ -3749,9 +3786,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   size: 24,
                 ),
                 const SizedBox(width: 8),
-                const Text(
-                  'Předpověď opotřebení bot',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                Semantics(
+                  header: true,
+                  child: const Text(
+                    'Předpověď opotřebení bot',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                  ),
                 ),
                 const Spacer(),
                 Container(
@@ -3846,19 +3886,22 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.download_for_offline_rounded,
                       color: Color(0xFF5C6BC0),
                       size: 24,
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Offline stažení koridoru',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                    const SizedBox(width: 8),
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'Offline stažení koridoru',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ],
@@ -3991,19 +4034,22 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.loop_rounded,
                       color: Color(0xFFEF5350),
                       size: 24,
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Generátor okruhů („Výlet po okolí“)',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                    const SizedBox(width: 8),
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'Generátor okruhů („Výlet po okolí“)',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ],

@@ -1263,13 +1263,16 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
-                      style: TextStyle(
-                        color: _gold,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.8,
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
+                        style: TextStyle(
+                          color: _gold,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                     ),
                     IconButton(

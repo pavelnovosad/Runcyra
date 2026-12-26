@@ -5646,12 +5646,15 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               size: 24,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'Smart Hydration & Climate'.tr(),
-                              style: const TextStyle(
-                                color: Color(0xFF1C1C1E),
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                'Smart Hydration & Climate'.tr(),
+                                style: const TextStyle(
+                                  color: Color(0xFF1C1C1E),
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],
@@ -5890,12 +5893,15 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               size: 24,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'Race Pacing Strategizer'.tr(),
-                              style: const TextStyle(
-                                color: Color(0xFF1C1C1E),
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                'Race Pacing Strategizer'.tr(),
+                                style: const TextStyle(
+                                  color: Color(0xFF1C1C1E),
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],

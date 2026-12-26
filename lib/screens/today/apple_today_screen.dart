@@ -608,13 +608,16 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Pre-run setup'.tr(ctx),
-                                style: const TextStyle(
-                                  color: Color(0xFF1C1C1E),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.3,
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  'Pre-run setup'.tr(ctx),
+                                  style: const TextStyle(
+                                    color: Color(0xFF1C1C1E),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1192,13 +1195,16 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Audio Coach & Pacing'.tr(ctx),
-                                style: const TextStyle(
-                                  color: Color(0xFF1C1C1E),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.3,
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  'Audio Coach & Pacing'.tr(ctx),
+                                  style: const TextStyle(
+                                    color: Color(0xFF1C1C1E),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.3,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1653,13 +1659,16 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  'RUNNING TOOLS'.tr(sheetCtx),
-                  style: const TextStyle(
-                    color: AppTheme.blueAccent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'RUNNING TOOLS'.tr(sheetCtx),
+                    style: const TextStyle(
+                      color: AppTheme.blueAccent,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.4,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1751,13 +1760,16 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'More metrics & activity'.tr(sheetCtx),
-                            style: const TextStyle(
-                              color: AppTheme.shellText,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.3,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              'More metrics & activity'.tr(sheetCtx),
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
                             ),
                           ),
                           IconButton(

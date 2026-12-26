@@ -67,15 +67,18 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
             ),
             const SizedBox(height: 14),
 
-            Text(
-              isNewPr ? 'NOVÝ OSOBNÍ REKORD! 🏆' : 'SEGMENT DOKONČEN! 🏁',
-              style: TextStyle(
-                color: isNewPr ? _neonGold : Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.8,
+            Semantics(
+              header: true,
+              child: Text(
+                isNewPr ? 'NOVÝ OSOBNÍ REKORD! 🏆' : 'SEGMENT DOKONČEN! 🏁',
+                style: TextStyle(
+                  color: isNewPr ? _neonGold : Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
 

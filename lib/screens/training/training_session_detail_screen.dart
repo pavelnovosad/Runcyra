@@ -670,12 +670,15 @@ class _TrainingSessionDetailScreenState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Porovnat s jiným tréninkem',
-                    style: TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                  Semantics(
+                    header: true,
+                    child: const Text(
+                      'Porovnat s jiným tréninkem',
+                      style: TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -965,12 +968,15 @@ class _TrainingSessionDetailScreenState
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
-                                'Overlay Studio'.tr(),
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF1C1C1E),
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  'Overlay Studio'.tr(),
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFF1C1C1E),
+                                  ),
                                 ),
                               ),
                             ),
@@ -1214,12 +1220,15 @@ class _TrainingSessionDetailScreenState
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Text(
-                      'Performance Card'.tr(),
-                      style: const TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Performance Card'.tr(),
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
