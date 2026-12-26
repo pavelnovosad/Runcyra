@@ -433,6 +433,29 @@ class _FriendTile extends StatelessWidget {
                     ),
                     onSelected: (action) async {
                       if (action == 'unfollow') {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dlgCtx) => AlertDialog(
+                            title: const Text('Přestat sledovat?'),
+                            content: Text(
+                              'Opravdu chceš přestat sledovat uživatele ${athlete.name}?',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dlgCtx, false),
+                                child: Text('Cancel'.tr()),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.pop(dlgCtx, true),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFFFF453A),
+                                ),
+                                child: const Text('Přestat sledovat'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true) return;
                         await AthleteConnectionService.instance.unfollowAthlete(
                           currentUserId,
                           athlete.userId,

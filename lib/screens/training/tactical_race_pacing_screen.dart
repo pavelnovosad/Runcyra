@@ -694,7 +694,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 border: _profileFocused
-                    ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
+                    ? Border.all(color: const Color(0xFF4DA3FF), width: 2.5)
                     : null,
               ),
               child: GestureDetector(

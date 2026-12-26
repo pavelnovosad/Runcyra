@@ -156,6 +156,27 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
       return;
     }
 
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        title: const Text('Směnit diamanty?'),
+        content: Text(
+          'Opravdu chceš směnit $gemsRequired 💎 za 15 000 EC? Tato transakce je nevratná.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, false),
+            child: Text('Cancel'.tr()),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, true),
+            child: const Text('Směnit'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     final success = await _wealthService.convertGemsToCredits(gemsRequired);
     if (!mounted) return;
 
@@ -231,6 +252,27 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
       );
       return;
     }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        title: const Text('Koupit Streak Shield?'),
+        content: Text(
+          'Opravdu chceš utratit $cost 💎 za Streak Shield? Tato transakce je nevratná.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, false),
+            child: Text('Cancel'.tr()),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, true),
+            child: const Text('Koupit'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
 
     await HapticService.medium();
     final success = await _wealthService.buyStreakShieldWithGems();

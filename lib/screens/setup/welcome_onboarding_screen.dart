@@ -877,6 +877,29 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     size: 20,
                   ),
                   onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (dlgCtx) => AlertDialog(
+                        title: const Text('Odhlásit se?'),
+                        content: const Text(
+                          'Opravdu se chceš odhlásit a vymazat lokální přihlašovací údaje?',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dlgCtx, false),
+                            child: Text('Cancel'.tr()),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(dlgCtx, true),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFFFF453A),
+                            ),
+                            child: const Text('Odhlásit'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true || !mounted) return;
                     setState(() => _isGoogleSigningIn = true);
                     try {
                       await _authService.signOut();

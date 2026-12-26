@@ -140,8 +140,10 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
                                   ? 0.05
                                   : -0.05;
                               final next = (cur + step).clamp(0.0, 1.0);
+                              final plotWidth =
+                                  constraints.maxWidth - 38.0 - 20.0;
                               _handleTouch(
-                                Offset(next * constraints.maxWidth, 0),
+                                Offset(38.0 + next * plotWidth, 0),
                                 constraints.maxWidth,
                               );
                               return null;
@@ -154,7 +156,7 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
                         borderRadius: BorderRadius.circular(12),
                         border: _chartFocused
                             ? Border.all(
-                                color: const Color(0xFF0055CC),
+                                color: const Color(0xFF4DA3FF),
                                 width: 2.5,
                               )
                             : null,

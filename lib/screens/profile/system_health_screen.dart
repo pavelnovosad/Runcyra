@@ -102,6 +102,29 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
 
   Future<void> _clearMetricKitOutbox() async {
     if (_isClearingMetricKit) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        title: const Text('Vymazat MetricKit outbox?'),
+        content: const Text(
+          'Tato akce nevratně odstraní lokální frontu telemetrických záznamů.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, false),
+            child: Text('Cancel'.tr()),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFFF453A),
+            ),
+            child: const Text('Vymazat'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _isClearingMetricKit = true);
     try {
       await HapticService.selection();

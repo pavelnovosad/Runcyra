@@ -2931,7 +2931,37 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
               children: [
                 if (widget.initialGoalKm != null) ...[
                   TextButton(
-                    onPressed: _saving ? null : () => _submit(null),
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (dlgCtx) => AlertDialog(
+                                title: const Text('Smazat cíl?'),
+                                content: const Text(
+                                  'Opravdu chceš odstranit uložený objemový cíl?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(dlgCtx, false),
+                                    child: Text('Cancel'.tr()),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(dlgCtx, true),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: const Color(0xFFFF453A),
+                                    ),
+                                    child: const Text('Smazat cíl'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirmed == true && mounted) {
+                              _submit(null);
+                            }
+                          },
                     child: const Text(
                       'Smazat cíl',
                       style: TextStyle(color: Color(0xFFFF453A)),
