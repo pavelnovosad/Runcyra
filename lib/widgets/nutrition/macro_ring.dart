@@ -77,12 +77,18 @@ class _MacroRingState extends State<MacroRing>
             child: AnimatedBuilder(
               animation: _animation,
               builder: (context, child) {
-                return CustomPaint(
-                  size: Size(widget.size, widget.size),
-                  painter: _RingPainter(
-                    progress: _animation.value,
-                    color: widget.color,
-                    strokeWidth: widget.strokeWidth,
+                return Semantics(
+                  image: true,
+                  label: widget.label.isNotEmpty
+                      ? '${widget.label}: ${widget.value}'
+                      : 'Macro ring: ${widget.value}',
+                  child: CustomPaint(
+                    size: Size(widget.size, widget.size),
+                    painter: _RingPainter(
+                      progress: _animation.value,
+                      color: widget.color,
+                      strokeWidth: widget.strokeWidth,
+                    ),
                   ),
                 );
               },

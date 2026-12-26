@@ -1186,15 +1186,18 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    'Edit card details'.tr(),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge
-                                        ?.copyWith(
-                                          color: AppTheme.shellText,
-                                          fontWeight: FontWeight.w900,
-                                        ),
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      'Edit card details'.tr(),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(
+                                            color: AppTheme.shellText,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                    ),
                                   ),
                                   IconButton(
                                     tooltip: 'Close'.tr(),
@@ -1999,13 +2002,16 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                             vertical: 16,
                           ),
                           children: [
-                            Text(
-                              'Live Glassmorphic Editor'.tr(),
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    color: AppTheme.shellText,
-                                    fontWeight: FontWeight.w900,
-                                  ),
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                'Live Glassmorphic Editor'.tr(),
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      color: AppTheme.shellText,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                              ),
                             ),
                             const SizedBox(height: 14),
 

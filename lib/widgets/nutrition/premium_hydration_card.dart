@@ -138,12 +138,16 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
                   alignment: Alignment.center,
                   children: [
                     RepaintBoundary(
-                      child: CustomPaint(
-                        size: const Size(96, 96),
-                        painter: _WavePainter(
-                          animation: _controller,
-                          progress: progress,
-                          color: const Color(0xFF007AFF),
+                      child: Semantics(
+                        image: true,
+                        label: 'Hydration progress: $percentage%',
+                        child: CustomPaint(
+                          size: const Size(96, 96),
+                          painter: _WavePainter(
+                            animation: _controller,
+                            progress: progress,
+                            color: const Color(0xFF007AFF),
+                          ),
                         ),
                       ),
                     ),

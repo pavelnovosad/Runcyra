@@ -136,13 +136,17 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
                     },
                     behavior: HitTestBehavior.opaque,
                     child: RepaintBoundary(
-                      child: CustomPaint(
-                        size: Size(constraints.maxWidth, double.infinity),
-                        painter: _ThresholdCurveChartPainter(
-                          profile: widget.profile,
-                          activePoint: active,
-                          scrubFraction: _scrubFraction ?? 0.5,
-                          isInteracting: _isInteracting,
+                      child: Semantics(
+                        image: true,
+                        label: 'Lactate threshold curve chart',
+                        child: CustomPaint(
+                          size: Size(constraints.maxWidth, double.infinity),
+                          painter: _ThresholdCurveChartPainter(
+                            profile: widget.profile,
+                            activePoint: active,
+                            scrubFraction: _scrubFraction ?? 0.5,
+                            isInteracting: _isInteracting,
+                          ),
                         ),
                       ),
                     ),

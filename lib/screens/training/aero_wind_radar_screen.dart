@@ -1571,7 +1571,10 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                         style: TextStyle(color: Colors.white70, fontSize: 10.5),
                       ),
                       Text(
-                        '${draftWeight.round()} kg',
+                        UnitPreferencesService.instance.formatWeight(
+                          draftWeight,
+                          decimals: 0,
+                        ),
                         style: const TextStyle(
                           color: _neonSky,
                           fontWeight: FontWeight.bold,

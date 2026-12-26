@@ -1987,12 +1987,15 @@ class _TrainingSheet extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text(
-          'Choose Training'.tr(),
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
+        Semantics(
+          header: true,
+          child: Text(
+            'Choose Training'.tr(),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -2075,12 +2078,15 @@ class _StatsHistorySheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            'Stats History'.tr(),
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
+          Semantics(
+            header: true,
+            child: Text(
+              'Stats History'.tr(),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
             ),
           ),
           const SizedBox(height: 20),

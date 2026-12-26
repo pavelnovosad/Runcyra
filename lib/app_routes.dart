@@ -191,7 +191,46 @@ abstract class AppRoutes {
 
   // ── Private helpers ────────────────────────────────────────────────────────
   static PageRoute<T> _slide<T>(Widget page, {RouteSettings? settings}) =>
-      _CinematicPageRoute<T>(page: page, settings: settings);
+      _CinematicPageRoute<T>(
+        page: page,
+        settings: settings,
+        title: _titleForRoute(settings?.name),
+      );
+
+  static String _titleForRoute(String? name) {
+    switch (name) {
+      case career:
+        return 'Runcyra — Career Hub';
+      case shop:
+        return 'Runcyra — Equipment Shop';
+      case training:
+        return 'Runcyra — Training';
+      case stats:
+        return 'Runcyra — Stats';
+      case calendar:
+        return 'Runcyra — Calendar';
+      case rivals:
+        return 'Runcyra — Rivals';
+      case sponsor:
+        return 'Runcyra — Sponsors';
+      case dailyChallenges:
+        return 'Runcyra — Daily Challenges';
+      case achievements:
+        return 'Runcyra — Achievements';
+      case meetLobby:
+        return 'Runcyra — Meet Lobby';
+      case lab:
+        return 'Runcyra — Biochemical Lab';
+      case special3DEffects:
+        return 'Runcyra — 3D Effects Studio';
+      case gymAnatomy:
+        return 'Runcyra — Gym & Anatomy';
+      case onboarding:
+        return 'Runcyra — Onboarding';
+      default:
+        return 'Runcyra';
+    }
+  }
 
   static Set<String> _parseSet(dynamic v) {
     if (v is List) return v.map((e) => e.toString()).toSet();
@@ -225,9 +264,14 @@ abstract class AppRoutes {
 
 /// Cinematic page transition — smooth fade + subtle scale for premium feel.
 class _CinematicPageRoute<T> extends PageRoute<T> {
-  _CinematicPageRoute({required this.page, super.settings});
+  _CinematicPageRoute({
+    required this.page,
+    required this.title,
+    super.settings,
+  });
 
   final Widget page;
+  final String title;
 
   @override
   Color? get barrierColor => null;
@@ -250,7 +294,16 @@ class _CinematicPageRoute<T> extends PageRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    return page;
+    return Title(
+      title: title,
+      color: Theme.of(context).colorScheme.primary,
+      child: Semantics(
+        namesRoute: true,
+        scopesRoute: true,
+        label: title,
+        child: page,
+      ),
+    );
   }
 
   @override

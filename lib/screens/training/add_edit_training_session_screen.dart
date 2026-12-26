@@ -717,14 +717,14 @@ class _AddEditTrainingSessionScreenState
             shoeNameLower.contains('winflo'))) {
       title = 'Thermal Alert: Non-Breathable Upper'.tr();
       message =
-          'High temperatures (${temp.toStringAsFixed(0)}°C) detected. $shoeName uses a waterproof/shield membrane which severely limits breathability in heat, increasing blister risk. Switch to standard mesh.'
+          'High temperatures (${UnitPreferencesService.instance.formatTemperature(temp)}) detected. $shoeName uses a waterproof/shield membrane which severely limits breathability in heat, increasing blister risk. Switch to standard mesh.'
               .tr();
       alertColor = const Color(0xFFF97316); // Orange
       alertIcon = Icons.wb_sunny_rounded;
     } else if (temp <= 2.0 && isCarbonPlated) {
       title = 'Temperature Alert: Stiff Carbon Plate'.tr();
       message =
-          'Freezing temperature (${temp.toStringAsFixed(0)}°C) causes carbon plates to stiffen excessively, altering gait biomechanics and increasing lower leg strain. A flexible training shoe is safer.'
+          'Freezing temperature (${UnitPreferencesService.instance.formatTemperature(temp)}) causes carbon plates to stiffen excessively, altering gait biomechanics and increasing lower leg strain. A flexible training shoe is safer.'
               .tr();
       alertColor = const Color(0xFF06B6D4); // Cyan
       alertIcon = Icons.ac_unit_rounded;

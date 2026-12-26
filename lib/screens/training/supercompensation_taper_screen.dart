@@ -306,15 +306,20 @@ class _SupercompensationTaperScreenState
                         height: 160,
                         width: double.infinity,
                         child: RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _BanisterCurvesPainter(
-                              daysUntilRace: _daysUntilRace,
-                              currentCtl: _currentCtl,
-                              currentAtl: _currentAtl,
-                              strategy: _selectedStrategy,
-                              colorCyan: _neonCyan,
-                              colorPink: _neonPink,
-                              colorGold: _neonGold,
+                          child: Semantics(
+                            image: true,
+                            label:
+                                'Banister taper curves chart: CTL ${_currentCtl.round()}, ATL ${_currentAtl.round()}, $_daysUntilRace days until race',
+                            child: CustomPaint(
+                              painter: _BanisterCurvesPainter(
+                                daysUntilRace: _daysUntilRace,
+                                currentCtl: _currentCtl,
+                                currentAtl: _currentAtl,
+                                strategy: _selectedStrategy,
+                                colorCyan: _neonCyan,
+                                colorPink: _neonPink,
+                                colorGold: _neonGold,
+                              ),
                             ),
                           ),
                         ),

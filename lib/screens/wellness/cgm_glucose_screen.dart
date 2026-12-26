@@ -1510,15 +1510,20 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               _glucoseTick,
                             ]),
                             builder: (context, child) {
-                              return CustomPaint(
-                                painter: _GlucoseGraphPainter(
-                                  history: _glucoseHistory,
-                                  progress: _graphAnimController.value,
-                                  colorCyan: _neonCyan,
-                                  colorRed: _neonRed,
-                                  isDepleted: _glucoseValue < 80.0,
+                              return Semantics(
+                                image: true,
+                                label:
+                                    'CGM glucose trend chart: ${_glucoseValue.toStringAsFixed(0)} mg/dL over the last 6 hours',
+                                child: CustomPaint(
+                                  painter: _GlucoseGraphPainter(
+                                    history: _glucoseHistory,
+                                    progress: _graphAnimController.value,
+                                    colorCyan: _neonCyan,
+                                    colorRed: _neonRed,
+                                    isDepleted: _glucoseValue < 80.0,
+                                  ),
+                                  child: Container(),
                                 ),
-                                child: Container(),
                               );
                             },
                           ),

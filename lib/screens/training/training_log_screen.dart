@@ -3158,13 +3158,16 @@ class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
                   children: [
                     const Icon(Icons.file_download, color: Color(0xFFF97316)),
                     const SizedBox(width: 12),
-                    Text(
-                      'Import Activities'.tr(),
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: -0.3,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Import Activities'.tr(),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                     ),
                     const Spacer(),

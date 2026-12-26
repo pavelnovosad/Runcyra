@@ -444,14 +444,19 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 valueListenable: _plannerTick,
                 builder: (context, _, _) {
                   final projection = _projection;
-                  return CustomPaint(
-                    painter: _BanisterCurvesPainter(
-                      days: snapshot.days,
-                      projectedCtl: projection?.ctl,
-                      projectedAtl: projection?.atl,
-                      colorCyan: _neonCyan,
-                      colorPink: _neonPink,
-                      colorGold: _neonGold,
+                  return Semantics(
+                    image: true,
+                    label:
+                        'Chronic training load chart: CTL, ATL and TSB over the last ${snapshot.days.length} days',
+                    child: CustomPaint(
+                      painter: _BanisterCurvesPainter(
+                        days: snapshot.days,
+                        projectedCtl: projection?.ctl,
+                        projectedAtl: projection?.atl,
+                        colorCyan: _neonCyan,
+                        colorPink: _neonPink,
+                        colorGold: _neonGold,
+                      ),
                     ),
                   );
                 },
