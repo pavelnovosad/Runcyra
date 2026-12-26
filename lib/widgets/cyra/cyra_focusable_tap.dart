@@ -2,6 +2,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// Intent fired when a keyboard user requests a control's secondary /
+/// long-press action (e.g. `ContextMenu`, `Shift+F10`, or `Alt+Enter`).
+class SecondaryActionIntent extends Intent {
+  const SecondaryActionIntent();
+}
+
 /// Keyboard-focusable wrapper for custom tap targets across RunCyra.
 /// Supports Tab traversal, Enter/Space via [ActivateIntent], Semantics button
 /// metadata, and a 2.0px #007AFF focus outline per WCAG 2.2 SC 2.1.1 & 2.4.7.
@@ -57,6 +63,10 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
     if (widget.onTapUp != null || widget.onTapDown != null) {
       widget.onTapDown?.call(TapDownDetails(kind: PointerDeviceKind.unknown));
       widget.onTapUp?.call(TapUpDetails(kind: PointerDeviceKind.unknown));
+      return;
+    }
+    if (widget.onLongPress != null) {
+      widget.onLongPress!();
     }
   }
 
@@ -117,6 +127,8 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
       expanded: widget.expanded,
       label: widget.semanticLabel,
       excludeSemantics: widget.excludeSemantics,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
       child: FocusableActionDetector(
         onShowFocusHighlight: (focused) {
           if (_focused != focused) setState(() => _focused = focused);
@@ -128,11 +140,23 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
         shortcuts: const <ShortcutActivator, Intent>{
           SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
           SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.contextMenu):
+              SecondaryActionIntent(),
+          SingleActivator(LogicalKeyboardKey.f10, shift: true):
+              SecondaryActionIntent(),
+          SingleActivator(LogicalKeyboardKey.enter, alt: true):
+              SecondaryActionIntent(),
         },
         actions: <Type, Action<Intent>>{
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
               _handleActivate();
+              return null;
+            },
+          ),
+          SecondaryActionIntent: CallbackAction<SecondaryActionIntent>(
+            onInvoke: (_) {
+              widget.onLongPress?.call();
               return null;
             },
           ),

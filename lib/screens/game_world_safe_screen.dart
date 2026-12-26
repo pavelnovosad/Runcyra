@@ -458,7 +458,21 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Cycle focus discipline'.tr(context),
+                  onPressed: _cycleFocusDiscipline,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  icon: const Icon(
+                    Icons.swap_horiz_rounded,
+                    size: 20,
+                    color: Color(0xFF1C1C1E),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 CyraFocusableTap(
                   onTap: _cycleAtmosphere,
                   child: Container(

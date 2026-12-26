@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../localization/app_locale_controller.dart';
 
@@ -3581,55 +3582,79 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 builder: (context, constraints) {
                   final compact = constraints.maxWidth < 520;
                   final deckHeight = compact ? 462.0 : 432.0;
-                  return SizedBox(
-                    height: deckHeight,
-                    child: PageView.builder(
-                      controller: _coachWorkoutDeckController,
-                      clipBehavior: Clip.none,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: items.length,
-                      onPageChanged: (index) {
-                        setState(() => _coachWorkoutDeckCurrentIndex = index);
-                      },
-                      itemBuilder: (context, index) {
-                        return AnimatedBuilder(
-                          animation: _coachWorkoutDeckController,
-                          builder: (context, child) {
-                            var page = _coachWorkoutDeckCurrentIndex.toDouble();
-                            if (_coachWorkoutDeckController.hasClients) {
-                              page = _coachWorkoutDeckController.page ?? page;
-                            }
-                            if (AppMotion.reduced(context)) {
-                              return child!;
-                            }
-                            final distance = (page - index)
-                                .clamp(-1.0, 1.0)
-                                .toDouble();
-                            final scale = 1 - (distance.abs() * 0.075);
-                            final translateY = distance.abs() * 20;
-                            return Transform.translate(
-                              offset: Offset(0, translateY),
-                              child: Transform(
-                                alignment: Alignment.center,
-                                transform: Matrix4.identity()
-                                  ..setEntry(3, 2, 0.0012)
-                                  ..rotateY(distance * -0.08)
-                                  ..rotateZ(distance * 0.018)
-                                  ..multiply(
-                                    Matrix4.diagonal3Values(scale, scale, 1),
+                  return CallbackShortcuts(
+                    bindings: <ShortcutActivator, VoidCallback>{
+                      const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                          _goToCoachDeckPage(activeIndex - 1, items.length),
+                      const SingleActivator(
+                        LogicalKeyboardKey.arrowRight,
+                      ): () =>
+                          _goToCoachDeckPage(activeIndex + 1, items.length),
+                      const SingleActivator(LogicalKeyboardKey.home): () =>
+                          _goToCoachDeckPage(0, items.length),
+                      const SingleActivator(LogicalKeyboardKey.end): () =>
+                          _goToCoachDeckPage(items.length - 1, items.length),
+                    },
+                    child: Focus(
+                      child: SizedBox(
+                        height: deckHeight,
+                        child: PageView.builder(
+                          controller: _coachWorkoutDeckController,
+                          clipBehavior: Clip.none,
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: items.length,
+                          onPageChanged: (index) {
+                            setState(
+                              () => _coachWorkoutDeckCurrentIndex = index,
+                            );
+                          },
+                          itemBuilder: (context, index) {
+                            return AnimatedBuilder(
+                              animation: _coachWorkoutDeckController,
+                              builder: (context, child) {
+                                var page = _coachWorkoutDeckCurrentIndex
+                                    .toDouble();
+                                if (_coachWorkoutDeckController.hasClients) {
+                                  page =
+                                      _coachWorkoutDeckController.page ?? page;
+                                }
+                                if (AppMotion.reduced(context)) {
+                                  return child!;
+                                }
+                                final distance = (page - index)
+                                    .clamp(-1.0, 1.0)
+                                    .toDouble();
+                                final scale = 1 - (distance.abs() * 0.075);
+                                final translateY = distance.abs() * 20;
+                                return Transform.translate(
+                                  offset: Offset(0, translateY),
+                                  child: Transform(
+                                    alignment: Alignment.center,
+                                    transform: Matrix4.identity()
+                                      ..setEntry(3, 2, 0.0012)
+                                      ..rotateY(distance * -0.08)
+                                      ..rotateZ(distance * 0.018)
+                                      ..multiply(
+                                        Matrix4.diagonal3Values(
+                                          scale,
+                                          scale,
+                                          1,
+                                        ),
+                                      ),
+                                    child: child,
                                   ),
-                                child: child,
+                                );
+                              },
+                              child: _coachDeckLayeredCard(
+                                item: items[index],
+                                bucket: bucket,
+                                nextItems: items,
+                                index: index,
                               ),
                             );
                           },
-                          child: _coachDeckLayeredCard(
-                            item: items[index],
-                            bucket: bucket,
-                            nextItems: items,
-                            index: index,
-                          ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
                   );
                 },
@@ -4436,23 +4461,81 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     );
   }
 
+  void _goToCoachDeckPage(int index, int count) {
+    if (count <= 0) return;
+    final clamped = index.clamp(0, count - 1);
+    setState(() => _coachWorkoutDeckCurrentIndex = clamped);
+    if (!_coachWorkoutDeckController.hasClients) return;
+    if (AppMotion.reduced(context)) {
+      _coachWorkoutDeckController.jumpToPage(clamped);
+    } else {
+      _coachWorkoutDeckController.animateToPage(
+        clamped,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
   Widget _coachDeckDots(int count, int activeIndex, Color accent) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (index) {
-        final selected = index == activeIndex;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: selected ? 22 : 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: selected ? accent : Colors.black.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(999),
+      children: [
+        IconButton(
+          tooltip: 'Previous workout'.tr(),
+          onPressed: activeIndex > 0
+              ? () => _goToCoachDeckPage(activeIndex - 1, count)
+              : null,
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          color: Colors.white,
+          disabledColor: Colors.white.withValues(alpha: 0.25),
+          icon: const Icon(Icons.chevron_left_rounded),
+        ),
+        Flexible(
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: List.generate(count, (index) {
+              final selected = index == activeIndex;
+              return CyraFocusableTap(
+                selected: selected,
+                semanticLabel: '${index + 1} / $count',
+                excludeSemantics: true,
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => _goToCoachDeckPage(index, count),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    width: selected ? 22 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? accent
+                          : Colors.white.withValues(alpha: 0.30),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              );
+            }),
           ),
-        );
-      }),
+        ),
+        IconButton(
+          tooltip: 'Next workout'.tr(),
+          onPressed: activeIndex < count - 1
+              ? () => _goToCoachDeckPage(activeIndex + 1, count)
+              : null,
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          color: Colors.white,
+          disabledColor: Colors.white.withValues(alpha: 0.25),
+          icon: const Icon(Icons.chevron_right_rounded),
+        ),
+      ],
     );
   }
 

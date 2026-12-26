@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../widgets/cyra/cyra_focusable_tap.dart';
 
 /// The Sovereign Design System
 /// Unified design tokens conforming to WHOOP 4.0 × Apple Fitness+ & HIG × Mapy.cz × Strava.
@@ -273,10 +274,38 @@ class _SovereignTouchCardState extends State<SovereignTouchCard>
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       child: FocusableActionDetector(
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.contextMenu):
+              SecondaryActionIntent(),
+          SingleActivator(LogicalKeyboardKey.f10, shift: true):
+              SecondaryActionIntent(),
+          SingleActivator(LogicalKeyboardKey.enter, alt: true):
+              SecondaryActionIntent(),
+        },
         actions: <Type, Action<Intent>>{
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
-              widget.onTap?.call();
+              if (widget.onTap != null) {
+                widget.onTap!();
+              } else if (widget.onLongPress != null) {
+                if (widget.enableHaptics) {
+                  HapticFeedback.mediumImpact();
+                }
+                widget.onLongPress!();
+              }
+              return null;
+            },
+          ),
+          SecondaryActionIntent: CallbackAction<SecondaryActionIntent>(
+            onInvoke: (_) {
+              if (widget.onLongPress != null) {
+                if (widget.enableHaptics) {
+                  HapticFeedback.mediumImpact();
+                }
+                widget.onLongPress!();
+              }
               return null;
             },
           ),

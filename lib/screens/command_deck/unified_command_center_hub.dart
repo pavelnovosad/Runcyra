@@ -664,98 +664,102 @@ class _HubModuleCardState extends State<_HubModuleCard> {
     final card = widget.card;
     final isPinned = widget.isPinned;
 
-    return CyraFocusableTap(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) {
-        HapticService.selection();
-        setState(() => _isPressed = true);
-      },
-      onTapUp: (_) => setState(() => _isPressed = false),
-      onTapCancel: () => setState(() => _isPressed = false),
-      onTap: widget.onTap,
-      onLongPress: () {
-        HapticService.medium();
-        widget.onTogglePin();
-      },
-      child: AnimatedScale(
-        scale: _isPressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOutCubic,
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFF2F2F7),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isPinned
-                  ? card.accent.withValues(alpha: 0.45)
-                  : const Color(0xFFE5E5EA),
-              width: isPinned ? 1.0 : 0.8,
-            ),
+    return AnimatedScale(
+      scale: _isPressed ? 0.97 : 1.0,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOutCubic,
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFF2F2F7),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isPinned
+                ? card.accent.withValues(alpha: 0.45)
+                : const Color(0xFFE5E5EA),
+            width: isPinned ? 1.0 : 0.8,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: card.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(card.icon, color: card.accent, size: 17),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: CyraFocusableTap(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (_) {
+                  HapticService.selection();
+                  setState(() => _isPressed = true);
+                },
+                onTapUp: (_) => setState(() => _isPressed = false),
+                onTapCancel: () => setState(() => _isPressed = false),
+                onTap: widget.onTap,
+                onLongPress: () {
+                  HapticService.medium();
+                  widget.onTogglePin();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+                  child: Row(
                     children: [
-                      Text(
-                        card.title.tr(context),
-                        style: const TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: card.accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(9),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        child: Icon(card.icon, color: card.accent, size: 17),
                       ),
-                      const SizedBox(height: 1.5),
-                      Text(
-                        card.subtitle.tr(context),
-                        style: const TextStyle(
-                          color: Color(0xFF6E6E73),
-                          fontSize: 11,
-                          letterSpacing: -0.1,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              card.title.tr(context),
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 1.5),
+                            Text(
+                              card.subtitle.tr(context),
+                              style: const TextStyle(
+                                color: Color(0xFF6E6E73),
+                                fontSize: 11,
+                                letterSpacing: -0.1,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: Icon(
-                    isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                    color: isPinned ? card.accent : const Color(0xFF8E8E93),
-                    size: 16,
-                  ),
-                  onPressed: () {
-                    HapticService.selection();
-                    widget.onTogglePin();
-                  },
-                  tooltip: isPinned ? 'Odepnout' : 'Připnout na začátek',
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  padding: const EdgeInsets.all(6),
-                ),
-              ],
+              ),
             ),
-          ),
+            IconButton(
+              icon: Icon(
+                isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                color: isPinned ? card.accent : const Color(0xFF8E8E93),
+                size: 16,
+              ),
+              onPressed: () {
+                HapticService.selection();
+                widget.onTogglePin();
+              },
+              tooltip:
+                  '${isPinned ? 'Unpin'.tr(context) : 'Pin'.tr(context)} ${card.title.tr(context)}',
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              padding: EdgeInsets.zero,
+            ),
+          ],
         ),
       ),
     );

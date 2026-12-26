@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'dart:async';
 import '../../services/crash_reporting_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' as ll;
@@ -2261,152 +2262,332 @@ class _AddEditTrainingSessionScreenState
   }
 
   Future<void> _selectDuration(BuildContext context) async {
-    int selectedHours = _duration.inHours;
-    int selectedMinutes = _duration.inMinutes.remainder(60);
-
-    final result = await showDialog<Map<String, int>>(
-      context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text('Select Duration'.tr()),
-              content: SizedBox(
-                height: 200,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Hours picker
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text('Hours'.tr()),
-                          const SizedBox(height: 8),
-                          Expanded(
-                            child: ListWheelScrollView.useDelegate(
-                              itemExtent: 40,
-                              perspective: 0.003,
-                              diameterRatio: 1.5,
-                              controller: FixedExtentScrollController(
-                                initialItem: selectedHours,
-                              ),
-                              onSelectedItemChanged: (index) {
-                                HapticService.selection();
-                                setDialogState(() {
-                                  selectedHours = index;
-                                });
-                              },
-                              childDelegate: ListWheelChildBuilderDelegate(
-                                childCount: 12,
-                                builder: (context, index) {
-                                  return Center(
-                                    child: Text(
-                                      '$index',
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontFeatures: const [
-                                          ui.FontFeature.tabularFigures(),
-                                        ],
-                                        fontWeight: index == selectedHours
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                        color: index == selectedHours
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.primary
-                                            : Colors.grey,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(':'.tr(), style: TextStyle(fontSize: 32)),
-                    // Minutes picker
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text('Minutes'.tr()),
-                          const SizedBox(height: 8),
-                          Expanded(
-                            child: ListWheelScrollView.useDelegate(
-                              itemExtent: 40,
-                              perspective: 0.003,
-                              diameterRatio: 1.5,
-                              controller: FixedExtentScrollController(
-                                initialItem: selectedMinutes,
-                              ),
-                              onSelectedItemChanged: (index) {
-                                HapticService.selection();
-                                setDialogState(() {
-                                  selectedMinutes = index;
-                                });
-                              },
-                              childDelegate: ListWheelChildBuilderDelegate(
-                                childCount: 60,
-                                builder: (context, index) {
-                                  return Center(
-                                    child: Text(
-                                      index.toString().padLeft(2, '0'),
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontFeatures: const [
-                                          ui.FontFeature.tabularFigures(),
-                                        ],
-                                        fontWeight: index == selectedMinutes
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                        color: index == selectedMinutes
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.primary
-                                            : Colors.grey,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    HapticService.selection();
-                    Navigator.of(context).pop();
-                  },
-                  child: Text('Cancel'.tr()),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    HapticService.selection();
-                    Navigator.of(
-                      context,
-                    ).pop({'hours': selectedHours, 'minutes': selectedMinutes});
-                  },
-                  child: Text('OK'.tr()),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    int selectedHours = _duration.inHours.clamp(0, 11);
+    int selectedMinutes = _duration.inMinutes.remainder(60).clamp(0, 59);
+    final hoursController = FixedExtentScrollController(
+      initialItem: selectedHours,
+    );
+    final minutesController = FixedExtentScrollController(
+      initialItem: selectedMinutes,
     );
 
-    if (result != null) {
+    Map<String, int>? result;
+    try {
+      result = await showDialog<Map<String, int>>(
+        context: context,
+        builder: (BuildContext context) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              void setHours(int next) {
+                final clamped = next.clamp(0, 11);
+                if (clamped == selectedHours) return;
+                HapticService.selection();
+                setDialogState(() => selectedHours = clamped);
+                if (hoursController.hasClients) {
+                  hoursController.jumpToItem(clamped);
+                }
+              }
+
+              void setMinutes(int next) {
+                final clamped = next.clamp(0, 59);
+                if (clamped == selectedMinutes) return;
+                HapticService.selection();
+                setDialogState(() => selectedMinutes = clamped);
+                if (minutesController.hasClients) {
+                  minutesController.jumpToItem(clamped);
+                }
+              }
+
+              return AlertDialog(
+                title: Text('Select Duration'.tr()),
+                content: SizedBox(
+                  height: 248,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Hours picker
+                      Expanded(
+                        child: Semantics(
+                          label: 'Hours'.tr(),
+                          value: '$selectedHours',
+                          increasedValue: selectedHours < 11
+                              ? '${selectedHours + 1}'
+                              : null,
+                          decreasedValue: selectedHours > 0
+                              ? '${selectedHours - 1}'
+                              : null,
+                          onIncrease: selectedHours < 11
+                              ? () => setHours(selectedHours + 1)
+                              : null,
+                          onDecrease: selectedHours > 0
+                              ? () => setHours(selectedHours - 1)
+                              : null,
+                          child: CallbackShortcuts(
+                            bindings: <ShortcutActivator, VoidCallback>{
+                              const SingleActivator(
+                                LogicalKeyboardKey.arrowUp,
+                              ): () =>
+                                  setHours(selectedHours + 1),
+                              const SingleActivator(
+                                LogicalKeyboardKey.arrowDown,
+                              ): () =>
+                                  setHours(selectedHours - 1),
+                              const SingleActivator(
+                                LogicalKeyboardKey.home,
+                              ): () =>
+                                  setHours(0),
+                              const SingleActivator(
+                                LogicalKeyboardKey.end,
+                              ): () =>
+                                  setHours(11),
+                            },
+                            child: Focus(
+                              child: Column(
+                                children: [
+                                  Text('Hours'.tr()),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Decrease hours'.tr(),
+                                        onPressed: selectedHours > 0
+                                            ? () => setHours(selectedHours - 1)
+                                            : null,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 36,
+                                          minHeight: 36,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(
+                                          Icons.remove_rounded,
+                                          size: 18,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Increase hours'.tr(),
+                                        onPressed: selectedHours < 11
+                                            ? () => setHours(selectedHours + 1)
+                                            : null,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 36,
+                                          minHeight: 36,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(
+                                          Icons.add_rounded,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Expanded(
+                                    child: ListWheelScrollView.useDelegate(
+                                      itemExtent: 40,
+                                      perspective: 0.003,
+                                      diameterRatio: 1.5,
+                                      controller: hoursController,
+                                      onSelectedItemChanged: (index) {
+                                        HapticService.selection();
+                                        setDialogState(() {
+                                          selectedHours = index;
+                                        });
+                                      },
+                                      childDelegate: ListWheelChildBuilderDelegate(
+                                        childCount: 12,
+                                        builder: (context, index) {
+                                          return Center(
+                                            child: Text(
+                                              '$index',
+                                              style: TextStyle(
+                                                fontSize: 24,
+                                                fontFeatures: const [
+                                                  ui.FontFeature.tabularFigures(),
+                                                ],
+                                                fontWeight:
+                                                    index == selectedHours
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                                color: index == selectedHours
+                                                    ? Theme.of(
+                                                        context,
+                                                      ).colorScheme.primary
+                                                    : Colors.grey,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Text(':'.tr(), style: const TextStyle(fontSize: 32)),
+                      // Minutes picker
+                      Expanded(
+                        child: Semantics(
+                          label: 'Minutes'.tr(),
+                          value: selectedMinutes.toString().padLeft(2, '0'),
+                          increasedValue: selectedMinutes < 59
+                              ? (selectedMinutes + 1).toString().padLeft(2, '0')
+                              : null,
+                          decreasedValue: selectedMinutes > 0
+                              ? (selectedMinutes - 1).toString().padLeft(2, '0')
+                              : null,
+                          onIncrease: selectedMinutes < 59
+                              ? () => setMinutes(selectedMinutes + 1)
+                              : null,
+                          onDecrease: selectedMinutes > 0
+                              ? () => setMinutes(selectedMinutes - 1)
+                              : null,
+                          child: CallbackShortcuts(
+                            bindings: <ShortcutActivator, VoidCallback>{
+                              const SingleActivator(
+                                LogicalKeyboardKey.arrowUp,
+                              ): () =>
+                                  setMinutes(selectedMinutes + 1),
+                              const SingleActivator(
+                                LogicalKeyboardKey.arrowDown,
+                              ): () =>
+                                  setMinutes(selectedMinutes - 1),
+                              const SingleActivator(
+                                LogicalKeyboardKey.home,
+                              ): () =>
+                                  setMinutes(0),
+                              const SingleActivator(
+                                LogicalKeyboardKey.end,
+                              ): () =>
+                                  setMinutes(59),
+                            },
+                            child: Focus(
+                              child: Column(
+                                children: [
+                                  Text('Minutes'.tr()),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Decrease minutes'.tr(),
+                                        onPressed: selectedMinutes > 0
+                                            ? () => setMinutes(
+                                                selectedMinutes - 1,
+                                              )
+                                            : null,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 36,
+                                          minHeight: 36,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(
+                                          Icons.remove_rounded,
+                                          size: 18,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Increase minutes'.tr(),
+                                        onPressed: selectedMinutes < 59
+                                            ? () => setMinutes(
+                                                selectedMinutes + 1,
+                                              )
+                                            : null,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 36,
+                                          minHeight: 36,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(
+                                          Icons.add_rounded,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Expanded(
+                                    child: ListWheelScrollView.useDelegate(
+                                      itemExtent: 40,
+                                      perspective: 0.003,
+                                      diameterRatio: 1.5,
+                                      controller: minutesController,
+                                      onSelectedItemChanged: (index) {
+                                        HapticService.selection();
+                                        setDialogState(() {
+                                          selectedMinutes = index;
+                                        });
+                                      },
+                                      childDelegate: ListWheelChildBuilderDelegate(
+                                        childCount: 60,
+                                        builder: (context, index) {
+                                          return Center(
+                                            child: Text(
+                                              index.toString().padLeft(2, '0'),
+                                              style: TextStyle(
+                                                fontSize: 24,
+                                                fontFeatures: const [
+                                                  ui.FontFeature.tabularFigures(),
+                                                ],
+                                                fontWeight:
+                                                    index == selectedMinutes
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                                color: index == selectedMinutes
+                                                    ? Theme.of(
+                                                        context,
+                                                      ).colorScheme.primary
+                                                    : Colors.grey,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      HapticService.selection();
+                      Navigator.of(context).pop();
+                    },
+                    child: Text('Cancel'.tr()),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      HapticService.selection();
+                      Navigator.of(context).pop({
+                        'hours': selectedHours,
+                        'minutes': selectedMinutes,
+                      });
+                    },
+                    child: Text('OK'.tr()),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      hoursController.dispose();
+      minutesController.dispose();
+    }
+
+    final selected = result;
+    if (selected != null) {
       setState(() {
         _duration = Duration(
-          hours: result['hours']!,
-          minutes: result['minutes']!,
+          hours: selected['hours']!,
+          minutes: selected['minutes']!,
         );
         _updateDurationDisplay();
       });

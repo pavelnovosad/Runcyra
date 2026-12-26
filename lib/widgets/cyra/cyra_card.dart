@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/haptic_service.dart';
 import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
+import 'cyra_focusable_tap.dart';
 
 /// Premium glass card — the default container for grouped content.
 ///
@@ -91,10 +93,34 @@ class _CyraCardState extends State<CyraCard> {
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       child: FocusableActionDetector(
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.contextMenu):
+              SecondaryActionIntent(),
+          SingleActivator(LogicalKeyboardKey.f10, shift: true):
+              SecondaryActionIntent(),
+          SingleActivator(LogicalKeyboardKey.enter, alt: true):
+              SecondaryActionIntent(),
+        },
         actions: <Type, Action<Intent>>{
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
-              widget.onTap?.call();
+              if (widget.onTap != null) {
+                widget.onTap!();
+              } else if (widget.onLongPress != null) {
+                HapticService.heavy();
+                widget.onLongPress!();
+              }
+              return null;
+            },
+          ),
+          SecondaryActionIntent: CallbackAction<SecondaryActionIntent>(
+            onInvoke: (_) {
+              if (widget.onLongPress != null) {
+                HapticService.heavy();
+                widget.onLongPress!();
+              }
               return null;
             },
           ),

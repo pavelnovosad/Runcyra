@@ -3432,61 +3432,65 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
 
   @override
   Widget build(BuildContext context) {
-    return CyraFocusableTap(
-      behavior: HitTestBehavior.opaque,
-      semanticLabel: widget.title,
-      excludeSemantics: true,
-      onTapDown: (_) {
-        HapticService.selection();
-        setState(() => _isPressed = true);
-      },
-      onTapUp: (_) => setState(() => _isPressed = false),
-      onTapCancel: () => setState(() => _isPressed = false),
-      onTap: widget.onTap,
-      onLongPress: widget.onLongPress == null
-          ? null
-          : () {
-              HapticService.medium();
-              widget.onLongPress!();
-            },
-      child: AnimatedScale(
-        scale: _isPressed ? 0.965 : 1.0,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOutCubic,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: widget.isPinned
-                  ? widget.accent.withValues(alpha: 0.45)
-                  : const Color(0xFFE5E5EA),
-              width: widget.isPinned ? 1.0 : 0.8,
-            ),
+    return AnimatedScale(
+      scale: _isPressed ? 0.965 : 1.0,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOutCubic,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: widget.isPinned
+                ? widget.accent.withValues(alpha: 0.45)
+                : const Color(0xFFE5E5EA),
+            width: widget.isPinned ? 1.0 : 0.8,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: widget.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(widget.icon, color: widget.accent, size: 18),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: CyraFocusableTap(
+                behavior: HitTestBehavior.opaque,
+                semanticLabel: widget.title,
+                excludeSemantics: true,
+                onTapDown: (_) {
+                  HapticService.selection();
+                  setState(() => _isPressed = true);
+                },
+                onTapUp: (_) => setState(() => _isPressed = false),
+                onTapCancel: () => setState(() => _isPressed = false),
+                onTap: widget.onTap,
+                onLongPress: widget.onLongPress == null
+                    ? null
+                    : () {
+                        HapticService.medium();
+                        widget.onLongPress!();
+                      },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: widget.accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          widget.icon,
+                          color: widget.accent,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
                               widget.title,
                               style: const TextStyle(
                                 color: Color(0xFF1C1C1E),
@@ -3497,40 +3501,55 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          if (widget.isPinned) ...[
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.push_pin_rounded,
-                              color: widget.accent,
-                              size: 12,
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.subtitle,
+                              style: const TextStyle(
+                                color: Color(0xFF6E6E73),
+                                fontSize: 11,
+                                letterSpacing: -0.1,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.subtitle,
-                        style: const TextStyle(
-                          color: Color(0xFF6E6E73),
-                          fontSize: 11,
-                          letterSpacing: -0.1,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
-                const Icon(
+              ),
+            ),
+            if (widget.onLongPress != null)
+              IconButton(
+                tooltip:
+                    '${widget.isPinned ? 'Unpin'.tr(context) : 'Pin'.tr(context)} ${widget.title}',
+                onPressed: () {
+                  HapticService.medium();
+                  widget.onLongPress!();
+                },
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  widget.isPinned
+                      ? Icons.push_pin_rounded
+                      : Icons.push_pin_outlined,
+                  color: widget.isPinned
+                      ? widget.accent
+                      : const Color(0xFF8E8E93),
+                  size: 16,
+                ),
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: Icon(
                   Icons.arrow_forward_ios_rounded,
                   color: Color(0xFFC7C7CC),
                   size: 11,
                 ),
-              ],
-            ),
-          ),
+              ),
+          ],
         ),
       ),
     );

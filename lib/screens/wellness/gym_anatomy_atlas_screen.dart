@@ -4465,12 +4465,77 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 6.0),
-                  child: CyraFocusableTap(
-                    onTap: () {
-                      _showLogExerciseSetSheet(ex);
-                    },
-                    onLongPress: isSelected
-                        ? () {
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CyraFocusableTap(
+                        onTap: () {
+                          _showLogExerciseSetSheet(ex);
+                        },
+                        onLongPress: isSelected
+                            ? () {
+                                setState(() {
+                                  _selectedExerciseNames.remove(name);
+                                  _sessionWorkouts.removeWhere(
+                                    (w) => w['name'] == name,
+                                  );
+                                });
+                                HapticFeedback.mediumImpact();
+                              }
+                            : null,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppTheme.blueAccent.withValues(alpha: 0.12)
+                                : AppTheme.shellBackground,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppTheme.blueAccent.withValues(alpha: 0.45)
+                                  : Colors.black.withValues(alpha: 0.06),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isSelected
+                                    ? Icons.check_rounded
+                                    : Icons.add_rounded,
+                                size: 11,
+                                color: isSelected
+                                    ? AppTheme.blueAccent
+                                    : AppTheme.shellMuted,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                shortName,
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? AppTheme.blueAccent
+                                      : AppTheme.shellText,
+                                  fontSize: 10.5,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (isSelected) ...[
+                        const SizedBox(width: 2),
+                        CyraFocusableTap(
+                          semanticLabel: '${'Remove'.tr()} $shortName',
+                          excludeSemantics: true,
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () {
                             setState(() {
                               _selectedExerciseNames.remove(name);
                               _sessionWorkouts.removeWhere(
@@ -4478,53 +4543,19 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                               );
                             });
                             HapticFeedback.mediumImpact();
-                          }
-                        : null,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppTheme.blueAccent.withValues(alpha: 0.12)
-                            : AppTheme.shellBackground,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppTheme.blueAccent.withValues(alpha: 0.45)
-                              : Colors.black.withValues(alpha: 0.06),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isSelected
-                                ? Icons.check_rounded
-                                : Icons.add_rounded,
-                            size: 11,
-                            color: isSelected
-                                ? AppTheme.blueAccent
-                                : AppTheme.shellMuted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            shortName,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? AppTheme.blueAccent
-                                  : AppTheme.shellText,
-                              fontSize: 10.5,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
+                          },
+                          child: const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 13,
+                              color: AppTheme.blueAccent,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      ],
+                    ],
                   ),
                 );
               }),
