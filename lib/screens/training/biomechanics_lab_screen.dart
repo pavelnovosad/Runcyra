@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 
 import '../../models/running_biomechanics_models.dart';
 import '../../services/haptic_service.dart';
@@ -406,7 +407,50 @@ class _BiomechanicsLabScreenState extends State<BiomechanicsLabScreen> {
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+
+          // Non-color pressure tier legend (SC 1.4.1)
+          const Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              AccessibleLegendItem(
+                swatch: VisualGlyphBadge(
+                  shape: VisualGlyphShape.circle,
+                  color: Color(0xFF0284C7),
+                  size: 10,
+                ),
+                label: 'Low (1 ring)',
+              ),
+              AccessibleLegendItem(
+                swatch: VisualGlyphBadge(
+                  shape: VisualGlyphShape.ring,
+                  color: Color(0xFFFBBF24),
+                  size: 11,
+                ),
+                label: 'Moderate (2 rings)',
+              ),
+              AccessibleLegendItem(
+                swatch: VisualGlyphBadge(
+                  shape: VisualGlyphShape.triangle,
+                  color: Color(0xFFEF4444),
+                  size: 10,
+                ),
+                label: 'High (3 rings)',
+              ),
+              AccessibleLegendItem(
+                swatch: VisualGlyphBadge(
+                  shape: VisualGlyphShape.diamond,
+                  color: Color(0xFFFF007A),
+                  size: 10,
+                ),
+                label: 'Peak',
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
 
           // Interactive zone chips
           Wrap(

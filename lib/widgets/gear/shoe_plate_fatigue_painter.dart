@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../common/accessible_visual_encoding.dart';
 import '../../theme/app_motion.dart';
 
 class ShoePlateFatigueVisualizer extends StatefulWidget {
@@ -169,17 +170,29 @@ class _ShoePlatePainter extends CustomPainter {
     // Heel Wedge
     canvas.drawCircle(Offset(w * 0.16, h * 0.70), 3.0, _nodePaint);
 
-    // 4. Foam Fatigue Heatmap indicator (Green < 40%, Yellow 40-75%, Red > 75%)
+    // 4. Foam Fatigue Heatmap indicator (Green <= 40% Fresh, Yellow 40-75% Mid-Life, Red > 75% Replace)
     Color wearColor = const Color(0xFF22C55E);
+    VisualGlyphShape wearShape = VisualGlyphShape.checkCircle;
     if (mileageRatio > 0.75) {
       wearColor = const Color(0xFFFF4466);
+      wearShape = VisualGlyphShape.crossCircle;
     } else if (mileageRatio > 0.40) {
       wearColor = const Color(0xFFFFD122);
+      wearShape = VisualGlyphShape.triangle;
     }
 
+    final wearCenter = Offset(w * 0.85, h * 0.78);
     _wearGlowPaint.color = wearColor.withValues(alpha: 0.35);
-
-    canvas.drawCircle(Offset(w * 0.85, h * 0.78), 16, _wearGlowPaint);
+    canvas.drawCircle(wearCenter, 16, _wearGlowPaint);
+    drawVisualGlyph(
+      canvas,
+      wearCenter,
+      9.0,
+      wearShape,
+      wearColor,
+      foregroundColor: const Color(0xFF111111),
+      strokeWidth: 1.8,
+    );
   }
 
   @override

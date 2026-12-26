@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Split;
+import '../../widgets/common/accessible_visual_encoding.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -4044,18 +4045,22 @@ class _TrainingSessionDetailScreenState
                           _buildPaceLegendDot(
                             'Volně',
                             PaceRouteColorizer.easyColor,
+                            VisualStrokePattern.dotted,
                           ),
                           _buildPaceLegendDot(
                             'Vytrvalost',
                             PaceRouteColorizer.steadyColor,
+                            VisualStrokePattern.dashed,
                           ),
                           _buildPaceLegendDot(
                             'Tempo',
                             PaceRouteColorizer.tempoColor,
+                            VisualStrokePattern.dashDot,
                           ),
                           _buildPaceLegendDot(
                             'Rychle',
                             PaceRouteColorizer.fastColor,
+                            VisualStrokePattern.solid,
                           ),
                         ],
                       ),
@@ -4084,25 +4089,25 @@ class _TrainingSessionDetailScreenState
     );
   }
 
-  Widget _buildPaceLegendDot(String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFF8E8E93),
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
+  Widget _buildPaceLegendDot(
+    String label,
+    Color color,
+    VisualStrokePattern pattern,
+  ) {
+    return AccessibleLegendItem(
+      swatch: VisualStrokeSwatch(
+        color: color,
+        pattern: pattern,
+        width: 20,
+        height: 10,
+        strokeWidth: 2.2,
+      ),
+      label: label,
+      textStyle: const TextStyle(
+        color: Color(0xFF8E8E93),
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+      ),
     );
   }
 

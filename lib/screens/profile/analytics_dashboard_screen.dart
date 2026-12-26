@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
@@ -583,29 +584,69 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                             PieChartSectionData(
                               color: _neonGreen,
                               value: completed.toDouble(),
-                              title: '',
-                              radius: 12,
+                              title: 'OK $completed',
+                              titleStyle: const TextStyle(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black,
+                              ),
+                              badgeWidget: _statusBadge(
+                                Icons.check_circle_rounded,
+                                _neonGreen,
+                              ),
+                              badgePositionPercentageOffset: 1.25,
+                              radius: 18,
                             ),
                           if (failed > 0)
                             PieChartSectionData(
                               color: _neonPink,
                               value: failed.toDouble(),
-                              title: '',
-                              radius: 12,
+                              title: 'ERR $failed',
+                              titleStyle: const TextStyle(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                              badgeWidget: _statusBadge(
+                                Icons.error_rounded,
+                                _neonPink,
+                              ),
+                              badgePositionPercentageOffset: 1.25,
+                              radius: 18,
                             ),
                           if (running > 0)
                             PieChartSectionData(
                               color: _neonCyan,
                               value: running.toDouble(),
-                              title: '',
-                              radius: 12,
+                              title: 'RUN $running',
+                              titleStyle: const TextStyle(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black,
+                              ),
+                              badgeWidget: _statusBadge(
+                                Icons.sync_rounded,
+                                _neonCyan,
+                              ),
+                              badgePositionPercentageOffset: 1.25,
+                              radius: 18,
                             ),
                           if (queued > 0)
                             PieChartSectionData(
                               color: _neonGold,
                               value: queued.toDouble(),
-                              title: '',
-                              radius: 12,
+                              title: 'Q $queued',
+                              titleStyle: const TextStyle(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black,
+                              ),
+                              badgeWidget: _statusBadge(
+                                Icons.schedule_rounded,
+                                _neonGold,
+                              ),
+                              badgePositionPercentageOffset: 1.25,
+                              radius: 18,
                             ),
                         ],
                       ),
@@ -613,17 +654,37 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                   ),
                 ),
                 const SizedBox(width: 24),
-                // Legend
+                // Legend with icon + text (SC 1.4.1)
                 Expanded(
                   child: Column(
                     children: [
-                      _buildLegendRow('Completed', completed, _neonGreen),
+                      _buildLegendRow(
+                        'Completed',
+                        completed,
+                        _neonGreen,
+                        Icons.check_circle_rounded,
+                      ),
                       const SizedBox(height: 6),
-                      _buildLegendRow('Failed', failed, _neonPink),
+                      _buildLegendRow(
+                        'Failed',
+                        failed,
+                        _neonPink,
+                        Icons.error_rounded,
+                      ),
                       const SizedBox(height: 6),
-                      _buildLegendRow('Running', running, _neonCyan),
+                      _buildLegendRow(
+                        'Running',
+                        running,
+                        _neonCyan,
+                        Icons.sync_rounded,
+                      ),
                       const SizedBox(height: 6),
-                      _buildLegendRow('Queued', queued, _neonGold),
+                      _buildLegendRow(
+                        'Queued',
+                        queued,
+                        _neonGold,
+                        Icons.schedule_rounded,
+                      ),
                     ],
                   ),
                 ),
@@ -634,18 +695,25 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
     );
   }
 
-  Widget _buildLegendRow(String title, int count, Color color) {
+  Widget _statusBadge(IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(
+        color: Color(0xFF0B1220),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 12, color: color),
+    );
+  }
+
+  Widget _buildLegendRow(String title, int count, Color color, IconData icon) {
     return Row(
       children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(color: Colors.white70, fontSize: 11),
+        AccessibleLegendItem(
+          swatch: Icon(icon, size: 13, color: color),
+          label: title,
+          textStyle: const TextStyle(color: Colors.white70, fontSize: 11),
+          spacing: 6,
         ),
         const Spacer(),
         Text(

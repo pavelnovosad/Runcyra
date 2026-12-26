@@ -3,6 +3,7 @@ import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../common/accessible_visual_encoding.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -903,6 +904,75 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                           child: ExcludeSemantics(
                                             child: CustomPaint(
                                               painter: painter,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: 8,
+                                        right: 8,
+                                        bottom: 8,
+                                        child: Center(
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.72,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: const Wrap(
+                                              spacing: 8,
+                                              runSpacing: 2,
+                                              alignment: WrapAlignment.center,
+                                              children: [
+                                                AccessibleLegendItem(
+                                                  swatch: VisualHatchSwatch(
+                                                    color: Color(0xFFE11D48),
+                                                    style: VisualHatchStyle
+                                                        .crossHatch,
+                                                    size: 10,
+                                                  ),
+                                                  label: 'P',
+                                                  textStyle: TextStyle(
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                AccessibleLegendItem(
+                                                  swatch: VisualHatchSwatch(
+                                                    color: Color(0xFFF97316),
+                                                    style: VisualHatchStyle
+                                                        .diagonal,
+                                                    size: 10,
+                                                  ),
+                                                  label: 'S',
+                                                  textStyle: TextStyle(
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                AccessibleLegendItem(
+                                                  swatch: VisualHatchSwatch(
+                                                    color: Color(0xFF14B8A6),
+                                                    style: VisualHatchStyle
+                                                        .stipple,
+                                                    size: 10,
+                                                  ),
+                                                  label: 'St',
+                                                  textStyle: TextStyle(
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ),

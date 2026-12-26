@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
@@ -326,50 +327,56 @@ class _SupercompensationTaperScreenState
                       ),
                       const SizedBox(height: 8),
 
-                      // Horizontal Color Legend
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      // Non-color stroke + marker legend (WCAG 2.2 SC 1.4.1)
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 12,
+                        runSpacing: 4,
                         children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
+                          AccessibleLegendItem(
+                            swatch: const VisualStrokeSwatch(
                               color: _neonCyan,
-                              shape: BoxShape.circle,
+                              pattern: VisualStrokePattern.solid,
+                              glyph: VisualGlyphShape.hollowSquare,
+                              width: 22,
+                              height: 10,
+                              strokeWidth: 2.0,
+                            ),
+                            label: 'Kondice (CTL)'.tr(),
+                            textStyle: TextStyle(
+                              color: _textMuted,
+                              fontSize: 9,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Kondice (CTL)'.tr(),
-                            style: TextStyle(color: _textMuted, fontSize: 9),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
+                          AccessibleLegendItem(
+                            swatch: const VisualStrokeSwatch(
                               color: _neonPink,
-                              shape: BoxShape.circle,
+                              pattern: VisualStrokePattern.dashed,
+                              glyph: VisualGlyphShape.triangle,
+                              width: 22,
+                              height: 10,
+                              strokeWidth: 2.0,
+                            ),
+                            label: 'Únava (ATL)',
+                            textStyle: TextStyle(
+                              color: _textMuted,
+                              fontSize: 9,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          const Text(
-                            'Únava (ATL)',
-                            style: TextStyle(color: _textMuted, fontSize: 9),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
+                          AccessibleLegendItem(
+                            swatch: const VisualStrokeSwatch(
                               color: _neonGold,
-                              shape: BoxShape.circle,
+                              pattern: VisualStrokePattern.dotted,
+                              glyph: VisualGlyphShape.diamond,
+                              width: 22,
+                              height: 10,
+                              strokeWidth: 2.0,
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Forma (TSB)'.tr(),
-                            style: TextStyle(color: _textMuted, fontSize: 9),
+                            label: 'Forma (TSB)'.tr(),
+                            textStyle: TextStyle(
+                              color: _textMuted,
+                              fontSize: 9,
+                            ),
                           ),
                         ],
                       ),
@@ -866,35 +873,81 @@ class _BanisterCurvesPainter extends CustomPainter {
       tsbPoints.add(Offset(x, tsbY));
     }
 
-    // Draw lines
+    // Draw lines with distinct dash patterns + markers + inline tags (SC 1.4.1)
     final Paint linePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
 
-    // 1. Fitness / CTL (Cyan)
+    void drawMarkers(List<Offset> pts, VisualGlyphShape shape, Color color) {
+      if (pts.isEmpty) return;
+      final step = (pts.length / 4).ceil().clamp(1, pts.length);
+      for (var i = 0; i < pts.length; i += step) {
+        drawVisualGlyph(canvas, pts[i], 3.0, shape, color, strokeWidth: 1.2);
+      }
+      drawVisualGlyph(canvas, pts.last, 3.2, shape, color, strokeWidth: 1.2);
+    }
+
+    // 1. Fitness / CTL (Solid + Hollow Square)
     final ctlPath = Path()..moveTo(ctlPoints.first.dx, ctlPoints.first.dy);
     for (var pt in ctlPoints) {
       ctlPath.lineTo(pt.dx, pt.dy);
     }
-    linePaint.color = colorCyan.withValues(alpha: 0.7);
-    canvas.drawPath(ctlPath, linePaint);
+    linePaint.color = colorCyan.withValues(alpha: 0.85);
+    drawPatternedPath(canvas, ctlPath, linePaint, VisualStrokePattern.solid);
+    drawMarkers(ctlPoints, VisualGlyphShape.hollowSquare, colorCyan);
 
-    // 2. Fatigue / ATL (Pink)
+    // 2. Fatigue / ATL (Dashed + Triangle)
     final atlPath = Path()..moveTo(atlPoints.first.dx, atlPoints.first.dy);
     for (var pt in atlPoints) {
       atlPath.lineTo(pt.dx, pt.dy);
     }
-    linePaint.color = colorPink.withValues(alpha: 0.7);
-    canvas.drawPath(atlPath, linePaint);
+    linePaint.color = colorPink.withValues(alpha: 0.85);
+    drawPatternedPath(canvas, atlPath, linePaint, VisualStrokePattern.dashed);
+    drawMarkers(atlPoints, VisualGlyphShape.triangle, colorPink);
 
-    // 3. Form / TSB (Gold)
+    // 3. Form / TSB (Dotted + Diamond)
     final tsbPath = Path()..moveTo(tsbPoints.first.dx, tsbPoints.first.dy);
     for (var pt in tsbPoints) {
       tsbPath.lineTo(pt.dx, pt.dy);
     }
     linePaint.color = colorGold;
-    linePaint.strokeWidth = 2.5;
-    canvas.drawPath(tsbPath, linePaint);
+    linePaint.strokeWidth = 2.4;
+    drawPatternedPath(
+      canvas,
+      tsbPath,
+      linePaint,
+      VisualStrokePattern.dotted,
+      gapLength: 4.0,
+    );
+    drawMarkers(tsbPoints, VisualGlyphShape.diamond, colorGold);
+
+    // Inline right-edge curve tags
+    final double tagX = (width - 18).clamp(20.0, width);
+    drawLabelPill(
+      canvas,
+      Offset(tagX, ctlPoints.last.dy.clamp(8.0, height - 8.0)),
+      'CTL',
+      backgroundColor: colorCyan.withValues(alpha: 0.88),
+      textColor: const Color(0xFF06111F),
+      fontSize: 7.5,
+    );
+    drawLabelPill(
+      canvas,
+      Offset(tagX, atlPoints.last.dy.clamp(8.0, height - 8.0)),
+      'ATL',
+      backgroundColor: colorPink.withValues(alpha: 0.88),
+      textColor: Colors.white,
+      fontSize: 7.5,
+    );
+    drawLabelPill(
+      canvas,
+      Offset(tagX, tsbPoints.last.dy.clamp(8.0, height - 8.0)),
+      'TSB',
+      backgroundColor: colorGold.withValues(alpha: 0.92),
+      textColor: const Color(0xFF06111F),
+      fontSize: 7.5,
+    );
 
     // Highlight projected day indicator
     final double indicatorX = (daysUntilRace / 21) * width;

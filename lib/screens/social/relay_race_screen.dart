@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
@@ -594,17 +595,30 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
                 children: List.generate(_exchangeCount, (index) {
                   final active = index < _exchangesSubmitted;
                   final current = index == _exchangesSubmitted;
-                  return Container(
-                    margin: const EdgeInsets.only(left: 6),
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: active
-                          ? _green
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Semantics(
+                      label: active
+                          ? 'Exchange ${index + 1}: completed'
                           : current
-                          ? _blue
-                          : Colors.black.withValues(alpha: 0.12),
+                          ? 'Exchange ${index + 1}: current'
+                          : 'Exchange ${index + 1}: upcoming',
+                      child: ExcludeSemantics(
+                        child: VisualGlyphBadge(
+                          shape: active
+                              ? VisualGlyphShape.checkCircle
+                              : current
+                              ? VisualGlyphShape.ring
+                              : VisualGlyphShape.dashedRing,
+                          color: active
+                              ? _green
+                              : current
+                              ? _blue
+                              : Colors.black.withValues(alpha: 0.35),
+                          size: 14,
+                          strokeWidth: 1.5,
+                        ),
+                      ),
                     ),
                   );
                 }),
@@ -1099,9 +1113,41 @@ class _TimingGaugePainter extends CustomPainter {
         ],
         stops: const [0.0, 0.4, 0.6, 1.0],
       ).createShader(yellowRect);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(yellowRect, const Radius.circular(8)),
-      yellowPaint,
+    final yellowRRect = RRect.fromRectAndRadius(
+      yellowRect,
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(yellowRRect, yellowPaint);
+    // Non-color warning zone cues: diagonal hatching, vertical ticks at 0.3/0.7, and WARN tag
+    drawHatchPattern(
+      canvas,
+      yellowRect,
+      const Color(0xFFB45309).withValues(alpha: 0.32),
+      VisualHatchStyle.diagonal,
+      spacing: 7.0,
+      strokeWidth: 1.1,
+      clipPath: Path()..addRRect(yellowRRect),
+    );
+    final boundaryPaint = Paint()
+      ..color = const Color(0xFF92400E)
+      ..strokeWidth = 1.6;
+    canvas.drawLine(
+      Offset(width * 0.3, center.dy - trackHeight / 2 - 4),
+      Offset(width * 0.3, center.dy + trackHeight / 2 + 4),
+      boundaryPaint,
+    );
+    canvas.drawLine(
+      Offset(width * 0.7, center.dy - trackHeight / 2 - 4),
+      Offset(width * 0.7, center.dy + trackHeight / 2 + 4),
+      boundaryPaint,
+    );
+    drawLabelPill(
+      canvas,
+      Offset(width * 0.375, center.dy - trackHeight / 2 - 12),
+      'WARN',
+      backgroundColor: const Color(0xFFD97706),
+      textColor: Colors.white,
+      fontSize: 7.5,
     );
 
     // 3. Draw perfect green zone (0.45 to 0.55) with neon gradient and borders

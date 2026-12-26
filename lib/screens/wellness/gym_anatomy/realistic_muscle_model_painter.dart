@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show PictureRecorder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../widgets/common/accessible_visual_encoding.dart';
 
 enum MuscleViewSide {
   anterior, // Front
@@ -774,6 +775,78 @@ class RealisticMuscleModelPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.35;
       canvas.drawPath(renderPath, rimOutline);
+    }
+
+    // Pass 5: Non-color hatch/stipple pattern + compact tier badge (SC 1.4.1)
+    final Rect muscleBounds = renderPath.getBounds();
+    if (!muscleBounds.isEmpty) {
+      final VisualHatchStyle? hatchStyle;
+      final double hatchSpacing;
+      final String? tierSymbol;
+      if (isPlannedMode && hasHighlight) {
+        hatchStyle = VisualHatchStyle.diagonal;
+        hatchSpacing = isPrimaryTarget ? 5.5 : 8.0;
+        tierSymbol = isPrimaryTarget ? 'P' : 'S';
+        drawPatternedPath(
+          canvas,
+          renderPath,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.72)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.1,
+          VisualStrokePattern.dashed,
+          dashLength: 4.0,
+          gapLength: 3.0,
+        );
+      } else if (isHeatmapMode && fatigue > 10.0) {
+        hatchStyle = fatigue >= 60.0
+            ? VisualHatchStyle.crossHatch
+            : (fatigue >= 35.0
+                  ? VisualHatchStyle.diagonal
+                  : VisualHatchStyle.stipple);
+        hatchSpacing = fatigue >= 60.0 ? 5.5 : 7.0;
+        tierSymbol = null;
+      } else if (isPrimaryTarget) {
+        hatchStyle = VisualHatchStyle.crossHatch;
+        hatchSpacing = 6.0;
+        tierSymbol = 'P';
+      } else if (isSecondaryTarget) {
+        hatchStyle = VisualHatchStyle.diagonal;
+        hatchSpacing = 6.5;
+        tierSymbol = 'S';
+      } else if (isStabilizer) {
+        hatchStyle = VisualHatchStyle.stipple;
+        hatchSpacing = 6.0;
+        tierSymbol = 'St';
+      } else {
+        hatchStyle = null;
+        hatchSpacing = 6.0;
+        tierSymbol = null;
+      }
+
+      if (hatchStyle != null) {
+        drawHatchPattern(
+          canvas,
+          muscleBounds,
+          Colors.white.withValues(alpha: 0.34),
+          hatchStyle,
+          spacing: hatchSpacing,
+          strokeWidth: 0.85,
+          clipPath: renderPath,
+        );
+      }
+      if (tierSymbol != null &&
+          muscleBounds.width >= 22 &&
+          muscleBounds.height >= 22) {
+        drawLabelPill(
+          canvas,
+          muscleBounds.center,
+          tierSymbol,
+          backgroundColor: Colors.black.withValues(alpha: 0.65),
+          textColor: Colors.white,
+          fontSize: 7.5,
+        );
+      }
     }
   }
 

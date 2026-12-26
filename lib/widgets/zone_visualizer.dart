@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'common/accessible_visual_encoding.dart';
 
 import '../localization/app_strings.dart';
 import '../models/user_zones.dart';
@@ -743,7 +745,12 @@ class ZoneVisualizer extends StatelessWidget {
                       ),
                       child: Center(
                         child: Text(
-                          d.percentage >= 5 ? '${d.percentage.round()}%' : '',
+                          d.percentage >= 12
+                              ? 'Z${d.zone} ${d.percentage.round()}%'
+                              : (d.percentage >= 5 ? 'Z${d.zone}' : ''),
+                          maxLines: 1,
+                          overflow: TextOverflow.fade,
+                          softWrap: false,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -763,27 +770,26 @@ class ZoneVisualizer extends StatelessWidget {
           spacing: 12,
           runSpacing: 4,
           children: distributions.map((d) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: d.color,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Z${d.zone}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.shellMuted,
-                  ),
-                ),
-              ],
+            final hatchStyle = switch (d.zone) {
+              1 => VisualHatchStyle.stipple,
+              2 => VisualHatchStyle.diagonal,
+              3 => VisualHatchStyle.crossHatch,
+              4 => VisualHatchStyle.diagonal,
+              _ => VisualHatchStyle.crossHatch,
+            };
+            return AccessibleLegendItem(
+              swatch: VisualHatchSwatch(
+                color: d.color,
+                style: hatchStyle,
+                size: 12,
+                borderRadius: 3,
+              ),
+              label: 'Z${d.zone} ${d.percentage.round()}%',
+              textStyle: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.shellMuted,
+              ),
             );
           }).toList(),
         ),
@@ -1192,6 +1198,7 @@ class ZoneDonutChart extends StatelessWidget {
               .where((dist) => dist.percentage > 0)
               .map(
                 (dist) => _DonutSegment(
+                  label: 'Z${dist.zone}',
                   color: dist.color,
                   percentage: dist.percentage / 100,
                 ),
@@ -1201,6 +1208,7 @@ class ZoneDonutChart extends StatelessWidget {
               .where((entry) => entry.value > 0)
               .map(
                 (entry) => _DonutSegment(
+                  label: 'Z${entry.key}',
                   color: _getZoneColor(entry.key),
                   percentage: entry.value / 100,
                 ),
@@ -1275,10 +1283,15 @@ class ZoneDonutChart extends StatelessWidget {
 }
 
 class _DonutSegment {
+  final String label;
   final Color color;
   final double percentage;
 
-  _DonutSegment({required this.color, required this.percentage});
+  _DonutSegment({
+    required this.label,
+    required this.color,
+    required this.percentage,
+  });
 }
 
 class _DonutPainter extends CustomPainter {
@@ -1291,12 +1304,12 @@ class _DonutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width - strokeWidth) / 2;
-    const startAngle = -3.14159 / 2;
+    const startAngle = -math.pi / 2;
 
     double currentAngle = startAngle;
 
     for (final segment in segments) {
-      final sweepAngle = 2 * 3.14159 * segment.percentage;
+      final sweepAngle = 2 * math.pi * segment.percentage;
       final paint = Paint()
         ..color = segment.color
         ..style = PaintingStyle.stroke
@@ -1310,6 +1323,42 @@ class _DonutPainter extends CustomPainter {
         false,
         paint,
       );
+
+      // Crisp radial divider between adjacent slices (SC 1.4.1)
+      if (segments.length > 1) {
+        final innerR = radius - strokeWidth / 2;
+        final outerR = radius + strokeWidth / 2;
+        canvas.drawLine(
+          Offset(
+            center.dx + math.cos(currentAngle) * innerR,
+            center.dy + math.sin(currentAngle) * innerR,
+          ),
+          Offset(
+            center.dx + math.cos(currentAngle) * outerR,
+            center.dy + math.sin(currentAngle) * outerR,
+          ),
+          Paint()
+            ..color = Colors.white
+            ..strokeWidth = 1.6,
+        );
+      }
+
+      // Inline Z1-Z5 label pill on arcs >= 10%
+      if (segment.percentage >= 0.10) {
+        final midAngle = currentAngle + sweepAngle / 2;
+        final labelPos = Offset(
+          center.dx + math.cos(midAngle) * radius,
+          center.dy + math.sin(midAngle) * radius,
+        );
+        drawLabelPill(
+          canvas,
+          labelPos,
+          segment.label,
+          backgroundColor: Colors.black.withValues(alpha: 0.70),
+          textColor: Colors.white,
+          fontSize: 8.0,
+        );
+      }
 
       currentAngle += sweepAngle;
     }

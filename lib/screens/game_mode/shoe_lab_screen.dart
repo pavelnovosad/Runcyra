@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
@@ -122,7 +123,21 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                         }),
                         style: const TextStyle(color: AppTheme.shellMuted),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
+                      AccessibleLegendItem(
+                        swatch: const VisualGlyphBadge(
+                          shape: VisualGlyphShape.triangle,
+                          color: Color(0xFFD97706),
+                          size: 12,
+                        ),
+                        label: 'Foam wear: 340 / 600 km (57% · Mid-Life)',
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.shellText,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [

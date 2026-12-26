@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../common/accessible_visual_encoding.dart';
 import 'package:intl/intl.dart';
 
 import '../../localization/app_strings.dart';
@@ -798,7 +799,7 @@ class StravaWeeklyLogView extends StatelessWidget {
             const SizedBox(height: 4),
             // Micro-indicators for planned workouts & nutrition
             SizedBox(
-              height: 4,
+              height: 6,
               child: hasNutrition || hasPlanned
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -808,15 +809,24 @@ class StravaWeeklyLogView extends StatelessWidget {
                             color: allPlannedDone
                                 ? const Color(0xFF34C759)
                                 : StravaSportPalette.runOrange,
+                            shape: allPlannedDone
+                                ? VisualGlyphShape.checkCircle
+                                : VisualGlyphShape.hollowSquare,
                           ),
                         if (meals.isNotEmpty) ...[
-                          if (hasPlanned) const SizedBox(width: 2),
-                          const _MicroDot(color: Color(0xFFF59E0B)),
+                          if (hasPlanned) const SizedBox(width: 2.5),
+                          const _MicroDot(
+                            color: Color(0xFFF59E0B),
+                            shape: VisualGlyphShape.diamond,
+                          ),
                         ],
                         if (hydration.isNotEmpty) ...[
                           if (hasPlanned || meals.isNotEmpty)
-                            const SizedBox(width: 2),
-                          const _MicroDot(color: Color(0xFF38BDF8)),
+                            const SizedBox(width: 2.5),
+                          const _MicroDot(
+                            color: Color(0xFF38BDF8),
+                            shape: VisualGlyphShape.triangle,
+                          ),
                         ],
                       ],
                     )
@@ -1183,21 +1193,29 @@ class ActivityMonthCalendar extends StatelessWidget {
           ],
 
           // ── Bottom Legend ─────────────────────────────────────────────
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            runSpacing: 6,
             children: [
-              _LegendDot(
+              const _LegendDot(
+                color: Color(0xFF34C759),
+                shape: VisualGlyphShape.checkCircle,
+                label: 'Done',
+              ),
+              const _LegendDot(
                 color: StravaSportPalette.runOrange,
+                shape: VisualGlyphShape.hollowSquare,
                 label: 'Trénink (Strava)',
               ),
-              const SizedBox(width: 14),
               _LegendDot(
                 color: const Color(0xFFF59E0B),
+                shape: VisualGlyphShape.diamond,
                 label: 'Nutrition'.tr(),
               ),
-              const SizedBox(width: 14),
               _LegendDot(
                 color: const Color(0xFF38BDF8),
+                shape: VisualGlyphShape.triangle,
                 label: 'Hydration'.tr(),
               ),
             ],
@@ -1582,7 +1600,7 @@ class ActivityMonthCalendar extends StatelessWidget {
 
             // Micro dots for planned workouts & nutrition
             SizedBox(
-              height: 4,
+              height: 6,
               child: hasNutrition || hasPlanned
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1592,14 +1610,24 @@ class ActivityMonthCalendar extends StatelessWidget {
                             color: allPlannedDone
                                 ? const Color(0xFF34C759)
                                 : StravaSportPalette.runOrange,
+                            shape: allPlannedDone
+                                ? VisualGlyphShape.checkCircle
+                                : VisualGlyphShape.hollowSquare,
                           ),
                         if (hasMeals) ...[
-                          if (hasPlanned) const SizedBox(width: 2),
-                          const _MicroDot(color: Color(0xFFF59E0B)),
+                          if (hasPlanned) const SizedBox(width: 2.5),
+                          const _MicroDot(
+                            color: Color(0xFFF59E0B),
+                            shape: VisualGlyphShape.diamond,
+                          ),
                         ],
                         if (hasHydration) ...[
-                          if (hasPlanned || hasMeals) const SizedBox(width: 2),
-                          const _MicroDot(color: Color(0xFF38BDF8)),
+                          if (hasPlanned || hasMeals)
+                            const SizedBox(width: 2.5),
+                          const _MicroDot(
+                            color: Color(0xFF38BDF8),
+                            shape: VisualGlyphShape.triangle,
+                          ),
                         ],
                       ],
                     )
@@ -1805,14 +1833,18 @@ class _WeekdayHeader extends StatelessWidget {
 
 class _MicroDot extends StatelessWidget {
   final Color color;
-  const _MicroDot({required this.color});
+  final VisualGlyphShape shape;
+  const _MicroDot({required this.color, this.shape = VisualGlyphShape.circle});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 3.5,
-      height: 3.5,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    return ExcludeSemantics(
+      child: VisualGlyphBadge(
+        shape: shape,
+        color: color,
+        size: 5.5,
+        strokeWidth: 1.2,
+      ),
     );
   }
 }
@@ -1820,29 +1852,29 @@ class _MicroDot extends StatelessWidget {
 class _LegendDot extends StatelessWidget {
   final Color color;
   final String label;
+  final VisualGlyphShape shape;
 
-  const _LegendDot({required this.color, required this.label});
+  const _LegendDot({
+    required this.color,
+    required this.label,
+    this.shape = VisualGlyphShape.circle,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF6C6C70),
-          ),
-        ),
-      ],
+    return AccessibleLegendItem(
+      swatch: VisualGlyphBadge(
+        shape: shape,
+        color: color,
+        size: 9.0,
+        strokeWidth: 1.4,
+      ),
+      label: label,
+      textStyle: const TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        color: Color(0xFF6C6C70),
+      ),
     );
   }
 }

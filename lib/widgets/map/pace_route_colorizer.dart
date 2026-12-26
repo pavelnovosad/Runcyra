@@ -160,21 +160,42 @@ class PaceRouteColorizer {
     );
   }
 
+  /// Distinct non-color stroke pattern per pace bucket (WCAG 2.2 SC 1.4.1).
+  static StrokePattern strokePatternForBucket(PaceRouteBucket bucket) {
+    return switch (bucket) {
+      PaceRouteBucket.easy => const StrokePattern.dotted(),
+      PaceRouteBucket.steady => StrokePattern.dashed(
+        segments: const <double>[8, 5],
+      ),
+      PaceRouteBucket.tempo => StrokePattern.dashed(
+        segments: const <double>[12, 4, 2, 4],
+      ),
+      PaceRouteBucket.fast => const StrokePattern.solid(),
+    };
+  }
+
   static List<Polyline> polylinesFromSegments(
     List<({List<ll.LatLng> points, PaceRouteBucket? bucket})> segments, {
     double strokeWidth = 4.5,
   }) {
     if (segments.isEmpty) return const <Polyline>[];
     return segments
-        .map(
-          (segment) => Polyline(
+        .map((segment) {
+          final bucket = segment.bucket;
+          final isFast = bucket == PaceRouteBucket.fast;
+          return Polyline(
             points: segment.points,
-            color: segment.bucket == null
-                ? fallbackColor
-                : colorForBucket(segment.bucket!),
-            strokeWidth: strokeWidth,
-          ),
-        )
+            color: bucket == null ? fallbackColor : colorForBucket(bucket),
+            strokeWidth: isFast ? strokeWidth + 0.8 : strokeWidth,
+            pattern: bucket == null
+                ? const StrokePattern.solid()
+                : strokePatternForBucket(bucket),
+            borderColor: isFast
+                ? Colors.black.withValues(alpha: 0.75)
+                : Colors.transparent,
+            borderStrokeWidth: isFast ? 1.6 : 0.0,
+          );
+        })
         .toList(growable: false);
   }
 

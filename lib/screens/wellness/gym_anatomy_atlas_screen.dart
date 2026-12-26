@@ -3,6 +3,7 @@ import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import 'package:flutter/services.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -3419,6 +3420,79 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                       ),
                                     );
                                   }),
+
+                                // Pattern legend (WCAG 2.2 SC 1.4.1)
+                                Positioned(
+                                  left: 8,
+                                  right: 8,
+                                  bottom: 8,
+                                  child: IgnorePointer(
+                                    child: Center(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.90,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: const Wrap(
+                                          spacing: 8,
+                                          runSpacing: 4,
+                                          alignment: WrapAlignment.center,
+                                          children: [
+                                            AccessibleLegendItem(
+                                              swatch: VisualHatchSwatch(
+                                                color: Color(0xFFE11D48),
+                                                style:
+                                                    VisualHatchStyle.crossHatch,
+                                                size: 11,
+                                              ),
+                                              label: 'Primary (P)',
+                                              textStyle: TextStyle(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF1C1C1E),
+                                              ),
+                                            ),
+                                            AccessibleLegendItem(
+                                              swatch: VisualHatchSwatch(
+                                                color: Color(0xFFF97316),
+                                                style:
+                                                    VisualHatchStyle.diagonal,
+                                                size: 11,
+                                              ),
+                                              label: 'Secondary (S)',
+                                              textStyle: TextStyle(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF1C1C1E),
+                                              ),
+                                            ),
+                                            AccessibleLegendItem(
+                                              swatch: VisualHatchSwatch(
+                                                color: Color(0xFF14B8A6),
+                                                style: VisualHatchStyle.stipple,
+                                                size: 11,
+                                              ),
+                                              label: 'Stabilizer (St)',
+                                              textStyle: TextStyle(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF1C1C1E),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
 
                                 // 4. Floating Top Hints & Zoom Controls
                                 Positioned(

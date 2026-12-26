@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
@@ -472,12 +473,29 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            runSpacing: 6,
             children: [
-              _buildLegendDot('CTL', _neonCyan),
-              _buildLegendDot('ATL', _neonPink),
-              _buildLegendDot('TSB', _neonGold),
+              _buildLegendDot(
+                'CTL',
+                _neonCyan,
+                VisualStrokePattern.solid,
+                VisualGlyphShape.hollowSquare,
+              ),
+              _buildLegendDot(
+                'ATL',
+                _neonPink,
+                VisualStrokePattern.dashed,
+                VisualGlyphShape.triangle,
+              ),
+              _buildLegendDot(
+                'TSB',
+                _neonGold,
+                VisualStrokePattern.dotted,
+                VisualGlyphShape.diamond,
+              ),
               Text(
                 'posledních ${snapshot.days.length} dní',
                 style: const TextStyle(color: _textMuted, fontSize: 9),
@@ -489,25 +507,27 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
     );
   }
 
-  Widget _buildLegendDot(String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(
-            color: _textMuted,
-            fontSize: 9,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
+  Widget _buildLegendDot(
+    String label,
+    Color color,
+    VisualStrokePattern pattern,
+    VisualGlyphShape glyph,
+  ) {
+    return AccessibleLegendItem(
+      swatch: VisualStrokeSwatch(
+        color: color,
+        pattern: pattern,
+        glyph: glyph,
+        width: 22,
+        height: 10,
+        strokeWidth: 2.0,
+      ),
+      label: label,
+      textStyle: const TextStyle(
+        color: _textMuted,
+        fontSize: 9,
+        fontWeight: FontWeight.bold,
+      ),
     );
   }
 
@@ -899,24 +919,39 @@ class _BanisterCurvesPainter extends CustomPainter {
       tsbValues,
       xFor,
       yFor,
-      colorGold.withValues(alpha: 0.9),
-      1.6,
+      colorGold.withValues(alpha: 0.95),
+      2.0,
+      VisualStrokePattern.dotted,
+      VisualGlyphShape.diamond,
+      'TSB',
+      width,
+      height,
     );
     _drawSeries(
       canvas,
       atlValues,
       xFor,
       yFor,
-      colorPink.withValues(alpha: 0.8),
+      colorPink.withValues(alpha: 0.88),
       2.0,
+      VisualStrokePattern.dashed,
+      VisualGlyphShape.triangle,
+      'ATL',
+      width,
+      height,
     );
     _drawSeries(
       canvas,
       ctlValues,
       xFor,
       yFor,
-      colorCyan.withValues(alpha: 0.9),
-      2.5,
+      colorCyan.withValues(alpha: 0.95),
+      2.4,
+      VisualStrokePattern.solid,
+      VisualGlyphShape.hollowSquare,
+      'CTL',
+      width,
+      height,
     );
 
     if (hasProjection) {
@@ -944,18 +979,49 @@ class _BanisterCurvesPainter extends CustomPainter {
     double Function(double) yFor,
     Color color,
     double strokeWidth,
+    VisualStrokePattern pattern,
+    VisualGlyphShape markerShape,
+    String tag,
+    double width,
+    double height,
   ) {
     final path = Path()..moveTo(xFor(0), yFor(values[0]));
     for (var i = 1; i < values.length; i++) {
       path.lineTo(xFor(i), yFor(values[i]));
     }
-    canvas.drawPath(
+    drawPatternedPath(
+      canvas,
       path,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round,
+      pattern,
+    );
+    final step = (values.length / 4).ceil().clamp(1, values.length);
+    for (var i = 0; i < values.length; i += step) {
+      drawVisualGlyph(
+        canvas,
+        Offset(xFor(i), yFor(values[i])),
+        2.8,
+        markerShape,
+        color,
+        strokeWidth: 1.2,
+      );
+    }
+    final lastPt = Offset(xFor(values.length - 1), yFor(values.last));
+    drawVisualGlyph(canvas, lastPt, 3.0, markerShape, color, strokeWidth: 1.2);
+    drawLabelPill(
+      canvas,
+      Offset(
+        (width - 18).clamp(20.0, width),
+        lastPt.dy.clamp(8.0, height - 8.0),
+      ),
+      tag,
+      backgroundColor: color.withValues(alpha: 0.90),
+      textColor: const Color(0xFF06111F),
+      fontSize: 7.5,
     );
   }
 

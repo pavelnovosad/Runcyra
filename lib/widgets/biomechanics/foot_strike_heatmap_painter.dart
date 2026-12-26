@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../common/accessible_visual_encoding.dart';
 
 import '../../models/running_biomechanics_models.dart';
 
@@ -134,14 +135,16 @@ class FootStrikeHeatmapPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     canvas.drawPath(solePath, strokePaint);
 
-    // 6. Draw Sensor Point Indicators
+    // 6. Draw Sensor Point Indicators with contour rings and numeric % readouts (SC 1.4.1)
     final nodePaint = Paint()..style = PaintingStyle.fill;
     for (final entry in sensorNodes.entries) {
       final key = entry.key;
       final center = entry.value;
       final val = _getPressureForZone(pressure, key);
+      final int tierRings = val >= 0.65 ? 3 : (val >= 0.35 ? 2 : 1);
+      final color = _getHeatColor(val);
 
-      nodePaint.color = _getHeatColor(val).withValues(alpha: 0.9);
+      nodePaint.color = color.withValues(alpha: 0.9);
       canvas.drawCircle(center, 4.0, nodePaint);
 
       final ringPaint = Paint()
@@ -149,6 +152,23 @@ class FootStrikeHeatmapPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5;
       canvas.drawCircle(center, 4.0, ringPaint);
+
+      drawContourRings(
+        canvas,
+        center,
+        6.5,
+        tierRings,
+        Colors.white.withValues(alpha: 0.78),
+        strokeWidth: 1.0,
+      );
+      drawLabelPill(
+        canvas,
+        Offset(center.dx, center.dy + 13.0 + (tierRings * 1.4)),
+        '${(val * 100).round()}%',
+        backgroundColor: Colors.black.withValues(alpha: 0.72),
+        textColor: Colors.white,
+        fontSize: 7.5,
+      );
     }
   }
 

@@ -3,6 +3,7 @@ import '../cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../common/accessible_visual_encoding.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -868,6 +869,77 @@ class _RunFinisherStoryShareModalState
             ),
           ),
 
+          if (hasPaceData && _usePaceColors) ...[
+            const Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                AccessibleLegendItem(
+                  swatch: VisualStrokeSwatch(
+                    color: PaceRouteColorizer.easyColor,
+                    pattern: VisualStrokePattern.dotted,
+                    width: 18,
+                    height: 9,
+                    strokeWidth: 2.0,
+                  ),
+                  label: 'Easy',
+                  textStyle: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                AccessibleLegendItem(
+                  swatch: VisualStrokeSwatch(
+                    color: PaceRouteColorizer.steadyColor,
+                    pattern: VisualStrokePattern.dashed,
+                    width: 18,
+                    height: 9,
+                    strokeWidth: 2.0,
+                  ),
+                  label: 'Steady',
+                  textStyle: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                AccessibleLegendItem(
+                  swatch: VisualStrokeSwatch(
+                    color: PaceRouteColorizer.tempoColor,
+                    pattern: VisualStrokePattern.dashDot,
+                    width: 18,
+                    height: 9,
+                    strokeWidth: 2.0,
+                  ),
+                  label: 'Tempo',
+                  textStyle: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                AccessibleLegendItem(
+                  swatch: VisualStrokeSwatch(
+                    color: PaceRouteColorizer.fastColor,
+                    pattern: VisualStrokePattern.solid,
+                    width: 18,
+                    height: 9,
+                    strokeWidth: 2.4,
+                  ),
+                  label: 'Fast',
+                  textStyle: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+          ],
+
           // Main Tabular Telemetry
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1252,10 +1324,17 @@ class _RouteSilhouettePainter extends CustomPainter {
       void flushRun() {
         if (runBucket == null || runPath == null) return;
         final segColor = PaceRouteColorizer.colorForBucket(runBucket);
+        final strokePattern = switch (runBucket) {
+          PaceRouteBucket.easy => VisualStrokePattern.dotted,
+          PaceRouteBucket.steady => VisualStrokePattern.dashed,
+          PaceRouteBucket.tempo => VisualStrokePattern.dashDot,
+          PaceRouteBucket.fast => VisualStrokePattern.solid,
+        };
         glowPaint.color = segColor.withValues(alpha: 0.30);
         corePaint.color = segColor;
+        corePaint.strokeWidth = runBucket == PaceRouteBucket.fast ? 3.8 : 3.0;
         canvas.drawPath(runPath, glowPaint);
-        canvas.drawPath(runPath, corePaint);
+        drawPatternedPath(canvas, runPath, corePaint, strokePattern);
       }
 
       for (var i = 0; i < segCount; i++) {
