@@ -256,25 +256,32 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                         SizedBox(
                           height: 190,
                           width: double.infinity,
-                          child: AnimatedBuilder(
-                            animation: Listenable.merge([
-                              _hudController,
-                              _duelTick,
-                            ]),
-                            builder: (context, child) {
-                              return RepaintBoundary(
-                                child: CustomPaint(
-                                  painter: _ShadowHudPainter(
-                                    hudProgress: _hudController.value,
-                                    distanceOffset: _distanceOffset,
-                                    userSpeed: _userSpeed,
-                                    shadowSpeed: _shadowSpeed,
-                                    colorCyan: _neonCyan,
-                                    colorPink: _neonPink,
-                                  ),
-                                ),
-                              );
-                            },
+                          child: Semantics(
+                            image: true,
+                            label:
+                                'Shadow duel gap HUD, offset ${_distanceOffset.toStringAsFixed(1)} meters, user ${_userSpeed.toStringAsFixed(1)}, shadow ${_shadowSpeed.toStringAsFixed(1)}',
+                            child: ExcludeSemantics(
+                              child: AnimatedBuilder(
+                                animation: Listenable.merge([
+                                  _hudController,
+                                  _duelTick,
+                                ]),
+                                builder: (context, child) {
+                                  return RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: _ShadowHudPainter(
+                                        hudProgress: _hudController.value,
+                                        distanceOffset: _distanceOffset,
+                                        userSpeed: _userSpeed,
+                                        shadowSpeed: _shadowSpeed,
+                                        colorCyan: _neonCyan,
+                                        colorPink: _neonPink,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ),
                         ValueListenableBuilder<int>(

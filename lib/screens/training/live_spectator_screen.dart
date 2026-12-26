@@ -437,9 +437,11 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
                     width: 0,
                     height: 0,
                     decoration: const BoxDecoration(shape: BoxShape.circle),
-                    child: CustomPaint(
-                      size: const Size(12, 10),
-                      painter: _BearingArrowPainter(color: accentColor),
+                    child: ExcludeSemantics(
+                      child: CustomPaint(
+                        size: const Size(12, 10),
+                        painter: _BearingArrowPainter(color: accentColor),
+                      ),
                     ),
                   ),
                 ),

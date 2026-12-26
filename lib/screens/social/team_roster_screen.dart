@@ -283,9 +283,11 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
                   valueListenable: _particleTickNotifier,
                   builder: (context, _, _) {
                     if (_particles.isEmpty) return const SizedBox.shrink();
-                    return RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _KudosParticlePainter(particles: _particles),
+                    return ExcludeSemantics(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _KudosParticlePainter(particles: _particles),
+                        ),
                       ),
                     );
                   },
@@ -645,8 +647,11 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
             child: RepaintBoundary(
               child: ValueListenableBuilder<double>(
                 valueListenable: _pulseCycleNotifier,
-                builder: (context, pulseCycle, _) =>
-                    CustomPaint(painter: _EKGWavePainter(cycle: pulseCycle)),
+                builder: (context, pulseCycle, _) => ExcludeSemantics(
+                  child: CustomPaint(
+                    painter: _EKGWavePainter(cycle: pulseCycle),
+                  ),
+                ),
               ),
             ),
           ),

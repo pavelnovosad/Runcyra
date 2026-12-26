@@ -279,18 +279,29 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                       child: SizedBox(
                         height: 200,
                         width: double.infinity,
-                        child: RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _IsometricFortressPainter(
-                              selectedBuilding: _selectedBuilding,
-                              cryoLevel: _buildings['CRYO']!['level'] as int,
-                              pulseLevel: _buildings['PULSE']!['level'] as int,
-                              gateLevel: _buildings['GATE']!['level'] as int,
-                              bankLevel: _buildings['BANK']!['level'] as int,
-                              colorCyan: _neonCyan,
-                              colorPurple: _neonPurple,
-                              colorGold: _neonGold,
-                              colorPink: _neonPink,
+                        child: Semantics(
+                          image: true,
+                          label:
+                              'Guild fortress map, selected $_selectedBuilding, Cryo level ${_buildings['CRYO']!['level']}, Pulse level ${_buildings['PULSE']!['level']}, Gate level ${_buildings['GATE']!['level']}, Bank level ${_buildings['BANK']!['level']}',
+                          child: ExcludeSemantics(
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _IsometricFortressPainter(
+                                  selectedBuilding: _selectedBuilding,
+                                  cryoLevel:
+                                      _buildings['CRYO']!['level'] as int,
+                                  pulseLevel:
+                                      _buildings['PULSE']!['level'] as int,
+                                  gateLevel:
+                                      _buildings['GATE']!['level'] as int,
+                                  bankLevel:
+                                      _buildings['BANK']!['level'] as int,
+                                  colorCyan: _neonCyan,
+                                  colorPurple: _neonPurple,
+                                  colorGold: _neonGold,
+                                  colorPink: _neonPink,
+                                ),
+                              ),
                             ),
                           ),
                         ),

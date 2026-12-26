@@ -3479,9 +3479,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _CoachDeckStagePainter(accent: accent),
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _CoachDeckStagePainter(accent: accent),
+                ),
               ),
             ),
           ),
@@ -4061,7 +4063,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(painter: _CoachDeckCardPainter(accent: accent)),
+            child: ExcludeSemantics(
+              child: CustomPaint(
+                painter: _CoachDeckCardPainter(accent: accent),
+              ),
+            ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

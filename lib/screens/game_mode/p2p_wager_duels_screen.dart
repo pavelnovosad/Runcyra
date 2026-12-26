@@ -308,19 +308,21 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
               width: 180,
               height: 180,
               color: Colors.black.withValues(alpha: 0.3),
-              child: AnimatedBuilder(
-                animation: _radarAnimationController,
-                builder: (context, child) {
-                  return RepaintBoundary(
-                    child: CustomPaint(
-                      painter: _RadarPainter(
-                        progress: _radarAnimationController.value,
-                        glowColor: _neonRed,
+              child: ExcludeSemantics(
+                child: AnimatedBuilder(
+                  animation: _radarAnimationController,
+                  builder: (context, child) {
+                    return RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _RadarPainter(
+                          progress: _radarAnimationController.value,
+                          glowColor: _neonRed,
+                        ),
+                        child: Container(),
                       ),
-                      child: Container(),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),

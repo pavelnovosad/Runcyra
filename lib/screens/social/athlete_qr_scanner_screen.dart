@@ -222,10 +222,12 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
           ),
 
           // 2. Translucent Cutout Overlay
-          RepaintBoundary(
-            child: CustomPaint(
-              size: size,
-              painter: _ScannerOverlayPainter(scanBoxSize: scanBoxSize),
+          ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: size,
+                painter: _ScannerOverlayPainter(scanBoxSize: scanBoxSize),
+              ),
             ),
           ),
 

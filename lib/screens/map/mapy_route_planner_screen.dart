@@ -693,9 +693,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               ),
             ),
           ),
-          CustomPaint(
-            size: const Size(8, 7),
-            painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+          ExcludeSemantics(
+            child: CustomPaint(
+              size: const Size(8, 7),
+              painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+            ),
           ),
         ],
       ),
@@ -764,9 +766,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               ),
             ),
           ),
-          CustomPaint(
-            size: const Size(8, 7),
-            painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+          ExcludeSemantics(
+            child: CustomPaint(
+              size: const Size(8, 7),
+              painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+            ),
           ),
         ],
       );
@@ -796,9 +800,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               child: Text('🏁', style: TextStyle(fontSize: 15)),
             ),
           ),
-          CustomPaint(
-            size: const Size(8, 7),
-            painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+          ExcludeSemantics(
+            child: CustomPaint(
+              size: const Size(8, 7),
+              painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+            ),
           ),
         ],
       );
@@ -834,9 +840,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             ),
           ),
         ),
-        CustomPaint(
-          size: const Size(7, 5),
-          painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+        ExcludeSemantics(
+          child: CustomPaint(
+            size: const Size(7, 5),
+            painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+          ),
         ),
       ],
     );
@@ -894,9 +902,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               ],
             ),
           ),
-          CustomPaint(
-            size: const Size(8, 5),
-            painter: _TrianglePointerPainter(color: const Color(0xFF0066FF)),
+          ExcludeSemantics(
+            child: CustomPaint(
+              size: const Size(8, 5),
+              painter: _TrianglePointerPainter(color: const Color(0xFF0066FF)),
+            ),
           ),
         ],
       ),
@@ -1046,9 +1056,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               ),
             ),
           ),
-          CustomPaint(
-            size: const Size(8, 6),
-            painter: _TrianglePointerPainter(color: const Color(0xFF0066FF)),
+          ExcludeSemantics(
+            child: CustomPaint(
+              size: const Size(8, 6),
+              painter: _TrianglePointerPainter(color: const Color(0xFF0066FF)),
+            ),
           ),
         ],
       ),
@@ -1795,9 +1807,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 ),
               ),
             ),
-            CustomPaint(
-              size: const Size(8, 7),
-              painter: _TrianglePointerPainter(color: const Color(0xFFE53935)),
+            ExcludeSemantics(
+              child: CustomPaint(
+                size: const Size(8, 7),
+                painter: _TrianglePointerPainter(
+                  color: const Color(0xFFE53935),
+                ),
+              ),
             ),
           ],
         ),

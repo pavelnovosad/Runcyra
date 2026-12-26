@@ -215,19 +215,28 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
 
                                         // Interactive CustomPainter for Story Overlay
                                         Positioned.fill(
-                                          child: RepaintBoundary(
-                                            child: ValueListenableBuilder<int>(
-                                              valueListenable: _styleTick,
-                                              builder: (context, _, _) => CustomPaint(
-                                                painter: _ActivityStoryOverlayPainter(
-                                                  selectedTheme: _selectedTheme,
-                                                  selectedStickerText:
-                                                      _stickerTexts[_selectedSticker],
-                                                  cardOpacity: _cardOpacity,
-                                                  cornerRadius: _cornerRadius,
-                                                  accentColor: _accentColor,
-                                                  showReferralWatermark:
-                                                      _showReferralWatermark,
+                                          child: Semantics(
+                                            image: true,
+                                            label:
+                                                'Activity story overlay preview, sticker ${_stickerTexts[_selectedSticker]}',
+                                            child: ExcludeSemantics(
+                                              child: RepaintBoundary(
+                                                child: ValueListenableBuilder<int>(
+                                                  valueListenable: _styleTick,
+                                                  builder: (context, _, _) => CustomPaint(
+                                                    painter: _ActivityStoryOverlayPainter(
+                                                      selectedTheme:
+                                                          _selectedTheme,
+                                                      selectedStickerText:
+                                                          _stickerTexts[_selectedSticker],
+                                                      cardOpacity: _cardOpacity,
+                                                      cornerRadius:
+                                                          _cornerRadius,
+                                                      accentColor: _accentColor,
+                                                      showReferralWatermark:
+                                                          _showReferralWatermark,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),

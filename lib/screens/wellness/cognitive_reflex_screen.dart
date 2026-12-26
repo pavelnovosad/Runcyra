@@ -239,20 +239,27 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
                         child: SizedBox(
                           height: 240,
                           width: 240,
-                          child: AnimatedBuilder(
-                            animation: _pulseController,
-                            builder: (context, child) {
-                              return RepaintBoundary(
-                                child: CustomPaint(
-                                  painter: _ReflexGridPainter(
-                                    activeTileIndex: _activeTileIndex,
-                                    pulseValue: _pulseController.value,
-                                    colorCyan: _neonCyan,
-                                    colorPink: _neonPink,
-                                  ),
-                                ),
-                              );
-                            },
+                          child: Semantics(
+                            image: true,
+                            label:
+                                'Cognitive reflex 3 by 3 target grid, round ${_currentRound + 1} of $_totalRounds',
+                            child: ExcludeSemantics(
+                              child: AnimatedBuilder(
+                                animation: _pulseController,
+                                builder: (context, child) {
+                                  return RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: _ReflexGridPainter(
+                                        activeTileIndex: _activeTileIndex,
+                                        pulseValue: _pulseController.value,
+                                        colorCyan: _neonCyan,
+                                        colorPink: _neonPink,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ),
                       ),

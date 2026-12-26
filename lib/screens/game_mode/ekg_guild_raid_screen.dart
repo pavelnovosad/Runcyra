@@ -653,19 +653,21 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
             SizedBox(
               width: 70,
               height: 40,
-              child: AnimatedBuilder(
-                animation: _ekgWaveController,
-                builder: (context, child) {
-                  return RepaintBoundary(
-                    child: CustomPaint(
-                      painter: _EkgPulsePainter(
-                        animationVal: _ekgWaveController.value,
-                        color: zoneColor,
-                        isCrit: isCritZone,
+              child: ExcludeSemantics(
+                child: AnimatedBuilder(
+                  animation: _ekgWaveController,
+                  builder: (context, child) {
+                    return RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _EkgPulsePainter(
+                          animationVal: _ekgWaveController.value,
+                          color: zoneColor,
+                          isCrit: isCritZone,
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
             const SizedBox(width: 8),

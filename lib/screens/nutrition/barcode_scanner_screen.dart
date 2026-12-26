@@ -589,17 +589,19 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
             ),
           ),
           Center(
-            child: RepaintBoundary(
-              child: SizedBox(
-                width: _frame,
-                height: _frame,
-                child: AnimatedBuilder(
-                  animation: _scanController,
-                  builder: (context, _) => CustomPaint(
-                    painter: _ScanFramePainter(
-                      progress: _scanController.value,
-                      accent: _accent,
-                      active: _isScanning && !_isProcessing,
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: SizedBox(
+                  width: _frame,
+                  height: _frame,
+                  child: AnimatedBuilder(
+                    animation: _scanController,
+                    builder: (context, _) => CustomPaint(
+                      painter: _ScanFramePainter(
+                        progress: _scanController.value,
+                        accent: _accent,
+                        active: _isScanning && !_isProcessing,
+                      ),
                     ),
                   ),
                 ),

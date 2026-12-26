@@ -324,13 +324,20 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                                   2 *
                                   speedScale) %
                               (math.pi * 2);
-                          return CustomPaint(
-                            painter: _AeroStreamlinesPainter(
-                              windPhase: phase,
-                              headwind: _headwindSpeed,
-                              clothing: _clothingProfile,
-                              colorCyan: _neonCyan,
-                              colorPink: _neonPink,
+                          return Semantics(
+                            image: true,
+                            label:
+                                'Aerodynamic streamlines simulation, headwind ${UnitPreferencesService.instance.speedInPreferredUnit(_headwindSpeed).round()} ${UnitPreferencesService.instance.speedUnit}, profile $_clothingProfile',
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                painter: _AeroStreamlinesPainter(
+                                  windPhase: phase,
+                                  headwind: _headwindSpeed,
+                                  clothing: _clothingProfile,
+                                  colorCyan: _neonCyan,
+                                  colorPink: _neonPink,
+                                ),
+                              ),
                             ),
                           );
                         },
