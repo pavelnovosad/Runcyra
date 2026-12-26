@@ -6,11 +6,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:share_plus/share_plus.dart';
 import '../../localization/app_strings.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../services/privacy/privacy_geofence_service.dart';
 import '../../utils/formatters.dart';
 import '../map/pace_route_colorizer.dart';
 import '../cyra/cyra_focusable_tap.dart';
@@ -150,7 +152,21 @@ class _RunFinisherStoryShareModalState
       samples,
       isCycling: isCycling,
     );
-    _cachedDownsampledRoute = _downsampleRoute(widget.session.route, 220);
+    final rawRoute = widget.session.route;
+    final maskedRoute = rawRoute == null
+        ? null
+        : PrivacyGeofenceService.instance
+              .maskPolylineForExport(
+                rawRoute
+                    .map((p) => ll.LatLng(p.latitude, p.longitude))
+                    .toList(growable: false),
+              )
+              .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
+              .toList(growable: false);
+    _cachedDownsampledRoute = _downsampleRoute(
+      (maskedRoute != null && maskedRoute.isNotEmpty) ? maskedRoute : null,
+      220,
+    );
   }
 
   static List<LatLng>? _downsampleRoute(List<LatLng>? route, int maxPoints) {

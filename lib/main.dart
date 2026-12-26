@@ -477,11 +477,17 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                unawaited(
-                  AppSecurityService.instance.setSessionTimeoutMinutes(null),
+              onPressed: () async {
+                final navigator = Navigator.of(ctx);
+                final ok = await AppSecurityService.instance
+                    .authenticateWithBiometrics(
+                      reason: 'Disable timeout'.tr(ctx),
+                    );
+                if (!ok) return;
+                await AppSecurityService.instance.setSessionTimeoutMinutes(
+                  null,
                 );
-                Navigator.of(ctx).pop();
+                if (navigator.mounted) navigator.pop();
               },
               child: Text('Disable timeout'.tr(ctx)),
             ),

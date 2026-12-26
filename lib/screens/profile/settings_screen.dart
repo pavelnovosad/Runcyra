@@ -2776,6 +2776,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               onTap: () async {
+                final timeoutReason = 'Session timeout'.tr(context);
                 final selected = await showModalBottomSheet<int>(
                   context: context,
                   builder: (sheetCtx) => SafeArea(
@@ -2812,6 +2813,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 );
                 if (selected != null) {
+                  final relaxingTimeout =
+                      selected == 0 ||
+                      selected >
+                          AppSecurityService.defaultSessionTimeoutMinutes;
+                  if (relaxingTimeout) {
+                    final ok = await AppSecurityService.instance
+                        .authenticateWithBiometrics(reason: timeoutReason);
+                    if (!ok || !mounted) return;
+                  }
                   await AppSecurityService.instance.setSessionTimeoutMinutes(
                     selected == 0 ? null : selected,
                   );

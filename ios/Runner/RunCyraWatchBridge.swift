@@ -371,6 +371,14 @@ final class RunCyraWatchBridge: NSObject {
 
     endAllGymRestTimerActivities()
 
+    #if canImport(WorkoutKit)
+    if #available(iOS 17.0, *) {
+      Task {
+        await WorkoutScheduler.shared.removeAllWorkouts()
+      }
+    }
+    #endif
+
     #if canImport(WatchConnectivity)
     guard WCSession.isSupported() else { return false }
     let session = WCSession.default

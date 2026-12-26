@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/services/crash_reporting_service.dart';
 import 'package:athletics_app/services/security/memory_scrubber_service.dart';
 import 'runtime_anti_cheat_service.dart';
@@ -744,12 +743,12 @@ class AppSecurityService {
   /// Loads user-configured session inactivity timeout (`0` / negative disables timeout).
   Future<void> loadSessionTimeoutPreference() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!prefs.containsKey(_sessionTimeoutMinutesPrefKey)) {
+      final raw = await _storageRead(_sessionTimeoutMinutesPrefKey);
+      if (raw == null || raw.isEmpty) {
         sessionTimeoutMinutesNotifier.value = defaultSessionTimeoutMinutes;
         return;
       }
-      final saved = prefs.getInt(_sessionTimeoutMinutesPrefKey);
+      final saved = int.tryParse(raw);
       if (saved == null || saved <= 0) {
         sessionTimeoutMinutesNotifier.value = null;
       } else {
@@ -766,8 +765,10 @@ class AppSecurityService {
     final normalized = (minutes == null || minutes <= 0) ? null : minutes;
     sessionTimeoutMinutesNotifier.value = normalized;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_sessionTimeoutMinutesPrefKey, normalized ?? 0);
+      await _storageWrite(
+        _sessionTimeoutMinutesPrefKey,
+        (normalized ?? 0).toString(),
+      );
     } catch (_) {}
     if (normalized != null) {
       await recordActivity();
@@ -830,8 +831,10 @@ class AppSecurityService {
   Future<void> clearSession() async {
     _lastActivity = null;
     _lastStorageActivityWrite = null;
+    sessionTimeoutMinutesNotifier.value = defaultSessionTimeoutMinutes;
     try {
       await _storageDelete(_lastActivityKey);
+      await _storageDelete(_sessionTimeoutMinutesPrefKey);
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(

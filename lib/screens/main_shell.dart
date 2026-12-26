@@ -334,10 +334,11 @@ class _MainShellState extends State<MainShell> {
         }
         final userId = authUser.id;
         final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-        if (command.userId != null && command.userId != userId) {
+        // Fail closed: reject watch workouts missing or mismatching owner/epoch.
+        if (command.userId == null || command.userId != userId) {
           return;
         }
-        if (command.sessionEpoch != null && command.sessionEpoch != wipeEpoch) {
+        if (command.sessionEpoch == null || command.sessionEpoch != wipeEpoch) {
           return;
         }
         final session = WatchConnectivityService.buildStandaloneSession(

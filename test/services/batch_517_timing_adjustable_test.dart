@@ -37,6 +37,12 @@ void main() {
 
     await security.loadSessionTimeoutPreference();
     expect(security.effectiveSessionTimeout, isNull);
+
+    await security.clearSession();
+    expect(
+      security.effectiveSessionTimeout,
+      const Duration(minutes: AppSecurityService.defaultSessionTimeoutMinutes),
+    );
   });
 
   test('session timeout can be adjusted and extended', () async {

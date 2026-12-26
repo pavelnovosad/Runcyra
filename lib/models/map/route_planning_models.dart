@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import '../../services/privacy/privacy_geofence_service.dart';
 
 /// Transport modes supported by Mapy route planner.
 enum RouteTransportMode {
@@ -356,8 +357,24 @@ class PlannedRoute {
     return '$start → $end';
   }
 
-  /// Exports standard GPX XML representation.
-  String toGpx() {
+  /// Exports standard GPX XML representation, masking configured privacy zones
+  /// and trimming start/end coordinates by default.
+  String toGpx({bool maskPrivacyZones = true}) {
+    final privacy = PrivacyGeofenceService.instance;
+    final exportedPolyline = maskPrivacyZones
+        ? privacy.maskPolylineForExport(fullPolyline)
+        : fullPolyline;
+    final exportedStops = maskPrivacyZones
+        ? stops
+              .where(
+                (stop) => !privacy.isPointInsideAnyZone(
+                  stop.point.latitude,
+                  stop.point.longitude,
+                ),
+              )
+              .toList(growable: false)
+        : stops;
+
     final buffer = StringBuffer();
     buffer.writeln('<?xml version="1.0" encoding="UTF-8"?>');
     buffer.writeln(
@@ -374,7 +391,7 @@ class PlannedRoute {
     buffer.writeln('  </metadata>');
 
     // Waypoints
-    for (final stop in stops) {
+    for (final stop in exportedStops) {
       buffer.writeln(
         '  <wpt lat="${stop.point.latitude.toStringAsFixed(6)}" lon="${stop.point.longitude.toStringAsFixed(6)}">',
       );
@@ -387,8 +404,8 @@ class PlannedRoute {
     buffer.writeln('    <name>Runcyra Trasa</name>');
     buffer.writeln('    <type>Running</type>');
     buffer.writeln('    <trkseg>');
-    for (int i = 0; i < fullPolyline.length; i++) {
-      final p = fullPolyline[i];
+    for (int i = 0; i < exportedPolyline.length; i++) {
+      final p = exportedPolyline[i];
       final double ele = i < elevationProfile.length
           ? elevationProfile[i].elevationMeters
           : elevationExtremes.minAltitudeM;
@@ -404,13 +421,25 @@ class PlannedRoute {
     return buffer.toString();
   }
 
-  /// Encodes turn-by-turn maneuvers & course points into raw bytes.
-  Uint8List toFitCourseBytes() {
+  /// Encodes turn-by-turn maneuvers & course points into raw bytes, omitting
+  /// waypoints inside configured privacy zones by default.
+  Uint8List toFitCourseBytes({bool maskPrivacyZones = true}) {
+    final privacy = PrivacyGeofenceService.instance;
+    final exportedStops = maskPrivacyZones
+        ? stops
+              .where(
+                (stop) => !privacy.isPointInsideAnyZone(
+                  stop.point.latitude,
+                  stop.point.longitude,
+                ),
+              )
+              .toList(growable: false)
+        : stops;
     final List<int> bytes = [];
     final header =
         'FIT_COURSE_RUNCYRA_MAPY_V2_${totalDistanceKm.toStringAsFixed(1)}KM';
     bytes.addAll(header.codeUnits);
-    for (final stop in stops) {
+    for (final stop in exportedStops) {
       bytes.addAll(
         '|WPT:${stop.title}:${stop.point.latitude.toStringAsFixed(5)},${stop.point.longitude.toStringAsFixed(5)}'
             .codeUnits,
