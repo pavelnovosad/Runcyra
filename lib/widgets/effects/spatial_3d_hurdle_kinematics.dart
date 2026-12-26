@@ -267,19 +267,26 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                 child: RepaintBoundary(
                   child: ValueListenableBuilder<int>(
                     valueListenable: _frameNotifier,
-                    builder: (context, _, _) => CustomPaint(
-                      isComplex: true,
-                      willChange: true,
-                      painter: _HurdleKinematics3DPainter(
-                        phase: _phase,
-                        hurdleHeight: _hurdleHeight,
-                        takeoffDistance: _takeoffDistance,
-                        landingDistance: _landingDistance,
-                        pitch: _pitch,
-                        yaw: _yaw,
-                        zoom: _zoom,
-                        primaryColor: const Color(0xFF00D1FA),
-                        accentColor: const Color(0xFFFF8A00),
+                    builder: (context, _, _) => Semantics(
+                      image: true,
+                      label:
+                          '3D hurdle kinematics model, hurdle height ${_hurdleHeight.toStringAsFixed(2)} meters',
+                      child: ExcludeSemantics(
+                        child: CustomPaint(
+                          isComplex: true,
+                          willChange: true,
+                          painter: _HurdleKinematics3DPainter(
+                            phase: _phase,
+                            hurdleHeight: _hurdleHeight,
+                            takeoffDistance: _takeoffDistance,
+                            landingDistance: _landingDistance,
+                            pitch: _pitch,
+                            yaw: _yaw,
+                            zoom: _zoom,
+                            primaryColor: const Color(0xFF00D1FA),
+                            accentColor: const Color(0xFFFF8A00),
+                          ),
+                        ),
                       ),
                     ),
                   ),

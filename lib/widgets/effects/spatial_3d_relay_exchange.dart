@@ -268,25 +268,32 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
                 child: RepaintBoundary(
                   child: ValueListenableBuilder<int>(
                     valueListenable: _frameNotifier,
-                    builder: (context, _, _) => CustomPaint(
-                      isComplex: true,
-                      willChange: true,
-                      painter: _RelayExchange3DPainter(
-                        phase: _phase,
-                        passLocationMeters: passLocationInZone,
-                        pitch: _pitch,
-                        yaw: _yaw,
-                        zoom: _zoom,
-                        technique: _technique,
-                        primaryColor: const Color(
-                          0xFFFFD700,
-                        ), // Olympic Gold Baton
-                        incomingColor: const Color(
-                          0xFF00D1FA,
-                        ), // Cyan incoming runner
-                        outgoingColor: const Color(
-                          0xFFFF3366,
-                        ), // Magenta outgoing runner
+                    builder: (context, _, _) => Semantics(
+                      image: true,
+                      label:
+                          '3D relay baton exchange model, pass location ${passLocationInZone.toStringAsFixed(1)} meters',
+                      child: ExcludeSemantics(
+                        child: CustomPaint(
+                          isComplex: true,
+                          willChange: true,
+                          painter: _RelayExchange3DPainter(
+                            phase: _phase,
+                            passLocationMeters: passLocationInZone,
+                            pitch: _pitch,
+                            yaw: _yaw,
+                            zoom: _zoom,
+                            technique: _technique,
+                            primaryColor: const Color(
+                              0xFFFFD700,
+                            ), // Olympic Gold Baton
+                            incomingColor: const Color(
+                              0xFF00D1FA,
+                            ), // Cyan incoming runner
+                            outgoingColor: const Color(
+                              0xFFFF3366,
+                            ), // Magenta outgoing runner
+                          ),
+                        ),
                       ),
                     ),
                   ),

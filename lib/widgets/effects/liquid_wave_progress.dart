@@ -84,15 +84,22 @@ class _LiquidWaveProgressIndicatorState
           child: AnimatedBuilder(
             animation: _controller,
             builder: (context, _) {
-              return CustomPaint(
-                isComplex: true,
-                willChange: true,
-                size: Size(double.infinity, widget.height),
-                painter: _LiquidWavePainter(
-                  value: widget.value.clamp(0.0, 1.0),
-                  animationValue: _controller.value,
-                  glowColor: widget.glowColor,
-                  waveColor: widget.waveColor,
+              return Semantics(
+                image: true,
+                label:
+                    'Progress ${(widget.value.clamp(0.0, 1.0) * 100).round()}%',
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    isComplex: true,
+                    willChange: true,
+                    size: Size(double.infinity, widget.height),
+                    painter: _LiquidWavePainter(
+                      value: widget.value.clamp(0.0, 1.0),
+                      animationValue: _controller.value,
+                      glowColor: widget.glowColor,
+                      waveColor: widget.waveColor,
+                    ),
+                  ),
                 ),
               );
             },

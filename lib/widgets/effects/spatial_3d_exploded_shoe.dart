@@ -415,19 +415,26 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
             ? _yaw + _animController.value * math.pi * 2
             : _yaw;
 
-        return RepaintBoundary(
-          child: CustomPaint(
-            size: Size.infinite,
-            isComplex: true,
-            willChange: true,
-            painter: _ExplodedShoePainter(
-              pitch: _pitch,
-              yaw: effectiveYaw,
-              zoom: _zoom,
-              explosion: _explosion,
-              rigidity: _rigidity,
-              pinType: _selectedPin,
-              ambientProgress: _animController.value,
+        return Semantics(
+          image: true,
+          label:
+              '3D exploded running shoe diagram, explosion ${(_explosion * 100).round()}%',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                isComplex: true,
+                willChange: true,
+                painter: _ExplodedShoePainter(
+                  pitch: _pitch,
+                  yaw: effectiveYaw,
+                  zoom: _zoom,
+                  explosion: _explosion,
+                  rigidity: _rigidity,
+                  pinType: _selectedPin,
+                  ambientProgress: _animController.value,
+                ),
+              ),
             ),
           ),
         );

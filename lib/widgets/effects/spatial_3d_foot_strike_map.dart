@@ -304,19 +304,26 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
       animation: _animController,
       builder: (context, _) {
         final phaseProgress = _animController.value;
-        return RepaintBoundary(
-          child: CustomPaint(
-            isComplex: true,
-            willChange: true,
-            painter: _FootStrikeMap3DPainter(
-              pitch: _pitch,
-              yaw: _yaw,
-              zoom: _zoom,
-              strikeType: _currentStrike,
-              pronationDeg: _currentPronation,
-              phaseProgress: phaseProgress,
+        return Semantics(
+          image: true,
+          label:
+              '3D foot strike pressure map, pronation ${_currentPronation.toStringAsFixed(1)} degrees',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                isComplex: true,
+                willChange: true,
+                painter: _FootStrikeMap3DPainter(
+                  pitch: _pitch,
+                  yaw: _yaw,
+                  zoom: _zoom,
+                  strikeType: _currentStrike,
+                  pronationDeg: _currentPronation,
+                  phaseProgress: phaseProgress,
+                ),
+                child: const SizedBox.expand(),
+              ),
             ),
-            child: const SizedBox.expand(),
           ),
         );
       },

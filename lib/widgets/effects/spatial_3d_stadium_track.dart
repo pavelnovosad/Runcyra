@@ -407,18 +407,24 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
             ? _yaw + _animController.value * math.pi * 2
             : _yaw;
 
-        return RepaintBoundary(
-          child: CustomPaint(
-            size: Size.infinite,
-            isComplex: true,
-            willChange: true,
-            painter: _StadiumTrackPainter(
-              pitch: _pitch,
-              yaw: effectiveYaw,
-              zoom: _zoom,
-              selectedLane: _selectedLane,
-              runnerProgress: _animController.value,
-              selectedPreset: _selectedPreset,
+        return Semantics(
+          image: true,
+          label: '3D stadium track model, selected lane $_selectedLane',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                isComplex: true,
+                willChange: true,
+                painter: _StadiumTrackPainter(
+                  pitch: _pitch,
+                  yaw: effectiveYaw,
+                  zoom: _zoom,
+                  selectedLane: _selectedLane,
+                  runnerProgress: _animController.value,
+                  selectedPreset: _selectedPreset,
+                ),
+              ),
             ),
           ),
         );

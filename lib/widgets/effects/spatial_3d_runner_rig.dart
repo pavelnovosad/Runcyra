@@ -242,22 +242,28 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
               children: [
                 // 3D Canvas Rendering (Repaint boundary isolated)
                 Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      isComplex: true,
-                      willChange: true,
-                      painter: _RunnerRig3DPainter(
-                        joints: kinematics.joints,
-                        bones: kinematics.bones,
-                        grfVector: kinematics.activeGrf,
-                        grfOrigin: kinematics.activeFootStrike,
-                        showGrf: widget.showGrfVector,
-                        showLabels: widget.showJointLabels,
-                        rotX: _rotX,
-                        rotY: _rotY,
-                        zoomScale: _zoomScale,
-                        primaryColor: widget.primaryColor,
-                        accentColor: widget.accentColor,
+                  child: Semantics(
+                    image: true,
+                    label: '3D runner biomechanics rig model',
+                    child: ExcludeSemantics(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          isComplex: true,
+                          willChange: true,
+                          painter: _RunnerRig3DPainter(
+                            joints: kinematics.joints,
+                            bones: kinematics.bones,
+                            grfVector: kinematics.activeGrf,
+                            grfOrigin: kinematics.activeFootStrike,
+                            showGrf: widget.showGrfVector,
+                            showLabels: widget.showJointLabels,
+                            rotX: _rotX,
+                            rotY: _rotY,
+                            zoomScale: _zoomScale,
+                            primaryColor: widget.primaryColor,
+                            accentColor: widget.accentColor,
+                          ),
+                        ),
                       ),
                     ),
                   ),

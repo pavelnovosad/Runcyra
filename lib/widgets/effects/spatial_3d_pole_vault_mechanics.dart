@@ -249,19 +249,26 @@ class _Spatial3DPoleVaultMechanicsState
                 animation: _animController,
                 builder: (context, _) {
                   final phase = _animController.value;
-                  return CustomPaint(
-                    isComplex: true,
-                    willChange: true,
-                    size: Size(widget.width, widget.height),
-                    painter: _PoleVault3DPainter(
-                      phase: phase,
-                      barHeight: _customBarHeight,
-                      gripHeight: _customGripHeight,
-                      approachSpeed: _currentPreset.approachSpeedMs,
-                      poleRatingLbs: _currentPreset.poleRatingLbs,
-                      pitch: _pitch,
-                      yaw: _yaw,
-                      zoom: _zoom,
+                  return Semantics(
+                    image: true,
+                    label:
+                        '3D pole vault mechanics model, bar height ${_customBarHeight.toStringAsFixed(2)} meters',
+                    child: ExcludeSemantics(
+                      child: CustomPaint(
+                        isComplex: true,
+                        willChange: true,
+                        size: Size(widget.width, widget.height),
+                        painter: _PoleVault3DPainter(
+                          phase: phase,
+                          barHeight: _customBarHeight,
+                          gripHeight: _customGripHeight,
+                          approachSpeed: _currentPreset.approachSpeedMs,
+                          poleRatingLbs: _currentPreset.poleRatingLbs,
+                          pitch: _pitch,
+                          yaw: _yaw,
+                          zoom: _zoom,
+                        ),
+                      ),
                     ),
                   );
                 },

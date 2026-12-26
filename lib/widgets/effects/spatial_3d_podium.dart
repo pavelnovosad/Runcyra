@@ -138,16 +138,22 @@ class _Spatial3DPodiumState extends State<Spatial3DPodium>
               children: [
                 // 3D Canvas rendering pedestals, light beams, medals, and confetti
                 Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      isComplex: true,
-                      willChange: true,
-                      painter: _Podium3DPainter(
-                        first: widget.first,
-                        second: widget.second,
-                        third: widget.third,
-                        confetti: _confetti,
-                        timePhase: _timePhase,
+                  child: Semantics(
+                    image: true,
+                    label: '3D victory podium celebration scene',
+                    child: ExcludeSemantics(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          isComplex: true,
+                          willChange: true,
+                          painter: _Podium3DPainter(
+                            first: widget.first,
+                            second: widget.second,
+                            third: widget.third,
+                            confetti: _confetti,
+                            timePhase: _timePhase,
+                          ),
+                        ),
                       ),
                     ),
                   ),

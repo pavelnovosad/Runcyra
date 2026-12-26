@@ -276,24 +276,31 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
               child: AnimatedBuilder(
                 animation: _flowController,
                 builder: (context, _) {
-                  return RepaintBoundary(
-                    child: CustomPaint(
-                      size: Size.infinite,
-                      isComplex: true,
-                      willChange: true,
-                      painter: _Spatial3DJavelinAeroPainter(
-                        implementType: _selectedType,
-                        angleOfAttackDeg: _angleOfAttackDeg,
-                        relativeAirspeed: _relativeAirspeed,
-                        spinRpm: _spinRpm,
-                        flowProgress: _flowController.value,
-                        liftForceN: _liftForceN,
-                        dragForceN: _dragForceN,
-                        isStalled: _isStalled,
-                        yaw: _yaw,
-                        pitch: _pitch,
-                        zoom: _zoom,
-                        accentColor: _selectedType.accentColor,
+                  return Semantics(
+                    image: true,
+                    label:
+                        '3D javelin aerodynamics model, angle of attack ${_angleOfAttackDeg.toStringAsFixed(1)} degrees',
+                    child: ExcludeSemantics(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          size: Size.infinite,
+                          isComplex: true,
+                          willChange: true,
+                          painter: _Spatial3DJavelinAeroPainter(
+                            implementType: _selectedType,
+                            angleOfAttackDeg: _angleOfAttackDeg,
+                            relativeAirspeed: _relativeAirspeed,
+                            spinRpm: _spinRpm,
+                            flowProgress: _flowController.value,
+                            liftForceN: _liftForceN,
+                            dragForceN: _dragForceN,
+                            isStalled: _isStalled,
+                            yaw: _yaw,
+                            pitch: _pitch,
+                            zoom: _zoom,
+                            accentColor: _selectedType.accentColor,
+                          ),
+                        ),
                       ),
                     ),
                   );

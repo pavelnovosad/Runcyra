@@ -171,21 +171,27 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
                     final autoYaw = widget.autoRotate
                         ? _rotationController.value * math.pi * 2
                         : 0.0;
-                    return RepaintBoundary(
-                      child: CustomPaint(
-                        isComplex: true,
-                        willChange: true,
-                        painter: _Trophy3DPainter(
-                          pitch: _pitch,
-                          yaw: _yaw + autoYaw,
-                          zoom: _zoom,
-                          design: _currentDesign,
-                          material: _currentMaterial,
-                          showReflection: widget.showReflection,
-                          showSparkles: widget.showSparkles,
-                          time: _rotationController.value,
+                    return Semantics(
+                      image: true,
+                      label: '3D trophy showcase: ${widget.achievement}',
+                      child: ExcludeSemantics(
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            isComplex: true,
+                            willChange: true,
+                            painter: _Trophy3DPainter(
+                              pitch: _pitch,
+                              yaw: _yaw + autoYaw,
+                              zoom: _zoom,
+                              design: _currentDesign,
+                              material: _currentMaterial,
+                              showReflection: widget.showReflection,
+                              showSparkles: widget.showSparkles,
+                              time: _rotationController.value,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
                         ),
-                        child: const SizedBox.expand(),
                       ),
                     );
                   },

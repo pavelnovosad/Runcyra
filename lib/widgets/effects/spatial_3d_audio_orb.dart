@@ -96,19 +96,25 @@ class _Spatial3DAudioOrbState extends State<Spatial3DAudioOrb>
 
         return SizedBox(
           height: widget.height,
-          child: RepaintBoundary(
-            child: CustomPaint(
-              isComplex: true,
-              willChange: true,
-              painter: _AudioOrb3DPainter(
-                spherePoints: _spherePoints,
-                basePhases: _basePhases,
-                t: t,
-                radius: widget.radius,
-                audioAmp: widget.audioAmplitude,
-                primaryColor: widget.primaryColor,
-                accentColor: widget.accentColor,
-                enableRings: widget.enableRings,
+          child: Semantics(
+            image: true,
+            label: '3D audio amplitude visualization orb',
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  isComplex: true,
+                  willChange: true,
+                  painter: _AudioOrb3DPainter(
+                    spherePoints: _spherePoints,
+                    basePhases: _basePhases,
+                    t: t,
+                    radius: widget.radius,
+                    audioAmp: widget.audioAmplitude,
+                    primaryColor: widget.primaryColor,
+                    accentColor: widget.accentColor,
+                    enableRings: widget.enableRings,
+                  ),
+                ),
               ),
             ),
           ),

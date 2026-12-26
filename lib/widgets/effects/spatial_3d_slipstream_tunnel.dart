@@ -336,19 +336,25 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
     return AnimatedBuilder(
       animation: _flowController,
       builder: (context, _) {
-        return RepaintBoundary(
-          child: CustomPaint(
-            isComplex: true,
-            willChange: true,
-            painter: _SlipstreamTunnel3DPainter(
-              pitch: _pitch,
-              yaw: _yaw,
-              zoom: _zoom,
-              flowProgress: _flowController.value,
-              windSpeed: _currentWindSpeed,
-              windType: _currentWindType,
+        return Semantics(
+          image: true,
+          label: '3D slipstream wind tunnel model',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                isComplex: true,
+                willChange: true,
+                painter: _SlipstreamTunnel3DPainter(
+                  pitch: _pitch,
+                  yaw: _yaw,
+                  zoom: _zoom,
+                  flowProgress: _flowController.value,
+                  windSpeed: _currentWindSpeed,
+                  windType: _currentWindType,
+                ),
+                child: const SizedBox.expand(),
+              ),
             ),
-            child: const SizedBox.expand(),
           ),
         );
       },

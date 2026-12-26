@@ -419,22 +419,29 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
             ? _yaw + _flightController.value * math.pi * 2
             : _yaw;
 
-        return RepaintBoundary(
-          child: CustomPaint(
-            size: Size.infinite,
-            isComplex: true,
-            willChange: true,
-            painter: _JumpTrajectoryPainter(
-              pitch: _pitch,
-              yaw: effectiveYaw,
-              zoom: _zoom,
-              flightProgress: _flightController.value,
-              discipline: _discipline,
-              takeoffSpeed: _takeoffSpeed,
-              takeoffAngle: _takeoffAngle,
-              barHeight: _barHeight,
-              apexHeight: _apexHeightMeters,
-              isCleared: _isCleared,
+        return Semantics(
+          image: true,
+          label:
+              '3D jump trajectory model, takeoff speed ${_takeoffSpeed.toStringAsFixed(1)} m/s, angle ${_takeoffAngle.toStringAsFixed(1)} degrees',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                isComplex: true,
+                willChange: true,
+                painter: _JumpTrajectoryPainter(
+                  pitch: _pitch,
+                  yaw: effectiveYaw,
+                  zoom: _zoom,
+                  flightProgress: _flightController.value,
+                  discipline: _discipline,
+                  takeoffSpeed: _takeoffSpeed,
+                  takeoffAngle: _takeoffAngle,
+                  barHeight: _barHeight,
+                  apexHeight: _apexHeightMeters,
+                  isCleared: _isCleared,
+                ),
+              ),
             ),
           ),
         );

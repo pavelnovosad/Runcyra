@@ -390,20 +390,27 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
     return AnimatedBuilder(
       animation: Listenable.merge([_launchController, _momentumTicker]),
       builder: (context, _) {
-        return RepaintBoundary(
-          child: CustomPaint(
-            isComplex: true,
-            willChange: true,
-            painter: _StartBlockRig3DPainter(
-              pitch: _pitch,
-              yaw: _yaw,
-              zoom: _zoom,
-              frontAngle: _frontAngle,
-              rearAngle: _rearAngle,
-              launchState: _launchState,
-              launchProgress: _launchController.value,
+        return Semantics(
+          image: true,
+          label:
+              '3D starting block rig model, front angle ${_frontAngle.round()} degrees, rear angle ${_rearAngle.round()} degrees',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                isComplex: true,
+                willChange: true,
+                painter: _StartBlockRig3DPainter(
+                  pitch: _pitch,
+                  yaw: _yaw,
+                  zoom: _zoom,
+                  frontAngle: _frontAngle,
+                  rearAngle: _rearAngle,
+                  launchState: _launchState,
+                  launchProgress: _launchController.value,
+                ),
+                child: const SizedBox.expand(),
+              ),
             ),
-            child: const SizedBox.expand(),
           ),
         );
       },

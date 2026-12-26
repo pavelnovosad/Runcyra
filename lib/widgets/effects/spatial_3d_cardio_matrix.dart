@@ -442,20 +442,26 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
             ? _yaw + _pulseController.value * math.pi * 2
             : _yaw;
 
-        return RepaintBoundary(
-          child: CustomPaint(
-            size: Size.infinite,
-            isComplex: true,
-            willChange: true,
-            painter: _CardioMatrixPainter(
-              pitch: _pitch,
-              yaw: effectiveYaw,
-              zoom: _zoom,
-              pulseProgress: _pulseController.value,
-              activeZone: _activeZone,
-              particles: _particles,
-              particleSpeeds: _particleSpeeds,
-              bpm: _currentBpm,
+        return Semantics(
+          image: true,
+          label: '3D cardio zone matrix at ${_currentBpm.round()} bpm',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                isComplex: true,
+                willChange: true,
+                painter: _CardioMatrixPainter(
+                  pitch: _pitch,
+                  yaw: effectiveYaw,
+                  zoom: _zoom,
+                  pulseProgress: _pulseController.value,
+                  activeZone: _activeZone,
+                  particles: _particles,
+                  particleSpeeds: _particleSpeeds,
+                  bpm: _currentBpm,
+                ),
+              ),
             ),
           ),
         );

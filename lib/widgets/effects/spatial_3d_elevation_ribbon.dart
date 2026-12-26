@@ -306,18 +306,25 @@ class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
     return AnimatedBuilder(
       animation: _runnerController,
       builder: (context, _) {
-        return RepaintBoundary(
-          child: CustomPaint(
-            isComplex: true,
-            willChange: true,
-            painter: _ElevationRibbon3DPainter(
-              pitch: _pitch,
-              yaw: _yaw,
-              zoom: _zoom,
-              points: _routePoints,
-              progress: _currentProgress,
+        return Semantics(
+          image: true,
+          label:
+              '3D route elevation ribbon chart, progress ${(_currentProgress * 100).round()}%',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                isComplex: true,
+                willChange: true,
+                painter: _ElevationRibbon3DPainter(
+                  pitch: _pitch,
+                  yaw: _yaw,
+                  zoom: _zoom,
+                  points: _routePoints,
+                  progress: _currentProgress,
+                ),
+                child: const SizedBox.expand(),
+              ),
             ),
-            child: const SizedBox.expand(),
           ),
         );
       },

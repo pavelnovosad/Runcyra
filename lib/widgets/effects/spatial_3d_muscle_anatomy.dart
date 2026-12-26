@@ -493,18 +493,25 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
         final autoAngle = widget.autoRotate
             ? _animController.value * math.pi * 2
             : 0.0;
-        return RepaintBoundary(
-          child: CustomPaint(
-            isComplex: true,
-            willChange: true,
-            painter: _MuscleAnatomy3DPainter(
-              pitch: _pitch,
-              yaw: _yaw + autoAngle,
-              zoom: _zoom,
-              fatigue: _fatigue,
-              selectedMuscle: _selectedMuscle,
+        return Semantics(
+          image: true,
+          label:
+              '3D muscle fatigue anatomy model${_selectedMuscle != null ? ', selected ${_selectedMuscle!.name}' : ''}',
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                isComplex: true,
+                willChange: true,
+                painter: _MuscleAnatomy3DPainter(
+                  pitch: _pitch,
+                  yaw: _yaw + autoAngle,
+                  zoom: _zoom,
+                  fatigue: _fatigue,
+                  selectedMuscle: _selectedMuscle,
+                ),
+                child: const SizedBox.expand(),
+              ),
             ),
-            child: const SizedBox.expand(),
           ),
         );
       },
