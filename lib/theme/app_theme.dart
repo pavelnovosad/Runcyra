@@ -113,68 +113,6 @@ class AppTheme {
   static const Color accentSocial = SovereignColors.cardioPink;
   static const Color accentRecords = SovereignColors.warningAmber;
 
-  // Glassmorphic surface builder with glowing option
-  static BoxDecoration elevatedSurface({
-    BorderRadius? borderRadius,
-    Color color = const Color(
-      0x1FBDD2F2,
-    ), // Very transparent blue-white for glassy reflection
-    bool hasGlow = false,
-    Color glowColor = cyanAccent,
-  }) {
-    return BoxDecoration(
-      color: color,
-      borderRadius: borderRadius ?? BorderRadius.circular(28),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      boxShadow: <BoxShadow>[
-        BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: 0.42),
-          blurRadius: 28,
-          offset: const Offset(0, 12),
-        ),
-        if (hasGlow)
-          BoxShadow(
-            color: glowColor.withValues(alpha: 0.18),
-            blurRadius: 24,
-            spreadRadius: -2,
-          ),
-      ],
-    );
-  }
-
-  // Premium glassy card decoration
-  static BoxDecoration glassyCardDecoration({
-    BorderRadius? borderRadius,
-    Color glowColor = cyanAccent,
-    bool showGlow = false,
-  }) {
-    return BoxDecoration(
-      borderRadius: borderRadius ?? BorderRadius.circular(24),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.white.withValues(alpha: 0.035),
-          Colors.white.withValues(alpha: 0.008),
-        ],
-      ),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.06), width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.24),
-          blurRadius: 18,
-          offset: const Offset(0, 8),
-        ),
-        if (showGlow)
-          BoxShadow(
-            color: glowColor.withValues(alpha: 0.12),
-            blurRadius: 28,
-            spreadRadius: -4,
-          ),
-      ],
-    );
-  }
-
   static ThemeData? _cachedTheme;
 
   static ThemeData getTheme() {

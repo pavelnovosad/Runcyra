@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:athletics_app/theme/app_motion.dart';
-import 'package:athletics_app/widgets/effects/matrix_3d_portal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -107,25 +106,8 @@ void main() {
     },
   );
 
-  testWidgets('Matrix3DPortal settles cleanly within 5 seconds (WCAG G11)', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: Center(child: Matrix3DPortal(height: 180))),
-      ),
-    );
-    await tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 5),
-    );
-    expect(find.byType(Matrix3DPortal), findsOneWidget);
-  });
-
-  test('all 4 remaining c3f24ea5 files adopt PausableAnimationMixin', () {
+  test('remaining c3f24ea5 files adopt PausableAnimationMixin', () {
     for (final path in const <String>[
-      'lib/widgets/effects/matrix_3d_portal.dart',
       'lib/widgets/training/gps_route_recording_card.dart',
       'lib/widgets/social/cinematic_reel_story_modal.dart',
     ]) {

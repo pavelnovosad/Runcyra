@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:athletics_app/theme/app_motion.dart';
 import 'package:athletics_app/widgets/cyra/cyra_badge.dart';
 import 'package:athletics_app/widgets/effects/ambient_loops.dart';
-import 'package:athletics_app/widgets/effects/biometric_status_aura.dart';
-import 'package:athletics_app/widgets/effects/glow_effect.dart';
 import 'package:athletics_app/widgets/effects/liquid_wave_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,31 +52,6 @@ void main() {
       await tester.pump();
       // pumpAndSettle completes immediately when no infinite repeat ticks remain.
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    },
-  );
-
-  testWidgets(
-    'Decorative PulsingGlow and BiometricStatusAura settle within 5 seconds (WCAG G11)',
-    (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                PulsingGlow(glowColor: Colors.blue, child: Text('Glow')),
-                BiometricStatusAura(readinessScore: 80, child: Text('Aura')),
-              ],
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 5),
-      );
-      expect(find.text('Glow'), findsOneWidget);
-      expect(find.text('Aura'), findsOneWidget);
     },
   );
 

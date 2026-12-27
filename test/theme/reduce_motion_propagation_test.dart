@@ -1,6 +1,5 @@
 import 'package:athletics_app/theme/app_motion.dart';
 import 'package:athletics_app/widgets/effects/ambient_loops.dart';
-import 'package:athletics_app/widgets/effects/spatial_3d_coverflow.dart';
 import 'package:athletics_app/widgets/effects/spatial_3d_tilt_card.dart';
 import 'package:athletics_app/widgets/nutrition/macro_ring.dart';
 import 'package:flutter/material.dart';
@@ -145,73 +144,44 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Spatial3DTiltCard and Spatial3DCoverflow stay flat under reduced motion',
-    (tester) async {
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: MaterialApp(
-            home: Scaffold(
-              body: Column(
-                children: [
-                  const Spatial3DTiltCard(
-                    width: 200,
-                    height: 120,
-                    child: SizedBox(
-                      key: ValueKey('tilt_child'),
-                      width: 200,
-                      height: 120,
-                    ),
-                  ),
-                  SizedBox(
-                    height: 360,
-                    child: Spatial3DCoverflow(
-                      itemCount: 3,
-                      itemWidth: 120,
-                      itemHeight: 160,
-                      itemBuilder: (context, index, isCurrent) =>
-                          SizedBox(key: ValueKey('cover_$index')),
-                    ),
-                  ),
-                ],
+  testWidgets('Spatial3DTiltCard stays flat under reduced motion', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          home: Scaffold(
+            body: Spatial3DTiltCard(
+              width: 200,
+              height: 120,
+              child: SizedBox(
+                key: ValueKey('tilt_child'),
+                width: 200,
+                height: 120,
               ),
             ),
           ),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
 
-      final cardCenter = tester.getCenter(find.byType(Spatial3DTiltCard));
-      final gesture = await tester.startGesture(cardCenter);
-      await gesture.moveBy(const Offset(60, -40));
-      await tester.pump();
-      await gesture.up();
-      await tester.pump();
+    final cardCenter = tester.getCenter(find.byType(Spatial3DTiltCard));
+    final gesture = await tester.startGesture(cardCenter);
+    await gesture.moveBy(const Offset(60, -40));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
 
-      final tiltTransform = tester.widget<Transform>(
-        find
-            .descendant(
-              of: find.byType(Spatial3DTiltCard),
-              matching: find.byType(Transform),
-            )
-            .first,
-      );
-      expect(tiltTransform.transform, Matrix4.identity());
-
-      final coverTransforms = tester.widgetList<Transform>(
-        find.descendant(
-          of: find.byType(Spatial3DCoverflow),
-          matching: find.byType(Transform),
-        ),
-      );
-      expect(coverTransforms, isNotEmpty);
-      for (final t in coverTransforms) {
-        // Static floor reflection uses rotateX(pi) with zero perspective.
-        expect(t.transform.entry(3, 2), 0.0);
-        expect(t.transform.entry(0, 2), 0.0);
-        expect(t.transform.entry(2, 0), 0.0);
-      }
-    },
-  );
+    final tiltTransform = tester.widget<Transform>(
+      find
+          .descendant(
+            of: find.byType(Spatial3DTiltCard),
+            matching: find.byType(Transform),
+          )
+          .first,
+    );
+    expect(tiltTransform.transform, Matrix4.identity());
+  });
 }

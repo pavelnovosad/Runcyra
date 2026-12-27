@@ -1,10 +1,8 @@
 import 'dart:io';
 
 import 'package:athletics_app/localization/app_strings.dart';
-import 'package:athletics_app/theme/sovereign_design_system.dart';
 import 'package:athletics_app/widgets/cyra/cyra_card.dart';
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
-import 'package:athletics_app/widgets/effects/spatial_3d_coverflow.dart';
 import 'package:athletics_app/widgets/effects/tactile_spring_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -21,15 +19,6 @@ SemanticsNode? _findNodeWithLongPress(SemanticsNode node) {
     return found == null;
   });
   return found;
-}
-
-int _countLabels(SemanticsNode node, String label) {
-  var count = node.getSemanticsData().label == label ? 1 : 0;
-  node.visitChildren((child) {
-    count += _countLabels(child, label);
-    return true;
-  });
-  return count;
 }
 
 void main() {
@@ -113,143 +102,72 @@ void main() {
     },
   );
 
-  testWidgets(
-    'CyraCard, TactileSpringCard, and SovereignTouchCard expose keyboard onLongPress',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      for (final builder
-          in <
-            (
-              String,
-              Widget Function(VoidCallback onTap, VoidCallback onLongPress),
-            )
-          >[
-            (
-              'CyraCard',
-              (t, lp) =>
-                  CyraCard(onTap: t, onLongPress: lp, child: const Text('C')),
-            ),
-            (
-              'TactileSpringCard',
-              (t, lp) => TactileSpringCard(
-                onTap: t,
-                onLongPress: lp,
-                child: const Text('T'),
-              ),
-            ),
-            (
-              'SovereignTouchCard',
-              (t, lp) => SovereignTouchCard(
-                onTap: t,
-                onLongPress: lp,
-                child: const Text('S'),
-              ),
-            ),
-          ]) {
-        var longPresses = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(child: builder.$2(() {}, () => longPresses++)),
+  testWidgets('CyraCard and TactileSpringCard expose keyboard onLongPress', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final builder
+        in <
+          (
+            String,
+            Widget Function(VoidCallback onTap, VoidCallback onLongPress),
+          )
+        >[
+          (
+            'CyraCard',
+            (t, lp) =>
+                CyraCard(onTap: t, onLongPress: lp, child: const Text('C')),
+          ),
+          (
+            'TactileSpringCard',
+            (t, lp) => TactileSpringCard(
+              onTap: t,
+              onLongPress: lp,
+              child: const Text('T'),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-
-        final root = tester.getSemantics(find.byType(MaterialApp));
-        expect(
-          _findNodeWithLongPress(root),
-          isNotNull,
-          reason: '${builder.$1} must expose SemanticsAction.longPress',
-        );
-
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.f10);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.pump();
-        expect(
-          longPresses,
-          1,
-          reason: '${builder.$1} must dispatch onLongPress on Shift+F10',
-        );
-
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
-        await tester.pump();
-        expect(
-          longPresses,
-          2,
-          reason: '${builder.$1} must dispatch onLongPress on Alt+Enter',
-        );
-      }
-      handle.dispose();
-    },
-  );
-
-  testWidgets(
-    'Spatial3DCoverflow excludes reflection semantics and supports button and arrow navigation',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      var currentIndex = 0;
-
+        ]) {
+      var longPresses = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: 400,
-                height: 560,
-                child: Spatial3DCoverflow(
-                  itemCount: 3,
-                  itemWidth: 200,
-                  itemHeight: 260,
-                  enableReflection: true,
-                  enableHaptics: false,
-                  onIndexChanged: (i) => currentIndex = i,
-                  itemBuilder: (context, index, isCurrent) => Semantics(
-                    label: 'Card $index',
-                    excludeSemantics: true,
-                    child: Text('Card $index'),
-                  ),
-                ),
-              ),
-            ),
+            body: Center(child: builder.$2(() {}, () => longPresses++)),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Floor reflection must be excluded so 'Card 0' appears only once.
       final root = tester.getSemantics(find.byType(MaterialApp));
-      expect(_countLabels(root, 'Card 0'), 1);
+      expect(
+        _findNodeWithLongPress(root),
+        isNotNull,
+        reason: '${builder.$1} must expose SemanticsAction.longPress',
+      );
 
-      // Next button moves to page 1.
-      await tester.tap(find.byTooltip('Next'));
-      await tester.pumpAndSettle();
-      expect(currentIndex, 1);
-
-      // Previous button moves back to page 0.
-      await tester.tap(find.byTooltip('Previous'));
-      await tester.pumpAndSettle();
-      expect(currentIndex, 0);
-
-      // ArrowRight / ArrowLeft keyboard navigation.
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pumpAndSettle();
-      expect(currentIndex, 1);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(
+        longPresses,
+        1,
+        reason: '${builder.$1} must dispatch onLongPress on Shift+F10',
+      );
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await tester.pumpAndSettle();
-      expect(currentIndex, 0);
-
-      handle.dispose();
-    },
-  );
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pump();
+      expect(
+        longPresses,
+        2,
+        reason: '${builder.$1} must dispatch onLongPress on Alt+Enter',
+      );
+    }
+    handle.dispose();
+  });
 
   test('EN/CS/DE/ES translations exist for all new Batch 585 keys', () {
     const keys = <String>[

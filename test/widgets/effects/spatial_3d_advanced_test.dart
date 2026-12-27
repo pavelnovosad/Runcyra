@@ -128,47 +128,6 @@ void main() {
     );
   });
 
-  group('Spatial3DElevationRibbon Tests', () {
-    testWidgets('renders 3D route elevation ribbon and scrubber', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: Spatial3DElevationRibbon(
-                courseTitle: 'TEST TRAIL 10K',
-                totalDistanceKm: 10.0,
-                totalGainMeters: 345.0,
-              ),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byType(Spatial3DElevationRibbon), findsOneWidget);
-      expect(find.text('TEST TRAIL 10K'), findsOneWidget);
-      expect(find.textContaining('10.0 KM'), findsOneWidget);
-
-      // Find scrubber slider and adjust progress
-      final sliderFinder = find.byType(Slider);
-      expect(sliderFinder, findsOneWidget);
-      await tester.drag(sliderFinder, const Offset(60, 0));
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // Resume auto tour button should appear when scrubbed
-      final resumeBtn = find.text('Resume Auto Tour');
-      if (resumeBtn.evaluate().isNotEmpty) {
-        await tester.tap(resumeBtn);
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-
-      // Reset camera
-      await tester.tap(find.byTooltip('Reset Camera'));
-      await tester.pump(const Duration(milliseconds: 100));
-    });
-  });
-
   group('RaceResultDialog 3D Integration Tests', () {
     testWidgets(
       'shows 3D podium ceremony button and opens celebration bottom sheet',
@@ -262,86 +221,6 @@ void main() {
 
       expect(find.byType(Spatial3DExplodedShoe), findsOneWidget);
     });
-  });
-
-  group('Spatial3DMuscleAnatomy Tests', () {
-    testWidgets(
-      'renders muscle anatomy, flips anterior/posterior, and inspects muscles',
-      (tester) async {
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: Scaffold(
-              body: Center(child: Spatial3DMuscleAnatomy(height: 380)),
-            ),
-          ),
-        );
-
-        expect(find.byType(Spatial3DMuscleAnatomy), findsOneWidget);
-        expect(find.textContaining('READINESS:'), findsOneWidget);
-        expect(find.text('ANTERIOR (FRONT)'), findsOneWidget);
-
-        // Flip to Posterior view
-        await tester.tap(find.text('ANTERIOR (FRONT)'));
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('POSTERIOR (BACK)'), findsOneWidget);
-
-        // Flip back to Anterior view
-        await tester.tap(find.text('POSTERIOR (BACK)'));
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('ANTERIOR (FRONT)'), findsOneWidget);
-
-        // Tap on a muscle quick selector chip (e.g. QUADRICEPS)
-        final quadsChip = find.text('QUADRICEPS');
-        expect(quadsChip, findsOneWidget);
-        await tester.tap(quadsChip);
-        await tester.pump(const Duration(milliseconds: 150));
-
-        // Inspector card should now show Quads data
-        expect(find.textContaining('Quadriceps Femoris'), findsOneWidget);
-        expect(find.textContaining('DOMS'), findsOneWidget);
-      },
-    );
-  });
-
-  group('Spatial3DSlipstreamTunnel Tests', () {
-    testWidgets(
-      'renders aerodynamic tunnel and responds to wind type / speed changes',
-      (tester) async {
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: Spatial3DSlipstreamTunnel(
-                  runnerSpeedMs: 5.8,
-                  windSpeedMs: 2.5,
-                  windType: SlipstreamWindType.headwind,
-                  height: 380,
-                ),
-              ),
-            ),
-          ),
-        );
-
-        expect(find.byType(Spatial3DSlipstreamTunnel), findsOneWidget);
-        expect(find.text('AIR VELOCITY'), findsOneWidget);
-        expect(find.text('DRAG POWER'), findsOneWidget);
-        expect(find.text('DRAFT SAVINGS'), findsOneWidget);
-
-        // Switch wind mode to TAILWIND
-        await tester.tap(find.text('TAILWIND'));
-        await tester.pump(const Duration(milliseconds: 100));
-
-        // Switch wind mode to CROSSWIND
-        await tester.tap(find.text('CROSSWIND'));
-        await tester.pump(const Duration(milliseconds: 100));
-
-        // Drag wind velocity slider
-        final sliderFinder = find.byType(Slider);
-        expect(sliderFinder, findsOneWidget);
-        await tester.drag(sliderFinder, const Offset(30, 0));
-        await tester.pump(const Duration(milliseconds: 100));
-      },
-    );
   });
 
   group('Spatial3DStartBlockRig Tests', () {

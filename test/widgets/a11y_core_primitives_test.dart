@@ -5,13 +5,11 @@ import 'package:athletics_app/widgets/cyra/cyra_button.dart';
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
 import 'package:athletics_app/widgets/cyra/cyra_section_header.dart';
 import 'package:athletics_app/widgets/cyra/cyra_segmented_control.dart';
-import 'package:athletics_app/widgets/effects/shimmer_preloader.dart';
 import 'package:athletics_app/widgets/effects/tactile_spring_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shimmer/shimmer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -192,23 +190,6 @@ void main() {
       expect(semantics.hasFlag(SemanticsFlag.isHeader), isTrue);
       semanticsHandle.dispose();
     });
-
-    testWidgets(
-      'ShimmerPreloader disables shimmer animation when Reduce Motion is enabled',
-      (tester) async {
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: MediaQuery(
-              data: MediaQueryData(disableAnimations: true),
-              child: Scaffold(body: ShimmerPreloader(width: 120, height: 24)),
-            ),
-          ),
-        );
-
-        final shimmer = tester.widget<Shimmer>(find.byType(Shimmer));
-        expect(shimmer.enabled, isFalse);
-      },
-    );
 
     testWidgets(
       'CyraFocusableTap invokes onActivate via Enter/Space without tap-up cancellation',
