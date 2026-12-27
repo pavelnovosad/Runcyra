@@ -84,39 +84,39 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
   // Pre-defined Protocols in Czech
   static const List<ContrastProtocol> _protocols = [
     ContrastProtocol(
-      title: 'Søbergové Metabolický Šok',
-      subtitle: 'Maximální spalování tuků a aktivace hnědého tuku',
+      title: 'Soberg Metabolic Shock',
+      subtitle: 'Maximum fat burning and brown fat activation',
       description:
-          'Založeno na Søbergově principu (Dr. Susanna Søberg). Protokol střídá horkou finskou saunu s ledovou lázní a končí vždy chladem, což nutí tělo vydat maximální energii na zahřátí.',
-      physiologicalFocus: 'UCP1 aktivace, termogeneze, inzulinová senzitivita',
-      benefitSummary: 'Dopamin +250%, zrychlení metabolismu o 15%, regenerace',
+          'Based on the Soberg principle (Dr. Susanna Soberg). Alternates hot Finnish sauna with an ice bath and always finishes cold to maximize thermogenic energy demand.',
+      physiologicalFocus: 'UCP1 activation, thermogenesis, insulin sensitivity',
+      benefitSummary: 'Dopamine +250%, metabolic rate +15%, recovery',
       stages: [
         ContrastStage(
-          name: 'Finská Sauna',
+          name: 'Finnish Sauna',
           durationSeconds: 600,
           targetTempCelsius: 85.0,
           isCold: false,
         ),
         ContrastStage(
-          name: 'Ledový Bazének',
+          name: 'Cold Plunge',
           durationSeconds: 120,
           targetTempCelsius: 6.0,
           isCold: true,
         ),
         ContrastStage(
-          name: 'Odpočinek',
+          name: 'Rest',
           durationSeconds: 180,
           targetTempCelsius: 22.0,
           isCold: false,
         ),
         ContrastStage(
-          name: 'Finská Sauna',
+          name: 'Finnish Sauna',
           durationSeconds: 480,
           targetTempCelsius: 90.0,
           isCold: false,
         ),
         ContrastStage(
-          name: 'Ledový Bazének (Zakončení)',
+          name: 'Cold Plunge (Finish)',
           durationSeconds: 180,
           targetTempCelsius: 4.0,
           isCold: true,
@@ -124,46 +124,45 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       ],
     ),
     ContrastProtocol(
-      title: 'Attia Kardiovaskulární Pumping',
-      subtitle: 'Maximální vazodilatace & vazokonstrikce',
+      title: 'Attia Cardiovascular Pumping',
+      subtitle: 'Maximum vasodilation & vasoconstriction',
       description:
-          'Navrhnuto Dr. Peterem Attiou pro kardiovaskulární zdraví a uvolnění růstového hormonu. Střídá hlubokou vasodilataci v sauně a masivní vazokonstrikci v ledové lázni ve 4 po sobě jdoucích cyklech.',
-      physiologicalFocus: 'Cévní elasticita, HSP70 proteiny, růstový hormon',
-      benefitSummary:
-          'Prevence kardiovaskulárních rizik, svalová proteosyntéza',
+          'Inspired by Dr. Peter Attia for cardiovascular health and growth hormone support. Alternates deep sauna vasodilation with ice-bath vasoconstriction across repeated cycles.',
+      physiologicalFocus: 'Vascular elasticity, HSP70 proteins, growth hormone',
+      benefitSummary: 'Cardiovascular resilience, muscle protein synthesis',
       stages: [
         ContrastStage(
-          name: 'Infra/Finská Sauna',
+          name: 'Infrared/Finnish Sauna',
           durationSeconds: 900,
           targetTempCelsius: 82.0,
           isCold: false,
         ),
         ContrastStage(
-          name: 'Ledová Lázeň',
+          name: 'Ice Bath',
           durationSeconds: 180,
           targetTempCelsius: 8.0,
           isCold: true,
         ),
         ContrastStage(
-          name: 'Aktivní Odpočinek',
+          name: 'Active Recovery',
           durationSeconds: 300,
           targetTempCelsius: 20.0,
           isCold: false,
         ),
         ContrastStage(
-          name: 'Infra/Finská Sauna',
+          name: 'Infrared/Finnish Sauna',
           durationSeconds: 900,
           targetTempCelsius: 85.0,
           isCold: false,
         ),
         ContrastStage(
-          name: 'Ledová Lázeň',
+          name: 'Ice Bath',
           durationSeconds: 180,
           targetTempCelsius: 6.0,
           isCold: true,
         ),
         ContrastStage(
-          name: 'Aktivní Odpočinek',
+          name: 'Active Recovery',
           durationSeconds: 300,
           targetTempCelsius: 20.0,
           isCold: false,
@@ -171,29 +170,28 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       ],
     ),
     ContrastProtocol(
-      title: 'Huberman Dopaminový Booster',
-      subtitle: 'Dlouhodobý dopaminový a noradrenalinový spike',
+      title: 'Huberman Dopamine Booster',
+      subtitle: 'Sustained dopamine and norepinephrine boost',
       description:
-          'Založeno na protokolech Dr. Andrewa Hubermana. Cílené vystavení chladné vodě o teplotě pod 10 °C bez přerušení. Způsobuje plynulý, dlouhodobý nárůst dopaminu o 2.5x bez následného propadu.',
+          'Based on Dr. Andrew Huberman protocols. Deliberate uninterrupted cold-water exposure under 10 °C for a sustained dopamine elevation without a sharp crash.',
       physiologicalFocus:
           'Noradrenalin, dopamin, aktivace sympatiku, CNS resilience',
-      benefitSummary:
-          'Mentální jasnost, soustředění na 4+ hodiny, potlačení kortizolu',
+      benefitSummary: 'Mental clarity, 4+ hours of focus, cortisol modulation',
       stages: [
         ContrastStage(
-          name: 'Adaptivní Příprava',
+          name: 'Adaptive Prep',
           durationSeconds: 60,
           targetTempCelsius: 18.0,
           isCold: true,
         ),
         ContrastStage(
-          name: 'Ledový Plunge (Dopamin)',
+          name: 'Cold Plunge (Dopamine)',
           durationSeconds: 300,
           targetTempCelsius: 7.0,
           isCold: true,
         ),
         ContrastStage(
-          name: 'Spontánní Zahřátí (Wim Hof)',
+          name: 'Natural Rewarm (Wim Hof)',
           durationSeconds: 240,
           targetTempCelsius: 22.0,
           isCold: false,
@@ -201,12 +199,12 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       ],
     ),
     ContrastProtocol(
-      title: 'Vlastní Kontrastní Protokol',
-      subtitle: 'Plně přizpůsobitelný chrono-thermal cyklus',
+      title: 'Custom Contrast Protocol',
+      subtitle: 'Fully customizable chrono-thermal cycle',
       description:
-          'Ruční nastavení kontrastních cyklů pro individualizované tréninkové potřeby běžce.',
-      physiologicalFocus: 'Nastavitelný metabolický stres',
-      benefitSummary: 'Osobní nastavení cyklů chladu a tepla',
+          'Manual contrast cycles tailored to an individual runner recovery plan.',
+      physiologicalFocus: 'Adjustable metabolic stress',
+      benefitSummary: 'Custom cold and heat cycle balance',
       stages: [
         ContrastStage(
           name: 'Infrasauna',
@@ -215,7 +213,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           isCold: false,
         ),
         ContrastStage(
-          name: 'Ledová sprcha',
+          name: 'Cold shower',
           durationSeconds: 60,
           targetTempCelsius: 12.0,
           isCold: true,
@@ -242,7 +240,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
 
   // Breathing Coach States
   String _breathingPattern = 'Box'; // 'Box' (4-4-4-4) or 'Wim Hof'
-  String _breathingPhase = 'Příprava'; // Inhale, Hold, Exhale, Hold
+  String _breathingPhase = 'Ready'; // Inhale, Hold, Exhale, Hold
   int _breathingSeconds = 4;
   final ValueNotifier<int> _sessionTick = ValueNotifier<int>(0);
   final ValueNotifier<int> _breathingTick = ValueNotifier<int>(0);
@@ -428,13 +426,13 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
     _breathingTimer?.cancel();
     _breathingController.stop();
     setState(() {
-      _breathingPhase = 'Neaktivní';
+      _breathingPhase = 'Inactive';
     });
   }
 
   void _runBoxBreathingCycle() {
     setState(() {
-      _breathingPhase = 'Nádech';
+      _breathingPhase = 'Inhale';
       _breathingSeconds = 4;
     });
     _breathingController.duration = const Duration(seconds: 4);
@@ -457,14 +455,14 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       } else {
         // Switch phase
         switch (_breathingPhase) {
-          case 'Nádech':
-            _breathingPhase = 'Zádrž (Plné plíce)';
+          case 'Inhale':
+            _breathingPhase = 'Hold (Full lungs)';
             _breathingSeconds = 4;
             _breathingController.stop();
             HapticService.light();
             break;
-          case 'Zádrž (Plné plíce)':
-            _breathingPhase = 'Výdech';
+          case 'Hold (Full lungs)':
+            _breathingPhase = 'Exhale';
             _breathingSeconds = 4;
             if (AppMotion.reduced(context)) {
               _breathingController.value = 0.0;
@@ -473,14 +471,14 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
             }
             HapticService.light();
             break;
-          case 'Výdech':
-            _breathingPhase = 'Zádrž (Prázdné plíce)';
+          case 'Exhale':
+            _breathingPhase = 'Hold (Empty lungs)';
             _breathingSeconds = 4;
             _breathingController.stop();
             HapticService.light();
             break;
-          case 'Zádrž (Prázdné plíce)':
-            _breathingPhase = 'Nádech';
+          case 'Hold (Empty lungs)':
+            _breathingPhase = 'Inhale';
             _breathingSeconds = 4;
             if (AppMotion.reduced(context)) {
               _breathingController.value = 1.0;
@@ -497,7 +495,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
 
   void _runWimHofBreathingCycle() {
     setState(() {
-      _breathingPhase = 'Hluboký nádech';
+      _breathingPhase = 'Deep inhale';
       _breathingSeconds = 3;
     });
     _breathingController.duration = const Duration(seconds: 3);
@@ -519,8 +517,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
         _breathingSeconds--;
       } else {
         // Switch between fast inhale/exhale cycles
-        if (_breathingPhase == 'Hluboký nádech') {
-          _breathingPhase = 'Uvolněný výdech';
+        if (_breathingPhase == 'Deep inhale') {
+          _breathingPhase = 'Relaxed exhale';
           _breathingSeconds = 2;
           _breathingController.duration = const Duration(seconds: 2);
           if (AppMotion.reduced(context)) {
@@ -529,7 +527,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
             _breathingController.reverse(from: 1.0);
           }
         } else {
-          _breathingPhase = 'Hluboký nádech';
+          _breathingPhase = 'Deep inhale';
           _breathingSeconds = 3;
           _breathingController.duration = const Duration(seconds: 3);
           if (AppMotion.reduced(context)) {
@@ -568,7 +566,9 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'PŘECHOD DO NOVÉ FÁZE: ${stage.name.toUpperCase()}',
+                    'PHASE TRANSITION: {phase}'.trWith({
+                      'phase': stage.name.tr().toUpperCase(),
+                    }),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -576,7 +576,12 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                     ),
                   ),
                   Text(
-                    'Cílová teplota: ${UnitPreferencesService.instance.formatTemperature(stage.targetTempCelsius)} | Doba trvání: ${(stage.durationSeconds / 60).floor()} min',
+                    'Target temperature: {temp} | Duration: {min} min'.trWith({
+                      'temp': UnitPreferencesService.instance.formatTemperature(
+                        stage.targetTempCelsius,
+                      ),
+                      'min': (stage.durationSeconds / 60).floor(),
+                    }),
                     style: const TextStyle(color: Colors.white70, fontSize: 10),
                   ),
                 ],
@@ -599,12 +604,12 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
             side: const BorderSide(color: AppTheme.shellBorder),
           ),
           title: Row(
-            children: const [
-              Icon(Icons.stars_rounded, color: _neonIce, size: 28),
-              SizedBox(width: 8),
+            children: [
+              const Icon(Icons.stars_rounded, color: _neonIce, size: 28),
+              const SizedBox(width: 8),
               Text(
-                'TERAPIE DOKONČENA!',
-                style: TextStyle(
+                'SESSION COMPLETE!'.tr(),
+                style: const TextStyle(
                   color: AppTheme.shellText,
                   fontWeight: FontWeight.w900,
                   fontSize: 18,
@@ -617,7 +622,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Úspěšně jste dokončili kontrastní trénink: ${_selectedProtocol.title}. Vaše tělo obdrželo silný hormonální a buněčný impuls k urychlení svalové regenerace.',
+                'You completed the contrast session: {title}. Your body received a strong hormonal and cellular recovery stimulus.'
+                    .trWith({'title': _selectedProtocol.title.tr()}),
                 style: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 12,
@@ -625,8 +631,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'DOSAŽENÉ METRIKY:',
+              Text(
+                'ACHIEVED METRICS:'.tr(),
                 style: TextStyle(
                   color: AppTheme.shellText,
                   fontWeight: FontWeight.bold,
@@ -635,22 +641,22 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
               ),
               const SizedBox(height: 8),
               _buildDialogMetricRow(
-                'Spáleno chladem (BAT)',
+                'Cold burn (BAT)'.tr(),
                 '${_brownFatKcal.toStringAsFixed(1)} kcal',
                 _neonIce,
               ),
               _buildDialogMetricRow(
-                'Syntéza HSP70 proteinů',
+                'HSP70 protein synthesis'.tr(),
                 '${_hsp70Level.toStringAsFixed(1)} %',
                 _neonFire,
               ),
               _buildDialogMetricRow(
-                'Maximální vazokonstrikce',
+                'Peak vasoconstriction'.tr(),
                 '${(_vasoconstriction * 100).toStringAsFixed(0)} %',
                 _neonIce,
               ),
               _buildDialogMetricRow(
-                'Parasympatický HRV Rebound',
+                'Parasympathetic HRV rebound'.tr(),
                 '+${(_hrvRebound - 55).toStringAsFixed(1)} ms',
                 _neonIce,
               ),
@@ -662,8 +668,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                 Navigator.of(context).pop();
                 _resetSessionState();
               },
-              child: const Text(
-                'ZAVŘÍT A ZAPSAT DO DENÍKU',
+              child: Text(
+                'CLOSE & LOG TO JOURNAL'.tr(),
                 style: TextStyle(color: _neonIce, fontWeight: FontWeight.bold),
               ),
             ),
@@ -782,24 +788,24 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                             builder: (context, _, _) => Column(
                               children: [
                                 _buildMetricCard(
-                                  'TEPLOTA JÁDRA',
+                                  'CORE TEMP'.tr(),
                                   UnitPreferencesService.instance
                                       .formatTemperature(
                                         _coreTemp,
                                         decimals: 2,
                                       ),
-                                  'Orgány a mozek',
+                                  'Organs and brain'.tr(),
                                   _coreTemp > 37.5 ? _neonFire : Colors.white,
                                 ),
                                 const SizedBox(height: 10),
                                 _buildMetricCard(
-                                  'TEPLOTA POKOŽKY',
+                                  'SKIN TEMP'.tr(),
                                   UnitPreferencesService.instance
                                       .formatTemperature(
                                         _skinTemp,
                                         decimals: 1,
                                       ),
-                                  'Periferní kožní film',
+                                  'Peripheral skin layer'.tr(),
                                   _skinTemp < 18.0 ? _neonIce : Colors.white,
                                 ),
                                 const SizedBox(height: 10),
@@ -807,23 +813,23 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                                   'VAZOKONSTRIECE',
                                   '${(_vasoconstriction * 100).toStringAsFixed(0)} %',
                                   _vasoconstriction > 0.7
-                                      ? 'Zúžení periferních cév'
-                                      : 'Rozšíření periferních cév',
+                                      ? 'Peripheral vasoconstriction'.tr()
+                                      : 'Peripheral vasodilation'.tr(),
                                   _neonIce,
                                 ),
                                 const SizedBox(height: 10),
                                 if (stage.isCold)
                                   _buildMetricCard(
-                                    'HNĚDÝ TUK (BAT)',
+                                    'BROWN FAT (BAT)'.tr(),
                                     '${_brownFatKcal.toStringAsFixed(1)} kcal',
-                                    'Termogenní výdej UCP1',
+                                    'UCP1 thermogenic output'.tr(),
                                     _neonIce,
                                   )
                                 else
                                   _buildMetricCard(
                                     'HEAT SHOCK PROTEIN',
                                     '${_hsp70Level.toStringAsFixed(1)} %',
-                                    'Buněčná oprava myofibril',
+                                    'Cellular myofibril repair'.tr(),
                                     _neonFire,
                                   ),
                               ],
@@ -860,8 +866,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'ZVOLENÝ CONTRAST PROTOKOL:',
+          Text(
+            'SELECTED CONTRAST PROTOCOL:'.tr(),
             style: TextStyle(
               color: _neonIce,
               fontSize: 10,
@@ -872,7 +878,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           const SizedBox(height: 6),
           DropdownButtonHideUnderline(
             child: Semantics(
-              label: 'Zvolený contrast protokol',
+              label: 'Selected contrast protocol'.tr(),
               child: DropdownButton<ContrastProtocol>(
                 dropdownColor: AppTheme.shellSurface,
                 value: _selectedProtocol,
@@ -885,7 +891,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                   return DropdownMenuItem<ContrastProtocol>(
                     value: protocol,
                     child: Text(
-                      protocol.title,
+                      protocol.title.tr(),
                       style: const TextStyle(
                         color: AppTheme.shellText,
                         fontSize: 15,
@@ -908,7 +914,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            _selectedProtocol.description,
+            _selectedProtocol.description.tr(),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 11,
@@ -922,8 +928,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'DRÁHA CÍLE / FYZIOLOGIE',
+                  Text(
+                    'TARGET PATHWAY / PHYSIOLOGY'.tr(),
                     style: TextStyle(
                       color: _textMuted,
                       fontSize: 9,
@@ -932,7 +938,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _selectedProtocol.physiologicalFocus,
+                    _selectedProtocol.physiologicalFocus.tr(),
                     style: const TextStyle(color: Colors.white70, fontSize: 10),
                   ),
                 ],
@@ -940,8 +946,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
-                    'VÝSLEDNÉ BENEFITY',
+                  Text(
+                    'EXPECTED BENEFITS'.tr(),
                     style: TextStyle(
                       color: _textMuted,
                       fontSize: 9,
@@ -950,7 +956,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _selectedProtocol.benefitSummary,
+                    _selectedProtocol.benefitSummary.tr(),
                     style: const TextStyle(color: Colors.white70, fontSize: 10),
                   ),
                 ],
@@ -1059,7 +1065,10 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'AKTIVNÍ FÁZE (${_currentStageIndex + 1}/${_selectedProtocol.stages.length}):',
+                    'ACTIVE PHASE ({index}/{total}):'.trWith({
+                      'index': _currentStageIndex + 1,
+                      'total': _selectedProtocol.stages.length,
+                    }),
                     style: TextStyle(
                       color: stage.isCold ? _neonIce : _neonFire,
                       fontSize: 10,
@@ -1069,7 +1078,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    stage.name.toUpperCase(),
+                    stage.name.tr().toUpperCase(),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -1095,7 +1104,11 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                   ),
                 ),
                 child: Text(
-                  'CÍL: ${UnitPreferencesService.instance.formatTemperature(stage.targetTempCelsius)}',
+                  'TARGET: {temp}'.trWith({
+                    'temp': UnitPreferencesService.instance.formatTemperature(
+                      stage.targetTempCelsius,
+                    ),
+                  }),
                   style: TextStyle(
                     color: stage.isCold ? _neonIce : _neonFire,
                     fontSize: 11,
@@ -1160,8 +1173,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    child: const Text(
-                      'ZRUŠIT',
+                    child: Text(
+                      'CANCEL'.tr(),
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -1180,7 +1193,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                       ),
                     ),
                     child: Text(
-                      _isPaused ? 'POKRAČOVAT' : 'PAUZA',
+                      _isPaused ? 'RESUME'.tr() : 'PAUSE'.tr(),
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.5,
@@ -1200,8 +1213,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                         borderRadius: BorderRadius.circular(18),
                       ),
                     ),
-                    child: const Text(
-                      'SPUSTIT KONTRASTNÍ PROGRAM',
+                    child: Text(
+                      'START CONTRAST PROGRAM'.tr(),
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.8,
@@ -1267,8 +1280,9 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Cílené dechové vzorce pro potlačení prvotního chladového šoku, mammalian dive reflexu a zklidnění srdečního tepu.',
+          Text(
+            'Guided breathing patterns to blunt initial cold shock, support the dive reflex, and steady your heart rate.'
+                .tr(),
             style: TextStyle(color: _textMuted, fontSize: 11, height: 1.4),
           ),
           const Divider(color: Colors.white10, height: 24),
@@ -1294,7 +1308,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                _breathingPhase.toUpperCase(),
+                                _breathingPhase.tr().toUpperCase(),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   color: Colors.white,
@@ -1324,11 +1338,12 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
               ),
             ),
           ] else ...[
-            const Center(
+            Center(
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 24.0),
                 child: Text(
-                  'Dechový asistent se automaticky spustí spolu s programem',
+                  'Breathing assistant starts automatically with the program'
+                      .tr(),
                   style: TextStyle(
                     color: _textMuted,
                     fontSize: 11,

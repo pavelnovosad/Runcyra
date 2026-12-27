@@ -504,31 +504,25 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                      child: Semantics(
-                        label: 'Hledat cvik',
-                        textField: true,
-                        child: TextField(
-                          autofocus: true,
-                          style: const TextStyle(color: Colors.white),
-                          decoration: InputDecoration(
-                            hintText:
-                                'Hledat cvik (dřep, bench, tah, lýtka...)',
-                            hintStyle: const TextStyle(
-                              color: Color(0xFF8E8E93),
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              color: Color(0xFF38BDF8),
-                            ),
-                            filled: true,
-                            fillColor: const Color(0xFF1C1C1E),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none,
-                            ),
+                      child: TextField(
+                        autofocus: true,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: InputDecoration(
+                          labelText: 'Hledat cvik',
+                          hintText: 'Hledat cvik (dřep, bench, tah, lýtka...)',
+                          hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: Color(0xFF38BDF8),
                           ),
-                          onChanged: (v) => setSheetState(() => query = v),
+                          filled: true,
+                          fillColor: const Color(0xFF1C1C1E),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
                         ),
+                        onChanged: (v) => setSheetState(() => query = v),
                       ),
                     ),
                     Expanded(
@@ -747,22 +741,19 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
               child: const SizedBox(width: 1, height: 1),
             ),
             Expanded(
-              child: Semantics(
-                label: 'Název tréninku',
-                textField: true,
-                child: TextField(
-                  controller: _titleController,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                  ),
-                  decoration: const InputDecoration(
-                    hintText: 'Název tréninku',
-                    hintStyle: TextStyle(color: Colors.white54),
-                    border: InputBorder.none,
-                    isDense: true,
-                  ),
+              child: TextField(
+                controller: _titleController,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Název tréninku',
+                  hintText: 'Název tréninku',
+                  hintStyle: TextStyle(color: Colors.white54),
+                  border: InputBorder.none,
+                  isDense: true,
                 ),
               ),
             ),

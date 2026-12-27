@@ -372,54 +372,51 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          Semantics(
-                            label: 'Search ingredient database...'.tr(),
-                            textField: true,
-                            child: TextField(
-                              controller: _searchController,
-                              onSubmitted: _search,
-                              style: const TextStyle(
-                                color: AppTheme.shellText,
-                                fontSize: 14,
+                          TextField(
+                            controller: _searchController,
+                            onSubmitted: _search,
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 14,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: 'Search ingredient database...'.tr(),
+                              hintText: 'Search ingredient database...'.tr(),
+                              hintStyle: const TextStyle(
+                                color: AppTheme.shellMuted,
                               ),
-                              decoration: InputDecoration(
-                                hintText: 'Search ingredient database...'.tr(),
-                                hintStyle: const TextStyle(
-                                  color: AppTheme.shellMuted,
+                              prefixIcon: const Icon(
+                                Icons.search_rounded,
+                                color: AppTheme.shellMuted,
+                              ),
+                              suffixIcon: IconButton(
+                                tooltip: 'Send'.tr(),
+                                icon: const Icon(Icons.send_rounded),
+                                color: _accent,
+                                onPressed: () {
+                                  HapticService.selection();
+                                  _search(_searchController.text);
+                                },
+                              ),
+                              filled: true,
+                              fillColor: AppTheme.shellBackground,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
-                                prefixIcon: const Icon(
-                                  Icons.search_rounded,
-                                  color: AppTheme.shellMuted,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
-                                suffixIcon: IconButton(
-                                  tooltip: 'Send'.tr(),
-                                  icon: const Icon(Icons.send_rounded),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: const BorderSide(
                                   color: _accent,
-                                  onPressed: () {
-                                    HapticService.selection();
-                                    _search(_searchController.text);
-                                  },
-                                ),
-                                filled: true,
-                                fillColor: AppTheme.shellBackground,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.shellBorder,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.shellBorder,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: const BorderSide(
-                                    color: _accent,
-                                    width: 1.5,
-                                  ),
+                                  width: 1.5,
                                 ),
                               ),
                             ),

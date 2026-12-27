@@ -274,11 +274,13 @@ class GpxExportService {
         mimeType: 'application/gpx+xml',
       );
 
-      await Share.shareXFiles(
-        [xFile],
-        subject: '${session.resolvedActivityLabel} ($distStr)',
-        text:
-            'Běžecká GPS trasa z aplikace Cyra (${session.distance.toStringAsFixed(1)} km)',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [xFile],
+          subject: '${session.resolvedActivityLabel} ($distStr)',
+          text:
+              'Běžecká GPS trasa z aplikace Cyra (${session.distance.toStringAsFixed(1)} km)',
+        ),
       );
     } catch (_) {
       // Fallback: Reuse already-generated GPX XML instead of regenerating it.

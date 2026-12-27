@@ -823,31 +823,29 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Semantics(
-              label: 'Hledat mezi ${_allCards.length}+ laboratorními moduly',
-              textField: true,
-              child: TextField(
-                controller: _searchController,
-                style: const TextStyle(
-                  color: Color(0xFF1C1C1E),
-                  fontSize: 14,
+            child: TextField(
+              controller: _searchController,
+              style: const TextStyle(
+                color: Color(0xFF1C1C1E),
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+              ),
+              cursorColor: const Color(0xFF007AFF),
+              decoration: InputDecoration(
+                labelText:
+                    'Hledat mezi ${_allCards.length}+ laboratorními moduly',
+                hintText:
+                    'Hledat mezi ${_allCards.length}+ laboratorními moduly...',
+                hintStyle: const TextStyle(
+                  color: Color(0xFF6E6E73),
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w400,
                 ),
-                cursorColor: const Color(0xFF007AFF),
-                decoration: InputDecoration(
-                  hintText:
-                      'Hledat mezi ${_allCards.length}+ laboratorními moduly...',
-                  hintStyle: const TextStyle(
-                    color: Color(0xFF6E6E73),
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w400,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                onChanged: _onSearchChanged,
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
+              onChanged: _onSearchChanged,
             ),
           ),
           ValueListenableBuilder<TextEditingValue>(
@@ -2765,9 +2763,11 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   }
 
   Future<void> _shareNewsArticle(NewsArticle article) async {
-    await Share.share(
-      '${article.title}\n${article.link}',
-      subject: article.title,
+    await SharePlus.instance.share(
+      ShareParams(
+        text: '${article.title}\n${article.link}',
+        subject: article.title,
+      ),
     );
   }
 

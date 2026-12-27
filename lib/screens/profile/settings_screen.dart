@@ -582,23 +582,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Semantics(
-              label: 'Search settings...'.tr(context),
-              textField: true,
-              child: TextField(
-                controller: _searchController,
-                onChanged: _onSettingsSearchChanged,
-                style: const TextStyle(color: AppTheme.shellText, fontSize: 14),
-                decoration: InputDecoration(
-                  hintText: 'Search settings...'.tr(context),
-                  hintStyle: const TextStyle(
-                    color: AppTheme.shellMuted,
-                    fontSize: 14,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _onSettingsSearchChanged,
+              style: const TextStyle(color: AppTheme.shellText, fontSize: 14),
+              decoration: InputDecoration(
+                labelText: 'Search settings...'.tr(context),
+                hintText: 'Search settings...'.tr(context),
+                hintStyle: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 14,
                 ),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
               ),
             ),
           ),

@@ -1530,37 +1530,34 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
         ),
         Expanded(
-          child: Semantics(
-            label: resolvedLabel,
-            textField: true,
-            child: TextField(
-              controller: TextEditingController(text: _formatPace(paceSeconds)),
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              decoration: InputDecoration(
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
+          child: TextField(
+            controller: TextEditingController(text: _formatPace(paceSeconds)),
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            decoration: InputDecoration(
+              labelText: resolvedLabel,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 8,
               ),
-              onChanged: (value) {
-                final parts = value.split(':'.tr());
-                if (parts.length == 2) {
-                  final mins = int.tryParse(parts[0]);
-                  final secs = int.tryParse(parts[1]);
-                  if (mins != null && secs != null) {
-                    final totalSecs = mins * 60 + secs;
-                    if (totalSecs >= 60 && totalSecs <= 600) {
-                      onUpdate(totalSecs.toDouble());
-                    }
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+            onChanged: (value) {
+              final parts = value.split(':'.tr());
+              if (parts.length == 2) {
+                final mins = int.tryParse(parts[0]);
+                final secs = int.tryParse(parts[1]);
+                if (mins != null && secs != null) {
+                  final totalSecs = mins * 60 + secs;
+                  if (totalSecs >= 60 && totalSecs <= 600) {
+                    onUpdate(totalSecs.toDouble());
                   }
                 }
-              },
-            ),
+              }
+            },
           ),
         ),
         IconButton(
@@ -1694,36 +1691,33 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                               Row(
                                 children: [
                                   SizedBox(
-                                    width: 80,
-                                    child: Semantics(
-                                      label: 'Critical Power (CP)'.tr(
-                                        sheetContext,
+                                    width: 110,
+                                    child: TextField(
+                                      keyboardType: TextInputType.number,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 18,
                                       ),
-                                      textField: true,
-                                      child: TextField(
-                                        keyboardType: TextInputType.number,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 18,
+                                      decoration: InputDecoration(
+                                        labelText: 'Critical Power (CP)'.tr(
+                                          sheetContext,
                                         ),
-                                        decoration: InputDecoration(
-                                          suffixText: 'W',
-                                          isDense: true,
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                vertical: 8,
-                                                horizontal: 12,
-                                              ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
+                                        suffixText: 'W',
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              vertical: 8,
+                                              horizontal: 12,
                                             ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
                                           ),
                                         ),
-                                        onChanged: (v) =>
-                                            ftp = int.tryParse(v) ?? ftp,
                                       ),
+                                      onChanged: (v) =>
+                                          ftp = int.tryParse(v) ?? ftp,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -1858,22 +1852,19 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
               Expanded(
-                child: Semantics(
-                  label: label.tr(context),
-                  textField: true,
-                  child: TextField(
-                    controller: TextEditingController(text: '$value'),
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding: const EdgeInsets.all(8),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
+                child: TextField(
+                  controller: TextEditingController(text: '$value'),
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    labelText: label.tr(context),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.all(8),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                    onChanged: (v) => onUpdate(int.tryParse(v) ?? value),
                   ),
+                  onChanged: (v) => onUpdate(int.tryParse(v) ?? value),
                 ),
               ),
               IconButton(

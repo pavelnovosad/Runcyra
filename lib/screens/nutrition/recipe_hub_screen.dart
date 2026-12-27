@@ -339,38 +339,32 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Semantics(
-        label: 'Search chicken, oats, sweet, pasta...'.tr(),
-        textField: true,
-        child: TextField(
-          controller: _searchController,
-          onChanged: _onRecipeSearchChanged,
-          style: const TextStyle(color: AppTheme.shellText),
-          decoration: InputDecoration(
-            hintText: 'Search chicken, oats, sweet, pasta...'.tr(),
-            hintStyle: const TextStyle(color: AppTheme.shellMuted),
-            prefixIcon: const Icon(Icons.search, color: AppTheme.shellMuted),
-            filled: true,
-            fillColor: AppTheme.shellSurface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppTheme.shellBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppTheme.shellBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: Color(0xFFFF9F0A),
-                width: 1.2,
-              ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              vertical: 14,
-              horizontal: 18,
-            ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: _onRecipeSearchChanged,
+        style: const TextStyle(color: AppTheme.shellText),
+        decoration: InputDecoration(
+          labelText: 'Search chicken, oats, sweet, pasta...'.tr(),
+          hintText: 'Search chicken, oats, sweet, pasta...'.tr(),
+          hintStyle: const TextStyle(color: AppTheme.shellMuted),
+          prefixIcon: const Icon(Icons.search, color: AppTheme.shellMuted),
+          filled: true,
+          fillColor: AppTheme.shellSurface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppTheme.shellBorder),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppTheme.shellBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFFF9F0A), width: 1.2),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 14,
+            horizontal: 18,
           ),
         ),
       ),

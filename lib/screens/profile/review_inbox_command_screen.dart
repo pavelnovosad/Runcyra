@@ -535,27 +535,22 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
                                     .toList(growable: false),
                               )
                             else
-                              Semantics(
-                                label: 'Type answer...',
-                                textField: true,
-                                child: TextField(
-                                  onChanged: (value) =>
-                                      answers[question.id] = value,
-                                  style: const TextStyle(color: Colors.white),
-                                  decoration: InputDecoration(
-                                    hintText: 'Type answer...',
-                                    hintStyle: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.4,
-                                      ),
-                                    ),
-                                    filled: true,
-                                    fillColor: Colors.white.withValues(
-                                      alpha: 0.06,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
+                              TextField(
+                                onChanged: (value) =>
+                                    answers[question.id] = value,
+                                style: const TextStyle(color: Colors.white),
+                                decoration: InputDecoration(
+                                  labelText: 'Type answer...',
+                                  hintText: 'Type answer...',
+                                  hintStyle: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.4),
+                                  ),
+                                  filled: true,
+                                  fillColor: Colors.white.withValues(
+                                    alpha: 0.06,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
                                   ),
                                 ),
                               ),

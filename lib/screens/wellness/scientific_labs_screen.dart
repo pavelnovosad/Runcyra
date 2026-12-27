@@ -518,88 +518,85 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                     width: 0.8,
                   ),
                 ),
-                child: Semantics(
-                  label: 'Search modules...'.tr(context),
-                  textField: true,
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (val) {
-                      _searchDebounce?.cancel();
-                      if (val.isEmpty) {
-                        if (_searchQuery.isNotEmpty) {
-                          setState(() {
-                            _searchQuery = '';
-                            _searchQueryLower = '';
-                          });
-                        }
-                        return;
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (val) {
+                    _searchDebounce?.cancel();
+                    if (val.isEmpty) {
+                      if (_searchQuery.isNotEmpty) {
+                        setState(() {
+                          _searchQuery = '';
+                          _searchQueryLower = '';
+                        });
                       }
-                      _searchDebounce = Timer(
-                        const Duration(milliseconds: 180),
-                        () {
-                          if (!mounted || val == _searchQuery) return;
-                          setState(() {
-                            _searchQuery = val;
-                            _searchQueryLower = val.toLowerCase();
-                          });
-                        },
-                      );
-                    },
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 11,
-                        horizontal: 12,
-                      ),
-                      hintText: 'Search modules...'.tr(context),
-                      hintStyle: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.4),
-                        fontSize: 14,
-                      ),
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        color: Colors.white.withValues(alpha: 0.45),
-                        size: 18,
-                      ),
-                      prefixIconConstraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _searchController,
-                        builder: (context, value, _) {
-                          if (value.text.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
-                          return Tooltip(
-                            message: 'Clear search'.tr(context),
-                            child: CyraFocusableTap(
-                              semanticLabel: 'Clear search'.tr(context),
-                              onTap: () {
-                                HapticService.light();
-                                _searchDebounce?.cancel();
-                                _searchController.clear();
-                                setState(() {
-                                  _searchQuery = '';
-                                  _searchQueryLower = '';
-                                });
-                              },
-                              child: Icon(
-                                Icons.cancel_rounded,
-                                color: Colors.white.withValues(alpha: 0.5),
-                                size: 16,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      suffixIconConstraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      border: InputBorder.none,
+                      return;
+                    }
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 180),
+                      () {
+                        if (!mounted || val == _searchQuery) return;
+                        setState(() {
+                          _searchQuery = val;
+                          _searchQueryLower = val.toLowerCase();
+                        });
+                      },
+                    );
+                  },
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                  decoration: InputDecoration(
+                    labelText: 'Search modules...'.tr(context),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 11,
+                      horizontal: 12,
                     ),
+                    hintText: 'Search modules...'.tr(context),
+                    hintStyle: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.4),
+                      fontSize: 14,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: Colors.white.withValues(alpha: 0.45),
+                      size: 18,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _searchController,
+                      builder: (context, value, _) {
+                        if (value.text.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return Tooltip(
+                          message: 'Clear search'.tr(context),
+                          child: CyraFocusableTap(
+                            semanticLabel: 'Clear search'.tr(context),
+                            onTap: () {
+                              HapticService.light();
+                              _searchDebounce?.cancel();
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                                _searchQueryLower = '';
+                              });
+                            },
+                            child: Icon(
+                              Icons.cancel_rounded,
+                              color: Colors.white.withValues(alpha: 0.5),
+                              size: 16,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    border: InputBorder.none,
                   ),
                 ),
               ),

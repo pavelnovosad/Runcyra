@@ -2,6 +2,7 @@ import 'dart:async';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -918,51 +919,62 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
   void _editTitleDialog() {
     final controller = TextEditingController(text: _title);
+    String? errorText;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.shellSurface,
-        title: const Text(
-          'Upravit název tréninku',
-          style: TextStyle(color: AppTheme.shellText),
-        ),
-        content: Semantics(
-          label: 'Název tréninku',
-          textField: true,
-          child: TextField(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.shellSurface,
+          title: Text(
+            'Edit workout title'.tr(ctx),
+            style: const TextStyle(color: AppTheme.shellText),
+          ),
+          content: TextField(
             controller: controller,
             style: const TextStyle(color: AppTheme.shellText),
-            decoration: const InputDecoration(
-              hintText: 'Název tréninku',
-              hintStyle: TextStyle(color: AppTheme.shellMuted),
+            decoration: InputDecoration(
+              labelText: 'Workout title'.tr(ctx),
+              hintText: 'Workout title'.tr(ctx),
+              hintStyle: const TextStyle(color: AppTheme.shellMuted),
+              errorText: errorText,
             ),
+            onChanged: (_) {
+              if (errorText != null) {
+                setDialogState(() => errorText = null);
+              }
+            },
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text(
-              'Zrušit',
-              style: TextStyle(color: AppTheme.shellMuted),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(
+                'Cancel'.tr(ctx),
+                style: const TextStyle(color: AppTheme.shellMuted),
+              ),
             ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.cyanAccent,
-              foregroundColor: Colors.black,
-            ),
-            onPressed: () {
-              if (controller.text.trim().isNotEmpty) {
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.cyanAccent,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () {
+                final trimmed = controller.text.trim();
+                if (trimmed.isEmpty) {
+                  final msg = 'Please enter a workout title.'.tr(ctx);
+                  setDialogState(() => errorText = msg);
+                  AccessibilityAnnouncer.announce(ctx, msg);
+                  return;
+                }
                 setState(() {
-                  _title = controller.text.trim();
+                  _title = trimmed;
                   _invalidateWorkoutCache();
                 });
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('Uložit'),
-          ),
-        ],
+                Navigator.of(ctx).pop();
+              },
+              child: Text('Save'.tr(ctx)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1038,51 +1050,48 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
             ),
           ),
           const SizedBox(height: 12),
-          Semantics(
-            label: 'Hledat cvik',
-            textField: true,
-            child: TextField(
-              autofocus: true,
-              style: const TextStyle(color: AppTheme.shellText),
-              decoration: InputDecoration(
-                hintText: 'Hledat cvik (např. bench, dřep, shyby)...',
-                hintStyle: const TextStyle(
-                  color: AppTheme.shellMuted,
-                  fontSize: 13,
-                ),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  color: AppTheme.cyanAccent,
-                ),
-                filled: true,
-                fillColor: AppTheme.shellBackground,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppTheme.shellBorder),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppTheme.shellBorder),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppTheme.cyanAccent),
-                ),
+          TextField(
+            autofocus: true,
+            style: const TextStyle(color: AppTheme.shellText),
+            decoration: InputDecoration(
+              labelText: 'Hledat cvik',
+              hintText: 'Hledat cvik (např. bench, dřep, shyby)...',
+              hintStyle: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 13,
               ),
-              onChanged: (val) {
-                _searchDebounce?.cancel();
-                if (val.isEmpty) {
-                  if (_searchQuery.isNotEmpty) {
-                    setState(() => _searchQuery = '');
-                  }
-                  return;
-                }
-                _searchDebounce = Timer(const Duration(milliseconds: 180), () {
-                  if (!mounted || val == _searchQuery) return;
-                  setState(() => _searchQuery = val);
-                });
-              },
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppTheme.cyanAccent,
+              ),
+              filled: true,
+              fillColor: AppTheme.shellBackground,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppTheme.shellBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppTheme.shellBorder),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppTheme.cyanAccent),
+              ),
             ),
+            onChanged: (val) {
+              _searchDebounce?.cancel();
+              if (val.isEmpty) {
+                if (_searchQuery.isNotEmpty) {
+                  setState(() => _searchQuery = '');
+                }
+                return;
+              }
+              _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+                if (!mounted || val == _searchQuery) return;
+                setState(() => _searchQuery = val);
+              });
+            },
           ),
           const SizedBox(height: 12),
           Expanded(

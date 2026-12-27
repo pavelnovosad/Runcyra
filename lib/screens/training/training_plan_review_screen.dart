@@ -3,6 +3,7 @@ import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:intl/intl.dart';
 
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../models/training/structured_interval_models.dart';
 import '../../models/training/training_plan_scan_models.dart';
 import '../../models/training_plan.dart';
@@ -646,109 +647,123 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
   void _showRawOcrEditModal() {
     HapticService.medium();
     final textController = TextEditingController(text: _plan.rawOcrText);
+    String? errorText;
 
     showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: EdgeInsets.only(
-          top: 16,
-          left: 20,
-          right: 20,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-        ),
-        decoration: const BoxDecoration(
-          color: AppTheme.shellSurface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(top: BorderSide(color: AppTheme.shellBorder)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.shellMuted.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Container(
+          padding: EdgeInsets.only(
+            top: 16,
+            left: 20,
+            right: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          decoration: const BoxDecoration(
+            color: AppTheme.shellSurface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(top: BorderSide(color: AppTheme.shellBorder)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTheme.shellMuted.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Semantics(
-              header: true,
-              headingLevel: 2,
-              child: Text(
-                'Original scanned plan text'.tr(context),
-                style: TextStyle(
+              const SizedBox(height: 16),
+              Semantics(
+                header: true,
+                headingLevel: 2,
+                child: Text(
+                  'Original scanned plan text'.tr(context),
+                  style: TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'You can fix OCR errors from the photo and re-analyze the plan.'
+                    .tr(context),
+                style: TextStyle(color: AppTheme.shellMuted, fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: textController,
+                maxLines: 9,
+                style: const TextStyle(
                   color: AppTheme.shellText,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                  fontFamily: 'monospace',
                 ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'You can fix OCR errors from the photo and re-analyze the plan.'
-                  .tr(context),
-              style: TextStyle(color: AppTheme.shellMuted, fontSize: 12),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: textController,
-              maxLines: 9,
-              style: const TextStyle(
-                color: AppTheme.shellText,
-                fontSize: 13,
-                fontFamily: 'monospace',
-              ),
-              decoration: InputDecoration(
-                labelText: 'Plan text'.tr(context),
-                filled: true,
-                fillColor: AppTheme.shellBackground,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                decoration: InputDecoration(
+                  labelText: 'Plan text'.tr(ctx),
+                  errorText: errorText,
+                  filled: true,
+                  fillColor: AppTheme.shellBackground,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
+                onChanged: (_) {
+                  if (errorText != null) {
+                    setSheetState(() => errorText = null);
+                  }
+                },
               ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.cyanAccent,
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.cyanAccent,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(
+                  'Re-analyze and recalculate'.tr(ctx),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                onPressed: () {
+                  final updatedRaw = textController.text.trim();
+                  if (updatedRaw.isEmpty) {
+                    final msg = 'Please enter plan text.'.tr(ctx);
+                    setSheetState(() => errorText = msg);
+                    AccessibilityAnnouncer.announce(ctx, msg);
+                    return;
+                  }
+
+                  final reParsed = _parser.parse(
+                    updatedRaw,
+                    specialization: _plan.specialization,
+                    startDate: _plan.startDate,
+                    planTitle: _plan.title,
+                  );
+
+                  setState(() {
+                    _plan = reParsed;
+                  });
+
+                  Navigator.of(ctx).pop();
+                  HapticService.success();
+                },
               ),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: Text(
-                'Re-analyze and recalculate'.tr(context),
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              onPressed: () {
-                final updatedRaw = textController.text.trim();
-                if (updatedRaw.isEmpty) return;
-
-                final reParsed = _parser.parse(
-                  updatedRaw,
-                  specialization: _plan.specialization,
-                  startDate: _plan.startDate,
-                  planTitle: _plan.title,
-                );
-
-                setState(() {
-                  _plan = reParsed;
-                });
-
-                Navigator.of(ctx).pop();
-                HapticService.success();
-              },
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -756,55 +771,72 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
 
   void _showEditPlanTitleDialog() {
     final titleController = TextEditingController(text: _plan.title);
+    String? errorText;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.shellSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Text(
-          'Rename plan'.tr(context),
-          style: TextStyle(
-            color: AppTheme.shellText,
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.shellSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
           ),
-        ),
-        content: TextField(
-          controller: titleController,
-          autofocus: true,
-          style: const TextStyle(color: AppTheme.shellText),
-          decoration: InputDecoration(
-            labelText: 'Plan title'.tr(context),
-            filled: true,
-            fillColor: AppTheme.shellBackground,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Cancel'.tr(context),
-              style: TextStyle(color: AppTheme.shellMuted),
+          title: Text(
+            'Rename plan'.tr(ctx),
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
             ),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.cyanAccent,
-              foregroundColor: Colors.black,
+          content: TextField(
+            controller: titleController,
+            autofocus: true,
+            style: const TextStyle(color: AppTheme.shellText),
+            decoration: InputDecoration(
+              labelText: 'Plan title'.tr(ctx),
+              errorText: errorText,
+              filled: true,
+              fillColor: AppTheme.shellBackground,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
-            onPressed: () {
-              final newTitle = titleController.text.trim();
-              if (newTitle.isNotEmpty) {
+            onChanged: (_) {
+              if (errorText != null) {
+                setDialogState(() => errorText = null);
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(
+                'Cancel'.tr(ctx),
+                style: const TextStyle(color: AppTheme.shellMuted),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.cyanAccent,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () {
+                final newTitle = titleController.text.trim();
+                if (newTitle.isEmpty) {
+                  final msg = 'Please enter a plan title.'.tr(ctx);
+                  setDialogState(() => errorText = msg);
+                  AccessibilityAnnouncer.announce(ctx, msg);
+                  return;
+                }
                 setState(() {
                   _plan = _plan.copyWith(title: newTitle);
                 });
-              }
-              Navigator.of(ctx).pop();
-            },
-            child: Text('Save'.tr(context)),
-          ),
-        ],
+                Navigator.of(ctx).pop();
+              },
+              child: Text('Save'.tr(ctx)),
+            ),
+          ],
+        ),
       ),
     );
   }

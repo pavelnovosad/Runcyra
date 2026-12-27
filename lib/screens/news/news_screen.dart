@@ -145,9 +145,11 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Future<void> _shareArticle(NewsArticle article) async {
-    await Share.share(
-      '${article.title}\n${article.link}',
-      subject: article.title,
+    await SharePlus.instance.share(
+      ShareParams(
+        text: '${article.title}\n${article.link}',
+        subject: article.title,
+      ),
     );
   }
 
@@ -618,44 +620,38 @@ class _NewsScreenState extends State<NewsScreen> {
               ),
             ],
             const SizedBox(height: 16),
-            Semantics(
-              label: 'Search headlines, publishers, or topics'.tr(),
-              textField: true,
-              child: TextField(
-                controller: _searchController,
-                onChanged: _onSearchChanged,
-                style: const TextStyle(color: Colors.white),
-                cursorColor: Colors.white,
-                decoration: InputDecoration(
-                  hintText: 'Search headlines, publishers, or topics'.tr(),
-                  hintStyle: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.62),
+            TextField(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+              style: const TextStyle(color: Colors.white),
+              cursorColor: Colors.white,
+              decoration: InputDecoration(
+                labelText: 'Search headlines, publishers, or topics'.tr(),
+                hintText: 'Search headlines, publishers, or topics'.tr(),
+                hintStyle: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.62),
+                ),
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: Colors.white.withValues(alpha: 0.8),
+                ),
+                filled: true,
+                fillColor: Colors.white.withValues(alpha: 0.10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.08),
                   ),
-                  prefixIcon: Icon(
-                    Icons.search,
-                    color: Colors.white.withValues(alpha: 0.8),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.08),
                   ),
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.10),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(
-                      color: Colors.white,
-                      width: 1.2,
-                    ),
-                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: const BorderSide(color: Colors.white, width: 1.2),
                 ),
               ),
             ),

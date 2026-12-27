@@ -3686,25 +3686,26 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     SavedRoute route,
   ) async {
     final controller = TextEditingController(text: route.name);
+    String? errorText;
     try {
       final newName = await showDialog<String>(
         context: context,
-        builder: (dialogCtx) => AlertDialog(
-          backgroundColor: Colors.white,
-          title: Text(
-            'Rename route'.tr(dialogCtx),
-            style: const TextStyle(color: Color(0xFF1C1C1E)),
-          ),
-          content: Semantics(
-            label: 'Route name'.tr(dialogCtx),
-            textField: true,
-            child: TextField(
+        builder: (dialogCtx) => StatefulBuilder(
+          builder: (dialogCtx, setDialogState) => AlertDialog(
+            backgroundColor: Colors.white,
+            title: Text(
+              'Rename route'.tr(dialogCtx),
+              style: const TextStyle(color: Color(0xFF1C1C1E)),
+            ),
+            content: TextField(
               controller: controller,
               autofocus: true,
               style: const TextStyle(color: Color(0xFF1C1C1E)),
               decoration: InputDecoration(
+                labelText: 'Route name'.tr(dialogCtx),
                 hintText: 'Route name'.tr(dialogCtx),
                 hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                errorText: errorText,
                 filled: true,
                 fillColor: const Color(0xFFF2F2F7),
                 border: OutlineInputBorder(
@@ -3712,28 +3713,41 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   borderSide: BorderSide.none,
                 ),
               ),
+              onChanged: (_) {
+                if (errorText != null) {
+                  setDialogState(() => errorText = null);
+                }
+              },
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: Text(
-                'Cancel'.tr(dialogCtx),
-                style: const TextStyle(color: Color(0xFF6C6C70)),
-              ),
-            ),
-            TextButton(
-              onPressed: () =>
-                  Navigator.of(dialogCtx).pop(controller.text.trim()),
-              child: Text(
-                'Save'.tr(dialogCtx),
-                style: const TextStyle(
-                  color: Color(0xFF38BDF8),
-                  fontWeight: FontWeight.w700,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(),
+                child: Text(
+                  'Cancel'.tr(dialogCtx),
+                  style: const TextStyle(color: Color(0xFF6C6C70)),
                 ),
               ),
-            ),
-          ],
+              TextButton(
+                onPressed: () {
+                  final trimmed = controller.text.trim();
+                  if (trimmed.isEmpty) {
+                    final msg = 'Please enter a route name.'.tr(dialogCtx);
+                    setDialogState(() => errorText = msg);
+                    AccessibilityAnnouncer.announce(dialogCtx, msg);
+                    return;
+                  }
+                  Navigator.of(dialogCtx).pop(trimmed);
+                },
+                child: Text(
+                  'Save'.tr(dialogCtx),
+                  style: const TextStyle(
+                    color: Color(0xFF38BDF8),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
       if (newName == null || newName.trim().isEmpty) return null;
@@ -3757,16 +3771,20 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       await gpxFile.writeAsString(gpxXml, flush: true);
 
       try {
-        await Share.shareXFiles(
-          <XFile>[XFile(gpxFile.path, mimeType: 'application/gpx+xml')],
-          subject: 'GPX route: {name}'.trWith({'name': route.name}),
-          text: 'Route export {name} ({dist}) from RUNCYRA.'.trWith({
-            'name': route.name,
-            'dist': UnitPreferencesService.instance.formatDistance(
-              route.distanceKm,
-              decimals: 1,
-            ),
-          }),
+        await SharePlus.instance.share(
+          ShareParams(
+            files: <XFile>[
+              XFile(gpxFile.path, mimeType: 'application/gpx+xml'),
+            ],
+            subject: 'GPX route: {name}'.trWith({'name': route.name}),
+            text: 'Route export {name} ({dist}) from RUNCYRA.'.trWith({
+              'name': route.name,
+              'dist': UnitPreferencesService.instance.formatDistance(
+                route.distanceKm,
+                decimals: 1,
+              ),
+            }),
+          ),
         );
       } finally {
         try {

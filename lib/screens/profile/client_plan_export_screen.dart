@@ -362,7 +362,9 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
   Future<void> _sharePlan() async {
     final snapshot = _snapshot;
     if (snapshot == null) return;
-    await Share.share(snapshot.shareText, subject: snapshot.headerTitle);
+    await SharePlus.instance.share(
+      ShareParams(text: snapshot.shareText, subject: snapshot.headerTitle),
+    );
   }
 
   void _openCommitment() {

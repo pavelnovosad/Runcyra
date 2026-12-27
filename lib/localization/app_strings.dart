@@ -2112,6 +2112,372 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Zvol správný tah až ve chvíli, kdy si to načasování zaslouží.',
       'Clear': 'Vymazat',
+      'Tonicity: {value}': 'Tonicita: {value}',
+      'ISOTONIC': 'ISOTONICKÝ',
+      'HYPERTONIC': 'HYPERTONICKÝ',
+      'HYPERTONIC (RETAINS WATER IN STOMACH)':
+          'HYPERTONICKÝ (ZADRŽUJE VODU V ŽALUDKU)',
+      'ISOTONIC (FAST ABSORPTION)': 'ISOTONICKÝ (RYCHLÉ VSTŘEBÁVÁNÍ)',
+      'HYPOTONIC (RAPID HYDRATION)': 'HYPOTONICKÝ (BLESKOVÁ HYDRATACE)',
+      'Carbs absorbed! Glucose is rising and muscle glycogen is replenishing.':
+          'Sacharidy absorbovány! Glukóza stoupá a glykogen se doplňuje.',
+      'Guild Feast activated. Glycogen synthesis rate boosted by 15%!':
+          'Cechovní hostina aktivována. Syntéza glykogenu zvýšena o 15 %!',
+      'CGM Metabolic Pacing': 'CGM metabolické tempo',
+      'LIVE CGM GLUCOSE STREAM (DEXCOM LINK)':
+          'LIVE CGM GLUKÓZOVÝ STREAM (DEXCOM LINK)',
+      'Track glycemic status in real time. Sensors monitor glycogen depletion, gastric emptying, and GI risk.':
+          'Sleduj glykemii v reálném čase, zásoby glykogenu a riziko žaludečních potíží.',
+      'WARNING: GLYCOGEN DEPLETION!': 'VAROVÁNÍ: DEPLECE GLYKOGENU!',
+      'Muscle glycogen stores are critically low. Risk of sudden pace drop. Recommend 40 g carbohydrates.':
+          'Zásoby glykogenu kriticky klesají. Doporučujeme 40 g sacharidů.',
+      'Blood sugar is low. Glycemic curve shows signs of depletion.':
+          'Hladina cukru je nízko. Známky vyčerpání.',
+      'Glucose corridor is stable. Metabolic fueling is optimal.':
+          'Glukózový koridor je stabilní. Spalování probíhá optimálně.',
+      'FAT BURN': 'SPALOVÁNÍ TUKŮ',
+      'GI DISTRESS RISK INDEX': 'INDEX ŽALUDEČNÍHO RIZIKA (GI)',
+      'Estimates cramp and GI permeability risk from impact load, dehydration, and your previous meal.':
+          'Odhaduje riziko křečí podle otřesů, dehydratace a předchozího jídla.',
+      'Impact intensity (G-Force):': 'Intenzita otřesů (G-Force):',
+      'Body dehydration:': 'Dehydratace těla:',
+      'Previous meal type:': 'Typ posledního jídla:',
+      'GI distress risk:': 'Riziko žaludečních potíží:',
+      'WARNING: GI ischemia risk! Long run combined with dehydration and impact threatens digestion. Slow down and hydrate with electrolytes.':
+          'VAROVÁNÍ: Riziko střevní ischémie! Zpomalte a doplňte chladnou vodu s elektrolyty.',
+      'Calculate SGLT1 (glucose) and GLUT5 (fructose) transporter capacity for optimal absorption without gastric distress.':
+          'Spočítej kapacitu transportérů SGLT1 a GLUT5 pro optimální vstřebávání.',
+      'Target carb intake:': 'Cílový příjem sacharidů:',
+      'Glucose : Fructose ratio:': 'Poměr Glukóza : Fruktóza:',
+      'RATIO 2 : 1': 'POMĚR 2 : 1',
+      'RATIO 1 : 0.8': 'POMĚR 1 : 0.8',
+      'Absorbable amount (Max):': 'Vstřebatelné množství (Max):',
+      'Caution! You exceeded max SGLT1/GLUT5 transport capacity. Excess carbs may cause GI cramping.':
+          'Pozor! Překročil jsi kapacitu SGLT1/GLUT5. Nadbytečné sacharidy mohou způsobit křeče.',
+      'Drink osmolarity:': 'Osmolarita nápoje:',
+      'Carbohydrate grams:': 'Gramy sacharidů:',
+      'GASTRIC DIGESTION': 'TRÁVENÍ JÍDLA (GASTRIC)',
+      'DIGESTED': 'STRÁVENO',
+      'Counting down. Tap to pause.': 'Odpočítává se. Klikni pro pauzu.',
+      'Paused. Tap to resume.': 'Pozastaveno. Klikni pro pokračování.',
+      'ANABOLIC CARB WINDOW': 'ANABOLICKÉ SACHARIDOVÉ OKNO',
+      'CLOSED': 'ZAVŘENO',
+      'Optimal 30-min post-run window for 3:1 glycogen recovery.':
+          'Optimální 30min okno po běhu pro obnovu glykogenu 3:1.',
+      'GUT TRAINING PROTOCOL': 'GUT TRAINING PROTOKOL',
+      'Progressively train your gut for higher carb intake. Ultra-distance target is up to 90 g/h.':
+          'Postupně adaptuj žaludek na vyšší dávky sacharidů až 90 g/hod.',
+      'Current training week:': 'Aktuální tréninkový týden:',
+      'Current training week': 'Aktuální tréninkový týden',
+      'Week 1-2 (Target 60 g/h)': 'Týden 1–2 (Cíl 60 g/h)',
+      'Week 3-4 (Target 75 g/h)': 'Týden 3–4 (Cíl 75 g/h)',
+      'Week 5-6+ (Target 90 g/h)': 'Týden 5–6+ (Cíl 90 g/h)',
+      'Gut adaptation tasks this week:':
+          'Úkoly pro adaptaci žaludku tento týden:',
+      'Increase fluid intake during 90-min+ runs by 150 ml.':
+          'Zvyšte příjem tekutin při bězích 90+ min o 150 ml.',
+      'Add a fructose gel twice weekly to train GLUT5.':
+          'Zařaďte 2× týdně gel s fruktózou pro trénink GLUT5.',
+      'Test the full dose of {target} g/h during a tempo run.':
+          'Otestujte plnou dávku {target} g/hod při tempovém běhu.',
+      'PRE-RACE DIET & REACTIVE HYPOGLYCEMIA':
+          'PŘEDZÁVODNÍ DIETA & REAKTIVNÍ HYPOGLYKÉMIE',
+      'Flag foods that cause bloating and avoid them 48 h before racing. Avoid simple sugars 15–45 min pre-start to prevent reactive drops.':
+          'Označte spouštěče nadýmání a vyvarujte se jich 48 h před závodem.',
+      'FODMAP trigger foods:': 'FODMAP rizikové potraviny:',
+      'Legumes': 'Luštěniny',
+      'REACTIVE HYPOGLYCEMIC DROP': 'REAKTIVNÍ HYPOGLYKÉMICKÝ PROPAD',
+      'Taking a gel 30 min pre-start spikes insulin and drops blood sugar once running starts. Fuel either 60+ min before or within 5 min of starting.':
+          'Gel 30 min před startem může způsobit prudký pád cukru po vyběhnutí.',
+      'GLUCOSE TREND (LAST 6 HOURS)': 'PRŮBĚH GLUKÓZY (POSLEDNÍCH 6 HODIN)',
+      'RUNNING NOW': 'TEĎ BĚŽÍŠ',
+      'GUILD FEAST (CARBO-LOADING)': 'CECHOVNÍ HOSTINA (CARBO-LOADING)',
+      'ACTIVE FEAST BONUS': 'AKTIVNÍ FEAST BONUS',
+      'Plan pre-race carb loading with your guild. Each contributor boosts glycogen storage rate and eases CNS fatigue.':
+          'Naplánujte předzávodní carbo-loading společně s klanem.',
+      'Active guild contributors: {count}':
+          'Aktivní klanoví přispěvatelé: {count}',
+      'Glycogen synthesis bonus: +{pct}%':
+          'Bonus k syntéze glykogenu: +{pct} %',
+      'ALREADY JOINED': 'UŽ SE ÚČASTNÍŠ',
+      'CONTRIBUTE TO FEAST': 'PŘISPĚT NA FEAST',
+      'LOG 40 G CARBS': 'ZAZNAMENAT 40 G SACHARIDŮ',
+      'Zone 1 (Rest)': 'Zóna 1 (Klid)',
+      'Zone 5 (Max)': 'Zóna 5 (Max)',
+      'AEROBIC (REST)': 'AEROBNÍ (KLID)',
+      'AEROBIC ZONE (FAT BURN - LT1)': 'AEROBNÍ ZÓNA (SPALOVÁNÍ TUKŮ - LT1)',
+      'TEMPO ENDURANCE (AEROBIC THRESHOLD)':
+          'TEMPOVÁ VYTRVALOST (AEROBNÍ PRÁH)',
+      'ANAEROBIC THRESHOLD (LACTATE ACCUMULATION - LT2)':
+          'ANAEROBNÍ PRÁH (KUMULACE LAKTÁTU - LT2)',
+      'MAXIMAL LACTATE ACIDOSIS ZONE': 'MAXIMÁLNÍ ACIDOVOLUČNÍ ZÓNA',
+      'DEEP INHALE (4s)': 'HLUBOKÝ NÁDECH (4s)',
+      'HOLD BREATH (4s)': 'ZÁDRŽ DECHU (4s)',
+      'SLOW EXHALE (4s)': 'POMALÝ VÝDECH (4s)',
+      'Breathing drill complete. Estimated cortisol and mental load decreased by 18%.':
+          'Dechové cvičení splněno. Kortizol a psychický tlak klesly o 18 %.',
+      'Metabolic Monitor': 'Metabolický monitor',
+      'LACTATE & CORTISOL SYSTEM (FLOWBIO LINK)':
+          'LAKTÁT & KORTIZOL SYSTÉM (FLOWBIO LINK)',
+      'Analyze lactate curve and cortisol levels from saliva or sweat using optical strip scanning or real-time modeling.':
+          'Analyzujte laktátovou křivku a hladinu kortizolu pomocí optického skeneru nebo modelování.',
+      'NO METABOLIC DIAGNOSTICS LOADED': 'NENÍ NAČTENA METABOLICKÁ DIAGNOSTIKA',
+      'Insert a test strip into the analyzer or scan it optically to compute your lactate curve and cortisol load.':
+          'Nasuňte testovací proužek do analyzátoru nebo jej oskenujte pro výpočet laktátu a kortizolu.',
+      'SCAN OPTICAL STRIP': 'OSKENOVAT OPTICKÝ PROUŽEK',
+      'ANALYZING BIO-STRIP CHROMATOGRAPHY...':
+          'ANALÝZA BIO-STRIP CHROMATOGRAFIE...',
+      'Spectral chromatic read: {pct}%':
+          'Spektrální chromatické načítání: {pct} %',
+      'REAL-TIME VALUE ESTIMATOR (MODELLED)':
+          'REAL-TIME ESTIMÁTOR HODNOT (MODEL)',
+      'Adjust sliders to simulate workout intensity and compute modeled metabolic and hormonal concentrations.':
+          'Uprav posuvníky pro simulaci intenzity zátěže a výpočet metabolických hodnot.',
+      'Simulated pace:': 'Simulované tempo:',
+      'Simulated heart rate:': 'Simulovaná tepová frekvence:',
+      'MUSCLE LACTATE': 'SVALOVÝ LAKTÁT',
+      'Below aerobic threshold.': 'Pod aerobním prahem.',
+      'Mild accumulation (LT1).': 'Lehká kumulace (LT1).',
+      'LT2 threshold exceeded.': 'Práh LT2 překročen.',
+      'Severe muscle acidosis.': 'Těžká acidóza svalů.',
+      'CORTISOL LEVEL': 'KORTIZOL V TĚLE',
+      'Normal CNS load.': 'Normální CNS zatížení.',
+      'Stress zone active.': 'Stresová zóna aktivní.',
+      'Impending catabolism.': 'Hrozící katabolismus.',
+      'RUNNER METABOLIC STATUS': 'METABOLICKÝ STAV BĚŽCE',
+      'NEW SCAN': 'NOVÝ SKEN',
+      'HORMONAL BALANCE & CNS OVERLOAD RISK':
+          'HORMONÁLNÍ BALANC & RIZIKO CNS PŘETÍŽENÍ',
+      'Cortisol spike risk:': 'Riziko kortizolového spiku:',
+      'Anabolic process (Recovery): {pct}%':
+          'Anabolický proces (Regenerace): {pct} %',
+      'Catabolic (Breakdown): {pct}%': 'Katabolický (Rozpad): {pct} %',
+      'WARNING: Catabolic state dominates. Risk of muscle breakdown and prolonged fatigue.':
+          'VAROVÁNÍ: Katabolický stav dominuje. Hrozí rozpad svalových vláken a únava.',
+      'STATUS: Body is in anabolic balance. Protein synthesis and recovery are optimal.':
+          'STAV: Tělo je v anabolické rovnováze. Regenerace funguje optimálně.',
+      'MUSCLE pH & LACTATE SHUTTLE EFFICIENCY':
+          'SVALOVÉ pH & EFEKTIVITA LACTATE SHUTTLE',
+      'Muscle pH:': 'Svalové pH:',
+      'pH recovery time:': 'Čas do zotavení pH:',
+      'pH STABILIZED': 'pH STABILIZOVÁNO',
+      'Lactate shuttle capacity (fuel):': 'Kapacita Lactate Shuttle (palivo):',
+      'Indicates how well the heart and slow-twitch fibers clear lactate from fast glycolytic fibers as secondary fuel.':
+          'Udává schopnost myokardu a pomalých vláken spalovat laktát jako sekundární palivo.',
+      'CORTISOL BREATHING BUFFER (CNS ADAPTER)':
+          'KORTIZOLOVÝ DECHOVÝ BUFFER (CNS)',
+      'Start a 4s inhale / 4s hold / 4s exhale drill right after intervals to engage parasympathetic recovery and reduce cortisol.':
+          'Spusťte dechové cvičení 4s nádech / 4s zádrž / 4s výdech ihned po intervalech.',
+      'Remaining: {sec} seconds': 'Zbývá: {sec} sekund',
+      'CANCEL DRILL': 'ZRUŠIT CVIČENÍ',
+      'START BREATHING BUFFER (45s)': 'SPUSTIT DECHOVÝ BUFFER (45s)',
+      'LACTATE CURVE & INTENSITY': 'LAKTÁTOVÁ KŘIVKA A INTENZITA',
+      'LT1 (Aerobic)': 'LT1 (Aerobní)',
+      'LT2 (Anaerobic)': 'LT2 (Anaerobní)',
+      'WEEKLY LACTATE STRESS TEST & ADRENAL STATUS':
+          'TÝDENNÍ LAKTÁTOVÝ TEST & ADRENAL STATUS',
+      'Weekly LT2 rightward shift:': 'Týdenní posun prahu LT2 vpravo:',
+      '+4.2% (Threshold speed gain)': '+4,2 % (Zvýšení prahové rychlosti)',
+      'Your lactate curve is shifting right, letting you produce more output and run faster at the same heart rate without acidosis.':
+          'Tvá laktátová křivka se posouvá doprava a umožňuje běžet rychleji bez acidózy.',
+      'Adrenal fatigue status:': 'Únava nadledvinek (Adrenal status):',
+      'LOW RISK (HPA OK)': 'NÍZKÉ RIZIKO (HPA OK)',
+      'No signs of adrenal exhaustion detected. Morning HRV and peak heart-rate capacity indicate healthy endocrine response.':
+          'Nebyly detekovány známky vyčerpání nadledvinek. Ranní HRV ukazuje zdravou odezvu.',
+      'CORTISOL-LOWERING NUTRITION PLAN': 'DIETNÍ PLÁN PRO POTLAČENÍ KORTIZOLU',
+      'Within 30 min post-run, refuel with 3:1 carbs to protein (e.g., 60 g carbs + 20 g whey) to blunt catabolic cortisol.':
+          'Do 30 min po doběhu doplňte sacharidy a proteiny v poměru 3:1.',
+      'RPG STATUS "LACTATE FLAME" ACTIVE!':
+          'RPG STATUS "LAKTÁTOVÝ PLAMEN" AKTIVNÍ!',
+      'You are right at lactate threshold. Your avatar gains a +20% fire-attack bonus in guild battles!':
+          'Běžíš na hranici laktátového prahu. Avatar získává +20 % bonus v cechovním souboji!',
+      'Lactate snapshot ({val} mmol/L) saved to your health record.':
+          'Laktátový snapshot ({val} mmol/L) uložen do zdravotní anamnézy.',
+      'SAVE DATA & UPDATE PLAN': 'ULOŽIT DATA A AKTUALIZOVAT PLÁN',
+      'Soberg Metabolic Shock': 'Søbergové metabolický šok',
+      'Maximum fat burning and brown fat activation':
+          'Maximální spalování tuků a aktivace hnědého tuku',
+      'Based on the Soberg principle (Dr. Susanna Soberg). Alternates hot Finnish sauna with an ice bath and always finishes cold to maximize thermogenic energy demand.':
+          'Založeno na Søbergově principu (Dr. Susanna Søberg). Protokol střídá horkou finskou saunu s ledovou lázní a končí vždy chladem.',
+      'UCP1 activation, thermogenesis, insulin sensitivity':
+          'UCP1 aktivace, termogeneze, inzulinová senzitivita',
+      'Dopamine +250%, metabolic rate +15%, recovery':
+          'Dopamin +250 %, zrychlení metabolismu o 15 %, regenerace',
+      'Finnish Sauna': 'Finská sauna',
+      'Cold Plunge': 'Ledový bazének',
+      'Cold Plunge (Finish)': 'Ledový bazének (zakončení)',
+      'Attia Cardiovascular Pumping': 'Attia kardiovaskulární pumping',
+      'Maximum vasodilation & vasoconstriction':
+          'Maximální vazodilatace a vazokonstrikce',
+      'Inspired by Dr. Peter Attia for cardiovascular health and growth hormone support. Alternates deep sauna vasodilation with ice-bath vasoconstriction across repeated cycles.':
+          'Inspirováno Dr. Peterem Attiou pro kardiovaskulární zdraví a růstový hormon. Střídá saunu a ledovou lázeň ve více cyklech.',
+      'Vascular elasticity, HSP70 proteins, growth hormone':
+          'Cévní elasticita, HSP70 proteiny, růstový hormon',
+      'Cardiovascular resilience, muscle protein synthesis':
+          'Kardiovaskulární odolnost, svalová proteosyntéza',
+      'Infrared/Finnish Sauna': 'Infra/Finská sauna',
+      'Ice Bath': 'Ledová lázeň',
+      'Active Recovery': 'Aktivní odpočinek',
+      'Huberman Dopamine Booster': 'Huberman dopaminový booster',
+      'Sustained dopamine and norepinephrine boost':
+          'Dlouhodobý dopaminový a noradrenalinový spike',
+      'Based on Dr. Andrew Huberman protocols. Deliberate uninterrupted cold-water exposure under 10 °C for a sustained dopamine elevation without a sharp crash.':
+          'Založeno na protokolech Dr. Andrewa Hubermana. Souvislá studená voda pod 10 °C pro stabilní nárůst dopaminu.',
+      'Mental clarity, 4+ hours of focus, cortisol modulation':
+          'Mentální jasnost, soustředění 4+ hodiny, regulace kortizolu',
+      'Adaptive Prep': 'Adaptivní příprava',
+      'Cold Plunge (Dopamine)': 'Ledový bazének (dopamin)',
+      'Natural Rewarm (Wim Hof)': 'Spontánní zahřátí (Wim Hof)',
+      'Custom Contrast Protocol': 'Vlastní kontrastní protokol',
+      'Fully customizable chrono-thermal cycle':
+          'Plně přizpůsobitelný chrono-termální cyklus',
+      'Manual contrast cycles tailored to an individual runner recovery plan.':
+          'Ruční nastavení kontrastních cyklů pro individuální regeneraci běžce.',
+      'Adjustable metabolic stress': 'Nastavitelný metabolický stres',
+      'Custom cold and heat cycle balance':
+          'Osobní nastavení cyklů chladu a tepla',
+      'Cold shower': 'Ledová sprcha',
+      'Inactive': 'Neaktivní',
+      'Inhale': 'Nádech',
+      'Hold (Full lungs)': 'Zádrž (plné plíce)',
+      'Exhale': 'Výdech',
+      'Hold (Empty lungs)': 'Zádrž (prázdné plíce)',
+      'Deep inhale': 'Hluboký nádech',
+      'Relaxed exhale': 'Uvolněný výdech',
+      'PHASE TRANSITION: {phase}': 'PŘECHOD DO NOVÉ FÁZE: {phase}',
+      'Target temperature: {temp} | Duration: {min} min':
+          'Cílová teplota: {temp} | Doba trvání: {min} min',
+      'SESSION COMPLETE!': 'TERAPIE DOKONČENA!',
+      'You completed the contrast session: {title}. Your body received a strong hormonal and cellular recovery stimulus.':
+          'Úspěšně jste dokončili kontrastní trénink: {title}. Vaše tělo obdrželo silný regenerační impuls.',
+      'ACHIEVED METRICS:': 'DOSAŽENÉ METRIKY:',
+      'Cold burn (BAT)': 'Spáleno chladem (BAT)',
+      'HSP70 protein synthesis': 'Syntéza HSP70 proteinů',
+      'Peak vasoconstriction': 'Maximální vazokonstrikce',
+      'Parasympathetic HRV rebound': 'Parasympatický HRV rebound',
+      'CLOSE & LOG TO JOURNAL': 'ZAVŘÍT A ZAPSAT DO DENÍKU',
+      'CORE TEMP': 'TEPLOTA JÁDRA',
+      'Organs and brain': 'Orgány a mozek',
+      'SKIN TEMP': 'TEPLOTA POKOŽKY',
+      'Peripheral skin layer': 'Periferní kožní film',
+      'Peripheral vasoconstriction': 'Zúžení periferních cév',
+      'Peripheral vasodilation': 'Rozšíření periferních cév',
+      'BROWN FAT (BAT)': 'HNĚDÝ TUK (BAT)',
+      'UCP1 thermogenic output': 'Termogenní výdej UCP1',
+      'Cellular myofibril repair': 'Buněčná oprava myofibril',
+      'SELECTED CONTRAST PROTOCOL:': 'ZVOLENÝ KONTRASTNÍ PROTOKOL:',
+      'Selected contrast protocol': 'Zvolený kontrastní protokol',
+      'TARGET PATHWAY / PHYSIOLOGY': 'DRÁHA CÍLE / FYZIOLOGIE',
+      'EXPECTED BENEFITS': 'VÝSLEDNÉ BENEFITY',
+      'ACTIVE PHASE ({index}/{total}):': 'AKTIVNÍ FÁZE ({index}/{total}):',
+      'TARGET: {temp}': 'CÍL: {temp}',
+      'CANCEL': 'ZRUŠIT',
+      'START CONTRAST PROGRAM': 'SPUSTIT KONTRASTNÍ PROGRAM',
+      'Guided breathing patterns to blunt initial cold shock, support the dive reflex, and steady your heart rate.':
+          'Cílené dechové vzorce pro potlačení chladového šoku a zklidnění srdečního tepu.',
+      'Breathing assistant starts automatically with the program':
+          'Dechový asistent se automaticky spustí spolu s programem',
+      'HEEL': 'PATA (Heel)',
+      'Interval phase progress': 'Průběh intervalové fáze',
+      'month': 'měsíc',
+      'Runner started workout (waiting to exit privacy zone)...':
+          'Běžec vyrazil na trénink (čeká se na opuštění bezpečné zóny)...',
+      'Privacy protection active': 'Ochrana soukromí aktivní',
+      '{label} sent!': '{label} odesláno!',
+      'Live tracking actions': 'Akce živého sledování',
+      'ideal': 'ideální',
+      'Compare with another workout': 'Porovnat s jiným tréninkem',
+      'You need at least one other workout in your log to compare.':
+          'Pro porovnání potřebuješ v deníku alespoň jeden další trénink.',
+      'The closest matching workouts are sorted at the top.':
+          'Nejbližší podobné tréninky jsou seřazeny nahoře.',
+      'Overlay save was cancelled.': 'Uložení overlaye bylo zrušeno.',
+      'Overlay sharing was cancelled.': 'Sdílení overlaye bylo zrušeno.',
+      'Overlay sharing failed: {error}':
+          'Sdílení overlaye se nepovedlo: {error}',
+      'Overlay is not ready yet.': 'Overlay ještě není připravený.',
+      'Failed to render PNG.': 'Nepodařilo se vyrenderovat PNG.',
+      'Overlay saved to Photos.': 'Overlay uložen do fotek.',
+      'Overlay saved to {path}': 'Overlay uložen do {path}',
+      'Download a PNG for the whole activity, route map, or a combined overlay with selected splits.':
+          'Stáhni si PNG pro celou aktivitu, mapu trasy nebo jeden společný overlay se zvolenými splity.',
+      'Light text': 'Světlý text',
+      'White': 'Bílá',
+      'Black': 'Černá',
+      'Font size': 'Velikost písma',
+      'Column count': 'Počet sloupců',
+      'Clean route overlay for sharing': 'Čistý route overlay pro sdílení',
+      'Turn the activity into a shareable story card for Instagram, WhatsApp, or camera roll.':
+          'Proměň aktivitu ve sdílitelnou story kartu pro Instagram, WhatsApp nebo camera roll.',
+      'Highly demanding endurance stimulus':
+          'Vysoce náročný vytrvalostní stimul',
+      'Optimal aerobic capacity development':
+          'Optimální rozvoj aerobní kapacity',
+      'Aerobic base maintenance': 'Udržovací aerobní základ',
+      'COMPLETED DISTANCE': 'DOKONČENÁ VZDÁLENOST',
+      'Moving time: {time}': 'Čistý čas: {time}',
+      'Total: {time}': 'Celkový: {time}',
+      'Best: {pace}': 'Nejlepší: {pace}',
+      'Even pace': 'Rovnoměrné tempo',
+      'Effort: {rpe}/10': 'Úsilí: {rpe}/10',
+      'Elevation gain': 'Nastoupáno',
+      'POWER': 'VÝKON',
+      'CADENCE & LOAD': 'KADENCE & ZÁTĚŽ',
+      'Cardiovascular load': 'Zátěž kardiovaskuláru',
+      'Recommended recovery: {hours} hours':
+          'Doporučená regenerace: {hours} hodin',
+      'BIOMECHANICS & GAIT ANALYSIS': 'BIOMECHANIKA & GAIT ANALÝZA',
+      'Biometric breakdown of ground contact time, vertical oscillation, and landing impact pressure based on your run.':
+          'Biometrický rozbor doby kontaktu se zemí, vertikální oscilace a zátěžového tlaku při dopadu na základě vašeho běhu.',
+      'MIDFOOT': 'STŘED (Midfoot)',
+      'FOREFOOT': 'ŠPIČKA (Forefoot)',
+      'GROUND CONTACT TIME (GCT)': 'KONTAKT SE ZEMÍ (GCT)',
+      'VERTICAL OSCILLATION': 'VERTIKÁLNÍ OSCILACE',
+      'Center-of-mass bounce height': 'Výška odrazu těžiště',
+      'FLIGHT RATIO': 'LETECKÝ POMĚR',
+      'Flight time vs stance time': 'Doba letu vůči opoře',
+      'Limb loading symmetry': 'Symetrie zatížení končetin',
+      'COACH BIOMECHANICAL ASSESSMENT': 'BIOMECHANICKÝ POSUDEK TRENÉRA',
+      'Heel-strike generates a sharp initial impact transient that travels through the knees and hips toward the spine, limiting elastic energy return. Shorten your stride slightly, raise cadence toward 176+ spm, and land closer under your center of mass for a smoother midfoot transition.':
+          'Dopad přes patu generuje vysokou okamžitou rázovou vlnu, která se šíří přes kolena a kyčle až do páteře. Zkraťte mírně krok, zvyšte kadenci na 176+ spm a dopadejte více pod těžiště.',
+      'Midfoot-strike is biomechanically the most efficient! It markedly lowers braking forces on landing and distributes impact evenly across the calf, Achilles tendon, and arch, maximizing stretch-shortening elastic recoil and conserving energy on longer runs.':
+          'Dopad přes střed chodidla je biomechanicky nejefektivnější! Snižuje brzdné síly, rovnoměrně rozkládá náraz a šetří energii při delších bězích.',
+      'Forefoot-strike is typical of sprinters and fast runners. It unloads the knees significantly but places high stress on the Achilles tendon and calves. On long runs it can cause early calf fatigue or cramping; maintain ankle mobility and balance load with stretching.':
+          'Dopad přes přední část chodidla ulevuje kolenům, ale klade vysoké nároky na achilovku a lýtka. Udržujte mobilitu kotníku a kompenzujte zátěž protahováním.',
+      'Export summary, route, and splits as PNG.':
+          'Export souhrnu, trasy a splitů do PNG.',
+      'Select at least one split': 'Vyber aspoň jeden split',
+      '{selected} of {total} splits in one PNG':
+          '{selected} z {total} splitů v jednom PNG',
+      'Select at least one split to export the split overlay.':
+          'Pro export split overlaye je potřeba vybrat alespoň jeden split.',
+      '{label} · {count} splits': '{label} · {count} splitů',
+      'METABOLIC PROFILE & VENTILATION': 'METABOLICKÝ PROFIL & VENTILACE',
+      'Insufficient data for threshold analysis':
+          'Nedostatek dat pro analýzu prahů',
+      'This run does not contain enough continuous heart rate and pace telemetry to reliably estimate virtual VT1/VT2 ventilatory thresholds and substrate oxidation.':
+          'Tento běh neobsahuje dostatek kontinuálních dat tepu a tempa pro odhad prahů VT1/VT2 a spalování substrátů.',
+      'Run graded VT1/VT2 metabolic test':
+          'Provést stupňovaný metabolický test VT1/VT2',
+      'Spiroergometry & Substrates': 'Spiroergometrie & Substráty',
+      'SUBSTRATE OXIDATION DURING RUN': 'SPALOVÁNÍ SUBSTRÁTŮ ZA BĚH',
+      '{grams} g fat': '{grams} g tuků',
+      'TIME IN VENTILATORY ZONES': 'ČAS VE VENTILAČNÍCH ZÓNÁCH',
+      'Mixed zone': 'Smíšená zóna',
+      'Glycolytic': 'Glykolytická',
+      'Workout text': 'Text tréninku',
+      'Please enter workout text.': 'Zadejte prosím text tréninku.',
+      'Please enter a name.': 'Zadejte prosím jméno.',
+      'Please enter a power value.': 'Zadejte prosím hodnotu výkonu.',
+      'Please enter a performance value.': 'Zadejte prosím hodnotu výkonu.',
+      'Please enter plan text.': 'Zadejte prosím text plánu.',
+      'Please enter a plan title.': 'Zadejte prosím název plánu.',
+      'Edit workout title': 'Upravit název tréninku',
+      'Workout title': 'Název tréninku',
+      'Please enter a workout title.': 'Zadejte prosím název tréninku.',
+      'Build name': 'Název sestavy',
+      'Please enter a build name.': 'Zadejte prosím název sestavy.',
+      'Please enter a route name.': 'Zadejte prosím název trasy.',
       'LOW STRESS': 'NÍZKÝ STRES',
       '📊 HRV biofeedback complete! Calibrated morning baseline: {ms} ms (High coherence).':
           '📊 HRV Biofeedback dokončen! Kalibrovaná ranní baseline: {ms} ms (Vysoká koherence).',
@@ -8191,6 +8557,363 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Wähle den richtigen Zug erst, wenn das Timing es verdient hat.',
       'Clear': 'Löschen',
+      'Tonicity: {value}': 'Tonizität: {value}',
+      'ISOTONIC': 'ISOTONISCH',
+      'HYPERTONIC': 'HYPERTONISCH',
+      'HYPERTONIC (RETAINS WATER IN STOMACH)':
+          'HYPERTONISCH (BINDET WASSER IM MAGEN)',
+      'ISOTONIC (FAST ABSORPTION)': 'ISOTONISCH (SCHNELLE AUFNAHME)',
+      'HYPOTONIC (RAPID HYDRATION)': 'HYPOTONISCH (SCHNELLE HYDRATION)',
+      'Carbs absorbed! Glucose is rising and muscle glycogen is replenishing.':
+          'Kohlenhydrate aufgenommen! Glykogen füllt sich auf.',
+      'Guild Feast activated. Glycogen synthesis rate boosted by 15%!':
+          'Gildenfest aktiv: Glykogensynthese +15 %!',
+      'CGM Metabolic Pacing': 'CGM-Stoffwechsel-Pacing',
+      'LIVE CGM GLUCOSE STREAM (DEXCOM LINK)':
+          'LIVE-CGM-GLUKOSESTREAM (DEXCOM LINK)',
+      'Track glycemic status in real time. Sensors monitor glycogen depletion, gastric emptying, and GI risk.':
+          'Verfolge Glukose, Glykogen und Magen-Darm-Risiko in Echtzeit.',
+      'WARNING: GLYCOGEN DEPLETION!': 'WARNUNG: GLYKOGENMANGEL!',
+      'Muscle glycogen stores are critically low. Risk of sudden pace drop. Recommend 40 g carbohydrates.':
+          'Glykogenspeicher kritisch niedrig. 40 g Kohlenhydrate empfohlen.',
+      'Blood sugar is low. Glycemic curve shows signs of depletion.':
+          'Blutzucker niedrig. Anzeichen von Erschöpfung.',
+      'Glucose corridor is stable. Metabolic fueling is optimal.':
+          'Glukosebereich stabil. Stoffwechsel optimal.',
+      'FAT BURN': 'FETTVERBRENNUNG',
+      'GI DISTRESS RISK INDEX': 'MAGEN-DARM-RISIKOINDEX',
+      'Estimates cramp and GI permeability risk from impact load, dehydration, and your previous meal.':
+          'Schätzt Krampf- und GI-Risiko aus Stoßbelastung, Dehydration und Mahlzeit.',
+      'Impact intensity (G-Force):': 'Stoßintensität (G-Force):',
+      'Body dehydration:': 'Dehydration:',
+      'Previous meal type:': 'Letzte Mahlzeit:',
+      'GI distress risk:': 'GI-Beschwerderisiko:',
+      'WARNING: GI ischemia risk! Long run combined with dehydration and impact threatens digestion. Slow down and hydrate with electrolytes.':
+          'WARNUNG: Risiko für GI-Ischämie! Langsamer laufen und Elektrolyte trinken.',
+      'Calculate SGLT1 (glucose) and GLUT5 (fructose) transporter capacity for optimal absorption without gastric distress.':
+          'Berechne SGLT1- und GLUT5-Kapazität für optimale Aufnahme.',
+      'Target carb intake:': 'Ziel-Kohlenhydrate:',
+      'Glucose : Fructose ratio:': 'Glukose : Fruktose:',
+      'RATIO 2 : 1': 'VERHÄLTNIS 2 : 1',
+      'RATIO 1 : 0.8': 'VERHÄLTNIS 1 : 0.8',
+      'Absorbable amount (Max):': 'Aufnehmbare Menge (Max):',
+      'Caution! You exceeded max SGLT1/GLUT5 transport capacity. Excess carbs may cause GI cramping.':
+          'Achtung: SGLT1/GLUT5-Kapazität überschritten.',
+      'Drink osmolarity:': 'Getränke-Osmolarität:',
+      'Carbohydrate grams:': 'Gramm Kohlenhydrate:',
+      'GASTRIC DIGESTION': 'MAGENVERDAUUNG',
+      'DIGESTED': 'VERDAUT',
+      'Counting down. Tap to pause.': 'Läuft. Tippen zum Pausieren.',
+      'Paused. Tap to resume.': 'Pausiert. Tippen zum Fortsetzen.',
+      'ANABOLIC CARB WINDOW': 'ANABOLES KOHLENHYDRATFENSTER',
+      'CLOSED': 'GESCHLOSSEN',
+      'Optimal 30-min post-run window for 3:1 glycogen recovery.':
+          'Optimales 30-Min.-Fenster nach dem Lauf (3:1).',
+      'GUT TRAINING PROTOCOL': 'DARM-TRAINING-PROTOKOLL',
+      'Progressively train your gut for higher carb intake. Ultra-distance target is up to 90 g/h.':
+          'Trainiere schrittweise bis zu 90 g/h Kohlenhydrate.',
+      'Current training week:': 'Aktuelle Trainingswoche:',
+      'Current training week': 'Aktuelle Trainingswoche',
+      'Week 1-2 (Target 60 g/h)': 'Woche 1–2 (Ziel 60 g/h)',
+      'Week 3-4 (Target 75 g/h)': 'Woche 3–4 (Ziel 75 g/h)',
+      'Week 5-6+ (Target 90 g/h)': 'Woche 5–6+ (Ziel 90 g/h)',
+      'Gut adaptation tasks this week:': 'Aufgaben für diese Woche:',
+      'Increase fluid intake during 90-min+ runs by 150 ml.':
+          'Flüssigkeit bei 90+-Min.-Läufen um 150 ml erhöhen.',
+      'Add a fructose gel twice weekly to train GLUT5.':
+          '2× pro Woche Fruktosgel für GLUT5 testen.',
+      'Test the full dose of {target} g/h during a tempo run.':
+          'Teste {target} g/h bei einem Tempolauf.',
+      'PRE-RACE DIET & REACTIVE HYPOGLYCEMIA':
+          'VORWETTKAMPF-DIÄT & HYPOGLYKÄMIE',
+      'Flag foods that cause bloating and avoid them 48 h before racing. Avoid simple sugars 15–45 min pre-start to prevent reactive drops.':
+          'Markiere blähende Lebensmittel und meide sie 48 h vorher.',
+      'FODMAP trigger foods:': 'FODMAP-Auslöser:',
+      'Legumes': 'Hülsenfrüchte',
+      'REACTIVE HYPOGLYCEMIC DROP': 'REAKTIVER BLUTZUCKERABFALL',
+      'Taking a gel 30 min pre-start spikes insulin and drops blood sugar once running starts. Fuel either 60+ min before or within 5 min of starting.':
+          'Ein Gel 30 Min. vor dem Start kann den Blutzucker abstürzen lassen.',
+      'GLUCOSE TREND (LAST 6 HOURS)': 'GLUKOSEVERLAUF (LETZTE 6 STD.)',
+      'RUNNING NOW': 'LÄUFST GERADE',
+      'GUILD FEAST (CARBO-LOADING)': 'GILDENFEST (CARBO-LOADING)',
+      'ACTIVE FEAST BONUS': 'AKTIVER FEST-BONUS',
+      'Plan pre-race carb loading with your guild. Each contributor boosts glycogen storage rate and eases CNS fatigue.':
+          'Plane Carbo-Loading gemeinsam mit deiner Gilde.',
+      'Active guild contributors: {count}': 'Aktive Gilden-Beiträge: {count}',
+      'Glycogen synthesis bonus: +{pct}%': 'Glykogensynthese-Bonus: +{pct} %',
+      'ALREADY JOINED': 'BEREITS DABEI',
+      'CONTRIBUTE TO FEAST': 'ZUM FEST BEITRAGEN',
+      'LOG 40 G CARBS': '40 G KOHLENHYDRATE LOGGEN',
+      'Zone 1 (Rest)': 'Zone 1 (Ruhe)',
+      'Zone 5 (Max)': 'Zone 5 (Max)',
+      'AEROBIC (REST)': 'AEROB (RUHE)',
+      'AEROBIC ZONE (FAT BURN - LT1)': 'AEROBE ZONE (FETTVERBRENNUNG - LT1)',
+      'TEMPO ENDURANCE (AEROBIC THRESHOLD)': 'TEMPOAUSDAUER (AEROBE SCHWELLE)',
+      'ANAEROBIC THRESHOLD (LACTATE ACCUMULATION - LT2)':
+          'ANAEROBE SCHWELLE (LAKTAT - LT2)',
+      'MAXIMAL LACTATE ACIDOSIS ZONE': 'MAXIMALE LAKTAT-AZIDOSE-ZONE',
+      'DEEP INHALE (4s)': 'TIEF EINATMEN (4s)',
+      'HOLD BREATH (4s)': 'ATEM ANHALTEN (4s)',
+      'SLOW EXHALE (4s)': 'LANGSAM AUSATMEN (4s)',
+      'Breathing drill complete. Estimated cortisol and mental load decreased by 18%.':
+          'Atemübung abgeschlossen. Geschätztes Kortisol sank um 18 %.',
+      'Metabolic Monitor': 'Stoffwechsel-Monitor',
+      'LACTATE & CORTISOL SYSTEM (FLOWBIO LINK)':
+          'LAKTAT- & KORTISOLSYSTEM (FLOWBIO LINK)',
+      'Analyze lactate curve and cortisol levels from saliva or sweat using optical strip scanning or real-time modeling.':
+          'Analysiere Laktatkurve und Kortisol per Teststreifen-Scan oder Modellierung.',
+      'NO METABOLIC DIAGNOSTICS LOADED': 'KEINE STOFFWECHSELDIAGNOSTIK GELADEN',
+      'Insert a test strip into the analyzer or scan it optically to compute your lactate curve and cortisol load.':
+          'Teststreifen einsetzen oder optisch scannen, um Laktat und Kortisol zu berechnen.',
+      'SCAN OPTICAL STRIP': 'OPTISCHEN STREIFEN SCANNEN',
+      'ANALYZING BIO-STRIP CHROMATOGRAPHY...':
+          'ANALYSE DER TESTSTREIFEN-CHROMATOGRAPHIE...',
+      'Spectral chromatic read: {pct}%': 'Spektrale Auswertung: {pct} %',
+      'REAL-TIME VALUE ESTIMATOR (MODELLED)': 'ECHTZEIT-SCHÄTZER (MODELLIERT)',
+      'Adjust sliders to simulate workout intensity and compute modeled metabolic and hormonal concentrations.':
+          'Regler anpassen, um Belastung und Stoffwechselwerte zu simulieren.',
+      'Simulated pace:': 'Simuliertes Tempo:',
+      'Simulated heart rate:': 'Simulierte Herzfrequenz:',
+      'MUSCLE LACTATE': 'MUSKELLAKTAT',
+      'Below aerobic threshold.': 'Unter der aeroben Schwelle.',
+      'Mild accumulation (LT1).': 'Leichte Akkumulation (LT1).',
+      'LT2 threshold exceeded.': 'LT2-Schwelle überschritten.',
+      'Severe muscle acidosis.': 'Starke Muskelazidose.',
+      'CORTISOL LEVEL': 'KORTISOLSPIEGEL',
+      'Normal CNS load.': 'Normale ZNS-Belastung.',
+      'Stress zone active.': 'Stresszone aktiv.',
+      'Impending catabolism.': 'Drohender Katabolismus.',
+      'RUNNER METABOLIC STATUS': 'STOFFWECHSELSTATUS',
+      'NEW SCAN': 'NEUER SCAN',
+      'HORMONAL BALANCE & CNS OVERLOAD RISK':
+          'HORMONBALANCE & ZNS-ÜBERLASTUNGSRISIKO',
+      'Cortisol spike risk:': 'Risiko eines Kortisol-Spikes:',
+      'Anabolic process (Recovery): {pct}%':
+          'Anaboler Prozess (Erholung): {pct} %',
+      'Catabolic (Breakdown): {pct}%': 'Katabolisch (Abbau): {pct} %',
+      'WARNING: Catabolic state dominates. Risk of muscle breakdown and prolonged fatigue.':
+          'WARNUNG: Kataboler Zustand dominiert. Risiko für Muskelabbau.',
+      'STATUS: Body is in anabolic balance. Protein synthesis and recovery are optimal.':
+          'STATUS: Anaboles Gleichgewicht. Erholung läuft optimal.',
+      'MUSCLE pH & LACTATE SHUTTLE EFFICIENCY': 'MUSKEL-pH & LAKTAT-SHUTTLE',
+      'Muscle pH:': 'Muskel-pH:',
+      'pH recovery time:': 'pH-Erholungszeit:',
+      'pH STABILIZED': 'pH STABILISIERT',
+      'Lactate shuttle capacity (fuel):': 'Laktat-Shuttle-Kapazität:',
+      'Indicates how well the heart and slow-twitch fibers clear lactate from fast glycolytic fibers as secondary fuel.':
+          'Zeigt, wie gut Herz und langsame Fasern Laktat als Treibstoff nutzen.',
+      'CORTISOL BREATHING BUFFER (CNS ADAPTER)': 'KORTISOL-ATEMPUFFER (ZNS)',
+      'Start a 4s inhale / 4s hold / 4s exhale drill right after intervals to engage parasympathetic recovery and reduce cortisol.':
+          'Starte 4s Einatmen / Halten / Ausatmen direkt nach Intervallen.',
+      'Remaining: {sec} seconds': 'Verbleibend: {sec} Sekunden',
+      'CANCEL DRILL': 'ÜBUNG ABBRECHEN',
+      'START BREATHING BUFFER (45s)': 'ATEMPUFFER STARTEN (45s)',
+      'LACTATE CURVE & INTENSITY': 'LAKTATKURVE & INTENSITÄT',
+      'LT1 (Aerobic)': 'LT1 (Aerob)',
+      'LT2 (Anaerobic)': 'LT2 (Anaerob)',
+      'WEEKLY LACTATE STRESS TEST & ADRENAL STATUS':
+          'WÖCHENTLICHER LAKTATTEST & NEBENNIERE',
+      'Weekly LT2 rightward shift:': 'Wöchentliche LT2-Verschiebung:',
+      '+4.2% (Threshold speed gain)': '+4,2 % (Schwellentempo-Gewinn)',
+      'Your lactate curve is shifting right, letting you produce more output and run faster at the same heart rate without acidosis.':
+          'Deine Laktatkurve verschiebt sich nach rechts für höheres Tempo ohne Azidose.',
+      'Adrenal fatigue status:': 'Nebennieren-Status:',
+      'LOW RISK (HPA OK)': 'GERINGES RISIKO (HPA OK)',
+      'No signs of adrenal exhaustion detected. Morning HRV and peak heart-rate capacity indicate healthy endocrine response.':
+          'Keine Anzeichen von Erschöpfung; morgendliche HRV zeigt gesunde Reaktion.',
+      'CORTISOL-LOWERING NUTRITION PLAN': 'ERNÄHRUNGSPLAN GEGEN KORTISOL',
+      'Within 30 min post-run, refuel with 3:1 carbs to protein (e.g., 60 g carbs + 20 g whey) to blunt catabolic cortisol.':
+          'Innerhalb von 30 Min. 3:1 Kohlenhydrate zu Protein auffüllen.',
+      'RPG STATUS "LACTATE FLAME" ACTIVE!': 'RPG-STATUS „LAKTATFLAMME“ AKTIV!',
+      'You are right at lactate threshold. Your avatar gains a +20% fire-attack bonus in guild battles!':
+          'Du läufst genau an der Schwelle: +20 % Feuerbonus in Gildenkämpfen!',
+      'Lactate snapshot ({val} mmol/L) saved to your health record.':
+          'Laktat-Snapshot ({val} mmol/L) gespeichert.',
+      'SAVE DATA & UPDATE PLAN': 'DATEN SPEICHERN & PLAN AKTUALISIEREN',
+      'Soberg Metabolic Shock': 'Søberg-Stoffwechselschock',
+      'Maximum fat burning and brown fat activation':
+          'Maximale Fettverbrennung und Aktivierung braunen Fetts',
+      'Based on the Soberg principle (Dr. Susanna Soberg). Alternates hot Finnish sauna with an ice bath and always finishes cold to maximize thermogenic energy demand.':
+          'Basierend auf dem Søberg-Prinzip: Finnische Sauna im Wechsel mit Eisbad, endet immer kalt.',
+      'UCP1 activation, thermogenesis, insulin sensitivity':
+          'UCP1-Aktivierung, Thermogenese, Insulinsensitivität',
+      'Dopamine +250%, metabolic rate +15%, recovery':
+          'Dopamin +250 %, Stoffwechsel +15 %, Erholung',
+      'Finnish Sauna': 'Finnische Sauna',
+      'Cold Plunge': 'Eisbad',
+      'Cold Plunge (Finish)': 'Eisbad (Abschluss)',
+      'Attia Cardiovascular Pumping': 'Attia Herz-Kreislauf-Pumpen',
+      'Maximum vasodilation & vasoconstriction':
+          'Maximale Vasodilatation & Vasokonstriktion',
+      'Inspired by Dr. Peter Attia for cardiovascular health and growth hormone support. Alternates deep sauna vasodilation with ice-bath vasoconstriction across repeated cycles.':
+          'Inspiriert von Dr. Peter Attia für Herz-Kreislauf-Gesundheit durch Sauna- und Eisbad-Zyklen.',
+      'Vascular elasticity, HSP70 proteins, growth hormone':
+          'Gefäßelastizität, HSP70-Proteine, Wachstumshormon',
+      'Cardiovascular resilience, muscle protein synthesis':
+          'Kardiovaskuläre Belastbarkeit, Muskelproteinsynthese',
+      'Infrared/Finnish Sauna': 'Infrarot-/Finnische Sauna',
+      'Ice Bath': 'Eisbad',
+      'Active Recovery': 'Aktive Erholung',
+      'Huberman Dopamine Booster': 'Huberman Dopamin-Booster',
+      'Sustained dopamine and norepinephrine boost':
+          'Anhaltender Dopamin- und Noradrenalin-Anstieg',
+      'Based on Dr. Andrew Huberman protocols. Deliberate uninterrupted cold-water exposure under 10 °C for a sustained dopamine elevation without a sharp crash.':
+          'Basierend auf Dr. Andrew Huberman: Kaltwasser unter 10 °C für stabilen Dopaminanstieg.',
+      'Mental clarity, 4+ hours of focus, cortisol modulation':
+          'Mentale Klarheit, 4+ Std. Fokus, Kortisol-Modulation',
+      'Adaptive Prep': 'Adaptive Vorbereitung',
+      'Cold Plunge (Dopamine)': 'Eisbad (Dopamin)',
+      'Natural Rewarm (Wim Hof)': 'Natürliches Aufwärmen (Wim Hof)',
+      'Custom Contrast Protocol': 'Eigenes Kontrastprotokoll',
+      'Fully customizable chrono-thermal cycle':
+          'Voll anpassbarer chronothermischer Zyklus',
+      'Manual contrast cycles tailored to an individual runner recovery plan.':
+          'Manuelle Kontrastzyklen für die individuelle Läufer-Erholung.',
+      'Adjustable metabolic stress': 'Anpassbarer Stoffwechselstress',
+      'Custom cold and heat cycle balance':
+          'Individuelle Kälte- und Wärmezyklen',
+      'Cold shower': 'Kalte Dusche',
+      'Inactive': 'Inaktiv',
+      'Inhale': 'Einatmen',
+      'Hold (Full lungs)': 'Halten (volle Lunge)',
+      'Exhale': 'Ausatmen',
+      'Hold (Empty lungs)': 'Halten (leere Lunge)',
+      'Deep inhale': 'Tief einatmen',
+      'Relaxed exhale': 'Entspannt ausatmen',
+      'PHASE TRANSITION: {phase}': 'PHASENWECHSEL: {phase}',
+      'Target temperature: {temp} | Duration: {min} min':
+          'Zieltemperatur: {temp} | Dauer: {min} min',
+      'SESSION COMPLETE!': 'EINHEIT ABGESCHLOSSEN!',
+      'You completed the contrast session: {title}. Your body received a strong hormonal and cellular recovery stimulus.':
+          'Du hast die Kontrasteinheit {title} abgeschlossen.',
+      'ACHIEVED METRICS:': 'ERREICHTE WERTE:',
+      'Cold burn (BAT)': 'Kälteverbrauch (BAT)',
+      'HSP70 protein synthesis': 'HSP70-Proteinsynthese',
+      'Peak vasoconstriction': 'Maximale Vasokonstriktion',
+      'Parasympathetic HRV rebound': 'Parasympathischer HRV-Rebound',
+      'CLOSE & LOG TO JOURNAL': 'SCHLIESSEN & PROTOKOLLIEREN',
+      'CORE TEMP': 'KERNTEMPERATUR',
+      'Organs and brain': 'Organe und Gehirn',
+      'SKIN TEMP': 'HAUTTEMPERATUR',
+      'Peripheral skin layer': 'Periphere Hautschicht',
+      'Peripheral vasoconstriction': 'Periphere Vasokonstriktion',
+      'Peripheral vasodilation': 'Periphere Vasodilatation',
+      'BROWN FAT (BAT)': 'BRAUNES FETT (BAT)',
+      'UCP1 thermogenic output': 'UCP1-Thermogenese',
+      'Cellular myofibril repair': 'Zelluläre Myofibrillen-Reparatur',
+      'SELECTED CONTRAST PROTOCOL:': 'GEWÄHLTES KONTRASTPROTOKOLL:',
+      'Selected contrast protocol': 'Gewähltes Kontrastprotokoll',
+      'TARGET PATHWAY / PHYSIOLOGY': 'ZIELPFAD / PHYSIOLOGIE',
+      'EXPECTED BENEFITS': 'ERWARTETE VORTEILE',
+      'ACTIVE PHASE ({index}/{total}):': 'AKTIVE PHASE ({index}/{total}):',
+      'TARGET: {temp}': 'ZIEL: {temp}',
+      'CANCEL': 'ABBRECHEN',
+      'START CONTRAST PROGRAM': 'KONTRASTPROGRAMM STARTEN',
+      'Guided breathing patterns to blunt initial cold shock, support the dive reflex, and steady your heart rate.':
+          'Geführte Atemmuster gegen Kälteschock und zur Beruhigung der Herzfrequenz.',
+      'Breathing assistant starts automatically with the program':
+          'Atemassistent startet automatisch mit dem Programm',
+      'HEEL': 'FERSE',
+      'Interval phase progress': 'Intervallphasen-Fortschritt',
+      'month': 'Monat',
+      'Runner started workout (waiting to exit privacy zone)...':
+          'Läufer hat das Training gestartet (wartet auf Verlassen der Privatzonen)...',
+      'Privacy protection active': 'Datenschutz aktiv',
+      '{label} sent!': '{label} gesendet!',
+      'Live tracking actions': 'Live-Tracking-Aktionen',
+      'ideal': 'ideal',
+      'Compare with another workout': 'Mit anderem Training vergleichen',
+      'You need at least one other workout in your log to compare.':
+          'Du brauchst mindestens ein weiteres Training zum Vergleichen.',
+      'The closest matching workouts are sorted at the top.':
+          'Die ähnlichsten Trainings stehen oben.',
+      'Overlay save was cancelled.': 'Speichern des Overlays abgebrochen.',
+      'Overlay sharing was cancelled.': 'Teilen des Overlays abgebrochen.',
+      'Overlay sharing failed: {error}':
+          'Teilen des Overlays fehlgeschlagen: {error}',
+      'Overlay is not ready yet.': 'Overlay ist noch nicht bereit.',
+      'Failed to render PNG.': 'PNG konnte nicht gerendert werden.',
+      'Overlay saved to Photos.': 'Overlay in Fotos gespeichert.',
+      'Overlay saved to {path}': 'Overlay gespeichert unter {path}',
+      'Download a PNG for the whole activity, route map, or a combined overlay with selected splits.':
+          'Lade ein PNG für die gesamte Aktivität, die Route oder ein Overlay mit gewählten Splits herunter.',
+      'Light text': 'Heller Text',
+      'White': 'Weiß',
+      'Black': 'Schwarz',
+      'Font size': 'Schriftgröße',
+      'Column count': 'Spaltenanzahl',
+      'Clean route overlay for sharing': 'Sauberes Routen-Overlay zum Teilen',
+      'Turn the activity into a shareable story card for Instagram, WhatsApp, or camera roll.':
+          'Verwandle die Aktivität in eine teilbare Story-Karte für Instagram, WhatsApp oder Fotos.',
+      'Highly demanding endurance stimulus':
+          'Sehr anspruchsvoller Ausdauerreiz',
+      'Optimal aerobic capacity development':
+          'Optimaler Aufbau der aeroben Kapazität',
+      'Aerobic base maintenance': 'Erhalt der aeroben Grundlage',
+      'COMPLETED DISTANCE': 'ZURÜCKGELEGTE DISTANZ',
+      'Moving time: {time}': 'Bewegungszeit: {time}',
+      'Total: {time}': 'Gesamt: {time}',
+      'Best: {pace}': 'Beste: {pace}',
+      'Even pace': 'Gleichmäßiges Tempo',
+      'Effort: {rpe}/10': 'Anstrengung: {rpe}/10',
+      'Elevation gain': 'Anstieg',
+      'POWER': 'LEISTUNG',
+      'CADENCE & LOAD': 'KADENZ & BELASTUNG',
+      'Cardiovascular load': 'Kardiovaskuläre Belastung',
+      'Recommended recovery: {hours} hours':
+          'Empfohlene Erholung: {hours} Stunden',
+      'BIOMECHANICS & GAIT ANALYSIS': 'BIOMECHANIK & LAUFANALYSE',
+      'Biometric breakdown of ground contact time, vertical oscillation, and landing impact pressure based on your run.':
+          'Biometrische Auswertung von Bodenkontaktzeit, vertikaler Oszillation und Aufprallbelastung.',
+      'MIDFOOT': 'MITTELFUSS',
+      'FOREFOOT': 'VORFUSS',
+      'GROUND CONTACT TIME (GCT)': 'BODENKONTAKTZEIT (GCT)',
+      'VERTICAL OSCILLATION': 'VERTIKALE OSZILLATION',
+      'Center-of-mass bounce height': 'Schwerpunkt-Hubhöhe',
+      'FLIGHT RATIO': 'FLUGVERHÄLTNIS',
+      'Flight time vs stance time': 'Flugzeit zu Standzeit',
+      'Limb loading symmetry': 'Symmetrie der Beinbelastung',
+      'COACH BIOMECHANICAL ASSESSMENT': 'BIOMECHANISCHE TRAINERBEWERTUNG',
+      'Heel-strike generates a sharp initial impact transient that travels through the knees and hips toward the spine, limiting elastic energy return. Shorten your stride slightly, raise cadence toward 176+ spm, and land closer under your center of mass for a smoother midfoot transition.':
+          'Fersenlauf erzeugt eine starke initiale Stoßwelle über Knie und Hüfte. Verkürze den Schritt leicht, erhöhe die Kadenz auf 176+ spm und lande näher unter dem Schwerpunkt.',
+      'Midfoot-strike is biomechanically the most efficient! It markedly lowers braking forces on landing and distributes impact evenly across the calf, Achilles tendon, and arch, maximizing stretch-shortening elastic recoil and conserving energy on longer runs.':
+          'Mittelfußlauf ist biomechanisch am effizientesten: geringere Bremskräfte, gleichmäßige Lastverteilung und bessere elastische Rückfederung.',
+      'Forefoot-strike is typical of sprinters and fast runners. It unloads the knees significantly but places high stress on the Achilles tendon and calves. On long runs it can cause early calf fatigue or cramping; maintain ankle mobility and balance load with stretching.':
+          'Vorfußlauf entlastet die Knie, belastet jedoch Achillessehne und Waden stark. Achte auf Sprunggelenksmobilität und Dehnung.',
+      'Export summary, route, and splits as PNG.':
+          'Zusammenfassung, Route und Splits als PNG exportieren.',
+      'Select at least one split': 'Wähle mindestens einen Split',
+      '{selected} of {total} splits in one PNG':
+          '{selected} von {total} Splits in einem PNG',
+      'Select at least one split to export the split overlay.':
+          'Wähle mindestens einen Split für den Export des Split-Overlays.',
+      '{label} · {count} splits': '{label} · {count} Splits',
+      'METABOLIC PROFILE & VENTILATION': 'STOFFWECHSELPROFIL & VENTILATION',
+      'Insufficient data for threshold analysis':
+          'Unzureichende Daten für Schwellenanalyse',
+      'This run does not contain enough continuous heart rate and pace telemetry to reliably estimate virtual VT1/VT2 ventilatory thresholds and substrate oxidation.':
+          'Dieser Lauf enthält nicht genug kontinuierliche Herzfrequenz- und Tempotelemetrie für VT1/VT2.',
+      'Run graded VT1/VT2 metabolic test':
+          'Stufen-Stoffwechseltest VT1/VT2 starten',
+      'Spiroergometry & Substrates': 'Spiroergometrie & Substrate',
+      'SUBSTRATE OXIDATION DURING RUN': 'SUBSTRATVERBRENNUNG WÄHREND DES LAUFS',
+      '{grams} g fat': '{grams} g Fett',
+      'TIME IN VENTILATORY ZONES': 'ZEIT IN VENTILATIONSZONEN',
+      'Mixed zone': 'Mischzone',
+      'Glycolytic': 'Glykolytisch',
+      'Workout text': 'Trainingstext',
+      'Please enter workout text.': 'Bitte gib einen Trainingstext ein.',
+      'Please enter a name.': 'Bitte gib einen Namen ein.',
+      'Please enter a power value.': 'Bitte gib einen Leistungswert ein.',
+      'Please enter a performance value.': 'Bitte gib einen Leistungswert ein.',
+      'Please enter plan text.': 'Bitte gib einen Plantext ein.',
+      'Please enter a plan title.': 'Bitte gib einen Plantitel ein.',
+      'Edit workout title': 'Trainingstitel bearbeiten',
+      'Workout title': 'Trainingstitel',
+      'Please enter a workout title.': 'Bitte gib einen Trainingstitel ein.',
+      'Build name': 'Build-Name',
+      'Please enter a build name.': 'Bitte gib einen Build-Namen ein.',
+      'Please enter a route name.': 'Bitte gib einen Routennamen ein.',
       'LOW STRESS': 'NIEDRIGER STRESS',
       '📊 HRV biofeedback complete! Calibrated morning baseline: {ms} ms (High coherence).':
           '📊 HRV-Biofeedback fertig! Morgen-Baseline: {ms} ms (Hohe Kohärenz).',
@@ -14497,6 +15220,369 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Elige el movimiento correcto solo cuando el momento se lo haya ganado.',
       'Clear': 'Borrar',
+      'Tonicity: {value}': 'Tonicidad: {value}',
+      'ISOTONIC': 'ISOTÓNICO',
+      'HYPERTONIC': 'HIPERTÓNICO',
+      'HYPERTONIC (RETAINS WATER IN STOMACH)': 'HIPERTÓNICO (RETIENE AGUA)',
+      'ISOTONIC (FAST ABSORPTION)': 'ISOTÓNICO (ABSORCIÓN RÁPIDA)',
+      'HYPOTONIC (RAPID HYDRATION)': 'HIPOTÓNICO (HIDRATACIÓN RÁPIDA)',
+      'Carbs absorbed! Glucose is rising and muscle glycogen is replenishing.':
+          '¡Carbohidratos absorbidos! El glucógeno se repone.',
+      'Guild Feast activated. Glycogen synthesis rate boosted by 15%!':
+          '¡Banquete activo! Síntesis de glucógeno +15 %.',
+      'CGM Metabolic Pacing': 'Ritmo metabólico CGM',
+      'LIVE CGM GLUCOSE STREAM (DEXCOM LINK)':
+          'FLUJO CGM EN VIVO (DEXCOM LINK)',
+      'Track glycemic status in real time. Sensors monitor glycogen depletion, gastric emptying, and GI risk.':
+          'Sigue la glucemia, el glucógeno y el riesgo digestivo en vivo.',
+      'WARNING: GLYCOGEN DEPLETION!': '¡AVISO: AGOTAMIENTO DE GLUCÓGENO!',
+      'Muscle glycogen stores are critically low. Risk of sudden pace drop. Recommend 40 g carbohydrates.':
+          'Reservas de glucógeno bajas. Recomendamos 40 g de carbohidratos.',
+      'Blood sugar is low. Glycemic curve shows signs of depletion.':
+          'Glucosa baja. Signos de agotamiento.',
+      'Glucose corridor is stable. Metabolic fueling is optimal.':
+          'Rango de glucosa estable. Energía óptima.',
+      'FAT BURN': 'QUEMA DE GRASA',
+      'GI DISTRESS RISK INDEX': 'ÍNDICE DE RIESGO DIGESTIVO (GI)',
+      'Estimates cramp and GI permeability risk from impact load, dehydration, and your previous meal.':
+          'Estima el riesgo de calambres según impacto, deshidratación y comida previa.',
+      'Impact intensity (G-Force):': 'Intensidad de impacto (G):',
+      'Body dehydration:': 'Deshidratación corporal:',
+      'Previous meal type:': 'Tipo de comida previa:',
+      'GI distress risk:': 'Riesgo de malestar GI:',
+      'WARNING: GI ischemia risk! Long run combined with dehydration and impact threatens digestion. Slow down and hydrate with electrolytes.':
+          'AVISO: Riesgo digestivo alto. Reduce el ritmo e hidrátate con electrolitos.',
+      'Calculate SGLT1 (glucose) and GLUT5 (fructose) transporter capacity for optimal absorption without gastric distress.':
+          'Calcula la capacidad SGLT1 y GLUT5 para absorción óptima.',
+      'Target carb intake:': 'Objetivo de carbohidratos:',
+      'Glucose : Fructose ratio:': 'Proporción Glucosa : Fructosa:',
+      'RATIO 2 : 1': 'PROPORCIÓN 2 : 1',
+      'RATIO 1 : 0.8': 'PROPORCIÓN 1 : 0.8',
+      'Absorbable amount (Max):': 'Cantidad absorbible (Máx):',
+      'Caution! You exceeded max SGLT1/GLUT5 transport capacity. Excess carbs may cause GI cramping.':
+          '¡Cuidado! Superaste la capacidad máxima SGLT1/GLUT5.',
+      'Drink osmolarity:': 'Osmolaridad de la bebida:',
+      'Carbohydrate grams:': 'Gramos de carbohidratos:',
+      'GASTRIC DIGESTION': 'DIGESTIÓN GÁSTRICA',
+      'DIGESTED': 'DIGERIDO',
+      'Counting down. Tap to pause.': 'En curso. Toca para pausar.',
+      'Paused. Tap to resume.': 'En pausa. Toca para continuar.',
+      'ANABOLIC CARB WINDOW': 'VENTANA ANABÓLICA DE CARBOS',
+      'CLOSED': 'CERRADA',
+      'Optimal 30-min post-run window for 3:1 glycogen recovery.':
+          'Ventana óptima de 30 min tras correr (3:1).',
+      'GUT TRAINING PROTOCOL': 'PROTOCOLO DE ENTRENAMIENTO DIGESTIVO',
+      'Progressively train your gut for higher carb intake. Ultra-distance target is up to 90 g/h.':
+          'Entrena progresivamente hasta 90 g/h de carbohidratos.',
+      'Current training week:': 'Semana de entrenamiento actual:',
+      'Current training week': 'Semana de entrenamiento actual',
+      'Week 1-2 (Target 60 g/h)': 'Semana 1-2 (Objetivo 60 g/h)',
+      'Week 3-4 (Target 75 g/h)': 'Semana 3-4 (Objetivo 75 g/h)',
+      'Week 5-6+ (Target 90 g/h)': 'Semana 5-6+ (Objetivo 90 g/h)',
+      'Gut adaptation tasks this week:': 'Tareas de adaptación esta semana:',
+      'Increase fluid intake during 90-min+ runs by 150 ml.':
+          'Aumenta 150 ml de líquido en tiradas de 90+ min.',
+      'Add a fructose gel twice weekly to train GLUT5.':
+          'Añade un gel con fructosa 2 veces/semana.',
+      'Test the full dose of {target} g/h during a tempo run.':
+          'Prueba la dosis de {target} g/h en rodaje a ritmo.',
+      'PRE-RACE DIET & REACTIVE HYPOGLYCEMIA':
+          'DIETA PRECARRERA E HIPOGLUCEMIA',
+      'Flag foods that cause bloating and avoid them 48 h before racing. Avoid simple sugars 15–45 min pre-start to prevent reactive drops.':
+          'Marca desencadenantes y evítalos 48 h antes de competir.',
+      'FODMAP trigger foods:': 'Alimentos FODMAP problemáticos:',
+      'Legumes': 'Legumbres',
+      'REACTIVE HYPOGLYCEMIC DROP': 'CAÍDA HIPOGLUCÉMICA REACTIVA',
+      'Taking a gel 30 min pre-start spikes insulin and drops blood sugar once running starts. Fuel either 60+ min before or within 5 min of starting.':
+          'Un gel 30 min antes puede provocar una caída brusca de glucosa al empezar.',
+      'GLUCOSE TREND (LAST 6 HOURS)': 'TENDENCIA DE GLUCOSA (ÚLTIMAS 6 H)',
+      'RUNNING NOW': 'CORRIENDO AHORA',
+      'GUILD FEAST (CARBO-LOADING)': 'BANQUETE DEL GREMIO (CARGA DE CARBOS)',
+      'ACTIVE FEAST BONUS': 'BONO DE BANQUETE ACTIVO',
+      'Plan pre-race carb loading with your guild. Each contributor boosts glycogen storage rate and eases CNS fatigue.':
+          'Planifica la carga de carbohidratos con tu gremio.',
+      'Active guild contributors: {count}': 'Contribuyentes activos: {count}',
+      'Glycogen synthesis bonus: +{pct}%': 'Bono de glucógeno: +{pct}%',
+      'ALREADY JOINED': 'YA PARTICIPAS',
+      'CONTRIBUTE TO FEAST': 'CONTRIBUIR AL BANQUETE',
+      'LOG 40 G CARBS': 'REGISTRAR 40 G DE CARBOS',
+      'Zone 1 (Rest)': 'Zona 1 (Reposo)',
+      'Zone 5 (Max)': 'Zona 5 (Máx)',
+      'AEROBIC (REST)': 'AERÓBICO (REPOSO)',
+      'AEROBIC ZONE (FAT BURN - LT1)': 'ZONA AERÓBICA (QUEMA DE GRASA - LT1)',
+      'TEMPO ENDURANCE (AEROBIC THRESHOLD)':
+          'RESISTENCIA DE RITMO (UMBRAL AERÓBICO)',
+      'ANAEROBIC THRESHOLD (LACTATE ACCUMULATION - LT2)':
+          'UMBRAL ANAERÓBICO (LACTATO - LT2)',
+      'MAXIMAL LACTATE ACIDOSIS ZONE': 'ZONA MÁXIMA DE ACIDOSIS LÁCTICA',
+      'DEEP INHALE (4s)': 'INHALACIÓN PROFUNDA (4s)',
+      'HOLD BREATH (4s)': 'MANTÉN EL AIRE (4s)',
+      'SLOW EXHALE (4s)': 'EXHALACIÓN LENTA (4s)',
+      'Breathing drill complete. Estimated cortisol and mental load decreased by 18%.':
+          'Respiración completada. El cortisol estimado bajó un 18 %.',
+      'Metabolic Monitor': 'Monitor metabólico',
+      'LACTATE & CORTISOL SYSTEM (FLOWBIO LINK)':
+          'SISTEMA DE LACTATO Y CORTISOL (FLOWBIO LINK)',
+      'Analyze lactate curve and cortisol levels from saliva or sweat using optical strip scanning or real-time modeling.':
+          'Analiza la curva de lactato y cortisol mediante escaneo óptico o modelado.',
+      'NO METABOLIC DIAGNOSTICS LOADED': 'NO HAY DIAGNÓSTICO METABÓLICO',
+      'Insert a test strip into the analyzer or scan it optically to compute your lactate curve and cortisol load.':
+          'Inserta o escanea la tira reactiva para calcular lactato y cortisol.',
+      'SCAN OPTICAL STRIP': 'ESCANEAR TIRA ÓPTICA',
+      'ANALYZING BIO-STRIP CHROMATOGRAPHY...': 'ANALIZANDO CROMATOGRAFÍA...',
+      'Spectral chromatic read: {pct}%': 'Lectura cromática espectral: {pct}%',
+      'REAL-TIME VALUE ESTIMATOR (MODELLED)':
+          'ESTIMADOR EN TIEMPO REAL (MODELADO)',
+      'Adjust sliders to simulate workout intensity and compute modeled metabolic and hormonal concentrations.':
+          'Ajusta los controles para simular intensidad y valores metabólicos.',
+      'Simulated pace:': 'Ritmo simulado:',
+      'Simulated heart rate:': 'Frecuencia cardíaca simulada:',
+      'MUSCLE LACTATE': 'LACTATO MUSCULAR',
+      'Below aerobic threshold.': 'Bajo el umbral aeróbico.',
+      'Mild accumulation (LT1).': 'Acumulación leve (LT1).',
+      'LT2 threshold exceeded.': 'Umbral LT2 superado.',
+      'Severe muscle acidosis.': 'Acidosis muscular severa.',
+      'CORTISOL LEVEL': 'NIVEL DE CORTISOL',
+      'Normal CNS load.': 'Carga normal del SNC.',
+      'Stress zone active.': 'Zona de estrés activa.',
+      'Impending catabolism.': 'Catabolismo inminente.',
+      'RUNNER METABOLIC STATUS': 'ESTADO METABÓLICO DEL CORREDOR',
+      'NEW SCAN': 'NUEVO ESCANEO',
+      'HORMONAL BALANCE & CNS OVERLOAD RISK':
+          'EQUILIBRIO HORMONAL Y RIESGO DEL SNC',
+      'Cortisol spike risk:': 'Riesgo de pico de cortisol:',
+      'Anabolic process (Recovery): {pct}%':
+          'Proceso anabólico (Recuperación): {pct}%',
+      'Catabolic (Breakdown): {pct}%': 'Catabólico (Degradación): {pct}%',
+      'WARNING: Catabolic state dominates. Risk of muscle breakdown and prolonged fatigue.':
+          'AVISO: Predomina el estado catabólico. Riesgo de fatiga prolongada.',
+      'STATUS: Body is in anabolic balance. Protein synthesis and recovery are optimal.':
+          'ESTADO: Equilibrio anabólico. Recuperación óptima.',
+      'MUSCLE pH & LACTATE SHUTTLE EFFICIENCY':
+          'pH MUSCULAR Y LANZADERA DE LACTATO',
+      'Muscle pH:': 'pH muscular:',
+      'pH recovery time:': 'Tiempo de recuperación del pH:',
+      'pH STABILIZED': 'pH ESTABILIZADO',
+      'Lactate shuttle capacity (fuel):': 'Capacidad de lanzadera de lactato:',
+      'Indicates how well the heart and slow-twitch fibers clear lactate from fast glycolytic fibers as secondary fuel.':
+          'Indica qué tan bien el corazón y fibras lentas usan lactato como combustible.',
+      'CORTISOL BREATHING BUFFER (CNS ADAPTER)':
+          'AMORTIGUADOR RESPIRATORIO DE CORTISOL',
+      'Start a 4s inhale / 4s hold / 4s exhale drill right after intervals to engage parasympathetic recovery and reduce cortisol.':
+          'Inicia respiración 4s inhala / mantén / exhala tras los intervalos.',
+      'Remaining: {sec} seconds': 'Restan: {sec} segundos',
+      'CANCEL DRILL': 'CANCELAR EJERCICIO',
+      'START BREATHING BUFFER (45s)': 'INICIAR RESPIRACIÓN (45s)',
+      'LACTATE CURVE & INTENSITY': 'CURVA DE LACTATO E INTENSIDAD',
+      'LT1 (Aerobic)': 'LT1 (Aeróbico)',
+      'LT2 (Anaerobic)': 'LT2 (Anaeróbico)',
+      'WEEKLY LACTATE STRESS TEST & ADRENAL STATUS':
+          'PRUEBA SEMANAL DE LACTATO',
+      'Weekly LT2 rightward shift:': 'Desplazamiento semanal de LT2:',
+      '+4.2% (Threshold speed gain)': '+4,2 % (Ganancia de velocidad umbral)',
+      'Your lactate curve is shifting right, letting you produce more output and run faster at the same heart rate without acidosis.':
+          'Tu curva de lactato se desplaza a la derecha para correr más rápido sin acidosis.',
+      'Adrenal fatigue status:': 'Estado suprarrenal:',
+      'LOW RISK (HPA OK)': 'RIESGO BAJO (HPA OK)',
+      'No signs of adrenal exhaustion detected. Morning HRV and peak heart-rate capacity indicate healthy endocrine response.':
+          'Sin signos de agotamiento suprarrenal; la VFC matutina es saludable.',
+      'CORTISOL-LOWERING NUTRITION PLAN': 'PLAN NUTRICIONAL ANTICORTISOL',
+      'Within 30 min post-run, refuel with 3:1 carbs to protein (e.g., 60 g carbs + 20 g whey) to blunt catabolic cortisol.':
+          'En 30 min tras correr, repón carbohidratos y proteína 3:1.',
+      'RPG STATUS "LACTATE FLAME" ACTIVE!':
+          '¡ESTADO RPG "LLAMA DE LACTATO" ACTIVO!',
+      'You are right at lactate threshold. Your avatar gains a +20% fire-attack bonus in guild battles!':
+          'Estás en el umbral de lactato: ¡+20 % de bonus en batallas de gremio!',
+      'Lactate snapshot ({val} mmol/L) saved to your health record.':
+          'Registro de lactato ({val} mmol/L) guardado.',
+      'SAVE DATA & UPDATE PLAN': 'GUARDAR DATOS Y ACTUALIZAR PLAN',
+      'Soberg Metabolic Shock': 'Choque metabólico Søberg',
+      'Maximum fat burning and brown fat activation':
+          'Quema máxima de grasa y activación de grasa parda',
+      'Based on the Soberg principle (Dr. Susanna Soberg). Alternates hot Finnish sauna with an ice bath and always finishes cold to maximize thermogenic energy demand.':
+          'Basado en el principio Søberg: alterna sauna finlandesa y baño frío, terminando siempre en frío.',
+      'UCP1 activation, thermogenesis, insulin sensitivity':
+          'Activación UCP1, termogénesis, sensibilidad a la insulina',
+      'Dopamine +250%, metabolic rate +15%, recovery':
+          'Dopamina +250 %, metabolismo +15 %, recuperación',
+      'Finnish Sauna': 'Sauna finlandesa',
+      'Cold Plunge': 'Inmersión fría',
+      'Cold Plunge (Finish)': 'Inmersión fría (final)',
+      'Attia Cardiovascular Pumping': 'Bombeo cardiovascular Attia',
+      'Maximum vasodilation & vasoconstriction':
+          'Máxima vasodilatación y vasoconstricción',
+      'Inspired by Dr. Peter Attia for cardiovascular health and growth hormone support. Alternates deep sauna vasodilation with ice-bath vasoconstriction across repeated cycles.':
+          'Inspirado en el Dr. Peter Attia para salud cardiovascular alternando sauna y baño de hielo.',
+      'Vascular elasticity, HSP70 proteins, growth hormone':
+          'Elasticidad vascular, proteínas HSP70, hormona de crecimiento',
+      'Cardiovascular resilience, muscle protein synthesis':
+          'Resiliencia cardiovascular, síntesis proteica muscular',
+      'Infrared/Finnish Sauna': 'Sauna infrarroja/finlandesa',
+      'Ice Bath': 'Baño de hielo',
+      'Active Recovery': 'Recuperación activa',
+      'Huberman Dopamine Booster': 'Impulsor de dopamina Huberman',
+      'Sustained dopamine and norepinephrine boost':
+          'Aumento sostenido de dopamina y noradrenalina',
+      'Based on Dr. Andrew Huberman protocols. Deliberate uninterrupted cold-water exposure under 10 °C for a sustained dopamine elevation without a sharp crash.':
+          'Basado en protocolos del Dr. Andrew Huberman: exposición al frío bajo 10 °C para elevar dopamina.',
+      'Mental clarity, 4+ hours of focus, cortisol modulation':
+          'Claridad mental, 4+ h de enfoque, modulación de cortisol',
+      'Adaptive Prep': 'Preparación adaptativa',
+      'Cold Plunge (Dopamine)': 'Inmersión fría (dopamina)',
+      'Natural Rewarm (Wim Hof)': 'Recalentamiento natural (Wim Hof)',
+      'Custom Contrast Protocol': 'Protocolo de contraste personalizado',
+      'Fully customizable chrono-thermal cycle':
+          'Ciclo cronotérmico totalmente personalizable',
+      'Manual contrast cycles tailored to an individual runner recovery plan.':
+          'Ciclos de contraste manuales adaptados al corredor.',
+      'Adjustable metabolic stress': 'Estrés metabólico ajustable',
+      'Custom cold and heat cycle balance':
+          'Equilibrio personalizado de frío y calor',
+      'Cold shower': 'Ducha fría',
+      'Inactive': 'Inactivo',
+      'Inhale': 'Inhala',
+      'Hold (Full lungs)': 'Mantén (pulmones llenos)',
+      'Exhale': 'Exhala',
+      'Hold (Empty lungs)': 'Mantén (pulmones vacíos)',
+      'Deep inhale': 'Inhalación profunda',
+      'Relaxed exhale': 'Exhalación relajada',
+      'PHASE TRANSITION: {phase}': 'CAMBIO DE FASE: {phase}',
+      'Target temperature: {temp} | Duration: {min} min':
+          'Temperatura objetivo: {temp} | Duración: {min} min',
+      'SESSION COMPLETE!': '¡SESIÓN COMPLETADA!',
+      'You completed the contrast session: {title}. Your body received a strong hormonal and cellular recovery stimulus.':
+          'Has completado la sesión de contraste: {title}.',
+      'ACHIEVED METRICS:': 'MÉTRICAS LOGRADAS:',
+      'Cold burn (BAT)': 'Gasto por frío (BAT)',
+      'HSP70 protein synthesis': 'Síntesis de proteínas HSP70',
+      'Peak vasoconstriction': 'Vasoconstricción máxima',
+      'Parasympathetic HRV rebound': 'Rebote parasimpático de VFC',
+      'CLOSE & LOG TO JOURNAL': 'CERRAR Y GUARDAR EN DIARIO',
+      'CORE TEMP': 'TEMP. CENTRAL',
+      'Organs and brain': 'Órganos y cerebro',
+      'SKIN TEMP': 'TEMP. DE LA PIEL',
+      'Peripheral skin layer': 'Capa cutánea periférica',
+      'Peripheral vasoconstriction': 'Vasoconstricción periférica',
+      'Peripheral vasodilation': 'Vasodilatación periférica',
+      'BROWN FAT (BAT)': 'GRASA PARDA (BAT)',
+      'UCP1 thermogenic output': 'Gasto termogénico UCP1',
+      'Cellular myofibril repair': 'Reparación celular miofibrilar',
+      'SELECTED CONTRAST PROTOCOL:': 'PROTOCOLO DE CONTRASTE ELEGIDO:',
+      'Selected contrast protocol': 'Protocolo de contraste elegido',
+      'TARGET PATHWAY / PHYSIOLOGY': 'VÍA OBJETIVO / FISIOLOGÍA',
+      'EXPECTED BENEFITS': 'BENEFICIOS ESPERADOS',
+      'ACTIVE PHASE ({index}/{total}):': 'FASE ACTIVA ({index}/{total}):',
+      'TARGET: {temp}': 'OBJETIVO: {temp}',
+      'CANCEL': 'CANCELAR',
+      'START CONTRAST PROGRAM': 'INICIAR PROGRAMA DE CONTRASTE',
+      'Guided breathing patterns to blunt initial cold shock, support the dive reflex, and steady your heart rate.':
+          'Patrones de respiración guiada para suavizar el choque frío y estabilizar el pulso.',
+      'Breathing assistant starts automatically with the program':
+          'El asistente de respiración inicia automáticamente con el programa',
+      'HEEL': 'TALÓN',
+      'Interval phase progress': 'Progreso de la fase del intervalo',
+      'month': 'mes',
+      'Runner started workout (waiting to exit privacy zone)...':
+          'El corredor inició el entrenamiento (esperando salir de la zona privada)...',
+      'Privacy protection active': 'Protección de privacidad activa',
+      '{label} sent!': '¡{label} enviado!',
+      'Live tracking actions': 'Acciones de seguimiento en vivo',
+      'ideal': 'ideal',
+      'Compare with another workout': 'Comparar con otro entrenamiento',
+      'You need at least one other workout in your log to compare.':
+          'Necesitas al menos otro entrenamiento para comparar.',
+      'The closest matching workouts are sorted at the top.':
+          'Los entrenamientos más similares aparecen arriba.',
+      'Overlay save was cancelled.':
+          'Se canceló el guardado de la superposición.',
+      'Overlay sharing was cancelled.':
+          'Se canceló compartir la superposición.',
+      'Overlay sharing failed: {error}':
+          'Error al compartir la superposición: {error}',
+      'Overlay is not ready yet.': 'La superposición aún no está lista.',
+      'Failed to render PNG.': 'No se pudo generar el PNG.',
+      'Overlay saved to Photos.': 'Superposición guardada en Fotos.',
+      'Overlay saved to {path}': 'Superposición guardada en {path}',
+      'Download a PNG for the whole activity, route map, or a combined overlay with selected splits.':
+          'Descarga un PNG de la actividad, el mapa o una superposición con los parciales elegidos.',
+      'Light text': 'Texto claro',
+      'White': 'Blanco',
+      'Black': 'Negro',
+      'Font size': 'Tamaño de fuente',
+      'Column count': 'Número de columnas',
+      'Clean route overlay for sharing':
+          'Superposición limpia de ruta para compartir',
+      'Turn the activity into a shareable story card for Instagram, WhatsApp, or camera roll.':
+          'Convierte la actividad en una tarjeta compartible para Instagram, WhatsApp o tu galería.',
+      'Highly demanding endurance stimulus':
+          'Estímulo de resistencia muy exigente',
+      'Optimal aerobic capacity development':
+          'Desarrollo óptimo de la capacidad aeróbica',
+      'Aerobic base maintenance': 'Mantenimiento de la base aeróbica',
+      'COMPLETED DISTANCE': 'DISTANCIA COMPLETADA',
+      'Moving time: {time}': 'Tiempo en movimiento: {time}',
+      'Total: {time}': 'Total: {time}',
+      'Best: {pace}': 'Mejor: {pace}',
+      'Even pace': 'Ritmo uniforme',
+      'Effort: {rpe}/10': 'Esfuerzo: {rpe}/10',
+      'Elevation gain': 'Desnivel positivo',
+      'POWER': 'POTENCIA',
+      'CADENCE & LOAD': 'CADENCIA Y CARGA',
+      'Cardiovascular load': 'Carga cardiovascular',
+      'Recommended recovery: {hours} hours':
+          'Recuperación recomendada: {hours} horas',
+      'BIOMECHANICS & GAIT ANALYSIS': 'BIOMECÁNICA Y ANÁLISIS DE ZANCADA',
+      'Biometric breakdown of ground contact time, vertical oscillation, and landing impact pressure based on your run.':
+          'Análisis biométrico del tiempo de contacto, oscilación vertical y carga de impacto de tu carrera.',
+      'MIDFOOT': 'MEDIOPÍE',
+      'FOREFOOT': 'ANTEPIÉ',
+      'GROUND CONTACT TIME (GCT)': 'TIEMPO DE CONTACTO (GCT)',
+      'VERTICAL OSCILLATION': 'OSCILACIÓN VERTICAL',
+      'Center-of-mass bounce height': 'Altura de rebote del centro de masa',
+      'FLIGHT RATIO': 'PROPORCIÓN DE VUELO',
+      'Flight time vs stance time': 'Tiempo de vuelo frente a apoyo',
+      'Limb loading symmetry': 'Simetría de carga entre piernas',
+      'COACH BIOMECHANICAL ASSESSMENT': 'EVALUACIÓN BIOMECÁNICA DEL ENTRENADOR',
+      'Heel-strike generates a sharp initial impact transient that travels through the knees and hips toward the spine, limiting elastic energy return. Shorten your stride slightly, raise cadence toward 176+ spm, and land closer under your center of mass for a smoother midfoot transition.':
+          'El taloneo genera un pico de impacto que sube por rodillas y cadera. Acorta ligeramente la zancada, sube la cadencia hacia 176+ ppm y aterriza bajo tu centro de masa.',
+      'Midfoot-strike is biomechanically the most efficient! It markedly lowers braking forces on landing and distributes impact evenly across the calf, Achilles tendon, and arch, maximizing stretch-shortening elastic recoil and conserving energy on longer runs.':
+          'El apoyo de mediopié es el más eficiente biomecánicamente: reduce el frenado, reparte mejor el impacto y ahorra energía en tiradas largas.',
+      'Forefoot-strike is typical of sprinters and fast runners. It unloads the knees significantly but places high stress on the Achilles tendon and calves. On long runs it can cause early calf fatigue or cramping; maintain ankle mobility and balance load with stretching.':
+          'El apoyo de antepié descarga las rodillas pero exige mucho al tendón de Aquiles y gemelos. Mantén buena movilidad de tobillo y estira con regularidad.',
+      'Export summary, route, and splits as PNG.':
+          'Exportar resumen, ruta y parciales en PNG.',
+      'Select at least one split': 'Selecciona al menos un parcial',
+      '{selected} of {total} splits in one PNG':
+          '{selected} de {total} parciales en un PNG',
+      'Select at least one split to export the split overlay.':
+          'Selecciona al menos un parcial para exportar la superposición.',
+      '{label} · {count} splits': '{label} · {count} parciales',
+      'METABOLIC PROFILE & VENTILATION': 'PERFIL METABÓLICO Y VENTILACIÓN',
+      'Insufficient data for threshold analysis':
+          'Datos insuficientes para el análisis de umbrales',
+      'This run does not contain enough continuous heart rate and pace telemetry to reliably estimate virtual VT1/VT2 ventilatory thresholds and substrate oxidation.':
+          'Esta carrera no tiene suficiente telemetría continua de pulso y ritmo para estimar VT1/VT2.',
+      'Run graded VT1/VT2 metabolic test': 'Realizar prueba metabólica VT1/VT2',
+      'Spiroergometry & Substrates': 'Ergometría y sustratos',
+      'SUBSTRATE OXIDATION DURING RUN': 'OXIDACIÓN DE SUSTRATOS EN LA CARRERA',
+      '{grams} g fat': '{grams} g de grasa',
+      'TIME IN VENTILATORY ZONES': 'TIEMPO EN ZONAS VENTILATORIAS',
+      'Mixed zone': 'Zona mixta',
+      'Glycolytic': 'Glucolítica',
+      'Workout text': 'Texto del entrenamiento',
+      'Please enter workout text.': 'Introduce el texto del entrenamiento.',
+      'Please enter a name.': 'Introduce un nombre.',
+      'Please enter a power value.': 'Introduce un valor de potencia.',
+      'Please enter a performance value.': 'Introduce un valor de rendimiento.',
+      'Please enter plan text.': 'Introduce el texto del plan.',
+      'Please enter a plan title.': 'Introduce un título para el plan.',
+      'Edit workout title': 'Editar título del entrenamiento',
+      'Workout title': 'Título del entrenamiento',
+      'Please enter a workout title.':
+          'Introduce un título para el entrenamiento.',
+      'Build name': 'Nombre de la configuración',
+      'Please enter a build name.': 'Introduce un nombre de configuración.',
+      'Please enter a route name.': 'Introduce un nombre de ruta.',
       'LOW STRESS': 'ESTRÉS BAJO',
       '📊 HRV biofeedback complete! Calibrated morning baseline: {ms} ms (High coherence).':
           '📊 ¡Biofeedback HRV listo! Línea base matutina: {ms} ms (Alta coherencia).',

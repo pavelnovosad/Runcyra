@@ -109,13 +109,18 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
           final caption = widget.stolenAreaM2 > 0
               ? 'Obsazeno ${t.name} (${t.formattedArea}) a ukradeno ${formatTerritoryArea(widget.stolenAreaM2)} v Runcyra!'
               : 'Moje území ${t.name} (${t.formattedArea}) v Runcyra!';
-          await Share.shareXFiles([
-            XFile.fromData(
-              pngBytes,
-              mimeType: 'image/png',
-              name: 'runcyra_uzemi_${t.id}.png',
+          await SharePlus.instance.share(
+            ShareParams(
+              files: [
+                XFile.fromData(
+                  pngBytes,
+                  mimeType: 'image/png',
+                  name: 'runcyra_uzemi_${t.id}.png',
+                ),
+              ],
+              text: caption,
             ),
-          ], text: caption);
+          );
         }
       }
     } catch (_) {

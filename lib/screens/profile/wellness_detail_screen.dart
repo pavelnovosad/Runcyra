@@ -639,49 +639,46 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                 }).toList(),
               ),
               const SizedBox(height: 14),
-              Semantics(
-                label: 'Wellness note',
-                textField: true,
-                child: TextField(
-                  controller: _noteController,
-                  minLines: 3,
-                  maxLines: 5,
-                  style: const TextStyle(
-                    color: _textPrimary,
-                    fontSize: 14,
-                    height: 1.4,
+              TextField(
+                controller: _noteController,
+                minLines: 3,
+                maxLines: 5,
+                style: const TextStyle(
+                  color: _textPrimary,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Wellness note',
+                  hintText:
+                      'Example: late dinner, tough work day, felt sore, slept in, easy run felt harder than usual...'
+                          .tr(),
+                  filled: true,
+                  fillColor: _cardElevated,
+                  hintStyle: const TextStyle(
+                    color: _textTertiary,
+                    fontSize: 13,
                   ),
-                  decoration: InputDecoration(
-                    hintText:
-                        'Example: late dinner, tough work day, felt sore, slept in, easy run felt harder than usual...'
-                            .tr(),
-                    filled: true,
-                    fillColor: _cardElevated,
-                    hintStyle: const TextStyle(
-                      color: _textTertiary,
-                      fontSize: 13,
+                  contentPadding: const EdgeInsets.all(14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: _borderColor,
+                      width: 0.5,
                     ),
-                    contentPadding: const EdgeInsets.all(14),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: _borderColor,
-                        width: 0.5,
-                      ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: _borderColor,
+                      width: 0.5,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: _borderColor,
-                        width: 0.5,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: palette.accent.withValues(alpha: 0.60),
-                        width: 1,
-                      ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: palette.accent.withValues(alpha: 0.60),
+                      width: 1,
                     ),
                   ),
                 ),

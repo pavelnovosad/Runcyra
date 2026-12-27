@@ -324,7 +324,7 @@ class _TrainingSessionDetailScreenState
       return await RouteFingerprintMatcher.matchOrClusterSession(
         widget.session,
         temperatureCelsius: 14.0,
-        weatherCondition: 'ideální',
+        weatherCondition: 'ideal'.tr(),
         persist: false,
       );
     } catch (e) {
@@ -559,7 +559,7 @@ class _TrainingSessionDetailScreenState
           icon: Icons.ios_share_rounded,
         ),
         CyraActionSheetItem<String>(
-          label: 'Porovnat s jiným tréninkem',
+          label: 'Compare with another workout'.tr(),
           value: 'compare',
           icon: Icons.compare_arrows_rounded,
         ),
@@ -644,9 +644,9 @@ class _TrainingSessionDetailScreenState
     );
     if (candidates.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Pro porovnání potřebuješ v deníku alespoň jeden další trénink.',
+            'You need at least one other workout in your log to compare.'.tr(),
           ),
           backgroundColor: Color(0xFF1C1C1E),
         ),
@@ -676,8 +676,8 @@ class _TrainingSessionDetailScreenState
                   Semantics(
                     header: true,
                     headingLevel: 2,
-                    child: const Text(
-                      'Porovnat s jiným tréninkem',
+                    child: Text(
+                      'Compare with another workout'.tr(),
                       style: TextStyle(
                         color: Color(0xFF1C1C1E),
                         fontSize: 18,
@@ -686,8 +686,8 @@ class _TrainingSessionDetailScreenState
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Nejbližší podobné tréninky jsou seřazeny nahoře.',
+                  Text(
+                    'The closest matching workouts are sorted at the top.'.tr(),
                     style: TextStyle(color: Color(0xFF6C6C70), fontSize: 13),
                   ),
                   const SizedBox(height: 12),
@@ -799,7 +799,9 @@ class _TrainingSessionDetailScreenState
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(saveResult ?? 'Uložení overlaye bylo zrušeno.')),
+        SnackBar(
+          content: Text(saveResult ?? 'Overlay save was cancelled.'.tr()),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -831,24 +833,30 @@ class _TrainingSessionDetailScreenState
 
     try {
       final bytes = await _captureOverlayBytes(boundaryKey);
-      final result = await Share.shareXFiles(
-        [XFile.fromData(bytes, mimeType: 'image/png', name: '$fileName.png')],
-        fileNameOverrides: ['$fileName.png'],
-        subject: '$title overlay',
-        text: '$title overlay',
-        sharePositionOrigin: _sharePositionOrigin(),
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(bytes, mimeType: 'image/png', name: '$fileName.png'),
+          ],
+          fileNameOverrides: ['$fileName.png'],
+          subject: '$title overlay',
+          text: '$title overlay',
+          sharePositionOrigin: _sharePositionOrigin(),
+        ),
       );
 
       if (!mounted) return;
       if (result.status == ShareResultStatus.dismissed) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sdílení overlaye bylo zrušeno.')),
+          SnackBar(content: Text('Overlay sharing was cancelled.'.tr())),
         );
       }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sdílení overlaye se nepovedlo: $e')),
+        SnackBar(
+          content: Text('Overlay sharing failed: {error}'.trWith({'error': e})),
+        ),
       );
     } finally {
       if (mounted) {
@@ -866,13 +874,13 @@ class _TrainingSessionDetailScreenState
         boundaryKey.currentContext?.findRenderObject()
             as RenderRepaintBoundary?;
     if (boundary == null) {
-      throw Exception('Overlay ještě není připravený.');
+      throw Exception('Overlay is not ready yet.'.tr());
     }
 
     final image = await boundary.toImage(pixelRatio: 3);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     if (data == null) {
-      throw Exception('Nepodařilo se vyrenderovat PNG.');
+      throw Exception('Failed to render PNG.'.tr());
     }
     return data.buffer.asUint8List();
   }
@@ -898,7 +906,7 @@ class _TrainingSessionDetailScreenState
           'albumName': 'RUNCYRA',
         },
       );
-      return result ?? 'Overlay uložen do fotek.';
+      return result ?? 'Overlay saved to Photos.'.tr();
     }
 
     final path = await FilePicker.platform.saveFile(
@@ -910,7 +918,7 @@ class _TrainingSessionDetailScreenState
     );
 
     if (path == null) return null;
-    return 'Overlay uložen do $path';
+    return 'Overlay saved to {path}'.trWith({'path': path});
   }
 
   void _openOverlayStudio() {
@@ -1008,7 +1016,8 @@ class _TrainingSessionDetailScreenState
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Stáhni si PNG pro celou aktivitu, mapu trasy nebo jeden společný overlay se zvolenými splity.',
+                            'Download a PNG for the whole activity, route map, or a combined overlay with selected splits.'
+                                .tr(),
                             style: const TextStyle(
                               fontSize: 13,
                               color: AppTheme.shellMuted,
@@ -1020,8 +1029,8 @@ class _TrainingSessionDetailScreenState
                         padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
                         child: Row(
                           children: [
-                            const Text(
-                              'Světlý text',
+                            Text(
+                              'Light text'.tr(),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -1030,7 +1039,7 @@ class _TrainingSessionDetailScreenState
                             ),
                             const SizedBox(width: 10),
                             Semantics(
-                              label: 'Světlý text',
+                              label: 'Light text'.tr(),
                               child: Switch.adaptive(
                                 value: useLightOverlayText,
                                 onChanged: (value) {
@@ -1040,7 +1049,7 @@ class _TrainingSessionDetailScreenState
                               ),
                             ),
                             Text(
-                              useLightOverlayText ? 'Bílá' : 'Černá',
+                              useLightOverlayText ? 'White'.tr() : 'Black'.tr(),
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppTheme.shellMuted,
@@ -1058,8 +1067,8 @@ class _TrainingSessionDetailScreenState
                             children: [
                               Row(
                                 children: [
-                                  const Text(
-                                    'Velikost písma',
+                                  Text(
+                                    'Font size'.tr(),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
@@ -1095,8 +1104,8 @@ class _TrainingSessionDetailScreenState
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              const Text(
-                                'Počet sloupců',
+                              Text(
+                                'Column count'.tr(),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -1165,7 +1174,8 @@ class _TrainingSessionDetailScreenState
                                 widget.session.route!.isNotEmpty)
                               _buildOverlayExportCard(
                                 title: 'Mapa trasy',
-                                subtitle: 'Čistý route overlay pro sdílení',
+                                subtitle: 'Clean route overlay for sharing'
+                                    .tr(),
                                 overlayId: 'route',
                                 boundaryKey: _routeOverlayKey,
                                 fileName: _overlayFileName('route'),
@@ -1247,8 +1257,9 @@ class _TrainingSessionDetailScreenState
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Proměň aktivitu ve sdílitelnou story kartu pro Instagram, WhatsApp nebo camera roll.',
+                    Text(
+                      'Turn the activity into a shareable story card for Instagram, WhatsApp, or camera roll.'
+                          .tr(),
                       style: TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 13.5,
@@ -1639,19 +1650,19 @@ class _TrainingSessionDetailScreenState
     if (dist >= 21.0) {
       pte = 4.4;
       recoveryHours = 48;
-      pteLabel = 'Vysoce náročný vytrvalostní stimul';
+      pteLabel = 'Highly demanding endurance stimulus'.tr();
     } else if (dist >= 12.0) {
       pte = 3.6;
       recoveryHours = 24;
-      pteLabel = 'Optimální rozvoj aerobní kapacity';
+      pteLabel = 'Optimal aerobic capacity development'.tr();
     } else if (dist >= 6.0) {
       pte = 2.8;
       recoveryHours = 18;
-      pteLabel = 'Udržovací aerobní základ';
+      pteLabel = 'Aerobic base maintenance'.tr();
     } else {
       pte = 1.9;
       recoveryHours = 12;
-      pteLabel = 'Aktivní regenerace';
+      pteLabel = 'Active recovery'.tr();
     }
 
     return Padding(
@@ -1670,8 +1681,8 @@ class _TrainingSessionDetailScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'DOKONČENÁ VZDÁLENOST',
+                      Text(
+                        'COMPLETED DISTANCE'.tr(),
                         style: TextStyle(
                           color: Color(0xFF8E8E93),
                           fontSize: 11,
@@ -1723,7 +1734,9 @@ class _TrainingSessionDetailScreenState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Čistý čas: ${_formatDuration(widget.session.movingTime)}',
+                      'Moving time: {time}'.trWith({
+                        'time': _formatDuration(widget.session.movingTime),
+                      }),
                       style: const TextStyle(
                         color: Color(0xFF1C1C1E),
                         fontSize: 13,
@@ -1733,7 +1746,9 @@ class _TrainingSessionDetailScreenState
                     ),
                     if (widget.session.movingTime != widget.session.duration)
                       Text(
-                        'Celkový: ${_formatDuration(widget.session.duration)}',
+                        'Total: {time}'.trWith({
+                          'time': _formatDuration(widget.session.duration),
+                        }),
                         style: const TextStyle(
                           color: Color(0xFF8E8E93),
                           fontSize: 11.5,
@@ -1750,7 +1765,7 @@ class _TrainingSessionDetailScreenState
               children: [
                 Expanded(
                   child: _buildBentoDetailTile(
-                    label: isCycling ? 'RYCHLOST' : 'PRŮMĚRNÉ TEMPO',
+                    label: isCycling ? 'SPEED'.tr() : 'AVERAGE PACE'.tr(),
                     mainValue: isCycling
                         ? '${UnitPreferencesService.instance.speedInPreferredUnit(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}'
                         : (widget.session.averagePaceSecondsPerKm != null
@@ -1759,21 +1774,25 @@ class _TrainingSessionDetailScreenState
                                 )
                               : '--:--'),
                     subValue: widget.session.bestPace != null
-                        ? 'Nejlepší: ${_formatPace(widget.session.bestPace!)}'
-                        : 'Rovnoměrné tempo',
+                        ? 'Best: {pace}'.trWith({
+                            'pace': _formatPace(widget.session.bestPace!),
+                          })
+                        : 'Even pace'.tr(),
                     accentColor: const Color(0xFF0A84FF),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildBentoDetailTile(
-                    label: 'SRDEČNÍ TEP',
+                    label: 'HEART RATE'.tr(),
                     mainValue: widget.session.averageHeartRate != null
                         ? '${widget.session.averageHeartRate!.round()} bpm'
                         : 'RPE ${widget.session.perceivedExertion}/10',
                     subValue: widget.session.maxHeartRate != null
                         ? 'Max ${widget.session.maxHeartRate!.round()} bpm'
-                        : 'Úsilí: ${widget.session.perceivedExertion}/10',
+                        : 'Effort: {rpe}/10'.trWith({
+                            'rpe': widget.session.perceivedExertion,
+                          }),
                     accentColor: const Color(0xFFFF453A),
                   ),
                 ),
@@ -1784,25 +1803,25 @@ class _TrainingSessionDetailScreenState
               children: [
                 Expanded(
                   child: _buildBentoDetailTile(
-                    label: 'PŘEVÝŠENÍ',
+                    label: 'ELEVATION'.tr(),
                     mainValue:
                         '+${(widget.session.elevationGain ?? 0).round()} m',
                     subValue: widget.session.totalElevationLoss != null
                         ? 'Sestup -${widget.session.totalElevationLoss!.round()} m'
-                        : 'Nastoupáno',
+                        : 'Elevation gain'.tr(),
                     accentColor: const Color(0xFF30D158),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildBentoDetailTile(
-                    label: isCycling ? 'VÝKON' : 'KADENCE & ZÁTĚŽ',
+                    label: isCycling ? 'POWER'.tr() : 'CADENCE & LOAD'.tr(),
                     mainValue: isCycling && widget.session.avgPower != null
                         ? '${widget.session.avgPower} W'
                         : (widget.session.groundContactTimeMs != null
                               ? '${widget.session.groundContactTimeMs} ms GCT'
                               : 'Zóna tempa ${widget.session.paceZone}'),
-                    subValue: 'Zátěž kardiovaskuláru',
+                    subValue: 'Cardiovascular load'.tr(),
                     accentColor: const Color(0xFFFF9F0A),
                   ),
                 ),
@@ -1856,7 +1875,9 @@ class _TrainingSessionDetailScreenState
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          'Doporučená regenerace: $recoveryHours hodin',
+                          'Recommended recovery: {hours} hours'.trWith({
+                            'hours': recoveryHours,
+                          }),
                           style: const TextStyle(
                             color: Color(0xFF6C6C70),
                             fontSize: 11,
@@ -1957,11 +1978,11 @@ class _TrainingSessionDetailScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children: [
               Icon(Icons.directions_run_rounded, color: neonGold, size: 22),
               SizedBox(width: 8),
               Text(
-                'BIOMECHANIKA & GAIT ANALÝZA',
+                'BIOMECHANICS & GAIT ANALYSIS'.tr(),
                 style: TextStyle(
                   color: neonGold,
                   fontSize: 13,
@@ -1972,8 +1993,9 @@ class _TrainingSessionDetailScreenState
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Biometrický rozbor doby kontaktu se zemí, vertikální oscilace a zátěžového tlaku při dopadu na základě Vašeho běhu.',
+          Text(
+            'Biometric breakdown of ground contact time, vertical oscillation, and landing impact pressure based on your run.'
+                .tr(),
             style: TextStyle(
               color: Color(0xFF6C6C70),
               fontSize: 11,
@@ -1996,10 +2018,10 @@ class _TrainingSessionDetailScreenState
             height: 40,
             selectedValue: _selectedFootstrikeType,
             accent: neonCyan,
-            items: const [
-              CyraSegmentItem(value: 0, label: 'PATA (Heel)'),
-              CyraSegmentItem(value: 1, label: 'STŘED (Midfoot)'),
-              CyraSegmentItem(value: 2, label: 'ŠPIČKA (Forefoot)'),
+            items: [
+              CyraSegmentItem(value: 0, label: 'HEEL'.tr()),
+              CyraSegmentItem(value: 1, label: 'MIDFOOT'.tr()),
+              CyraSegmentItem(value: 2, label: 'FOREFOOT'.tr()),
             ],
             onChanged: (val) {
               setState(() => _selectedFootstrikeType = val);
@@ -2036,8 +2058,8 @@ class _TrainingSessionDetailScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'KONTAKT SE ZEMÍ (GCT)',
+                    Text(
+                      'GROUND CONTACT TIME (GCT)'.tr(),
                       style: TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 9,
@@ -2066,8 +2088,8 @@ class _TrainingSessionDetailScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'VERTIKÁLNÍ OSCILACE',
+                    Text(
+                      'VERTICAL OSCILLATION'.tr(),
                       style: TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 9,
@@ -2085,8 +2107,8 @@ class _TrainingSessionDetailScreenState
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Výška odrazu těžiště',
+                    Text(
+                      'Center-of-mass bounce height'.tr(),
                       style: TextStyle(color: neonCyan, fontSize: 8),
                     ),
                   ],
@@ -2101,8 +2123,8 @@ class _TrainingSessionDetailScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'LETECKÝ POMĚR',
+                    Text(
+                      'FLIGHT RATIO'.tr(),
                       style: TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 9,
@@ -2120,8 +2142,8 @@ class _TrainingSessionDetailScreenState
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Doba letu vůči opoře',
+                    Text(
+                      'Flight time vs stance time'.tr(),
                       style: TextStyle(color: neonCyan, fontSize: 8),
                     ),
                   ],
@@ -2149,8 +2171,8 @@ class _TrainingSessionDetailScreenState
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Symetrie zatížení končetin',
+                    Text(
+                      'Limb loading symmetry'.tr(),
                       style: TextStyle(color: neonCyan, fontSize: 8),
                     ),
                   ],
@@ -2160,8 +2182,8 @@ class _TrainingSessionDetailScreenState
           ),
           Divider(color: Colors.black.withValues(alpha: 0.08), height: 32),
 
-          const Text(
-            'BIOMECHANICKÝ POSUDEK TRENÉRA (CZ)',
+          Text(
+            'COACH BIOMECHANICAL ASSESSMENT'.tr(),
             style: TextStyle(
               color: neonCyan,
               fontSize: 10,
@@ -2184,11 +2206,14 @@ class _TrainingSessionDetailScreenState
 
   String _getBiomechanicsAdvice() {
     if (_selectedFootstrikeType == 0) {
-      return 'Dopad přes patu (Heel-strike) generuje vysokou okamžitou rázovou vlnu (Sharp Impact Transient), která se šíří přes kolenní klouby a kyčle až do páteře. Svaly a šlachy nemohou plně využít svou elastickou energii. Doporučujeme mírně zkrátit krok, zvýšit kadenci na 176+ spm a dopadat více pod těžiště pro hladší přechod přes střed chodidla.';
+      return 'Heel-strike generates a sharp initial impact transient that travels through the knees and hips toward the spine, limiting elastic energy return. Shorten your stride slightly, raise cadence toward 176+ spm, and land closer under your center of mass for a smoother midfoot transition.'
+          .tr();
     } else if (_selectedFootstrikeType == 1) {
-      return 'Dopad přes střed chodidla (Midfoot-strike) je biomechanicky nejefektivnější! Výrazně snižuje brzdné síly při došlapu a rovnoměrně rozkládá nárazovou energii mezi svaly lýtka, achillovku a klenbu nohy. Tento styl maximalizuje využití elastického odrazu (stretch-shortening cycle) a šetří energii při delších bězích.';
+      return 'Midfoot-strike is biomechanically the most efficient! It markedly lowers braking forces on landing and distributes impact evenly across the calf, Achilles tendon, and arch, maximizing stretch-shortening elastic recoil and conserving energy on longer runs.'
+          .tr();
     } else {
-      return 'Dopad přes přední část chodidla (Forefoot-strike) je typický pro sprintery a rychlé běžce. Výrazně ulehčuje kolenům, ale klade extrémní nároky na achillovu šlachu a lýtkové svaly. Při dlouhých bězích může vést k rychlé únavě lýtek a křečím. Ujistěte se, že máte dostatečně flexibilní hlezenní kloub a kompenzujete zatížení protahováním.';
+      return 'Forefoot-strike is typical of sprinters and fast runners. It unloads the knees significantly but places high stress on the Achilles tendon and calves. On long runs it can cause early calf fatigue or cramping; maintain ankle mobility and balance load with stretching.'
+          .tr();
     }
   }
 
@@ -2972,8 +2997,8 @@ class _TrainingSessionDetailScreenState
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Export souhrnu, trasy a splitů do PNG.',
+                    Text(
+                      'Export summary, route, and splits as PNG.'.tr(),
                       style: TextStyle(color: Color(0xFF6C6C70), fontSize: 12),
                     ),
                   ],
@@ -2997,7 +3022,10 @@ class _TrainingSessionDetailScreenState
             children: [
               _buildOverlayStudioChip('1x aktivita'),
               if (routeCount == 1) _buildOverlayStudioChip('1x trasa'),
-              if (splitCount > 0) _buildOverlayStudioChip('$splitCount splitů'),
+              if (splitCount > 0)
+                _buildOverlayStudioChip(
+                  '{count} splits'.trWith({'count': splitCount}),
+                ),
             ],
           ),
           const SizedBox(height: 14),
@@ -3158,8 +3186,11 @@ class _TrainingSessionDetailScreenState
     return _buildOverlayExportCard(
       title: 'Splits overlay',
       subtitle: selectedSplits.isEmpty
-          ? 'Vyber aspoň jeden split'
-          : '${selectedSplits.length} z ${allSplits.length} splitů v jednom PNG',
+          ? 'Select at least one split'.tr()
+          : '{selected} of {total} splits in one PNG'.trWith({
+              'selected': selectedSplits.length,
+              'total': allSplits.length,
+            }),
       overlayId: 'splits',
       boundaryKey: _splitsOverlayKey,
       fileName: _overlayFileName('splits'),
@@ -3236,7 +3267,7 @@ class _TrainingSessionDetailScreenState
                 border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
               ),
               child: Text(
-                'Pro export split overlaye je potřeba vybrat alespoň jeden split.',
+                'Select at least one split to export the split overlay.'.tr(),
                 style: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 13,
@@ -3457,7 +3488,10 @@ class _TrainingSessionDetailScreenState
           ),
           const SizedBox(height: 4),
           Text(
-            '${widget.session.resolvedActivityLabel} · ${splits.length} splitů',
+            '{label} · {count} splits'.trWith({
+              'label': widget.session.resolvedActivityLabel,
+              'count': splits.length,
+            }),
             style: TextStyle(
               color: _overlayTextColor(useLightText, alpha: 0.76),
               fontSize: 12 * fontScale,
@@ -3854,7 +3888,7 @@ class _TrainingSessionDetailScreenState
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          _showMap ? 'Skrýt mapu' : 'Zobrazit mapu'.tr(),
+                          _showMap ? 'Hide map'.tr() : 'Show map'.tr(),
                           style: const TextStyle(
                             color: Color(0xFF1C1C1E),
                             fontSize: 12,
@@ -4094,7 +4128,7 @@ class _TrainingSessionDetailScreenState
                         runSpacing: 6,
                         children: [
                           _buildPaceLegendDot(
-                            'Volně',
+                            'Easy'.tr(),
                             PaceRouteColorizer.easyColor,
                             VisualStrokePattern.dotted,
                           ),
@@ -5326,12 +5360,12 @@ class _TrainingSessionDetailScreenState
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'METABOLICKÝ PROFIL & VENTILACE',
+                        'METABOLIC PROFILE & VENTILATION'.tr(),
                         style: TextStyle(
                           color: Color(0xFF6C6C70),
                           fontSize: 10.5,
@@ -5341,7 +5375,7 @@ class _TrainingSessionDetailScreenState
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Nedostatek dat pro analýzu prahů',
+                        'Insufficient data for threshold analysis'.tr(),
                         style: TextStyle(
                           color: Color(0xFF1C1C1E),
                           fontSize: 15,
@@ -5354,8 +5388,9 @@ class _TrainingSessionDetailScreenState
               ],
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Tento běh neobsahuje dostatek kontinuálních telemetrických dat (tep a tempo) pro spolehlivou kalkulaci virtuálních ventilačních prahů VT1/VT2 a spalování substrátů.',
+            Text(
+              'This run does not contain enough continuous heart rate and pace telemetry to reliably estimate virtual VT1/VT2 ventilatory thresholds and substrate oxidation.'
+                  .tr(),
               style: TextStyle(
                 color: Color(0xFF98989D),
                 fontSize: 12.5,
@@ -5379,18 +5414,18 @@ class _TrainingSessionDetailScreenState
                     color: const Color(0xFF5AC8FA).withValues(alpha: 0.35),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.play_circle_outline_rounded,
                       color: Color(0xFF5AC8FA),
                       size: 18,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Text(
-                      'Provést stupňovaný metabolický test VT1/VT2',
-                      style: TextStyle(
+                      'Run graded VT1/VT2 metabolic test'.tr(),
+                      style: const TextStyle(
                         color: Color(0xFF5AC8FA),
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -5446,11 +5481,11 @@ class _TrainingSessionDetailScreenState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'METABOLICKÝ PROFIL & VENTILACE',
+                      'METABOLIC PROFILE & VENTILATION'.tr(),
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
                         fontSize: 11,
@@ -5461,7 +5496,7 @@ class _TrainingSessionDetailScreenState
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Spiroergometrie & Substráty',
+                      'Spiroergometry & Substrates'.tr(),
                       style: TextStyle(
                         fontFamily: 'SF Pro Display',
                         fontSize: 18,
@@ -5533,8 +5568,8 @@ class _TrainingSessionDetailScreenState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'SPALOVÁNÍ SUBSTRÁTŮ ZA BĚH',
+                    Text(
+                      'SUBSTRATE OXIDATION DURING RUN'.tr(),
                       style: TextStyle(
                         color: Color(0xFF6C6C70),
                         fontSize: 10.5,
@@ -5582,7 +5617,9 @@ class _TrainingSessionDetailScreenState
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '$fatGramsInt g tuků',
+                                  '{grams} g fat'.trWith({
+                                    'grams': fatGramsInt,
+                                  }),
                                   style: const TextStyle(
                                     color: Color(0xFFD97706),
                                     fontSize: 15,
@@ -5678,8 +5715,8 @@ class _TrainingSessionDetailScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'ČAS VE VENTILAČNÍCH ZÓNÁCH',
+                Text(
+                  'TIME IN VENTILATORY ZONES'.tr(),
                   style: TextStyle(
                     color: Color(0xFF6C6C70),
                     fontSize: 10.5,
@@ -5736,7 +5773,7 @@ class _TrainingSessionDetailScreenState
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: _buildVentZoneColumn(
                           label: 'VT1–VT2',
-                          subLabel: 'Smíšená zóna',
+                          subLabel: 'Mixed zone'.tr(),
                           durationStr: _formatMovingTimeMinutes(
                             secondsBetweenVt1Vt2,
                           ),
@@ -5755,7 +5792,7 @@ class _TrainingSessionDetailScreenState
                         padding: const EdgeInsets.only(left: 8),
                         child: _buildVentZoneColumn(
                           label: 'Nad VT2',
-                          subLabel: 'Glykolytická',
+                          subLabel: 'Glycolytic'.tr(),
                           durationStr: _formatMovingTimeMinutes(
                             secondsAboveVt2,
                           ),

@@ -1844,39 +1844,36 @@ class _AddEditTrainingSessionScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Semantics(
-                          label: 'Training Label'.tr(),
-                          textField: true,
-                          child: TextFormField(
-                            controller: _trainingTagController,
-                            style: const TextStyle(
-                              color: AppTheme.shellText,
-                              fontSize: 14,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Easy run, intervals, race...'.tr(),
-                              hintStyle: TextStyle(
-                                color: AppTheme.shellMuted.withValues(
-                                  alpha: 0.65,
-                                ),
-                                fontSize: 13.5,
-                              ),
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: const EdgeInsets.only(
-                                top: 4,
-                                bottom: 8,
-                              ),
-                            ),
-                            textCapitalization: TextCapitalization.sentences,
-                            onChanged: (value) {
-                              setState(() {
-                                _trainingTag = value.trim().isEmpty
-                                    ? null
-                                    : value.trim();
-                              });
-                            },
+                        TextFormField(
+                          controller: _trainingTagController,
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontSize: 14,
                           ),
+                          decoration: InputDecoration(
+                            labelText: 'Training Label'.tr(),
+                            hintText: 'Easy run, intervals, race...'.tr(),
+                            hintStyle: TextStyle(
+                              color: AppTheme.shellMuted.withValues(
+                                alpha: 0.65,
+                              ),
+                              fontSize: 13.5,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.only(
+                              top: 4,
+                              bottom: 8,
+                            ),
+                          ),
+                          textCapitalization: TextCapitalization.sentences,
+                          onChanged: (value) {
+                            setState(() {
+                              _trainingTag = value.trim().isEmpty
+                                  ? null
+                                  : value.trim();
+                            });
+                          },
                         ),
                         const SizedBox(height: 8),
                         Wrap(

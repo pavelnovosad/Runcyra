@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../models/talent_ascension.dart';
 import '../../models/talent_build.dart';
 import '../../models/talent_resonance.dart';
@@ -252,69 +253,89 @@ Future<String?> _askPresetName(
   final TextEditingController controller = TextEditingController(
     text: suggested,
   );
+  String? errorText;
   return showDialog<String>(
     context: context,
-    builder: (BuildContext context) => AlertDialog(
-      backgroundColor: const Color(0xFF0A1120),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: palette.core.withValues(alpha: 0.25)),
-      ),
-      title: Semantics(
-        header: true,
-        headingLevel: 1,
-        child: Text(
-          'Name Build'.tr(),
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
-            fontSize: 16,
-          ),
-        ),
-      ),
-      content: Semantics(
-        label: 'Sprinter, Distance runner…'.tr(),
-        textField: true,
-        child: TextField(
-          controller: controller,
-          autofocus: true,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Sprinter, Distance runner…'.tr(),
-            hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: palette.core.withValues(alpha: 0.3),
+    builder: (BuildContext dialogContext) => StatefulBuilder(
+      builder: (BuildContext dialogContext, StateSetter setDialogState) =>
+          AlertDialog(
+            backgroundColor: const Color(0xFF0A1120),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: palette.core.withValues(alpha: 0.25)),
+            ),
+            title: Semantics(
+              header: true,
+              headingLevel: 1,
+              child: Text(
+                'Name Build'.tr(dialogContext),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
               ),
             ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: palette.core),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                labelText: 'Build name'.tr(dialogContext),
+                labelStyle: const TextStyle(color: Colors.white70),
+                hintText: 'Sprinter, Distance runner…'.tr(dialogContext),
+                hintStyle: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.3),
+                ),
+                errorText: errorText,
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(
+                    color: palette.core.withValues(alpha: 0.3),
+                  ),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: palette.core),
+                ),
+              ),
+              onChanged: (_) {
+                if (errorText != null) {
+                  setDialogState(() => errorText = null);
+                }
+              },
             ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () {
+                  HapticService.selection();
+                  Navigator.of(dialogContext).pop();
+                },
+                child: Text(
+                  'Cancel'.tr(dialogContext),
+                  style: const TextStyle(color: Colors.white54),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  final trimmed = controller.text.trim();
+                  if (trimmed.isEmpty) {
+                    final msg = 'Please enter a build name.'.tr(dialogContext);
+                    setDialogState(() => errorText = msg);
+                    AccessibilityAnnouncer.announce(dialogContext, msg);
+                    return;
+                  }
+                  HapticService.success();
+                  Navigator.of(dialogContext).pop(trimmed);
+                },
+                child: Text(
+                  'SAVE'.tr(dialogContext),
+                  style: TextStyle(
+                    color: palette.core,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () {
-            HapticService.selection();
-            Navigator.of(context).pop();
-          },
-          child: Text(
-            'Cancel'.tr(),
-            style: const TextStyle(color: Colors.white54),
-          ),
-        ),
-        TextButton(
-          onPressed: () {
-            HapticService.success();
-            Navigator.of(context).pop(controller.text.trim());
-          },
-          child: Text(
-            'SAVE'.tr(),
-            style: TextStyle(color: palette.core, fontWeight: FontWeight.w900),
-          ),
-        ),
-      ],
     ),
   );
 }

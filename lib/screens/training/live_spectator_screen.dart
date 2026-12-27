@@ -283,7 +283,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
   Widget _buildPrivacyZoneIndicator() {
     final msg =
         _currentState?.privacyZoneMessage ??
-        '🔴 Běžec vyrazil na trénink (čeká se na opuštění bezpečné zóny)...';
+        'Runner started workout (waiting to exit privacy zone)...'.tr(context);
 
     return Semantics(
       liveRegion: true,
@@ -327,9 +327,9 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Ochrana soukromí aktivní',
-                    style: TextStyle(
+                  Text(
+                    'Privacy protection active'.tr(context),
+                    style: const TextStyle(
                       fontFamily: 'SF Pro Display',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -762,7 +762,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
                 Text(cheer.emoji, style: const TextStyle(fontSize: 18)),
                 const SizedBox(width: 8),
                 Text(
-                  '${cheer.buttonLabel} odesláno!',
+                  '{label} sent!'.trWith({'label': cheer.buttonLabel}, context),
                   style: const TextStyle(
                     color: Color(0xFF1C1C1E),
                     fontSize: 12.5,
@@ -804,7 +804,7 @@ class _GlassCircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Akce živého sledování',
+      label: 'Live tracking actions'.tr(context),
       excludeSemantics: true,
       onTap: onTap,
       child: CyraFocusableTap(

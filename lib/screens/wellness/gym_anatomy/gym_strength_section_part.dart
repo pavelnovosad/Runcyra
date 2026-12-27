@@ -890,65 +890,62 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
           ),
-          child: Semantics(
-            label: 'Hledat cvik, sval nebo přínos pro běh',
-            textField: true,
-            child: TextField(
-              controller: _exerciseSearchController,
-              onChanged: (v) {
-                _exerciseSearchDebounce?.cancel();
-                if (v.isEmpty) {
-                  _setAtlasState(() => _exerciseSearchQuery = '');
-                  return;
-                }
-                _exerciseSearchDebounce = Timer(
-                  const Duration(milliseconds: 180),
-                  () {
-                    if (!mounted) return;
-                    _setAtlasState(() => _exerciseSearchQuery = v);
-                  },
-                );
-              },
-              style: const TextStyle(
-                color: AppTheme.shellText,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
+          child: TextField(
+            controller: _exerciseSearchController,
+            onChanged: (v) {
+              _exerciseSearchDebounce?.cancel();
+              if (v.isEmpty) {
+                _setAtlasState(() => _exerciseSearchQuery = '');
+                return;
+              }
+              _exerciseSearchDebounce = Timer(
+                const Duration(milliseconds: 180),
+                () {
+                  if (!mounted) return;
+                  _setAtlasState(() => _exerciseSearchQuery = v);
+                },
+              );
+            },
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: InputDecoration(
+              labelText: 'Hledat cvik, sval nebo přínos pro běh',
+              hintText: 'Hledat cvik, sval nebo přínos pro běh…',
+              hintStyle: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 13,
               ),
-              decoration: InputDecoration(
-                hintText: 'Hledat cvik, sval nebo přínos pro běh…',
-                hintStyle: const TextStyle(
-                  color: AppTheme.shellMuted,
-                  fontSize: 13,
-                ),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  color: AppTheme.shellMuted,
-                  size: 19,
-                ),
-                suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _exerciseSearchController,
-                  builder: (context, value, _) {
-                    if (value.text.isEmpty) return const SizedBox.shrink();
-                    return IconButton(
-                      tooltip: 'Clear'.tr(context),
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: 18,
-                        color: AppTheme.shellMuted,
-                      ),
-                      onPressed: () {
-                        _exerciseSearchDebounce?.cancel();
-                        _exerciseSearchController.clear();
-                        _setAtlasState(() => _exerciseSearchQuery = '');
-                      },
-                    );
-                  },
-                ),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 11,
-                ),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppTheme.shellMuted,
+                size: 19,
+              ),
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _exerciseSearchController,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox.shrink();
+                  return IconButton(
+                    tooltip: 'Clear'.tr(context),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: AppTheme.shellMuted,
+                    ),
+                    onPressed: () {
+                      _exerciseSearchDebounce?.cancel();
+                      _exerciseSearchController.clear();
+                      _setAtlasState(() => _exerciseSearchQuery = '');
+                    },
+                  );
+                },
+              ),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 11,
               ),
             ),
           ),

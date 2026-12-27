@@ -264,26 +264,23 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                 children: [
                   _label('Athlete name'),
                   const SizedBox(height: 8),
-                  Semantics(
-                    label: 'Athlete name'.tr(context),
-                    textField: true,
-                    child: TextField(
-                      controller: _nameController,
-                      autofillHints: const [AutofillHints.name],
-                      onChanged: (_) => setState(() {}),
-                      maxLength: 60,
-                      style: const TextStyle(color: AppTheme.shellText),
-                      cursorColor: AppTheme.accessibleBlue,
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: 'Your athlete name',
-                        hintStyle: const TextStyle(color: Color(0xFF52525B)),
-                        filled: true,
-                        fillColor: AppTheme.shellSurfaceAlt,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          borderSide: BorderSide.none,
-                        ),
+                  TextField(
+                    controller: _nameController,
+                    autofillHints: const [AutofillHints.name],
+                    onChanged: (_) => setState(() {}),
+                    maxLength: 60,
+                    style: const TextStyle(color: AppTheme.shellText),
+                    cursorColor: AppTheme.accessibleBlue,
+                    decoration: InputDecoration(
+                      labelText: 'Athlete name'.tr(context),
+                      counterText: '',
+                      hintText: 'Your athlete name',
+                      hintStyle: const TextStyle(color: Color(0xFF52525B)),
+                      filled: true,
+                      fillColor: AppTheme.shellSurfaceAlt,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: BorderSide.none,
                       ),
                     ),
                   ),

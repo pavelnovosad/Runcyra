@@ -1422,19 +1422,23 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                                     );
                                                 final fileName =
                                                     '${previewCreator.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}-${previewCreator.family.name}.png';
-                                                await Share.shareXFiles(
-                                                  <XFile>[
-                                                    XFile.fromData(
-                                                      bytes,
-                                                      mimeType: 'image/png',
-                                                      name: fileName,
-                                                    ),
-                                                  ],
-                                                  fileNameOverrides: <String>[
-                                                    fileName,
-                                                  ],
-                                                  subject: previewCreator.title,
-                                                  text: previewCreator.caption,
+                                                await SharePlus.instance.share(
+                                                  ShareParams(
+                                                    files: <XFile>[
+                                                      XFile.fromData(
+                                                        bytes,
+                                                        mimeType: 'image/png',
+                                                        name: fileName,
+                                                      ),
+                                                    ],
+                                                    fileNameOverrides: <String>[
+                                                      fileName,
+                                                    ],
+                                                    subject:
+                                                        previewCreator.title,
+                                                    text:
+                                                        previewCreator.caption,
+                                                  ),
                                                 );
                                               } catch (error) {
                                                 if (context.mounted) {
@@ -2402,11 +2406,15 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
       final bytes = await _captureBoundaryBytes(key);
       final fileName =
           '${creator.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}-${creator.family.name}.png';
-      await Share.shareXFiles(
-        <XFile>[XFile.fromData(bytes, mimeType: 'image/png', name: fileName)],
-        fileNameOverrides: <String>[fileName],
-        subject: creator.title,
-        text: creator.caption,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[
+            XFile.fromData(bytes, mimeType: 'image/png', name: fileName),
+          ],
+          fileNameOverrides: <String>[fileName],
+          subject: creator.title,
+          text: creator.caption,
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -2431,9 +2439,12 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
       );
       await file.writeAsBytes(bytes);
       HapticService.success();
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], text: 'My athletic stats from Runcyra \u{1F3C3}\u200D\u2642\uFE0F');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: 'My athletic stats from Runcyra \u{1F3C3}\u200D\u2642\uFE0F',
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../localization/app_strings.dart';
+import '../services/accessibility_announcer.dart';
 import '../models/athlete_identity_profile.dart';
 import '../models/equipment_intelligence_models.dart';
 import '../models/training_session.dart';
@@ -1326,39 +1327,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // Dialog methods
   void _showEditNameDialog() {
     final controller = TextEditingController(text: _profile?.name ?? '');
+    String? errorText;
 
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Edit Name'.tr()),
-        content: TextField(
-          controller: controller,
-          autofillHints: const [AutofillHints.name],
-          decoration: InputDecoration(
-            labelText: 'Name'.tr(),
-            border: OutlineInputBorder(),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text('Edit Name'.tr()),
+          content: TextField(
+            controller: controller,
+            autofillHints: const [AutofillHints.name],
+            decoration: InputDecoration(
+              labelText: 'Name'.tr(),
+              errorText: errorText,
+              border: const OutlineInputBorder(),
+            ),
+            autofocus: true,
+            onChanged: (_) {
+              if (errorText != null) {
+                setDialogState(() => errorText = null);
+              }
+            },
           ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text('Cancel'.tr()),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final name = controller.text.trim();
-              if (name.isNotEmpty) {
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text('Cancel'.tr()),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final name = controller.text.trim();
+                if (name.isEmpty) {
+                  final msg = 'Please enter a name.'.tr(dialogContext);
+                  setDialogState(() => errorText = msg);
+                  AccessibilityAnnouncer.announce(dialogContext, msg);
+                  return;
+                }
                 await _profileService.saveProfile(
                   _profile!.copyWith(name: name),
                 );
+                if (!dialogContext.mounted) return;
                 Navigator.pop(dialogContext);
                 _loadProfile();
-              }
-            },
-            child: Text('Save'.tr()),
-          ),
-        ],
+              },
+              child: Text('Save'.tr()),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1422,6 +1437,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final locationController = TextEditingController();
     DateTime selectedDate = DateTime.now();
     final isCyclingPower = discipline.startsWith('Bike Power ');
+    String? performanceError;
 
     showDialog(
       context: context,
@@ -1430,46 +1446,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: Text(
             'Add {discipline} Record'.trWith({'discipline': discipline}),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: performanceController,
-                decoration: InputDecoration(
-                  labelText: isCyclingPower
-                      ? 'Power (e.g., 920 W, 318)'
-                      : 'Performance (e.g., 10.5, 2:15:30)',
-                  border: const OutlineInputBorder(),
+          content: AutofillGroup(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: performanceController,
+                  decoration: InputDecoration(
+                    labelText: isCyclingPower
+                        ? 'Power (e.g., 920 W, 318)'
+                        : 'Performance (e.g., 10.5, 2:15:30)',
+                    errorText: performanceError,
+                    border: const OutlineInputBorder(),
+                  ),
+                  autofocus: true,
+                  onChanged: (_) {
+                    if (performanceError != null) {
+                      setDialogState(() => performanceError = null);
+                    }
+                  },
                 ),
-                autofocus: true,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: locationController,
-                decoration: InputDecoration(
-                  labelText: 'Location (optional)'.tr(),
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: locationController,
+                  autofillHints: const [AutofillHints.location],
+                  decoration: InputDecoration(
+                    labelText: 'Location (optional)'.tr(),
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('Date'.tr()),
-                subtitle: Text(_formatDate(selectedDate)),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: dialogContext,
-                    initialDate: selectedDate,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime.now(),
-                  );
-                  if (picked != null) {
-                    setDialogState(() => selectedDate = picked);
-                  }
-                },
-              ),
-            ],
+                const SizedBox(height: 16),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Date'.tr()),
+                  subtitle: Text(_formatDate(selectedDate)),
+                  trailing: const Icon(Icons.calendar_today),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: dialogContext,
+                      initialDate: selectedDate,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime.now(),
+                    );
+                    if (picked != null) {
+                      setDialogState(() => selectedDate = picked);
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -1478,18 +1503,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (performanceController.text.isNotEmpty) {
-                  final entry = RecordEntry(
-                    performance: performanceController.text,
-                    date: selectedDate,
-                    location: locationController.text.isEmpty
-                        ? null
-                        : locationController.text,
-                  );
-                  await _profileService.addRecordEntry(discipline, entry);
-                  Navigator.pop(dialogContext);
-                  _loadProfile();
+                final perf = performanceController.text.trim();
+                if (perf.isEmpty) {
+                  final msg = isCyclingPower
+                      ? 'Please enter a power value.'.tr(dialogContext)
+                      : 'Please enter a performance value.'.tr(dialogContext);
+                  setDialogState(() => performanceError = msg);
+                  AccessibilityAnnouncer.announce(dialogContext, msg);
+                  return;
                 }
+                final loc = locationController.text.trim();
+                final entry = RecordEntry(
+                  performance: perf,
+                  date: selectedDate,
+                  location: loc.isEmpty ? null : loc,
+                );
+                await _profileService.addRecordEntry(discipline, entry);
+                if (!dialogContext.mounted) return;
+                Navigator.pop(dialogContext);
+                _loadProfile();
               },
               child: Text('Add'.tr()),
             ),
@@ -1508,6 +1540,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     DateTime selectedDate = entry.date;
     final isCyclingPower = discipline.startsWith('Bike Power ');
+    String? performanceError;
 
     showDialog(
       context: context,
@@ -1516,44 +1549,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: Text(
             'Edit {discipline} Record'.trWith({'discipline': discipline}),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: performanceController,
-                decoration: InputDecoration(
-                  labelText: isCyclingPower ? 'Power' : 'Performance',
-                  border: const OutlineInputBorder(),
+          content: AutofillGroup(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: performanceController,
+                  decoration: InputDecoration(
+                    labelText: isCyclingPower ? 'Power' : 'Performance',
+                    errorText: performanceError,
+                    border: const OutlineInputBorder(),
+                  ),
+                  autofocus: true,
+                  onChanged: (_) {
+                    if (performanceError != null) {
+                      setDialogState(() => performanceError = null);
+                    }
+                  },
                 ),
-                autofocus: true,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: locationController,
-                decoration: InputDecoration(
-                  labelText: 'Location (optional)'.tr(),
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: locationController,
+                  autofillHints: const [AutofillHints.location],
+                  decoration: InputDecoration(
+                    labelText: 'Location (optional)'.tr(),
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('Date'.tr()),
-                subtitle: Text(_formatDate(selectedDate)),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: dialogContext,
-                    initialDate: selectedDate,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime.now(),
-                  );
-                  if (picked != null) {
-                    setDialogState(() => selectedDate = picked);
-                  }
-                },
-              ),
-            ],
+                const SizedBox(height: 16),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Date'.tr()),
+                  subtitle: Text(_formatDate(selectedDate)),
+                  trailing: const Icon(Icons.calendar_today),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: dialogContext,
+                      initialDate: selectedDate,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime.now(),
+                    );
+                    if (picked != null) {
+                      setDialogState(() => selectedDate = picked);
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -1562,22 +1604,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (performanceController.text.isNotEmpty) {
-                  final updatedEntry = RecordEntry(
-                    performance: performanceController.text,
-                    date: selectedDate,
-                    location: locationController.text.isEmpty
-                        ? null
-                        : locationController.text,
-                  );
-                  await _profileService.updateRecordEntry(
-                    discipline,
-                    entry,
-                    updatedEntry,
-                  );
-                  Navigator.pop(dialogContext);
-                  _loadProfile();
+                final perf = performanceController.text.trim();
+                if (perf.isEmpty) {
+                  final msg = isCyclingPower
+                      ? 'Please enter a power value.'.tr(dialogContext)
+                      : 'Please enter a performance value.'.tr(dialogContext);
+                  setDialogState(() => performanceError = msg);
+                  AccessibilityAnnouncer.announce(dialogContext, msg);
+                  return;
                 }
+                final loc = locationController.text.trim();
+                final updatedEntry = RecordEntry(
+                  performance: perf,
+                  date: selectedDate,
+                  location: loc.isEmpty ? null : loc,
+                );
+                await _profileService.updateRecordEntry(
+                  discipline,
+                  entry,
+                  updatedEntry,
+                );
+                if (!dialogContext.mounted) return;
+                Navigator.pop(dialogContext);
+                _loadProfile();
               },
               child: Text('Save'.tr()),
             ),

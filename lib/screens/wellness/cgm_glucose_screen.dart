@@ -62,7 +62,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
   double _carbGrams = 30.0; // g of carbs in gel
   double _waterMl = 250.0; // ml of water
   double _calculatedOsmolarity = 280.0; // mOsmol/L
-  String _tonicity = 'ISOTONICKÝ';
+  String _tonicity = 'ISOTONIC';
 
   // FODMAP Checklist State (Point 78)
   bool _fodmapLactose = false;
@@ -229,18 +229,18 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
       // Basic estimate of osmolarity from carbs per ml
       if (_waterMl <= 0) {
         _calculatedOsmolarity = 999.0;
-        _tonicity = 'HYPERTONICKÝ';
+        _tonicity = 'HYPERTONIC';
         return;
       }
 
       _calculatedOsmolarity = (_carbGrams * 1000 * 2.8) / _waterMl;
 
       if (_calculatedOsmolarity > 330.0) {
-        _tonicity = 'HYPERTONICKÝ (ZADRŽUJE VODU V ŽALUDKU)';
+        _tonicity = 'HYPERTONIC (RETAINS WATER IN STOMACH)';
       } else if (_calculatedOsmolarity >= 270.0) {
-        _tonicity = 'ISOTONICKÝ (RYCHLÉ VSTŘEBÁVÁNÍ)';
+        _tonicity = 'ISOTONIC (FAST ABSORPTION)';
       } else {
-        _tonicity = 'HYPOTONICKÝ (BLESKOVÁ HYDRATACE)';
+        _tonicity = 'HYPOTONIC (RAPID HYDRATION)';
       }
     });
   }
@@ -294,10 +294,11 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     _calculateCarbAbsorption();
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         backgroundColor: _neonCyan,
         content: Text(
-          '🍡 Sacharidy absorbovány! Glukóza stoupá a svalový glykogen se doplňuje.',
+          'Carbs absorbed! Glucose is rising and muscle glycogen is replenishing.'
+              .tr(),
           style: TextStyle(
             color: Color(0xFF05070B),
             fontWeight: FontWeight.bold,
@@ -314,10 +315,10 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
       _guildCarbBonus = 1.15 + (_feastContributors - 11) * 0.01;
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         backgroundColor: _neonGold,
         content: Text(
-          '🍗 Cechovní Hostina aktivována. Rychlost syntézy glykogenu zvýšena o 15 %!',
+          'Guild Feast activated. Glycogen synthesis rate boosted by 15%!'.tr(),
           style: TextStyle(
             color: Color(0xFF05070B),
             fontWeight: FontWeight.bold,
@@ -372,8 +373,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
       title: Semantics(
         header: true,
         headingLevel: 1,
-        child: const Text(
-          'CGM Metabolické Pacing',
+        child: Text(
+          'CGM Metabolic Pacing'.tr(),
           style: TextStyle(
             color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
@@ -407,8 +408,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
             children: [
               const SimulatedLabBanner(),
               // Header description
-              const Text(
-                'LIVE CGM GLUKÓZOVÝ STREAM (DEXCOM LINK)',
+              Text(
+                'LIVE CGM GLUCOSE STREAM (DEXCOM LINK)'.tr(),
                 style: TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
@@ -417,8 +418,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Sleduj glykemický stav v reálném čase. Pokročilé biometrické senzory detekují vyčerpání glykogenu, vyprazdňování žaludku a riziko střevní permeability.',
+              Text(
+                'Track glycemic status in real time. Sensors monitor glycogen depletion, gastric emptying, and GI risk.'
+                    .tr(),
                 style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 16),
@@ -445,9 +447,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              children: const [
+                              children: [
                                 Text(
-                                  'VAROVÁNÍ: DEPLECE GLYKOGENU!',
+                                  'WARNING: GLYCOGEN DEPLETION!'.tr(),
                                   style: TextStyle(
                                     color: _neonRed,
                                     fontSize: 11,
@@ -457,7 +459,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Zásoby svalového glykogenu kriticky klesají. Hrozí svalový katabolismus a náhlá ztráta tempa (tzv. "náraz do zdi"). Doporučujeme 40g sacharidů.',
+                                  'Muscle glycogen stores are critically low. Risk of sudden pace drop. Recommend 40 g carbohydrates.'
+                                      .tr(),
                                   style: TextStyle(
                                     color: _textWhite,
                                     fontSize: 11,
@@ -555,8 +558,10 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               const SizedBox(height: 6),
                               Text(
                                 liveDepleted
-                                    ? 'Hladina cukru je nízko. Glykemický index vykazuje známky vyčerpání.'
-                                    : 'Glukózový koridor je stabilní. Metabolické spalování probíhá optimálně.',
+                                    ? 'Blood sugar is low. Glycemic curve shows signs of depletion.'
+                                          .tr()
+                                    : 'Glucose corridor is stable. Metabolic fueling is optimal.'
+                                          .tr(),
                                 style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
@@ -568,7 +573,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               Row(
                                 children: [
                                   _buildMiniBadge(
-                                    label: 'SPALOVÁNÍ TUKŮ',
+                                    label: 'FAT BURN'.tr(),
                                     active: _glucoseValue < 110.0,
                                     color: _neonCyan,
                                   ),
@@ -597,8 +602,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                   builder: (context, _, _) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'GI DISTRESS RISK INDEX (ŽALUDEČNÍ ZÁTĚŽ)',
+                      Text(
+                        'GI DISTRESS RISK INDEX'.tr(),
                         style: TextStyle(
                           color: _textWhite,
                           fontSize: 11,
@@ -607,8 +612,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Předpovídá riziko křečí a střevní permeability na základě otřesů (G-Force), dehydratace a předchozího typu jídla.',
+                      Text(
+                        'Estimates cramp and GI permeability risk from impact load, dehydration, and your previous meal.'
+                            .tr(),
                         style: TextStyle(
                           color: _textMuted,
                           fontSize: 11,
@@ -621,8 +627,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Intenzita otřesů (G-Force):',
+                          Text(
+                            'Impact intensity (G-Force):'.tr(),
                             style: TextStyle(color: _textMuted, fontSize: 11),
                           ),
                           Text(
@@ -665,8 +671,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Dehydratace těla:',
+                          Text(
+                            'Body dehydration:'.tr(),
                             style: TextStyle(color: _textMuted, fontSize: 11),
                           ),
                           Text(
@@ -710,8 +716,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Typ posledního jídla:',
+                          Text(
+                            'Previous meal type:'.tr(),
                             style: TextStyle(color: _textMuted, fontSize: 11),
                           ),
                           Row(
@@ -731,8 +737,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Riziko žaludečního kolapsu:',
+                          Text(
+                            'GI distress risk:'.tr(),
                             style: TextStyle(
                               color: _textWhite,
                               fontSize: 11,
@@ -767,17 +773,18 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             ),
                           ),
                           child: Row(
-                            children: const [
-                              Icon(
+                            children: [
+                              const Icon(
                                 Icons.warning_amber_rounded,
                                 color: _neonRed,
                                 size: 20,
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  '⚠️ DETEKCE ISCHÉMIE STŘEV! Dlouhý běh v kombinaci s dehydratací a otřesy ohrožuje střevní mikroflóru. Zpomalte a okamžitě doplňte chladnou vodu s elektrolyty.',
-                                  style: TextStyle(
+                                  'WARNING: GI ischemia risk! Long run combined with dehydration and impact threatens digestion. Slow down and hydrate with electrolytes.'
+                                      .tr(),
+                                  style: const TextStyle(
                                     color: _textWhite,
                                     fontSize: 10,
                                     height: 1.35,
@@ -810,8 +817,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Spočítej kapacitu transportérů SGLT1 (Glukóza/Malto) a GLUT5 (Fruktóza) pro optimální vstřebávání bez žaludeční stagnace vody.',
+                      Text(
+                        'Calculate SGLT1 (glucose) and GLUT5 (fructose) transporter capacity for optimal absorption without gastric distress.'
+                            .tr(),
                         style: TextStyle(
                           color: _textMuted,
                           fontSize: 11,
@@ -823,8 +831,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Cílový příjem sacharidů:',
+                          Text(
+                            'Target carb intake:'.tr(),
                             style: TextStyle(color: _textWhite, fontSize: 11),
                           ),
                           Text(
@@ -869,8 +877,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Poměr Glukóza : Fruktóza:',
+                          Text(
+                            'Glucose : Fructose ratio:'.tr(),
                             style: TextStyle(color: _textWhite, fontSize: 11),
                           ),
                           Text(
@@ -907,8 +915,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               setState(() => _maltoFructRatio = 2.0);
                               _calculateCarbAbsorption();
                             },
-                            child: const Text(
-                              'POMĚR 2 : 1',
+                            child: Text(
+                              'RATIO 2 : 1'.tr(),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -935,8 +943,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               setState(() => _maltoFructRatio = 1.25);
                               _calculateCarbAbsorption();
                             },
-                            child: const Text(
-                              'POMĚR 1 : 0.8',
+                            child: Text(
+                              'RATIO 1 : 0.8'.tr(),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -957,8 +965,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Vstřebatelné množství (Max):',
+                            Text(
+                              'Absorbable amount (Max):'.tr(),
                               style: TextStyle(
                                 color: _textWhite,
                                 fontSize: 11,
@@ -982,7 +990,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                         Padding(
                           padding: const EdgeInsets.only(top: 8.0),
                           child: Text(
-                            '⚠️ Pozor! Překročil jsi maximální transportní kapacitu SGLT1/GLUT5. Nadbytečné sacharidy zůstanou v žaludku a způsobí křeče.',
+                            'Caution! You exceeded max SGLT1/GLUT5 transport capacity. Excess carbs may cause GI cramping.'
+                                .tr(),
                             style: TextStyle(
                               color: _neonRed.withValues(alpha: 0.95),
                               fontSize: 10,
@@ -996,8 +1005,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       // Osmolarity Calculator block (Point 77)
                       Row(
                         children: [
-                          const Text(
-                            'Osmolarita nápoje:',
+                          Text(
+                            'Drink osmolarity:'.tr(),
                             style: TextStyle(
                               color: _textWhite,
                               fontSize: 11,
@@ -1022,8 +1031,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Gramy sacharidů:',
+                                Text(
+                                  'Carbohydrate grams:'.tr(),
                                   style: TextStyle(
                                     color: _textMuted,
                                     fontSize: 9,
@@ -1150,7 +1159,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Tonicita: $_tonicity',
+                        'Tonicity: {value}'.trWith({'value': _tonicity.tr()}),
                         style: TextStyle(
                           color: _calculatedOsmolarity > 330.0
                               ? _neonRed
@@ -1183,8 +1192,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                           children: [
                             Row(
                               children: [
-                                const Text(
-                                  'TRAVENÍ JÍDLA (GASTRIC)',
+                                Text(
+                                  'GASTRIC DIGESTION'.tr(),
                                   style: TextStyle(
                                     color: _neonCyan,
                                     fontSize: 9,
@@ -1207,7 +1216,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               builder: (context, _, _) => Text(
                                 _emptyTimeRemaining > 0
                                     ? _formatSeconds(_emptyTimeRemaining)
-                                    : 'STRÁVENO',
+                                    : 'DIGESTED'.tr(),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 15,
@@ -1218,8 +1227,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             const SizedBox(height: 4),
                             Text(
                               _emptyTimerRunning
-                                  ? 'Odpočítává se. Klikni pro pauzu.'
-                                  : 'Pozastaveno. Klikni pro pokračování.',
+                                  ? 'Counting down. Tap to pause.'.tr()
+                                  : 'Paused. Tap to resume.'.tr(),
                               style: const TextStyle(
                                 color: _textMuted,
                                 fontSize: 8,
@@ -1236,8 +1245,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'ANABOLICKÉ SACHARIDOVÉ OKNO',
+                          Text(
+                            'ANABOLIC CARB WINDOW'.tr(),
                             style: TextStyle(
                               color: _neonGold,
                               fontSize: 10,
@@ -1250,7 +1259,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             builder: (context, _, _) => Text(
                               _glycogenWindowRemaining > 0
                                   ? _formatSeconds(_glycogenWindowRemaining)
-                                  : 'ZAVŘENO',
+                                  : 'CLOSED'.tr(),
                               style: TextStyle(
                                 color: _glycogenWindowRemaining > 0
                                     ? _neonGold
@@ -1261,8 +1270,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Optimální 30min okno po běhu pro obnovu glykogenu 3:1.',
+                          Text(
+                            'Optimal 30-min post-run window for 3:1 glycogen recovery.'
+                                .tr(),
                             style: TextStyle(
                               color: _textMuted,
                               fontSize: 9,
@@ -1283,16 +1293,16 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.fitness_center_rounded,
                           color: _neonCyan,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'GUT TRAINING PROTOKOL (TRÉNING ŽALUDKU)',
-                          style: TextStyle(
+                          'GUT TRAINING PROTOCOL'.tr(),
+                          style: const TextStyle(
                             color: _neonCyan,
                             fontSize: 11,
                             fontWeight: FontWeight.w900,
@@ -1303,7 +1313,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Přizpůsobuj žaludek na postupné zvyšování dávek sacharidů. Cílová kapacita pro ultra-běhy je až 90g/hod.',
+                      'Progressively train your gut for higher carb intake. Ultra-distance target is up to 90 g/h.'
+                          .tr(),
                       style: const TextStyle(
                         color: _textMuted,
                         fontSize: 11,
@@ -1316,12 +1327,12 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Aktuální tréninkový týden:',
+                        Text(
+                          'Current training week:'.tr(),
                           style: TextStyle(color: _textWhite, fontSize: 11),
                         ),
                         Semantics(
-                          label: 'Aktuální tréninkový týden',
+                          label: 'Current training week'.tr(),
                           child: DropdownButton<int>(
                             dropdownColor: const Color(0xFF141722),
                             value: _gutTrainingWeek,
@@ -1340,18 +1351,18 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                                 });
                               }
                             },
-                            items: const [
+                            items: [
                               DropdownMenuItem(
                                 value: 1,
-                                child: Text('Týden 1-2 (Cíl 60g/h)'),
+                                child: Text('Week 1-2 (Target 60 g/h)'.tr()),
                               ),
                               DropdownMenuItem(
                                 value: 3,
-                                child: Text('Týden 3-4 (Cíl 75g/h)'),
+                                child: Text('Week 3-4 (Target 75 g/h)'.tr()),
                               ),
                               DropdownMenuItem(
                                 value: 6,
-                                child: Text('Týden 5-6+ (Cíl 90g/h)'),
+                                child: Text('Week 5-6+ (Target 90 g/h)'.tr()),
                               ),
                             ],
                           ),
@@ -1361,8 +1372,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                     const SizedBox(height: 12),
 
                     // Checklist for this week
-                    const Text(
-                      'Úkoly pro adaptaci žaludku tento týden:',
+                    Text(
+                      'Gut adaptation tasks this week:'.tr(),
                       style: TextStyle(
                         color: _textWhite,
                         fontSize: 10,
@@ -1372,15 +1383,17 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                     const SizedBox(height: 6),
                     _buildChecklistItem(
                       0,
-                      'Zvyšte příjem tekutin během 90min+ běhů o 150ml.',
+                      'Increase fluid intake during 90-min+ runs by 150 ml.'
+                          .tr(),
                     ),
                     _buildChecklistItem(
                       1,
-                      'Zařaďte 2x týdně gel s obsahem fruktózy k tréninku GLUT5.',
+                      'Add a fructose gel twice weekly to train GLUT5.'.tr(),
                     ),
                     _buildChecklistItem(
                       2,
-                      'Otestujte plnou dávku $_gutWeeklyTarget g/hod při tempovém běhu.',
+                      'Test the full dose of {target} g/h during a tempo run.'
+                          .trWith({'target': _gutWeeklyTarget}),
                     ),
                   ],
                 ),
@@ -1393,16 +1406,16 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.restaurant_rounded,
                           color: _neonGold,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'PŘEDZÁVODNÍ DIETA & REAKTIVNÍ HYPOGLYKÉMIE',
-                          style: TextStyle(
+                          'PRE-RACE DIET & REACTIVE HYPOGLYCEMIA'.tr(),
+                          style: const TextStyle(
                             color: _neonGold,
                             fontSize: 11,
                             fontWeight: FontWeight.w900,
@@ -1412,8 +1425,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Označte spouštěče, které vám způsobují nadýmání, a vyvarujte se jich 48h před závodem. Zároveň se vyhněte rychlým cukrům 15-45 minut před startem k zamezení inzulinového kolapsu.',
+                    Text(
+                      'Flag foods that cause bloating and avoid them 48 h before racing. Avoid simple sugars 15–45 min pre-start to prevent reactive drops.'
+                          .tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 11,
@@ -1422,8 +1436,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                     ),
                     const SizedBox(height: 16),
 
-                    const Text(
-                      'FODMAP rizikové potraviny:',
+                    Text(
+                      'FODMAP trigger foods:'.tr(),
                       style: TextStyle(
                         color: _textWhite,
                         fontSize: 10,
@@ -1463,7 +1477,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                                 ),
                               ),
                               _buildFodmapCheckbox(
-                                'Luštěniny',
+                                'Legumes',
                                 _fodmapLegumes,
                                 (val) => setState(
                                   () => _fodmapLegumes = val ?? false,
@@ -1487,28 +1501,29 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                         ),
                       ),
                       child: Row(
-                        children: const [
-                          Icon(
+                        children: [
+                          const Icon(
                             Icons.trending_down_rounded,
                             color: _neonRed,
                             size: 22,
                           ),
-                          SizedBox(width: 12),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'REAKTIVNÍ HYPOGLYKÉMICKÝ PROPAD',
-                                  style: TextStyle(
+                                  'REACTIVE HYPOGLYCEMIC DROP'.tr(),
+                                  style: const TextStyle(
                                     color: _neonRed,
                                     fontSize: 9,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Text(
-                                  'Příjem gelu 30 minut před startem způsobí prudký vyplavený inzulin. Po zahájení běhu nastane prudký pád krevního cukru. Sacharidy užívejte buď 60+ min předem, nebo až těsně 5 min před startem!',
+                                  'Taking a gel 30 min pre-start spikes insulin and drops blood sugar once running starts. Fuel either 60+ min before or within 5 min of starting.'
+                                      .tr(),
                                   style: TextStyle(
                                     color: _textWhite,
                                     fontSize: 10,
@@ -1531,8 +1546,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'PRŮBĚH GLUKÓZY (POSLEDNÍCH 6 HODIN)',
+                    Text(
+                      'GLUCOSE TREND (LAST 6 HOURS)'.tr(),
                       style: TextStyle(
                         color: _textWhite,
                         fontSize: 11,
@@ -1586,7 +1601,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                           style: TextStyle(color: _textMuted, fontSize: 9),
                         ),
                         Text(
-                          'TEĎ BĚŽÍŠ',
+                          'RUNNING NOW'.tr(),
                           style: TextStyle(
                             color: _neonCyan,
                             fontSize: 9,
@@ -1609,16 +1624,16 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
-                          children: const [
-                            Icon(
+                          children: [
+                            const Icon(
                               Icons.dining_rounded,
                               color: _neonPurple,
                               size: 20,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
-                              'CECHOVNÍ HOSTINA (CARBO-LOADING)',
-                              style: TextStyle(
+                              'GUILD FEAST (CARBO-LOADING)'.tr(),
+                              style: const TextStyle(
                                 color: _neonPurple,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w900,
@@ -1638,8 +1653,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(color: _neonGold, width: 0.5),
                             ),
-                            child: const Text(
-                              'AKTIVNÍ FEAST BONUS',
+                            child: Text(
+                              'ACTIVE FEAST BONUS'.tr(),
                               style: TextStyle(
                                 color: _neonGold,
                                 fontSize: 8,
@@ -1650,8 +1665,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Společně s klanem naplánujte předzávodní sacharidové doplnění. Každý přispěvatel zvyšuje rychlost ukládání glykogenu v těle a snižuje únavu CNS.',
+                    Text(
+                      'Plan pre-race carb loading with your guild. Each contributor boosts glycogen storage rate and eases CNS fatigue.'
+                          .tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 11,
@@ -1666,7 +1682,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Aktivní klanoví přispěvatelé: $_feastContributors',
+                                'Active guild contributors: {count}'.trWith({
+                                  'count': _feastContributors,
+                                }),
                                 style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 12,
@@ -1675,7 +1693,10 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Bonus k syntéze glykogenu: +${((_guildCarbBonus - 1.0) * 100).toStringAsFixed(0)}%',
+                                'Glycogen synthesis bonus: +{pct}%'.trWith({
+                                  'pct': ((_guildCarbBonus - 1.0) * 100)
+                                      .toStringAsFixed(0),
+                                }),
                                 style: const TextStyle(
                                   color: _neonPurple,
                                   fontSize: 11,
@@ -1700,8 +1721,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                           onPressed: _feastJoined ? null : _joinFeast,
                           child: Text(
                             _feastJoined
-                                ? 'UŽ SE ÚČASTNÍŠ'
-                                : 'PŘISPĚT NA FEAST',
+                                ? 'ALREADY JOINED'.tr()
+                                : 'CONTRIBUTE TO FEAST'.tr(),
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -1728,8 +1749,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                 ),
                 onPressed: _triggerFuelingSimulation,
                 icon: const Icon(Icons.flash_on_rounded),
-                label: const Text(
-                  'ZAZNAMENAT PŘÍJEM 40G SACHARIDŮ',
+                label: Text(
+                  'LOG 40 G CARBS'.tr(),
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.8,

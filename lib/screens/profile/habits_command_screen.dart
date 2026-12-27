@@ -330,36 +330,33 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
             (value) => setState(() => _sleepQuality = value),
           ),
           const SizedBox(height: 12),
-          Semantics(
-            label: 'Optional note',
-            textField: true,
-            child: TextField(
-              controller: _checkInNoteController,
-              minLines: 2,
-              maxLines: 4,
-              style: const TextStyle(color: _inkPrimary),
-              decoration: InputDecoration(
-                hintText:
-                    'Optional note: travel, late meal, soreness pattern, work stress...',
-                hintStyle: const TextStyle(color: _inkTertiary),
-                filled: true,
-                fillColor: _bgGrouped,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.06),
-                  ),
+          TextField(
+            controller: _checkInNoteController,
+            minLines: 2,
+            maxLines: 4,
+            style: const TextStyle(color: _inkPrimary),
+            decoration: InputDecoration(
+              labelText: 'Optional note',
+              hintText:
+                  'Optional note: travel, late meal, soreness pattern, work stress...',
+              hintStyle: const TextStyle(color: _inkTertiary),
+              filled: true,
+              fillColor: _bgGrouped,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: Colors.black.withValues(alpha: 0.06),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.06),
-                  ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: Colors.black.withValues(alpha: 0.06),
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _accentBlue),
-                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: _accentBlue),
               ),
             ),
           ),

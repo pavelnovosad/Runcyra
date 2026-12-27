@@ -192,13 +192,17 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
     try {
       final bytes = await _captureBoundaryBytes(_shareCardKey);
       final fileName = _athleteCardFileName();
-      final result = await Share.shareXFiles(
-        <XFile>[XFile.fromData(bytes, mimeType: 'image/png', name: fileName)],
-        fileNameOverrides: <String>[fileName],
-        subject: '${entry.athleteName} spotlight',
-        text:
-            '${entry.athleteName} is currently ranked #${entry.rank} in ${entry.discipline} with ${entry.mark} from ${entry.venue}.',
-        sharePositionOrigin: _sharePositionOrigin(),
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[
+            XFile.fromData(bytes, mimeType: 'image/png', name: fileName),
+          ],
+          fileNameOverrides: <String>[fileName],
+          subject: '${entry.athleteName} spotlight',
+          text:
+              '${entry.athleteName} is currently ranked #${entry.rank} in ${entry.discipline} with ${entry.mark} from ${entry.venue}.',
+          sharePositionOrigin: _sharePositionOrigin(),
+        ),
       );
 
       if (!mounted) return;

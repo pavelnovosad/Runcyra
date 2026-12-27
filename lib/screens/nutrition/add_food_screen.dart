@@ -338,36 +338,31 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                       Row(
                         children: [
                           Expanded(
-                            child: Semantics(
-                              label: 'Amount'.tr(),
-                              textField: true,
-                              child: TextField(
-                                controller: amountController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                style: const TextStyle(
-                                  color: AppTheme.shellText,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  border: InputBorder.none,
-                                  hintText: '0',
-                                  hintStyle: TextStyle(
-                                    color: AppTheme.shellMuted.withValues(
-                                      alpha: 0.5,
-                                    ),
+                            child: TextField(
+                              controller: amountController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                              decoration: InputDecoration(
+                                labelText: 'Amount'.tr(),
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                                border: InputBorder.none,
+                                hintText: '0',
+                                hintStyle: TextStyle(
+                                  color: AppTheme.shellMuted.withValues(
+                                    alpha: 0.5,
                                   ),
                                 ),
-                                onChanged: (_) => setDialogState(() {}),
                               ),
+                              onChanged: (_) => setDialogState(() {}),
                             ),
                           ),
                           Row(
@@ -1008,28 +1003,23 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Semantics(
-                    label: widget.category.databaseHint,
-                    textField: true,
-                    child: TextField(
-                      controller: _searchController,
-                      onSubmitted: _search,
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                  child: TextField(
+                    controller: _searchController,
+                    onSubmitted: _search,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: widget.category.databaseHint,
+                      hintText: widget.category.databaseHint,
+                      hintStyle: const TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 13.5,
                       ),
-                      decoration: InputDecoration(
-                        hintText: widget.category.databaseHint,
-                        hintStyle: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 13.5,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                        ),
-                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                   ),
                 ),
@@ -1526,24 +1516,22 @@ class _AddFoodScreenState extends State<AddFoodScreen>
             ),
           ),
           Expanded(
-            child: Semantics(
-              label: 'Describe meal in natural language',
-              textField: true,
-              child: TextField(
-                controller: _nlpController,
-                style: const TextStyle(color: AppTheme.shellText, fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: 'e.g. "3 eggs, 2 slices of bread and a banana"...'
-                      .tr(context),
-                  hintStyle: const TextStyle(
-                    color: Color(0xFF8E8E93),
-                    fontSize: 12,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
+            child: TextField(
+              controller: _nlpController,
+              style: const TextStyle(color: AppTheme.shellText, fontSize: 13),
+              decoration: InputDecoration(
+                labelText: 'Describe meal in natural language',
+                hintText: 'e.g. "3 eggs, 2 slices of bread and a banana"...'.tr(
+                  context,
                 ),
-                onSubmitted: _parseAndPreviewMealText,
+                hintStyle: const TextStyle(
+                  color: Color(0xFF8E8E93),
+                  fontSize: 12,
+                ),
+                border: InputBorder.none,
+                isDense: true,
               ),
+              onSubmitted: _parseAndPreviewMealText,
             ),
           ),
           TextButton(

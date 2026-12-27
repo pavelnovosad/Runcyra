@@ -498,11 +498,15 @@ class _TransparentStickerExportModalState
         }
       }
 
-      await Share.shareXFiles(
-        <XFile>[XFile(file.path, mimeType: 'image/png', name: fileName)],
-        subject: 'RunCyra • ${widget.card.title}',
-        text: '${widget.athleteName} • ${widget.card.headline}',
-        sharePositionOrigin: origin,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[
+            XFile(file.path, mimeType: 'image/png', name: fileName),
+          ],
+          subject: 'RunCyra • ${widget.card.title}',
+          text: '${widget.athleteName} • ${widget.card.headline}',
+          sharePositionOrigin: origin,
+        ),
       );
     } catch (e) {
       if (!mounted) return;

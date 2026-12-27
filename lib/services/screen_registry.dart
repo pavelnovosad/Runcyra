@@ -1943,9 +1943,11 @@ class _NewsWatchlistScreenLoaderState extends State<NewsWatchlistScreenLoader> {
   }
 
   Future<void> _shareNewsArticle(NewsArticle article) async {
-    await Share.share(
-      '${article.title}\n${article.link}',
-      subject: article.title,
+    await SharePlus.instance.share(
+      ShareParams(
+        text: '${article.title}\n${article.link}',
+        subject: article.title,
+      ),
     );
   }
 

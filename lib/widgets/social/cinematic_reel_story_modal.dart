@@ -161,9 +161,12 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
 
       HapticService.success();
 
-      await Share.shareXFiles([
-        XFile(file.path, mimeType: 'image/png'),
-      ], text: 'Runcyra Athletic Story • ${widget.activityTitle}');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'image/png')],
+          text: 'Runcyra Athletic Story • ${widget.activityTitle}',
+        ),
+      );
     } catch (e) {
       debugPrint('Export error: $e');
       if (mounted) {

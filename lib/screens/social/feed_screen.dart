@@ -819,42 +819,35 @@ class _ActivityCard extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Semantics(
-                              label: 'Write a comment...'.tr(),
-                              textField: true,
-                              child: TextField(
-                                controller: commentController,
-                                style: const TextStyle(
-                                  color: AppTheme.shellText,
+                            child: TextField(
+                              controller: commentController,
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 13,
+                              ),
+                              decoration: InputDecoration(
+                                labelText: 'Write a comment...'.tr(),
+                                hintText: 'Write a comment...'.tr(),
+                                hintStyle: const TextStyle(
+                                  color: AppTheme.primaryGray,
                                   fontSize: 13,
                                 ),
-                                decoration: InputDecoration(
-                                  hintText: 'Write a comment...'.tr(),
-                                  hintStyle: const TextStyle(
-                                    color: AppTheme.primaryGray,
-                                    fontSize: 13,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 10,
+                                ),
+                                filled: true,
+                                fillColor: AppTheme.shellSurface,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: Colors.black.withValues(alpha: 0.08),
                                   ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 10,
-                                  ),
-                                  filled: true,
-                                  fillColor: AppTheme.shellSurface,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: BorderSide(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.08,
-                                      ),
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    borderSide: BorderSide(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.08,
-                                      ),
-                                    ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: Colors.black.withValues(alpha: 0.08),
                                   ),
                                 ),
                               ),

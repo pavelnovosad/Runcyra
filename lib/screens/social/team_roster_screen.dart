@@ -919,22 +919,16 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
               ),
-              child: Semantics(
-                label: 'Write a message...'.tr(),
-                textField: true,
-                child: TextField(
-                  controller: _messageController,
-                  style: const TextStyle(color: _inkPrimary, fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: 'Write a message...'.tr(),
-                    hintStyle: const TextStyle(
-                      color: _inkTertiary,
-                      fontSize: 13,
-                    ),
-                    border: InputBorder.none,
-                  ),
-                  onSubmitted: (_) => _sendUserMessage(),
+              child: TextField(
+                controller: _messageController,
+                style: const TextStyle(color: _inkPrimary, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: 'Write a message...'.tr(),
+                  hintText: 'Write a message...'.tr(),
+                  hintStyle: const TextStyle(color: _inkTertiary, fontSize: 13),
+                  border: InputBorder.none,
                 ),
+                onSubmitted: (_) => _sendUserMessage(),
               ),
             ),
           ),

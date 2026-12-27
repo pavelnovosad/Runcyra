@@ -191,10 +191,12 @@ class WatchExportBridge {
     }
 
     try {
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: 'Runcyra strukturovaný trénink: ${workout.name}',
-        subject: workout.name,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: 'Runcyra strukturovaný trénink: ${workout.name}',
+          subject: workout.name,
+        ),
       );
     } catch (e) {
       if (kDebugMode) {

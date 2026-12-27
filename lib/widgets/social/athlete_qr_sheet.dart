@@ -222,9 +222,11 @@ class AthleteQrSheet extends StatelessWidget {
                       HapticService.medium();
                       final shareUrl = AthleteConnectionService.instance
                           .generateShareableProfileUrl(userId);
-                      Share.share(
-                        'Sleduj mé tréninky v Runcyra: $shareUrl',
-                        subject: 'Profil běžce $name v Runcyra',
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: 'Sleduj mé tréninky v Runcyra: $shareUrl',
+                          subject: 'Profil běžce $name v Runcyra',
+                        ),
                       );
                     },
                     icon: const Icon(Icons.share_rounded, size: 18),

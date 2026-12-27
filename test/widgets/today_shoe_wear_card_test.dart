@@ -62,7 +62,7 @@ void main() {
       expect(find.text('Nike Pegasus 41'), findsOneWidget);
       expect(find.text('Denní objemový trénink'), findsOneWidget);
       expect(find.text('320 / 700 km'), findsOneWidget);
-      expect(find.text('Zbývá 380 km'), findsOneWidget);
+      expect(find.textContaining('Zbývá 380 km'), findsOneWidget);
       expect(find.text('TLUMENÍ'), findsOneWidget);
     });
 

@@ -141,16 +141,17 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
         }
 
         _recalculateCircadianMetrics();
+        final chronotypeLabel =
+            (_chronotype == 'LARK'
+                    ? 'LARK'
+                    : (_chronotype == 'OWL' ? 'OWL' : 'DOLPHIN'))
+                .tr(context);
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               '🧬 Your chronotype was analyzed as: {type}!'.trWith({
-                'type':
-                    (_chronotype == 'LARK'
-                            ? 'LARK'
-                            : (_chronotype == 'OWL' ? 'OWL' : 'DOLPHIN'))
-                        .tr(context),
+                'type': chronotypeLabel,
               }, context),
             ),
             backgroundColor: _neonAmber,

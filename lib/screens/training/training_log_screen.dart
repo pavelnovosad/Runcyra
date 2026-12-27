@@ -951,80 +951,77 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         ),
         if (_isSearchExpanded) ...[
           const SizedBox(height: 8),
-          Semantics(
-            label: 'Search run or note'.tr(context),
-            textField: true,
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                _searchDebounce?.cancel();
-                if (value.isEmpty) {
-                  setState(() => _searchQuery = '');
-                  return;
-                }
-                _searchDebounce = Timer(const Duration(milliseconds: 180), () {
-                  if (!mounted) return;
-                  setState(() => _searchQuery = value);
-                });
-              },
-              style: const TextStyle(color: AppTheme.shellText, fontSize: 13.5),
-              decoration: InputDecoration(
-                hintText: 'Search run or note...'.tr(context),
-                hintStyle: const TextStyle(
-                  color: AppTheme.shellMuted,
-                  fontSize: 13,
+          TextField(
+            controller: _searchController,
+            onChanged: (value) {
+              _searchDebounce?.cancel();
+              if (value.isEmpty) {
+                setState(() => _searchQuery = '');
+                return;
+              }
+              _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+                if (!mounted) return;
+                setState(() => _searchQuery = value);
+              });
+            },
+            style: const TextStyle(color: AppTheme.shellText, fontSize: 13.5),
+            decoration: InputDecoration(
+              labelText: 'Search run or note'.tr(context),
+              hintText: 'Search run or note...'.tr(context),
+              hintStyle: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 13,
+              ),
+              isDense: true,
+              filled: true,
+              fillColor: Colors.white,
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppTheme.shellMuted,
+                size: 18,
+              ),
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _searchController,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox.shrink();
+                  return IconButton(
+                    tooltip: 'Clear'.tr(context),
+                    icon: const Icon(
+                      Icons.clear_rounded,
+                      color: AppTheme.shellMuted,
+                      size: 16,
+                    ),
+                    onPressed: () {
+                      _searchDebounce?.cancel();
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                    },
+                  );
+                },
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  width: 0.8,
                 ),
-                isDense: true,
-                filled: true,
-                fillColor: Colors.white,
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  color: AppTheme.shellMuted,
-                  size: 18,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  width: 0.8,
                 ),
-                suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _searchController,
-                  builder: (context, value, _) {
-                    if (value.text.isEmpty) return const SizedBox.shrink();
-                    return IconButton(
-                      tooltip: 'Clear'.tr(context),
-                      icon: const Icon(
-                        Icons.clear_rounded,
-                        color: AppTheme.shellMuted,
-                        size: 16,
-                      ),
-                      onPressed: () {
-                        _searchDebounce?.cancel();
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                    );
-                  },
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    width: 0.8,
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    width: 0.8,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: AppTheme.blueAccent,
-                    width: 1.0,
-                  ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: AppTheme.blueAccent,
+                  width: 1.0,
                 ),
               ),
             ),

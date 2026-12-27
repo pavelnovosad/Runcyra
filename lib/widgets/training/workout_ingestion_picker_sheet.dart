@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../cyra/modal_semantics_scope.dart';
 
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../models/training/exercise_models.dart';
 import '../../models/training/training_plan_scan_models.dart';
 import '../../services/haptic_service.dart';
@@ -150,38 +151,37 @@ class _WorkoutIngestionPickerSheetState
   void _showManualTextInputDialog() {
     final textController = TextEditingController();
 
+    String? errorText;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.shellSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppTheme.shellBorder),
-        ),
-        title: Semantics(
-          header: true,
-          headingLevel: 1,
-          child: Text(
-            _mode == IngestionMode.gymWorkout
-                ? 'Vložit rozpis cviků'
-                : 'Vložit text plánu',
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.shellSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: AppTheme.shellBorder),
+          ),
+          title: Semantics(
+            header: true,
+            headingLevel: 1,
+            child: Text(
+              _mode == IngestionMode.gymWorkout
+                  ? 'Vložit rozpis cviků'
+                  : 'Vložit text plánu',
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                label: 'Workout or plan text',
-                textField: true,
-                child: TextField(
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
                   controller: textController,
                   maxLines: 8,
                   style: const TextStyle(
@@ -190,6 +190,10 @@ class _WorkoutIngestionPickerSheetState
                     fontFamily: 'monospace',
                   ),
                   decoration: InputDecoration(
+                    labelText: _mode == IngestionMode.gymWorkout
+                        ? 'Workout text'.tr(ctx)
+                        : 'Plan text'.tr(ctx),
+                    errorText: errorText,
                     hintText: _mode == IngestionMode.gymWorkout
                         ? 'Např.:\nBench 80kg 4x8\nDřep: 100 3x5\nTlaky JR 24kg 3x10\nShyby 4x10'
                         : 'Např.:\nPo: 8 km volně\nÚt: Posilovna\nSt: Rozklus 2 km + 6x 1000m @ 3:55/km, meziklus 90s + výklus 2 km\nČt: Volno\nPá: 10 km tempo 4:15\nNe: Dlouhý běh 18 km',
@@ -212,78 +216,90 @@ class _WorkoutIngestionPickerSheetState
                       borderSide: const BorderSide(color: AppTheme.cyanAccent),
                     ),
                   ),
+                  onChanged: (_) {
+                    if (errorText != null) {
+                      setDialogState(() => errorText = null);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+              },
+              child: const Text(
+                'Zrušit',
+                style: TextStyle(color: AppTheme.shellMuted),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.cyanAccent,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-            },
-            child: const Text(
-              'Zrušit',
-              style: TextStyle(color: AppTheme.shellMuted),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.cyanAccent,
-              foregroundColor: Colors.black,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+              onPressed: () {
+                final raw = textController.text.trim();
+                if (raw.isEmpty) {
+                  final msg = _mode == IngestionMode.gymWorkout
+                      ? 'Please enter workout text.'.tr(ctx)
+                      : 'Please enter plan text.'.tr(ctx);
+                  setDialogState(() => errorText = msg);
+                  AccessibilityAnnouncer.announce(ctx, msg);
+                  return;
+                }
+                Navigator.of(ctx).pop(); // close dialog
+                Navigator.of(context).pop(); // close bottom sheet
+
+                if (_mode == IngestionMode.gymWorkout) {
+                  final workout = _service.ingestGymWorkoutFromText(raw);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      settings: const RouteSettings(
+                        name: '/gym_workout_review_screen',
+                      ),
+                      builder: (_) => GymWorkoutReviewScreen(
+                        initialWorkout: workout,
+                        onSaved: widget.onGymWorkoutSaved,
+                      ),
+                    ),
+                  );
+                } else {
+                  final plan = _service.ingestTrainingPlanFromText(
+                    raw,
+                    specialization: _specialization,
+                  );
+                  Navigator.of(context)
+                      .push<ScannedTrainingPlan>(
+                        MaterialPageRoute(
+                          settings: const RouteSettings(
+                            name: '/training_plan_review_screen',
+                          ),
+                          builder: (_) => TrainingPlanReviewScreen(
+                            initialPlan: plan,
+                            onPlanSaved: widget.onPlanSaved,
+                          ),
+                        ),
+                      )
+                      .then((saved) {
+                        if (saved != null) {
+                          widget.onPlanSaved?.call(saved);
+                        }
+                      });
+                }
+              },
+              child: const Text(
+                'Zpracovat text',
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
-            onPressed: () {
-              final raw = textController.text.trim();
-              if (raw.isEmpty) return;
-              Navigator.of(ctx).pop(); // close dialog
-              Navigator.of(context).pop(); // close bottom sheet
-
-              if (_mode == IngestionMode.gymWorkout) {
-                final workout = _service.ingestGymWorkoutFromText(raw);
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    settings: const RouteSettings(
-                      name: '/gym_workout_review_screen',
-                    ),
-                    builder: (_) => GymWorkoutReviewScreen(
-                      initialWorkout: workout,
-                      onSaved: widget.onGymWorkoutSaved,
-                    ),
-                  ),
-                );
-              } else {
-                final plan = _service.ingestTrainingPlanFromText(
-                  raw,
-                  specialization: _specialization,
-                );
-                Navigator.of(context)
-                    .push<ScannedTrainingPlan>(
-                      MaterialPageRoute(
-                        settings: const RouteSettings(
-                          name: '/training_plan_review_screen',
-                        ),
-                        builder: (_) => TrainingPlanReviewScreen(
-                          initialPlan: plan,
-                          onPlanSaved: widget.onPlanSaved,
-                        ),
-                      ),
-                    )
-                    .then((saved) {
-                      if (saved != null) {
-                        widget.onPlanSaved?.call(saved);
-                      }
-                    });
-              }
-            },
-            child: const Text(
-              'Zpracovat text',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

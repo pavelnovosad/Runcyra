@@ -179,42 +179,43 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 alignment: Alignment.center,
-                child: Semantics(
-                  label: 'Filtrovat kamarády',
-                  textField: true,
-                  child: TextField(
-                    controller: _filterController,
-                    onChanged: (val) {
-                      final normalized = val.trim().toLowerCase();
-                      _filterDebounce?.cancel();
-                      if (normalized.isEmpty) {
-                        if (_filter.isNotEmpty) {
-                          setState(() => _filter = '');
-                        }
-                        return;
+                child: TextField(
+                  controller: _filterController,
+                  onChanged: (val) {
+                    final normalized = val.trim().toLowerCase();
+                    _filterDebounce?.cancel();
+                    if (normalized.isEmpty) {
+                      if (_filter.isNotEmpty) {
+                        setState(() => _filter = '');
                       }
-                      _filterDebounce = Timer(
-                        const Duration(milliseconds: 180),
-                        () {
-                          if (!mounted || normalized == _filter) return;
-                          setState(() => _filter = normalized);
-                        },
-                      );
-                    },
-                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                    decoration: InputDecoration(
-                      hintText: 'Filtrovat kamarády...',
-                      hintStyle: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.35),
-                        fontSize: 13,
-                      ),
-                      isDense: true,
-                      border: InputBorder.none,
-                      icon: Icon(
-                        Icons.search_rounded,
-                        size: 16,
-                        color: Colors.white.withValues(alpha: 0.4),
-                      ),
+                      return;
+                    }
+                    _filterDebounce = Timer(
+                      const Duration(milliseconds: 180),
+                      () {
+                        if (!mounted || normalized == _filter) return;
+                        setState(() => _filter = normalized);
+                      },
+                    );
+                  },
+                  style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    labelText: 'Filtrovat kamarády',
+                    labelStyle: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 11.5,
+                    ),
+                    hintText: 'Filtrovat kamarády...',
+                    hintStyle: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      fontSize: 13,
+                    ),
+                    isDense: true,
+                    border: InputBorder.none,
+                    icon: Icon(
+                      Icons.search_rounded,
+                      size: 16,
+                      color: Colors.white.withValues(alpha: 0.4),
                     ),
                   ),
                 ),

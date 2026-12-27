@@ -1467,33 +1467,29 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Semantics(
-                              label: 'Search place or area'.tr(context),
-                              textField: true,
-                              child: TextField(
-                                controller: _searchController,
-                                focusNode: _searchFocusNode,
-                                onChanged: _onSearchChanged,
-                                style: TextStyle(
-                                  color: _chromeText,
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w500,
+                            child: TextField(
+                              autofillHints: const [AutofillHints.location],
+                              controller: _searchController,
+                              focusNode: _searchFocusNode,
+                              onChanged: _onSearchChanged,
+                              style: TextStyle(
+                                color: _chromeText,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              decoration: InputDecoration(
+                                labelText: 'Search place or area'.tr(context),
+                                hintText: 'Search place or area...'.tr(context),
+                                hintStyle: TextStyle(
+                                  color: _chromeMuted,
+                                  fontSize: 14,
                                 ),
-                                decoration: InputDecoration(
-                                  hintText: 'Search place or area...'.tr(
-                                    context,
-                                  ),
-                                  hintStyle: TextStyle(
-                                    color: _chromeMuted,
-                                    fontSize: 14,
-                                  ),
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  filled: false,
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                filled: false,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
                               ),
                             ),
                           ),

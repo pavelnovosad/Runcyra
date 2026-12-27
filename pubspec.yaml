@@ -81,7 +81,7 @@ dependencies:
   path_provider: ^2.1.2
   google_mobile_ads: ^8.0.0
   purchases_flutter: ^8.0.0
-  share_plus: ^10.0.2
+  share_plus: ^11.0.0
   speech_to_text: ^7.0.0
   workmanager: ^0.9.0+3
   sign_in_with_apple: ^8.1.0

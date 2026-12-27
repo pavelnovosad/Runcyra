@@ -3301,55 +3301,53 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           onPressed: () => Navigator.pop(ctx),
                         ),
                         Expanded(
-                          child: Semantics(
-                            label: isSelectingStart
-                                ? 'Search start'.tr(context)
-                                : 'Search destination'.tr(context),
-                            textField: true,
-                            child: TextField(
-                              autofocus: true,
-                              decoration: InputDecoration(
-                                hintText: isSelectingStart
-                                    ? 'Search start...'.tr(context)
-                                    : 'Search destination...'.tr(context),
-                                prefixIcon: Icon(
-                                  Icons.search_rounded,
-                                  color: isSelectingStart
-                                      ? const Color(0xFF00A300)
-                                      : const Color(0xFFE53935),
-                                ),
-                                suffixIcon: isSearching
-                                    ? Padding(
-                                        padding: const EdgeInsets.all(12),
-                                        child: SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: Semantics(
-                                            liveRegion: true,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              semanticsLabel: 'Loading'.tr(),
-                                            ),
+                          child: TextField(
+                            autofillHints: const [AutofillHints.location],
+                            autofocus: true,
+                            decoration: InputDecoration(
+                              labelText: isSelectingStart
+                                  ? 'Search start'.tr(context)
+                                  : 'Search destination'.tr(context),
+                              hintText: isSelectingStart
+                                  ? 'Search start...'.tr(context)
+                                  : 'Search destination...'.tr(context),
+                              prefixIcon: Icon(
+                                Icons.search_rounded,
+                                color: isSelectingStart
+                                    ? const Color(0xFF00A300)
+                                    : const Color(0xFFE53935),
+                              ),
+                              suffixIcon: isSearching
+                                  ? Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: Semantics(
+                                          liveRegion: true,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            semanticsLabel: 'Loading'.tr(),
                                           ),
                                         ),
-                                      )
-                                    : null,
-                                filled: true,
-                                fillColor: const Color(0xFFF2F2F7),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide.none,
-                                ),
+                                      ),
+                                    )
+                                  : null,
+                              filled: true,
+                              fillColor: const Color(0xFFF2F2F7),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
                               ),
-                              onChanged: (val) {
-                                searchQuery = val;
-                                performSearch(val);
-                              },
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
+                              ),
                             ),
+                            onChanged: (val) {
+                              searchQuery = val;
+                              performSearch(val);
+                            },
                           ),
                         ),
                       ],
@@ -3850,56 +3848,65 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
   void _shareRouteSummary() {
     if (_currentRoute == null) return;
-    Share.share(
-      '🗺️ Runcyra Route Planner: {dist} in {dur}\nElevation: +{asc} m / -{desc} m\nRoute: {sub}'
-          .trWith({
-            'dist': _currentRoute!.formattedDistance,
-            'dur': _currentRoute!.formattedDuration,
-            'asc': _currentRoute!.elevationExtremes.totalAscentM.round(),
-            'desc': _currentRoute!.elevationExtremes.totalDescentM.round(),
-            'sub': _currentRoute!.routePathSubtitle,
-          }),
+    SharePlus.instance.share(
+      ShareParams(
+        text:
+            '🗺️ Runcyra Route Planner: {dist} in {dur}\nElevation: +{asc} m / -{desc} m\nRoute: {sub}'
+                .trWith({
+                  'dist': _currentRoute!.formattedDistance,
+                  'dur': _currentRoute!.formattedDuration,
+                  'asc': _currentRoute!.elevationExtremes.totalAscentM.round(),
+                  'desc': _currentRoute!.elevationExtremes.totalDescentM
+                      .round(),
+                  'sub': _currentRoute!.routePathSubtitle,
+                }),
+      ),
     );
   }
 
   void _exportGpx() {
     if (_currentRoute == null) return;
     final gpxData = _currentRoute!.toGpx();
-    Share.shareXFiles(
-      [
-        XFile.fromData(
-          utf8.encode(gpxData),
-          name:
-              'runcyra_trasa_${_currentRoute!.formattedDistance.replaceAll(' ', '')}.gpx',
-          mimeType: 'application/gpx+xml',
-        ),
-      ],
-      subject: 'GPX Trasa Runcyra',
-      text:
-          'Export trasy ${_currentRoute!.formattedDistance} pro hodinky Garmin / Apple Watch.',
+    SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            utf8.encode(gpxData),
+            name:
+                'runcyra_trasa_${_currentRoute!.formattedDistance.replaceAll(' ', '')}.gpx',
+            mimeType: 'application/gpx+xml',
+          ),
+        ],
+        subject: 'GPX Trasa Runcyra',
+        text:
+            'Export trasy ${_currentRoute!.formattedDistance} pro hodinky Garmin / Apple Watch.',
+      ),
     );
   }
 
   void _exportFitCourse() {
     if (_currentRoute == null) return;
     final fitBytes = _currentRoute!.toFitCourseBytes();
-    Share.shareXFiles(
-      [
-        XFile.fromData(
-          fitBytes,
-          name:
-              'runcyra_trasa_${_currentRoute!.formattedDistance.replaceAll(' ', '')}.fit',
-          mimeType: 'application/vnd.ant.fit',
-        ),
-      ],
-      subject: 'FIT Course Runcyra',
-      text: 'Binary FIT Course for Garmin watches with turn guidance.'.tr(),
+    SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            fitBytes,
+            name:
+                'runcyra_trasa_${_currentRoute!.formattedDistance.replaceAll(' ', '')}.fit',
+            mimeType: 'application/vnd.ant.fit',
+          ),
+        ],
+        subject: 'FIT Course Runcyra',
+        text: 'Binary FIT Course for Garmin watches with turn guidance.'.tr(),
+      ),
     );
   }
 
   void _showShoeAdvisorModal() {
     if (_currentRoute == null) return;
     final shoe = _currentRoute!.shoeRecommendation;
+    final plateLabel = (shoe.hasCarbonPlate ? 'YES' : 'NO').tr(context);
     showModalBottomSheet(
       context: context,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
@@ -3977,7 +3984,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               Text(
                 'Brand: {brand} | Carbon plate: {plate}'.trWith({
                   'brand': shoe.brand,
-                  'plate': (shoe.hasCarbonPlate ? 'YES' : 'NO').tr(context),
+                  'plate': plateLabel,
                 }, context),
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
               ),
@@ -4331,9 +4338,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     Clipboard.setData(ClipboardData(text: liveUrl));
     HapticService.selection();
 
-    Share.share(
-      'Follow my run live on Mapy.com Outdoor:\n{url}'.trWith({'url': liveUrl}),
-      subject: 'Runcyra Live Tracking'.tr(),
+    SharePlus.instance.share(
+      ShareParams(
+        text: 'Follow my run live on Mapy.com Outdoor:\n{url}'.trWith({
+          'url': liveUrl,
+        }),
+        subject: 'Runcyra Live Tracking'.tr(),
+      ),
     );
   }
 }

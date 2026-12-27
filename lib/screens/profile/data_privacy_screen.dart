@@ -413,9 +413,18 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       if (mounted) setState(() => _loading = false);
 
       try {
-        await Share.shareXFiles([
-          XFile(exportFile.path, mimeType: 'application/json', name: fileName),
-        ], subject: fileName);
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile(
+                exportFile.path,
+                mimeType: 'application/json',
+                name: fileName,
+              ),
+            ],
+            subject: fileName,
+          ),
+        );
       } finally {
         try {
           if (await exportFile.exists()) {

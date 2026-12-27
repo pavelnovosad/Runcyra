@@ -857,51 +857,52 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     color: Colors.black.withValues(alpha: 0.06),
                   ),
                 ),
-                child: Semantics(
-                  label: 'Hledat model, značku, poznámku',
-                  textField: true,
-                  child: TextField(
-                    controller: _searchController,
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 13,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Hledat model, značku, poznámku...',
-                      hintStyle: const TextStyle(
-                        color: Color(0xFF8E8E93),
-                        fontSize: 12.5,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 18,
-                        color: Color(0xFF8E8E93),
-                      ),
-                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _searchController,
-                        builder: (context, value, _) {
-                          if (value.text.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
-                          return IconButton(
-                            tooltip: 'Clear'.tr(context),
-                            icon: const Icon(Icons.clear, size: 16),
-                            onPressed: () {
-                              _searchDebounceTimer?.cancel();
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                                _visibleEquipmentLimit = 20;
-                              });
-                            },
-                          );
-                        },
-                      ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                    onChanged: _onSearchChanged,
+                child: TextField(
+                  controller: _searchController,
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 13,
                   ),
+                  decoration: InputDecoration(
+                    labelText: 'Hledat model, značku, poznámku',
+                    labelStyle: const TextStyle(
+                      color: Color(0xFF6C6C70),
+                      fontSize: 11.5,
+                    ),
+                    hintText: 'Hledat model, značku, poznámku...',
+                    hintStyle: const TextStyle(
+                      color: Color(0xFF8E8E93),
+                      fontSize: 12.5,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: Color(0xFF8E8E93),
+                    ),
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _searchController,
+                      builder: (context, value, _) {
+                        if (value.text.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return IconButton(
+                          tooltip: 'Clear'.tr(context),
+                          icon: const Icon(Icons.clear, size: 16),
+                          onPressed: () {
+                            _searchDebounceTimer?.cancel();
+                            _searchController.clear();
+                            setState(() {
+                              _searchQuery = '';
+                              _visibleEquipmentLimit = 20;
+                            });
+                          },
+                        );
+                      },
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  onChanged: _onSearchChanged,
                 ),
               ),
             ),
@@ -2358,44 +2359,41 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                         // 4. Model Name Input
                         _buildFormLabel('NÁZEV MODELU *'),
-                        Semantics(
-                          label: 'NÁZEV MODELU *',
-                          textField: true,
-                          child: TextField(
-                            controller: nameController,
-                            style: const TextStyle(color: Color(0xFF1C1C1E)),
-                            decoration: InputDecoration(
-                              hintText: selectedBrand != null
-                                  ? 'např. Vaporfly 3'
-                                  : 'např. Nike Vaporfly 3',
-                              hintStyle: const TextStyle(
-                                color: Color(0xFF8E8E93),
+                        TextField(
+                          controller: nameController,
+                          style: const TextStyle(color: Color(0xFF1C1C1E)),
+                          decoration: InputDecoration(
+                            labelText: 'Název modelu *',
+                            hintText: selectedBrand != null
+                                ? 'např. Vaporfly 3'
+                                : 'např. Nike Vaporfly 3',
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF8E8E93),
+                            ),
+                            filled: true,
+                            fillColor: Colors.white,
+                            prefixIcon: const Icon(
+                              Icons.directions_run_rounded,
+                              color: Color(0xFF007AFF),
+                              size: 20,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.10),
                               ),
-                              filled: true,
-                              fillColor: Colors.white,
-                              prefixIcon: const Icon(
-                                Icons.directions_run_rounded,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.10),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(
                                 color: Color(0xFF007AFF),
-                                size: 20,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: Colors.black.withValues(alpha: 0.10),
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: Colors.black.withValues(alpha: 0.10),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFF007AFF),
-                                  width: 1.2,
-                                ),
+                                width: 1.2,
                               ),
                             ),
                           ),
@@ -2506,47 +2504,40 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   _buildFormLabel('POČÁTEČNÍ STAV (KM)'),
-                                  Semantics(
-                                    label: 'POČÁTEČNÍ STAV (KM)',
-                                    textField: true,
-                                    child: TextField(
-                                      controller: initialKmController,
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      style: const TextStyle(
-                                        color: Color(0xFF1C1C1E),
+                                  TextField(
+                                    controller: initialKmController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    style: const TextStyle(
+                                      color: Color(0xFF1C1C1E),
+                                    ),
+                                    decoration: InputDecoration(
+                                      labelText: 'Počáteční stav (km)',
+                                      hintText: '0.0',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF8E8E93),
                                       ),
-                                      decoration: InputDecoration(
-                                        hintText: '0.0',
-                                        hintStyle: const TextStyle(
-                                          color: Color(0xFF8E8E93),
-                                        ),
-                                        suffixText: 'km',
-                                        suffixStyle: const TextStyle(
-                                          color: Color(0xFF6C6C70),
-                                        ),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.10,
-                                            ),
+                                      suffixText: 'km',
+                                      suffixStyle: const TextStyle(
+                                        color: Color(0xFF6C6C70),
+                                      ),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.10,
                                           ),
                                         ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.10,
-                                            ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.10,
                                           ),
                                         ),
                                       ),
@@ -2561,44 +2552,37 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   _buildFormLabel('CÍLOVÝ LIMIT (KM)'),
-                                  Semantics(
-                                    label: 'CÍLOVÝ LIMIT (KM)',
-                                    textField: true,
-                                    child: TextField(
-                                      controller: maxKmController,
-                                      keyboardType: TextInputType.number,
-                                      style: const TextStyle(
-                                        color: Color(0xFF1C1C1E),
+                                  TextField(
+                                    controller: maxKmController,
+                                    keyboardType: TextInputType.number,
+                                    style: const TextStyle(
+                                      color: Color(0xFF1C1C1E),
+                                    ),
+                                    decoration: InputDecoration(
+                                      labelText: 'Cílový limit (km)',
+                                      hintText: '700',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF8E8E93),
                                       ),
-                                      decoration: InputDecoration(
-                                        hintText: '700',
-                                        hintStyle: const TextStyle(
-                                          color: Color(0xFF8E8E93),
-                                        ),
-                                        suffixText: 'km',
-                                        suffixStyle: const TextStyle(
-                                          color: Color(0xFF6C6C70),
-                                        ),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.10,
-                                            ),
+                                      suffixText: 'km',
+                                      suffixStyle: const TextStyle(
+                                        color: Color(0xFF6C6C70),
+                                      ),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.10,
                                           ),
                                         ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.10,
-                                            ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.10,
                                           ),
                                         ),
                                       ),
@@ -2620,44 +2604,41 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     _buildFormLabel('HMOTNOST (VOLITELNÉ)'),
-                                    Semantics(
-                                      label: 'HMOTNOST (VOLITELNÉ)',
-                                      textField: true,
-                                      child: TextField(
-                                        controller: weightController,
-                                        keyboardType: TextInputType.number,
-                                        style: const TextStyle(
-                                          color: Color(0xFF1C1C1E),
+                                    TextField(
+                                      controller: weightController,
+                                      keyboardType: TextInputType.number,
+                                      style: const TextStyle(
+                                        color: Color(0xFF1C1C1E),
+                                      ),
+                                      decoration: InputDecoration(
+                                        labelText: 'Hmotnost (volitelné)',
+                                        hintText: 'např. 210',
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF8E8E93),
                                         ),
-                                        decoration: InputDecoration(
-                                          hintText: 'např. 210',
-                                          hintStyle: const TextStyle(
-                                            color: Color(0xFF8E8E93),
+                                        suffixText: 'g',
+                                        suffixStyle: const TextStyle(
+                                          color: Color(0xFF6C6C70),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
                                           ),
-                                          suffixText: 'g',
-                                          suffixStyle: const TextStyle(
-                                            color: Color(0xFF6C6C70),
-                                          ),
-                                          filled: true,
-                                          fillColor: Colors.white,
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: BorderSide(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.10,
-                                              ),
+                                          borderSide: BorderSide(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.10,
                                             ),
                                           ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: BorderSide(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.10,
-                                              ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.10,
                                             ),
                                           ),
                                         ),
@@ -2672,44 +2653,41 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     _buildFormLabel('DROP PATA-ŠPIČKA'),
-                                    Semantics(
-                                      label: 'DROP PATA-ŠPIČKA',
-                                      textField: true,
-                                      child: TextField(
-                                        controller: dropController,
-                                        keyboardType: TextInputType.number,
-                                        style: const TextStyle(
-                                          color: Color(0xFF1C1C1E),
+                                    TextField(
+                                      controller: dropController,
+                                      keyboardType: TextInputType.number,
+                                      style: const TextStyle(
+                                        color: Color(0xFF1C1C1E),
+                                      ),
+                                      decoration: InputDecoration(
+                                        labelText: 'Drop pata-špička',
+                                        hintText: 'např. 8',
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF8E8E93),
                                         ),
-                                        decoration: InputDecoration(
-                                          hintText: 'např. 8',
-                                          hintStyle: const TextStyle(
-                                            color: Color(0xFF8E8E93),
+                                        suffixText: 'mm',
+                                        suffixStyle: const TextStyle(
+                                          color: Color(0xFF6C6C70),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
                                           ),
-                                          suffixText: 'mm',
-                                          suffixStyle: const TextStyle(
-                                            color: Color(0xFF6C6C70),
-                                          ),
-                                          filled: true,
-                                          fillColor: Colors.white,
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: BorderSide(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.10,
-                                              ),
+                                          borderSide: BorderSide(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.10,
                                             ),
                                           ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: BorderSide(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.10,
-                                              ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.10,
                                             ),
                                           ),
                                         ),
@@ -2725,31 +2703,28 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                         // 8. Notes / Nickname
                         _buildFormLabel('POZNÁMKA / PŘEZDÍVKA'),
-                        Semantics(
-                          label: 'POZNÁMKA / PŘEZDÍVKA',
-                          textField: true,
-                          child: TextField(
-                            controller: notesController,
-                            style: const TextStyle(color: Color(0xFF1C1C1E)),
-                            decoration: InputDecoration(
-                              hintText:
-                                  'např. Závodní speciál na podzimní maraton',
-                              hintStyle: const TextStyle(
-                                color: Color(0xFF8E8E93),
+                        TextField(
+                          controller: notesController,
+                          style: const TextStyle(color: Color(0xFF1C1C1E)),
+                          decoration: InputDecoration(
+                            labelText: 'Poznámka / přezdívka',
+                            hintText:
+                                'např. Závodní speciál na podzimní maraton',
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF8E8E93),
+                            ),
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.10),
                               ),
-                              filled: true,
-                              fillColor: Colors.white,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: Colors.black.withValues(alpha: 0.10),
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: Colors.black.withValues(alpha: 0.10),
-                                ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.10),
                               ),
                             ),
                           ),
@@ -3150,33 +3125,30 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               const SizedBox(height: 16),
 
               // Custom Input
-              Semantics(
-                label: 'Nebo zadejte vlastní počet km',
-                textField: true,
-                child: TextField(
-                  controller: distanceController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: const TextStyle(color: Color(0xFF1C1C1E)),
-                  decoration: InputDecoration(
-                    hintText: 'Nebo zadejte vlastní počet km',
-                    hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
-                    suffixText: 'km',
-                    suffixStyle: const TextStyle(color: Color(0xFF6C6C70)),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Colors.black.withValues(alpha: 0.10),
-                      ),
+              TextField(
+                controller: distanceController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                style: const TextStyle(color: Color(0xFF1C1C1E)),
+                decoration: InputDecoration(
+                  labelText: 'Vlastní počet km',
+                  hintText: 'Nebo zadejte vlastní počet km',
+                  hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                  suffixText: 'km',
+                  suffixStyle: const TextStyle(color: Color(0xFF6C6C70)),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.10),
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Colors.black.withValues(alpha: 0.10),
-                      ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.10),
                     ),
                   ),
                 ),

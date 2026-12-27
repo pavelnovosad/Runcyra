@@ -124,7 +124,7 @@ void main() {
       );
 
       expect(privacySrc.contains("'volumeGoals':"), isTrue);
-      expect(privacySrc.contains('Share.shareXFiles('), isTrue);
+      expect(privacySrc.contains('SharePlus.instance.share('), isTrue);
       expect(privacySrc.contains("mimeType: 'application/json'"), isTrue);
       expect(privacySrc.contains('Color(0xFF0C0C0E)'), isFalse);
       expect(privacySrc.contains('Smazat účet'), isFalse);

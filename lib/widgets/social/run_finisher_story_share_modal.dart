@@ -295,10 +295,14 @@ class _RunFinisherStoryShareModalState
             )
           : '--:-- ${units.paceUnit}';
 
-      await Share.shareXFiles(
-        [XFile.fromData(pngBytes, mimeType: 'image/png', name: fileName)],
-        text:
-            'Dnešní aktivita v RunCyra: ${units.formatDistance(widget.session.distance, decimals: 2)} za $durationStr (tempo $paceStr)',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(pngBytes, mimeType: 'image/png', name: fileName),
+          ],
+          text:
+              'Dnešní aktivita v RunCyra: ${units.formatDistance(widget.session.distance, decimals: 2)} za $durationStr (tempo $paceStr)',
+        ),
       );
     } catch (e) {
       if (mounted) {

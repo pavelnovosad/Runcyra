@@ -293,31 +293,33 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                               ),
                               const SizedBox(width: 14),
                               Expanded(
-                                child: Semantics(
-                                  label: 'Search or trigger intent...'.tr(
-                                    context,
+                                child: TextField(
+                                  controller: _searchController,
+                                  focusNode: _inputFocusNode,
+                                  onChanged: _onSearchChanged,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w500,
                                   ),
-                                  textField: true,
-                                  child: TextField(
-                                    controller: _searchController,
-                                    focusNode: _inputFocusNode,
-                                    onChanged: _onSearchChanged,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                  decoration: InputDecoration(
+                                    labelText: 'Search or trigger intent...'.tr(
+                                      context,
+                                    ),
+                                    labelStyle: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 12,
+                                    ),
+                                    hintText: 'Search or trigger intent...'.tr(
+                                      context,
+                                    ),
+                                    hintStyle: const TextStyle(
+                                      color: Colors.white38,
                                       fontSize: 17,
-                                      fontWeight: FontWeight.w500,
                                     ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Search or trigger intent...'
-                                          .tr(context),
-                                      hintStyle: const TextStyle(
-                                        color: Colors.white38,
-                                        fontSize: 17,
-                                      ),
-                                      border: InputBorder.none,
-                                      isDense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                    ),
+                                    border: InputBorder.none,
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.zero,
                                   ),
                                 ),
                               ),

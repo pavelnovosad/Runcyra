@@ -1293,26 +1293,20 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                child: Semantics(
-                  label: 'Write a message...'.tr(),
-                  textField: true,
-                  child: TextField(
-                    controller: _messageController,
-                    maxLines: null,
-                    style: const TextStyle(
-                      color: _textPrimary,
-                      fontSize: 14,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Write a message...'.tr(),
-                      hintStyle: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 14,
-                      ),
-                      border: InputBorder.none,
-                      isDense: true,
-                    ),
+                child: TextField(
+                  controller: _messageController,
+                  maxLines: null,
+                  style: const TextStyle(
+                    color: _textPrimary,
+                    fontSize: 14,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Write a message...'.tr(),
+                    hintText: 'Write a message...'.tr(),
+                    hintStyle: const TextStyle(color: _textMuted, fontSize: 14),
+                    border: InputBorder.none,
+                    isDense: true,
                   ),
                 ),
               ),

@@ -718,10 +718,12 @@ class _PersonalBestsProgressionHubState
     final file = File('${tempDir.path}/pb-story-$strongestSlug.png');
     await file.writeAsBytes(bytes, flush: true);
 
-    await Share.shareXFiles(
-      [XFile(file.path, mimeType: 'image/png')],
-      text: 'My athletics progression card',
-      subject: 'Personal best story',
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'image/png')],
+        text: 'My athletics progression card',
+        subject: 'Personal best story',
+      ),
     );
   }
 

@@ -361,7 +361,7 @@ class LiveBeaconService {
   }
 
   static Future<void> _defaultShare(String text, {String? subject}) =>
-      Share.share(text, subject: subject);
+      SharePlus.instance.share(ShareParams(text: text, subject: subject));
 
   void stopBeacon() {
     _cheerPollTimer?.cancel();

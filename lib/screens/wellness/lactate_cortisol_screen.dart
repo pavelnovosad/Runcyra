@@ -24,7 +24,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
   // Metabolic Data (Dynamic)
   double _lactateValue = 1.8; // mmol/L
   double _cortisolValue = 12.4; // mcg/dL
-  String _metabolicZone = 'AEROBNÍ (KLID)';
+  String _metabolicZone = 'AEROBIC (REST)';
 
   // Interactive Estimator sliders (Point 61)
   double _simulatedPaceSecs = 300.0; // 5:00 min/km (seconds)
@@ -47,7 +47,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
   bool _isBreathingActive = false;
   int _breathingTimeLeft = 60;
   Timer? _breathingTimer;
-  String _breathingPhase = 'NÁDECH';
+  String _breathingPhase = 'INHALE';
 
   // Custom Animation Controllers
   late AnimationController _scannerAnimationController;
@@ -177,13 +177,13 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
         .clamp(40.0, 95.0);
 
     if (_lactateValue < 2.0) {
-      _metabolicZone = 'AEROBNÍ ZÓNA (SPALOVÁNÍ TUKŮ - LT1)';
+      _metabolicZone = 'AEROBIC ZONE (FAT BURN - LT1)';
     } else if (_lactateValue < 4.0) {
-      _metabolicZone = 'TEMPOVÁ VYTRVALOST (AEROBNÍ PRÁH)';
+      _metabolicZone = 'TEMPO ENDURANCE (AEROBIC THRESHOLD)';
     } else if (_lactateValue < 7.0) {
-      _metabolicZone = 'ANAEROBNÍ PRÁH (KUMULACE LAKTÁTU - LT2)';
+      _metabolicZone = 'ANAEROBIC THRESHOLD (LACTATE ACCUMULATION - LT2)';
     } else {
-      _metabolicZone = 'MAXIMÁLNÍ ACIDOVOLUČNÍ ZÓNA (DLUP LAKTÁTU)';
+      _metabolicZone = 'MAXIMAL LACTATE ACIDOSIS ZONE';
     }
   }
 
@@ -238,7 +238,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     setState(() {
       _isBreathingActive = true;
       _breathingTimeLeft = 45;
-      _breathingPhase = 'HLUBOKÝ NÁDECH (4s)';
+      _breathingPhase = 'DEEP INHALE (4s)';
     });
 
     _breathingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -254,11 +254,11 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
         _breathingTimeLeft--;
         final int cycleSecs = (45 - _breathingTimeLeft) % 12;
         if (cycleSecs < 4) {
-          _breathingPhase = 'HLUBOKÝ NÁDECH (4s)';
+          _breathingPhase = 'DEEP INHALE (4s)';
         } else if (cycleSecs < 8) {
-          _breathingPhase = 'ZÁDRŽ DECHU (4s)';
+          _breathingPhase = 'HOLD BREATH (4s)';
         } else {
-          _breathingPhase = 'POMALÝ VÝDECH (4s)';
+          _breathingPhase = 'SLOW EXHALE (4s)';
         }
         _breathingTick.value++;
       } else {
@@ -274,10 +274,11 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             backgroundColor: _neonCyan,
             content: Text(
-              '🧘 Dechové cvičení splněno. Kortizol a psychický tlak klesly o 18 %.',
+              'Breathing drill complete. Estimated cortisol and mental load decreased by 18%.'
+                  .tr(),
               style: TextStyle(
                 color: Color(0xFF05070B),
                 fontWeight: FontWeight.bold,
@@ -304,8 +305,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
       title: Semantics(
         header: true,
         headingLevel: 1,
-        child: const Text(
-          'Metabolický Monitor',
+        child: Text(
+          'Metabolic Monitor'.tr(),
           style: TextStyle(
             color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
@@ -329,7 +330,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
               if (!_isBleConnected) {
                 _lactateValue = 1.8;
                 _cortisolValue = 12.4;
-                _metabolicZone = 'AEROBNÍ (KLID)';
+                _metabolicZone = 'AEROBIC (REST)';
                 _recoveryTimeSeconds = 0;
                 _phTimer?.cancel();
               } else {
@@ -348,8 +349,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
             children: [
               const SimulatedLabBanner(),
               // Welcome header
-              const Text(
-                'LAKTÁT & KORTIZOL SYSTÉM (FLOWBIO LINK)',
+              Text(
+                'LACTATE & CORTISOL SYSTEM (FLOWBIO LINK)'.tr(),
                 style: TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
@@ -358,8 +359,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Analyzujte laktátovou křivku a hladinu kortizolu ze slin nebo potu pomocí optického skeneru proužku nebo real-time matematického modelování.',
+              Text(
+                'Analyze lactate curve and cortisol levels from saliva or sweat using optical strip scanning or real-time modeling.'
+                    .tr(),
                 style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 16),
@@ -375,8 +377,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                         size: 48,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'NENÍ NAČTENA METABOLICKÁ DIAGNOSTIKA',
+                      Text(
+                        'NO METABOLIC DIAGNOSTICS LOADED'.tr(),
                         style: TextStyle(
                           color: _textWhite,
                           fontSize: 13,
@@ -384,8 +386,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Pro výpočet laktátové křivky a zatížení kortizolu nasuňte testovací proužek do analyzátoru nebo jej opticky oskenujte.',
+                      Text(
+                        'Insert a test strip into the analyzer or scan it optically to compute your lactate curve and cortisol load.'
+                            .tr(),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: _textMuted,
@@ -410,8 +413,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                         ),
                         onPressed: _startScanning,
                         icon: const Icon(Icons.qr_code_scanner_rounded),
-                        label: const Text(
-                          'OSKENOVAT OPTICKÝ PROUŽEK',
+                        label: Text(
+                          'SCAN OPTICAL STRIP'.tr(),
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -430,8 +433,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                     return _buildGlassmorphicCard(
                       child: Column(
                         children: [
-                          const Text(
-                            'ANALÝZA BIO-STRIP CHROMATOGRAFIE...',
+                          Text(
+                            'ANALYZING BIO-STRIP CHROMATOGRAPHY...'.tr(),
                             style: TextStyle(
                               color: _neonCyan,
                               fontSize: 11,
@@ -567,7 +570,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Spektrální chromatické načítání: ${(progressVal * 100).toStringAsFixed(0)}%',
+                            'Spectral chromatic read: {pct}%'.trWith({
+                              'pct': (progressVal * 100).toStringAsFixed(0),
+                            }),
                             style: const TextStyle(
                               color: _textMuted,
                               fontSize: 11,
@@ -590,9 +595,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                           children: [
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: const [
+                              children: [
                                 Text(
-                                  'REAL-TIME ESTIMÁTOR HODNOT (MATEMATICKÝ KO-FAKTOR)',
+                                  'REAL-TIME VALUE ESTIMATOR (MODELLED)'.tr(),
                                   style: TextStyle(
                                     color: _neonCyan,
                                     fontSize: 10,
@@ -608,8 +613,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                               ],
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'Uprav posuvníky pro simulaci intenzity zátěže. Systém okamžitě vypočítá metabolické a hormonální koncentrace.',
+                            Text(
+                              'Adjust sliders to simulate workout intensity and compute modeled metabolic and hormonal concentrations.'
+                                  .tr(),
                               style: TextStyle(
                                 color: _textMuted,
                                 fontSize: 11,
@@ -622,8 +628,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Simulované tempo:',
+                                Text(
+                                  'Simulated pace:'.tr(),
                                   style: TextStyle(
                                     color: _textWhite,
                                     fontSize: 11,
@@ -680,8 +686,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Simulovaná tepová frekvence:',
+                                Text(
+                                  'Simulated heart rate:'.tr(),
                                   style: TextStyle(
                                     color: _textWhite,
                                     fontSize: 11,
@@ -738,31 +744,32 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                         children: [
                           Expanded(
                             child: _buildMetricCard(
-                              title: 'SVALOVÝ LAKTÁT',
+                              title: 'MUSCLE LACTATE'.tr(),
                               value: _lactateValue.toStringAsFixed(1),
                               unit: 'mmol/L',
                               color: _neonCyan,
                               contextText: _lactateValue < 2.0
-                                  ? 'Pod aerobním prahem.'
+                                  ? 'Below aerobic threshold.'.tr()
                                   : (_lactateValue < 4.0
-                                        ? 'Lehká kumulace (LT1).'
+                                        ? 'Mild accumulation (LT1).'.tr()
                                         : (_lactateValue < 7.0
-                                              ? 'Práh LT2 překročen.'
-                                              : 'Těžká acidóza svalů.')),
+                                              ? 'LT2 threshold exceeded.'.tr()
+                                              : 'Severe muscle acidosis.'
+                                                    .tr())),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: _buildMetricCard(
-                              title: 'KORTIZOL V TĚLE',
+                              title: 'CORTISOL LEVEL'.tr(),
                               value: _cortisolValue.toStringAsFixed(1),
                               unit: 'mcg/dL',
                               color: _neonPurple,
                               contextText: _cortisolValue < 15.0
-                                  ? 'Normální CNS zatížení.'
+                                  ? 'Normal CNS load.'.tr()
                                   : (_cortisolValue < 22.0
-                                        ? 'Stresová zóna aktivní.'
-                                        : 'Hrozící katabolismus.'),
+                                        ? 'Stress zone active.'.tr()
+                                        : 'Impending catabolism.'.tr()),
                             ),
                           ),
                         ],
@@ -790,8 +797,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'METABOLICKÝ STAV BĚŽCE',
+                                  Text(
+                                    'RUNNER METABOLIC STATUS'.tr(),
                                     style: TextStyle(
                                       color: _neonGold,
                                       fontSize: 10,
@@ -801,7 +808,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    _metabolicZone,
+                                    _metabolicZone.tr(),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 13,
@@ -825,8 +832,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                 ),
                               ),
                               onPressed: _startScanning,
-                              child: const Text(
-                                'SKEN NOVÝ',
+                              child: Text(
+                                'NEW SCAN'.tr(),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -843,8 +850,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'HORMONÁLNÍ BALANC & RIZIKO CNS PŘETÍŽENÍ',
+                            Text(
+                              'HORMONAL BALANCE & CNS OVERLOAD RISK'.tr(),
                               style: TextStyle(
                                 color: _textWhite,
                                 fontSize: 11,
@@ -858,8 +865,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Riziko kortizolového spiku:',
+                                Text(
+                                  'Cortisol spike risk:'.tr(),
                                   style: TextStyle(
                                     color: _textMuted,
                                     fontSize: 11,
@@ -902,7 +909,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Anabolický proces (Regenerace): ${_anabolicRatio.toStringAsFixed(0)}%',
+                                  'Anabolic process (Recovery): {pct}%'.trWith({
+                                    'pct': _anabolicRatio.toStringAsFixed(0),
+                                  }),
                                   style: const TextStyle(
                                     color: _neonCyan,
                                     fontSize: 10,
@@ -910,7 +919,10 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                   ),
                                 ),
                                 Text(
-                                  'Katabolický (Rozpad): ${(100.0 - _anabolicRatio).toStringAsFixed(0)}%',
+                                  'Catabolic (Breakdown): {pct}%'.trWith({
+                                    'pct': (100.0 - _anabolicRatio)
+                                        .toStringAsFixed(0),
+                                  }),
                                   style: const TextStyle(
                                     color: _neonPink,
                                     fontSize: 10,
@@ -951,8 +963,10 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             const SizedBox(height: 8),
                             Text(
                               _anabolicRatio < 40.0
-                                  ? '⚠️ VAROVÁNÍ: Katabolický stav dominuje. Hrozí rozpad svalových vláken a prodloužená únava.'
-                                  : '✔️ STAV: Tělo je v anabolické rovnováze. Proteosyntéza a regenerace fungují optimálně.',
+                                  ? 'WARNING: Catabolic state dominates. Risk of muscle breakdown and prolonged fatigue.'
+                                        .tr()
+                                  : 'STATUS: Body is in anabolic balance. Protein synthesis and recovery are optimal.'
+                                        .tr(),
                               style: TextStyle(
                                 color: _anabolicRatio < 40.0
                                     ? _neonPink
@@ -971,8 +985,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'SVALOVÉ pH & EFEKTIVITA LACTATE SHUTTLE',
+                            Text(
+                              'MUSCLE pH & LACTATE SHUTTLE EFFICIENCY'.tr(),
                               style: TextStyle(
                                 color: _textWhite,
                                 fontSize: 11,
@@ -993,8 +1007,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
-                                        'Svalové pH:',
+                                      Text(
+                                        'Muscle pH:'.tr(),
                                         style: TextStyle(
                                           color: _textMuted,
                                           fontSize: 10,
@@ -1020,8 +1034,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                       crossAxisAlignment:
                                           CrossAxisAlignment.end,
                                       children: [
-                                        const Text(
-                                          'Čas do zotavení pH:',
+                                        Text(
+                                          'pH recovery time:'.tr(),
                                           style: TextStyle(
                                             color: _textMuted,
                                             fontSize: 10,
@@ -1039,8 +1053,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                       ],
                                     )
                                   else
-                                    const Text(
-                                      'pH STABILIZOVÁNO',
+                                    Text(
+                                      'pH STABILIZED'.tr(),
                                       style: TextStyle(
                                         color: _neonCyan,
                                         fontSize: 11,
@@ -1056,8 +1070,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Kapacita Lactate Shuttle (metabolické palivo):',
+                                Text(
+                                  'Lactate shuttle capacity (fuel):'.tr(),
                                   style: TextStyle(
                                     color: _textMuted,
                                     fontSize: 11,
@@ -1074,8 +1088,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                               ],
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'Udává schopnost myokardu a pomalých svalových vláken efektivně spalovat laktát vyprodukovaný rychlými glykolytickými vlákny jako sekundární palivo.',
+                            Text(
+                              'Indicates how well the heart and slow-twitch fibers clear lactate from fast glycolytic fibers as secondary fuel.'
+                                  .tr(),
                               style: TextStyle(
                                 color: _textMuted,
                                 fontSize: 9,
@@ -1093,16 +1108,17 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
-                              children: const [
-                                Icon(
+                              children: [
+                                const Icon(
                                   Icons.air_rounded,
                                   color: _neonCyan,
                                   size: 20,
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
-                                  'KORTIZOLOVÝ DECHOVÝ BUFFER (CNS ADAPTÉR)',
-                                  style: TextStyle(
+                                  'CORTISOL BREATHING BUFFER (CNS ADAPTER)'
+                                      .tr(),
+                                  style: const TextStyle(
                                     color: _neonCyan,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w900,
@@ -1112,8 +1128,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                               ],
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'Spusťte dechové cvičení (poměr 4s nádech, 4s zádrž, 4s výdech) ihned po dokončení intervalů. Pomáhá aktivovat parasympatikus a snížit kortizol.',
+                            Text(
+                              'Start a 4s inhale / 4s hold / 4s exhale drill right after intervals to engage parasympathetic recovery and reduce cortisol.'
+                                  .tr(),
                               style: TextStyle(
                                 color: _textMuted,
                                 fontSize: 11,
@@ -1170,7 +1187,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                           builder: (context, _, _) => Column(
                                             children: [
                                               Text(
-                                                _breathingPhase,
+                                                _breathingPhase.tr(),
                                                 style: const TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 13,
@@ -1179,7 +1196,10 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                               ),
                                               const SizedBox(height: 4),
                                               Text(
-                                                'Zbývá: $_breathingTimeLeft sekund',
+                                                'Remaining: {sec} seconds'
+                                                    .trWith({
+                                                      'sec': _breathingTimeLeft,
+                                                    }),
                                                 style: const TextStyle(
                                                   color: _textMuted,
                                                   fontSize: 11,
@@ -1199,8 +1219,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                             ),
                                           ),
                                           onPressed: _stopBreathingGuide,
-                                          child: const Text(
-                                            'ZRUŠIT CVIČENÍ',
+                                          child: Text(
+                                            'CANCEL DRILL'.tr(),
                                             style: TextStyle(
                                               fontSize: 10,
                                               fontWeight: FontWeight.bold,
@@ -1236,8 +1256,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                   icon: const Icon(
                                     Icons.play_circle_outline_rounded,
                                   ),
-                                  label: const Text(
-                                    'SPUSTIT DECHOVÝ BUFFER (45s)',
+                                  label: Text(
+                                    'START BREATHING BUFFER (45s)'.tr(),
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 11,
@@ -1258,8 +1278,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'LAKTÁTOVÁ KŘIVKA A INTENZITA',
+                                Text(
+                                  'LACTATE CURVE & INTENSITY'.tr(),
                                   style: TextStyle(
                                     color: _textWhite,
                                     fontSize: 11,
@@ -1316,32 +1336,32 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             // X/Y label details
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: const [
+                              children: [
                                 Text(
-                                  'Zóna 1 (Klid)',
-                                  style: TextStyle(
+                                  'Zone 1 (Rest)'.tr(),
+                                  style: const TextStyle(
                                     color: _textMuted,
                                     fontSize: 9,
                                   ),
                                 ),
                                 Text(
-                                  'LT1 (Aerobní)',
-                                  style: TextStyle(
+                                  'LT1 (Aerobic)'.tr(),
+                                  style: const TextStyle(
                                     color: _textMuted,
                                     fontSize: 9,
                                   ),
                                 ),
                                 Text(
-                                  'LT2 (Anaerobní)',
-                                  style: TextStyle(
+                                  'LT2 (Anaerobic)'.tr(),
+                                  style: const TextStyle(
                                     color: _neonCyan,
                                     fontSize: 9,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
-                                  'Zóna 5 (Max)',
-                                  style: TextStyle(
+                                  'Zone 5 (Max)'.tr(),
+                                  style: const TextStyle(
                                     color: _textMuted,
                                     fontSize: 9,
                                   ),
@@ -1360,16 +1380,17 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                           collapsedIconColor: _textMuted,
                           tilePadding: EdgeInsets.zero,
                           title: Row(
-                            children: const [
-                              Icon(
+                            children: [
+                              const Icon(
                                 Icons.legend_toggle_rounded,
                                 color: _neonCyan,
                                 size: 20,
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Text(
-                                'TÝDENNÍ LAKTÁTOVÝ STRESS-TEST & ADRENAL STATUS',
-                                style: TextStyle(
+                                'WEEKLY LACTATE STRESS TEST & ADRENAL STATUS'
+                                    .tr(),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -1383,15 +1404,15 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Týdenní posun prahu LT2 vpravo:',
+                                Text(
+                                  'Weekly LT2 rightward shift:'.tr(),
                                   style: TextStyle(
                                     color: _textMuted,
                                     fontSize: 11,
                                   ),
                                 ),
-                                const Text(
-                                  '+4.2% (Zvýšení prahové rychlosti)',
+                                Text(
+                                  '+4.2% (Threshold speed gain)'.tr(),
                                   style: TextStyle(
                                     color: _neonCyan,
                                     fontSize: 11,
@@ -1401,8 +1422,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                               ],
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'Tvá laktátová křivka se úspěšně posouvá doprava. To znamená, že při stejné tepové frekvenci jsi schopen produkovat vyšší mechanický výkon a běžet rychleji bez acidózy.',
+                            Text(
+                              'Your lactate curve is shifting right, letting you produce more output and run faster at the same heart rate without acidosis.'
+                                  .tr(),
                               style: TextStyle(
                                 color: _textMuted,
                                 fontSize: 10,
@@ -1415,15 +1437,15 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Únava nadledvinek (Adrenal status):',
+                                Text(
+                                  'Adrenal fatigue status:'.tr(),
                                   style: TextStyle(
                                     color: _textMuted,
                                     fontSize: 11,
                                   ),
                                 ),
-                                const Text(
-                                  'NÍZKÉ RIZIKO (HPA OK)',
+                                Text(
+                                  'LOW RISK (HPA OK)'.tr(),
                                   style: TextStyle(
                                     color: _neonCyan,
                                     fontSize: 11,
@@ -1433,8 +1455,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                               ],
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'Nebyly detekovány známky vyčerpání nadledvinek. Tvoje ranní HRV a schopnost dosáhnout maximálního tepového zatížení vykazují plnou funkčnost endokrinního systému.',
+                            Text(
+                              'No signs of adrenal exhaustion detected. Morning HRV and peak heart-rate capacity indicate healthy endocrine response.'
+                                  .tr(),
                               style: TextStyle(
                                 color: _textMuted,
                                 fontSize: 10,
@@ -1452,16 +1475,16 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
-                              children: const [
-                                Icon(
+                              children: [
+                                const Icon(
                                   Icons.restaurant_menu_rounded,
                                   color: _neonGold,
                                   size: 20,
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
-                                  'DIETNÍ PLÁN PRO POTLAČENÍ KORTIZOLU',
-                                  style: TextStyle(
+                                  'CORTISOL-LOWERING NUTRITION PLAN'.tr(),
+                                  style: const TextStyle(
                                     color: _neonGold,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w900,
@@ -1471,8 +1494,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                               ],
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'Pro zastavení katabolismu doplňte do 30 min po doběhu sacharidy a proteiny v poměru 3:1 (např. 60g maltodextrinu + 20g syrovátkového proteinu). Rychlé zvýšení inzulínu okamžitě zablokuje produkci stresového kortizolu.',
+                            Text(
+                              'Within 30 min post-run, refuel with 3:1 carbs to protein (e.g., 60 g carbs + 20 g whey) to blunt catabolic cortisol.'
+                                  .tr(),
                               style: TextStyle(
                                 color: _textMuted,
                                 fontSize: 11,
@@ -1516,9 +1540,10 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
-                                    children: const [
+                                    children: [
                                       Text(
-                                        'RPG STATUS "LAKTÁTOVÝ PLAMEN" AKTIVNÍ!',
+                                        'RPG STATUS "LACTATE FLAME" ACTIVE!'
+                                            .tr(),
                                         style: TextStyle(
                                           color: _neonPink,
                                           fontSize: 10,
@@ -1528,7 +1553,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                       ),
                                       SizedBox(height: 2),
                                       Text(
-                                        'Běžíš přesně na hranici laktátového prahu. Váš herní avatar v cechovním souboji získává +20% bonus k útoku ohněm!',
+                                        'You are right at lactate threshold. Your avatar gains a +20% fire-attack bonus in guild battles!'
+                                            .tr(),
                                         style: TextStyle(
                                           color: Colors.white,
                                           fontSize: 11,
@@ -1561,7 +1587,10 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             SnackBar(
                               backgroundColor: _neonCyan,
                               content: Text(
-                                '🧪 Laktátový snapshot (${_lactateValue.toStringAsFixed(1)} mmol/L) úspěšně uložen do tvé zdravotní anamnézy.',
+                                'Lactate snapshot ({val} mmol/L) saved to your health record.'
+                                    .trWith({
+                                      'val': _lactateValue.toStringAsFixed(1),
+                                    }),
                                 style: const TextStyle(
                                   color: Color(0xFF05070B),
                                   fontWeight: FontWeight.bold,
@@ -1571,8 +1600,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                           );
                           Navigator.of(context).pop();
                         },
-                        child: const Text(
-                          'ULOŽIT DATA A AKTUALIZOVAT PLÁN',
+                        child: Text(
+                          'SAVE DATA & UPDATE PLAN'.tr(),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w900,

@@ -5735,36 +5735,33 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Semantics(
-                  label: 'Vyhledat sval, šlachu, vaz nebo syndrom',
-                  textField: true,
-                  child: TextField(
-                    controller: _searchController,
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                    decoration: const InputDecoration(
-                      hintText:
-                          'Vyhledat sval, šlachu, vaz nebo syndrom (např. VMO, Achillovka, Soleus)...',
-                      hintStyle: TextStyle(color: _textMuted, fontSize: 9.5),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.symmetric(vertical: 8),
-                    ),
-                    onChanged: (val) {
-                      _searchDebounce?.cancel();
-                      final trimmed = val.trim().toLowerCase();
-                      if (trimmed.isEmpty) {
-                        setState(() => _searchQuery = '');
-                        return;
-                      }
-                      _searchDebounce = Timer(
-                        const Duration(milliseconds: 180),
-                        () {
-                          if (!mounted) return;
-                          setState(() => _searchQuery = trimmed);
-                        },
-                      );
-                    },
+                child: TextField(
+                  controller: _searchController,
+                  style: const TextStyle(color: Colors.white, fontSize: 11),
+                  decoration: const InputDecoration(
+                    labelText: 'Vyhledat sval, šlachu, vaz nebo syndrom',
+                    hintText:
+                        'Vyhledat sval, šlachu, vaz nebo syndrom (např. VMO, Achillovka, Soleus)...',
+                    hintStyle: TextStyle(color: _textMuted, fontSize: 9.5),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 8),
                   ),
+                  onChanged: (val) {
+                    _searchDebounce?.cancel();
+                    final trimmed = val.trim().toLowerCase();
+                    if (trimmed.isEmpty) {
+                      setState(() => _searchQuery = '');
+                      return;
+                    }
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 180),
+                      () {
+                        if (!mounted) return;
+                        setState(() => _searchQuery = trimmed);
+                      },
+                    );
+                  },
                 ),
               ),
               if (_searchQuery.isNotEmpty)

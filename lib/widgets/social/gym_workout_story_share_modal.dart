@@ -327,12 +327,14 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
           'Celkem: ${_formatKgExact(displayTonnage)} ${units.weightUnit} • ${_calculateTotalSets()} sérií\n'
           '#CyraAthlete #GymWorkout #Tonnage';
 
-      final result = await Share.shareXFiles(
-        [xFile],
-        text: shareText,
-        subject: 'Cyra • $_currentTitle',
-        sharePositionOrigin: _sharePositionOrigin(),
-        fileNameOverrides: [fileName],
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: [xFile],
+          text: shareText,
+          subject: 'Cyra • $_currentTitle',
+          sharePositionOrigin: _sharePositionOrigin(),
+          fileNameOverrides: [fileName],
+        ),
       );
 
       if (result.status == ShareResultStatus.success) {

@@ -196,44 +196,41 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Semantics(
-                    label: discipline.isTime
-                        ? 'e.g. 10.45 or 4:18.20'.tr()
-                        : 'e.g. 7.85'.tr(),
-                    textField: true,
-                    child: TextField(
-                      controller: textController,
-                      autofocus: true,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                      decoration: InputDecoration(
-                        hintText: discipline.isTime
-                            ? 'e.g. 10.45 or 4:18.20'.tr()
-                            : 'e.g. 7.85'.tr(),
-                        hintStyle: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 14,
-                        ),
-                        filled: true,
-                        fillColor: AppTheme.shellBackground,
-                        suffixText: discipline.unit,
-                        suffixStyle: const TextStyle(color: Color(0xFF0284C7)),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: AppTheme.shellBorder,
-                          ),
-                        ),
-                      ),
-                      onChanged: updatePreview,
+                  TextField(
+                    controller: textController,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                    decoration: InputDecoration(
+                      labelText: discipline.isTime
+                          ? 'e.g. 10.45 or 4:18.20'.tr()
+                          : 'e.g. 7.85'.tr(),
+                      hintText: discipline.isTime
+                          ? 'e.g. 10.45 or 4:18.20'.tr()
+                          : 'e.g. 7.85'.tr(),
+                      hintStyle: const TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 14,
+                      ),
+                      filled: true,
+                      fillColor: AppTheme.shellBackground,
+                      suffixText: discipline.unit,
+                      suffixStyle: const TextStyle(color: Color(0xFF0284C7)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                          color: AppTheme.shellBorder,
+                        ),
+                      ),
+                    ),
+                    onChanged: updatePreview,
                   ),
                   const SizedBox(height: 14),
                   Container(

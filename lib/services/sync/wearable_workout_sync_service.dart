@@ -1043,17 +1043,19 @@ class WearableWorkoutSyncService {
     final fileName = '${_sanitizeFileName(workout.title)}.fit';
 
     try {
-      await Share.shareXFiles(
-        [
-          XFile(
-            file.path,
-            mimeType: 'application/vnd.garmin.fit',
-            name: fileName,
-          ),
-        ],
-        subject: workout.title,
-        text: 'Běžecký trénink pro Garmin hodinky: ${workout.title}',
-        sharePositionOrigin: sharePositionOrigin,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile(
+              file.path,
+              mimeType: 'application/vnd.garmin.fit',
+              name: fileName,
+            ),
+          ],
+          subject: workout.title,
+          text: 'Běžecký trénink pro Garmin hodinky: ${workout.title}',
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
     } finally {
       try {
@@ -1093,17 +1095,19 @@ class WearableWorkoutSyncService {
     final fileName = '${_sanitizeFileName(workout.title)}.tcx';
 
     try {
-      await Share.shareXFiles(
-        [
-          XFile(
-            file.path,
-            mimeType: 'application/vnd.garmin.tcx+xml',
-            name: fileName,
-          ),
-        ],
-        subject: workout.title,
-        text: 'Běžecký trénink (TCX): ${workout.title}',
-        sharePositionOrigin: sharePositionOrigin,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile(
+              file.path,
+              mimeType: 'application/vnd.garmin.tcx+xml',
+              name: fileName,
+            ),
+          ],
+          subject: workout.title,
+          text: 'Běžecký trénink (TCX): ${workout.title}',
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
     } finally {
       try {
