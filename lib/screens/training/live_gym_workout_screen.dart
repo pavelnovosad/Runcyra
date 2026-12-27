@@ -14,6 +14,7 @@ import '../../services/native/watch_connectivity_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../services/training/gym_workout_service.dart';
+import '../../widgets/common/accessible_chart_scope.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
@@ -1020,12 +1021,17 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   ),
                 )
               else
-                Semantics(
-                  image: true,
-                  label:
-                      'Estimated 1RM trend chart, ${points.length} workouts, latest ${UnitPreferencesService.instance.formatWeight(points.last.bestEstimated1RM)}',
-                  child: SizedBox(
-                    height: 170,
+                SizedBox(
+                  height: 170,
+                  child: AccessibleChartScope(
+                    label:
+                        'Estimated 1RM trend chart, ${points.length} workouts, latest ${UnitPreferencesService.instance.formatWeight(points.last.bestEstimated1RM)}',
+                    itemCount: points.length,
+                    showActiveReadout: true,
+                    valueBuilder: (index) {
+                      final pt = points[index];
+                      return '#${index + 1}: ${UnitPreferencesService.instance.formatWeight(pt.bestEstimated1RM)}';
+                    },
                     child: LineChart(
                       LineChartData(
                         gridData: FlGridData(

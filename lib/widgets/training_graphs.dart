@@ -4,6 +4,7 @@ import '../services/preferences/unit_preferences_service.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'common/accessible_chart_scope.dart';
 import 'common/single_pointer_zoom_controls.dart';
 
 List<GraphDataPoint> downsampleGraphPoints(
@@ -93,6 +94,7 @@ class TrainingGraph extends StatefulWidget {
 class _TrainingGraphState extends State<TrainingGraph> {
   double? _touchX;
   GraphDataPoint? _touchedPoint;
+  int? _keyboardIndex;
   final TransformationController _transformController =
       TransformationController();
   late List<GraphDataPoint> _cachedDisplayData;
@@ -212,109 +214,142 @@ class _TrainingGraphState extends State<TrainingGraph> {
             onReset: () => _transformController.value = Matrix4.identity(),
           ),
         ),
-        // Interactive graph with zoom/pan
-        InteractiveViewer(
-          transformationController: _transformController,
-          minScale: 1.0,
-          maxScale: 5.0,
-          boundaryMargin: const EdgeInsets.all(10),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (details) =>
-                _handleTouch(details.localPosition, context),
-            onPanStart: (details) =>
-                _handleTouch(details.localPosition, context),
-            onPanUpdate: (details) =>
-                _handleTouch(details.localPosition, context),
-            onPanEnd: (_) => _clearTouch(),
-            onLongPressStart: (details) =>
-                _handleTouch(details.localPosition, context),
-            onLongPressMoveUpdate: (details) =>
-                _handleTouch(details.localPosition, context),
-            onLongPressEnd: (_) => _clearTouch(),
-            child: SizedBox(
-              height: 120,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final scrub = widget.syncedScrubProgress;
-                  final effectiveTouchX =
-                      _touchX ??
-                      (scrub != null
-                          ? scrub.clamp(0.0, 1.0) * constraints.maxWidth
-                          : null);
-                  final effectiveTouchedPoint =
-                      _touchedPoint ??
-                      (scrub != null
-                          ? _pointForNormalizedProgress(scrub)
-                          : null);
-                  return Stack(
-                    children: [
-                      RepaintBoundary(
-                        child: Semantics(
-                          image: true,
-                          label:
-                              '${widget.type.toUpperCase()} graph, ${displayData.length} samples, '
-                              'range ${minY.toStringAsFixed(widget.metricDecimals)} to ${maxY.toStringAsFixed(widget.metricDecimals)}'
-                              '${widget.metricUnit != null ? ' ${widget.metricUnit}' : ''}',
-                          child: CustomPaint(
-                            size: const Size(double.infinity, 120),
-                            painter: _GraphPainter(
-                              data: displayData,
-                              minX: minX,
-                              maxX: maxX,
-                              minY: minY,
-                              maxY: maxY,
-                              color: baseColor,
-                              avgY: widget.avgValue,
-                              zones: widget.zones,
-                              type: widget.type,
-                              isCycling: widget.isCycling,
-                              useTimeXAxis: widget.useTimeXAxis,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (effectiveTouchX != null)
-                        IgnorePointer(
+        // Interactive graph with zoom/pan and keyboard scrubbing
+        LayoutBuilder(
+          builder: (context, outerConstraints) {
+            final chartWidth = outerConstraints.maxWidth;
+            final scrub = widget.syncedScrubProgress;
+            final effectiveTouchX =
+                _touchX ??
+                (scrub != null ? scrub.clamp(0.0, 1.0) * chartWidth : null);
+            final effectiveTouchedPoint =
+                _touchedPoint ??
+                (scrub != null ? _pointForNormalizedProgress(scrub) : null);
+            final unitStr = _formatMetricUnit(isSpeed, isElevation, isPower);
+            String describeSample(int idx) {
+              final pt = displayData[idx.clamp(0, displayData.length - 1)];
+              final valStr = _formatMetricValue(
+                pt.y,
+                isSpeed,
+                isElevation,
+                isPower,
+              );
+              final xStr = pt.timestamp != null
+                  ? '${pt.timestamp!.hour.toString().padLeft(2, '0')}:${pt.timestamp!.minute.toString().padLeft(2, '0')}:${pt.timestamp!.second.toString().padLeft(2, '0')}'
+                  : UnitPreferencesService.instance.formatDistance(
+                      pt.x,
+                      decimals: 2,
+                    );
+              return '$xStr: $valStr${unitStr.isNotEmpty ? ' $unitStr' : ''}';
+            }
+
+            return AccessibleChartScope(
+              label:
+                  '${widget.type.toUpperCase()} graph, ${displayData.length} samples, '
+                  'range ${minY.toStringAsFixed(widget.metricDecimals)} to ${maxY.toStringAsFixed(widget.metricDecimals)}'
+                  '${widget.metricUnit != null ? ' ${widget.metricUnit}' : ''}',
+              itemCount: displayData.length,
+              activeIndex: _keyboardIndex,
+              valueBuilder: describeSample,
+              borderRadius: 8,
+              onIndexChanged: (idx) {
+                final clamped = idx.clamp(0, displayData.length - 1);
+                final progress = displayData.length <= 1
+                    ? 0.0
+                    : (clamped / (displayData.length - 1)).clamp(0.0, 1.0);
+                setState(() {
+                  _keyboardIndex = clamped;
+                  _touchX = progress * chartWidth;
+                  _touchedPoint = displayData[clamped];
+                });
+                widget.onScrubProgressChanged?.call(progress);
+              },
+              onClear: _clearTouch,
+              child: InteractiveViewer(
+                transformationController: _transformController,
+                minScale: 1.0,
+                maxScale: 5.0,
+                boundaryMargin: const EdgeInsets.all(10),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (details) =>
+                      _handleTouch(details.localPosition, context),
+                  onPanStart: (details) =>
+                      _handleTouch(details.localPosition, context),
+                  onPanUpdate: (details) =>
+                      _handleTouch(details.localPosition, context),
+                  onPanEnd: (_) => _clearTouch(),
+                  onLongPressStart: (details) =>
+                      _handleTouch(details.localPosition, context),
+                  onLongPressMoveUpdate: (details) =>
+                      _handleTouch(details.localPosition, context),
+                  onLongPressEnd: (_) => _clearTouch(),
+                  child: SizedBox(
+                    height: 120,
+                    child: Stack(
+                      children: [
+                        RepaintBoundary(
                           child: ExcludeSemantics(
                             child: CustomPaint(
                               size: const Size(double.infinity, 120),
-                              painter: _GraphScrubOverlayPainter(
+                              painter: _GraphPainter(
                                 data: displayData,
                                 minX: minX,
                                 maxX: maxX,
                                 minY: minY,
                                 maxY: maxY,
                                 color: baseColor,
-                                touchX: effectiveTouchX,
+                                avgY: widget.avgValue,
+                                zones: widget.zones,
                                 type: widget.type,
+                                isCycling: widget.isCycling,
+                                useTimeXAxis: widget.useTimeXAxis,
                               ),
                             ),
                           ),
                         ),
-                      // Tooltip overlay
-                      if (effectiveTouchedPoint != null &&
-                          effectiveTouchX != null)
-                        Positioned(
-                          left: (effectiveTouchX - 60).clamp(
-                            0,
-                            double.infinity,
+                        if (effectiveTouchX != null)
+                          IgnorePointer(
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                size: const Size(double.infinity, 120),
+                                painter: _GraphScrubOverlayPainter(
+                                  data: displayData,
+                                  minX: minX,
+                                  maxX: maxX,
+                                  minY: minY,
+                                  maxY: maxY,
+                                  color: baseColor,
+                                  touchX: effectiveTouchX,
+                                  type: widget.type,
+                                ),
+                              ),
+                            ),
                           ),
-                          top: 0,
-                          child: _buildTooltip(
-                            baseColor,
-                            isElevation,
-                            isSpeed,
-                            isHR,
-                            effectiveTouchedPoint,
+                        // Tooltip overlay
+                        if (effectiveTouchedPoint != null &&
+                            effectiveTouchX != null)
+                          Positioned(
+                            left: (effectiveTouchX - 60).clamp(
+                              0,
+                              double.infinity,
+                            ),
+                            top: 0,
+                            child: _buildTooltip(
+                              baseColor,
+                              isElevation,
+                              isSpeed,
+                              isHR,
+                              effectiveTouchedPoint,
+                            ),
                           ),
-                        ),
-                    ],
-                  );
-                },
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
 
         // X-axis labels
@@ -482,6 +517,7 @@ class _TrainingGraphState extends State<TrainingGraph> {
     }
 
     setState(() {
+      _keyboardIndex = closest == null ? null : displayData.indexOf(closest);
       _touchX = touchX.toDouble();
       _touchedPoint = closest;
     });
@@ -489,11 +525,12 @@ class _TrainingGraphState extends State<TrainingGraph> {
   }
 
   void _clearTouch() {
-    if (_touchX == null && _touchedPoint == null) {
+    if (_touchX == null && _touchedPoint == null && _keyboardIndex == null) {
       widget.onScrubProgressChanged?.call(null);
       return;
     }
     setState(() {
+      _keyboardIndex = null;
       _touchX = null;
       _touchedPoint = null;
     });

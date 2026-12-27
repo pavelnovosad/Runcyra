@@ -1769,6 +1769,8 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
     final nameController = TextEditingController();
     final benefitController = TextEditingController();
     final guideController = TextEditingController();
+    final nameFocus = FocusNode();
+    String? nameError;
     String selectedCategory = 'NOHY';
     String primaryMuscle = 'quadriceps';
     final List<String> secondaryMuscles = [];
@@ -1856,12 +1858,24 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                               const SizedBox(height: 6),
                               TextField(
                                 controller: nameController,
+                                focusNode: nameFocus,
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,
                                 ),
+                                onChanged: (_) {
+                                  if (nameError != null) {
+                                    setSheetState(() => nameError = null);
+                                  }
+                                },
                                 decoration: InputDecoration(
                                   labelText: 'Název cviku',
+                                  errorText: nameError,
+                                  errorMaxLines: 2,
+                                  errorStyle: const TextStyle(
+                                    color: Color(0xFFFCA5A5),
+                                    fontSize: 10,
+                                  ),
                                   filled: true,
                                   fillColor: Colors.white.withValues(
                                     alpha: 0.03,
@@ -2205,12 +2219,12 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                       ),
                       onPressed: () {
                         if (nameController.text.trim().isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('⚠️ Zadejte prosím název cviku!'),
-                              backgroundColor: _neonPink,
-                            ),
-                          );
+                          setSheetState(() {
+                            nameError =
+                                'Enter an exercise name (e.g., Romanian deadlift).'
+                                    .tr(context);
+                          });
+                          nameFocus.requestFocus();
                           return;
                         }
 

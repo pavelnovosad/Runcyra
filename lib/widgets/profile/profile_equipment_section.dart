@@ -2090,6 +2090,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     final notesController = TextEditingController(
       text: itemToEdit?.notes ?? '',
     );
+    final nameFocus = FocusNode();
+    String? nameError;
 
     bool isCarbon = itemToEdit?.isCarbonPlated ?? false;
     String selectedRole = itemToEdit?.shoeRole ?? 'daily';
@@ -2365,9 +2367,17 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         _buildFormLabel('NÁZEV MODELU *'),
                         TextField(
                           controller: nameController,
+                          focusNode: nameFocus,
                           style: const TextStyle(color: Color(0xFF1C1C1E)),
+                          onChanged: (_) {
+                            if (nameError != null) {
+                              setModalState(() => nameError = null);
+                            }
+                          },
                           decoration: InputDecoration(
                             labelText: 'Název modelu *',
+                            errorText: nameError,
+                            errorMaxLines: 2,
                             hintText: selectedBrand != null
                                 ? 'např. Vaporfly 3'
                                 : 'např. Nike Vaporfly 3',
@@ -2793,14 +2803,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               final messenger = ScaffoldMessenger.of(context);
                               final rawName = nameController.text.trim();
                               if (rawName.isEmpty) {
-                                messenger.showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Zadejte prosím název modelu.',
-                                    ),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
+                                setModalState(() {
+                                  nameError =
+                                      'Enter a model name (e.g., Vaporfly 3).'
+                                          .tr(sheetContext);
+                                });
+                                nameFocus.requestFocus();
                                 return;
                               }
 

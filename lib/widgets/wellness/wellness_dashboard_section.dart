@@ -12,6 +12,7 @@ import '../../localization/app_strings.dart';
 import '../../models/wellness_functional_age.dart';
 import '../../models/wellness_snapshot.dart';
 import '../../theme/app_motion.dart';
+import '../common/accessible_chart_scope.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 // Apple OLED & Modern Telemetry Design Tokens
@@ -3274,12 +3275,17 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       subtitle:
           'The color bands show when your system looks open, cautious, or under strain. Tap a point for the exact day.'
               .tr(),
-      child: Semantics(
-        image: true,
-        label:
-            '${widget.visibleDays}-day readiness trend chart, ${points.length} days, latest ${points.isNotEmpty ? points.last.readinessScore : 0} out of 100',
-        child: SizedBox(
-          height: 210,
+      child: SizedBox(
+        height: 210,
+        child: AccessibleChartScope(
+          label:
+              '${widget.visibleDays}-day readiness trend chart, ${points.length} days, latest ${points.isNotEmpty ? points.last.readinessScore : 0} out of 100',
+          itemCount: points.length,
+          showActiveReadout: true,
+          valueBuilder: (index) {
+            final p = points[index];
+            return '${_safeFormatDate(p.date, 'E d MMM')}: ${p.readinessScore}/100';
+          },
           child: LineChart(
             LineChartData(
               minY: 20,
@@ -3448,11 +3454,17 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       subtitle:
           'Bars keep short nights obvious. Tap one to see the exact duration for that sleep window.'
               .tr(),
-      child: Semantics(
-        image: true,
-        label: 'Sleep duration bar chart, ${points.length} nights',
-        child: SizedBox(
-          height: 210,
+      child: SizedBox(
+        height: 210,
+        child: AccessibleChartScope(
+          label: 'Sleep duration bar chart, ${points.length} nights',
+          itemCount: points.length,
+          showActiveReadout: true,
+          valueBuilder: (index) {
+            final p = points[index];
+            final h = (p.sleepMinutes / 60).toStringAsFixed(1);
+            return '${_safeFormatDate(p.date, 'E d MMM')}: $h h';
+          },
           child: BarChart(
             BarChartData(
               minY: 0,
@@ -3582,12 +3594,17 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
           _legendDot(_colorLow, 'Resting HR'.tr()),
         ],
       ),
-      child: Semantics(
-        image: true,
-        label:
-            'Normalized HRV and resting heart rate chart, ${points.length} days',
-        child: SizedBox(
-          height: 210,
+      child: SizedBox(
+        height: 210,
+        child: AccessibleChartScope(
+          label:
+              'Normalized HRV and resting heart rate chart, ${points.length} days',
+          itemCount: points.length,
+          showActiveReadout: true,
+          valueBuilder: (index) {
+            final p = points[index];
+            return '${_safeFormatDate(p.date, 'E d MMM')}: HRV ${p.hrv?.round() ?? '--'} ms, RHR ${p.restingHr?.round() ?? '--'} bpm';
+          },
           child: LineChart(
             LineChartData(
               minY: 0,
@@ -3714,11 +3731,17 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
           _legendDot(_colorCaution, 'Exercise (x10m)'.tr()),
         ],
       ),
-      child: Semantics(
-        image: true,
-        label: 'Daily steps and exercise minutes chart, ${points.length} days',
-        child: SizedBox(
-          height: 210,
+      child: SizedBox(
+        height: 210,
+        child: AccessibleChartScope(
+          label:
+              'Daily steps and exercise minutes chart, ${points.length} days',
+          itemCount: points.length,
+          showActiveReadout: true,
+          valueBuilder: (index) {
+            final p = points[index];
+            return '${_safeFormatDate(p.date, 'E d MMM')}: ${p.steps} steps, ${p.exerciseMinutes} min';
+          },
           child: LineChart(
             LineChartData(
               minY: 0,

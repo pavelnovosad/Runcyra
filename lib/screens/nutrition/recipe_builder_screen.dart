@@ -28,6 +28,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _brandController = TextEditingController();
+  final FocusNode _nameFocusNode = FocusNode();
+  String? _nameError;
+  String? _ingredientsError;
 
   bool _isLoading = true;
   bool _isSearching = false;
@@ -48,6 +51,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
     _nameController.dispose();
     _searchController.dispose();
     _brandController.dispose();
+    _nameFocusNode.dispose();
     super.dispose();
   }
 
@@ -83,137 +87,172 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
         food.defaultAmount.truncateToDouble() == food.defaultAmount ? 0 : 1,
       ),
     );
+    final amountFocus = FocusNode();
+    String? amountError;
+    final unit = food.servingUnit ?? _unit;
     final amount = await showCyraModalBottomSheet<double>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        return ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppTheme.shellSurface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) => ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppTheme.shellSurface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                border: Border.all(color: AppTheme.shellBorder, width: 1),
               ),
-              border: Border.all(color: AppTheme.shellBorder, width: 1),
-            ),
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 14,
-              bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 18),
-                    decoration: BoxDecoration(
-                      color: AppTheme.shellBorder,
-                      borderRadius: BorderRadius.circular(2),
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 14,
+                bottom: 24 + MediaQuery.of(sheetContext).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 18),
+                      decoration: BoxDecoration(
+                        color: AppTheme.shellBorder,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                Semantics(
-                  header: true,
-                  headingLevel: 2,
-                  child: Text(
-                    food.name,
+                  Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: Text(
+                      food.name,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${food.calories.toStringAsFixed(0)} kcal / 100$unit',
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 12,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: controller,
+                    focusNode: amountFocus,
+                    autofocus: true,
                     style: const TextStyle(
                       color: AppTheme.shellText,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (_) {
+                      if (amountError != null) {
+                        setSheetState(() => amountError = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      labelText: 'Amount ($unit)',
+                      labelStyle: const TextStyle(color: AppTheme.shellMuted),
+                      errorText: amountError,
+                      errorMaxLines: 2,
+                      filled: true,
+                      fillColor: AppTheme.shellBackground,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(
+                          color: AppTheme.shellBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(
+                          color: AppTheme.shellBorder,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(
+                          color: _accent,
+                          width: 1.5,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${food.calories.toStringAsFixed(0)} kcal / 100${food.servingUnit ?? _unit}',
-                  style: const TextStyle(
-                    color: AppTheme.shellMuted,
-                    fontSize: 12,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  const SizedBox(height: 20),
+                  CyraButton(
+                    label: 'Add ingredient'.tr(sheetContext),
+                    icon: Icons.add_rounded,
+                    accent: _accent,
+                    expand: true,
+                    onPressed: () {
+                      final parsed = double.tryParse(
+                        controller.text.trim().replaceAll(',', '.'),
+                      );
+                      if (parsed == null || parsed <= 0 || parsed > 10000) {
+                        HapticService.error();
+                        setSheetState(() {
+                          amountError =
+                              'Enter a positive amount between 0.1 and 10000 {unit}.'
+                                  .trWith({'unit': unit}, sheetContext);
+                        });
+                        amountFocus.requestFocus();
+                        return;
+                      }
+                      HapticService.selection();
+                      Navigator.pop(sheetContext, parsed);
+                    },
                   ),
-                ),
-                const SizedBox(height: 18),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: 'Amount (${food.servingUnit ?? _unit})',
-                    labelStyle: const TextStyle(color: AppTheme.shellMuted),
-                    filled: true,
-                    fillColor: AppTheme.shellBackground,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: AppTheme.shellBorder),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: AppTheme.shellBorder),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: _accent, width: 1.5),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                CyraButton(
-                  label: 'Add ingredient'.tr(),
-                  icon: Icons.add_rounded,
-                  accent: _accent,
-                  expand: true,
-                  onPressed: () {
-                    HapticService.selection();
-                    Navigator.pop(context, double.tryParse(controller.text));
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
       },
     );
+    controller.dispose();
+    amountFocus.dispose();
 
     if (amount == null || amount <= 0) return;
     setState(() {
       _ingredients.add(RecipeIngredient(food: food, amount: amount));
+      _ingredientsError = null;
     });
   }
 
   Future<void> _saveRecipe() async {
-    if (_nameController.text.trim().isEmpty || _ingredients.isEmpty) {
+    final nameEmpty = _nameController.text.trim().isEmpty;
+    final ingredientsEmpty = _ingredients.isEmpty;
+    if (nameEmpty || ingredientsEmpty) {
       HapticService.error();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _nameController.text.trim().isEmpty
-                ? 'Please enter a recipe name'.tr()
-                : 'Please add at least one ingredient'.tr(),
-          ),
-          backgroundColor: const Color(0xFFEF4444),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-      );
+      setState(() {
+        _nameError = nameEmpty
+            ? 'Enter a recipe name (e.g., Post-run smoothie).'.tr(context)
+            : null;
+        _ingredientsError = ingredientsEmpty
+            ? 'Add at least one ingredient before saving.'.tr(context)
+            : null;
+      });
+      if (nameEmpty) {
+        _nameFocusNode.requestFocus();
+      }
       return;
     }
 
@@ -295,13 +334,21 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                         children: [
                           TextField(
                             controller: _nameController,
+                            focusNode: _nameFocusNode,
                             style: const TextStyle(
                               color: AppTheme.shellText,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
+                            onChanged: (_) {
+                              if (_nameError != null) {
+                                setState(() => _nameError = null);
+                              }
+                            },
                             decoration: InputDecoration(
                               labelText: 'Recipe name'.tr(),
+                              errorText: _nameError,
+                              errorMaxLines: 2,
                               labelStyle: const TextStyle(
                                 color: AppTheme.shellMuted,
                               ),
@@ -421,6 +468,20 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                               ),
                             ),
                           ),
+                          if (_ingredientsError != null) ...[
+                            const SizedBox(height: 10),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                _ingredientsError!,
+                                style: const TextStyle(
+                                  color: Color(0xFFB91C1C),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

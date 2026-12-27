@@ -12,6 +12,7 @@ import '../../services/performance/performance_center_service.dart';
 import '../../services/analytics/performance_lab_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/common/accessible_chart_scope.dart';
 import '../../widgets/space_command_surfaces.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_typography.dart';
@@ -1198,10 +1199,15 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
     }
 
     final latestReadiness = data.last.readinessScore;
-    return Semantics(
-      image: true,
+    return AccessibleChartScope(
       label:
           'Recovery readiness trend line chart, ${data.length} days, latest score $latestReadiness out of 100',
+      itemCount: data.length,
+      showActiveReadout: true,
+      valueBuilder: (index) {
+        final d = data[index];
+        return '${DateFormat('E d MMM').format(d.date)}: ${d.readinessScore}/100';
+      },
       child: LineChart(
         LineChartData(
           minY: 0,

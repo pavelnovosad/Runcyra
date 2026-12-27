@@ -2737,6 +2737,24 @@ class AppStrings {
       'Thanks for sharing on social feeds. Your cells received an energy boost!':
           'Děkujeme za sdílení na sociálních sítích. Vaše buňky získaly energetický impuls!',
       'CLOSE MATRIX': 'ZAVŘÍT MATRIX',
+      'Enter a whole number between 101 and 249 bpm.':
+          'Zadejte celé číslo mezi 101 a 249 tepy/min.',
+      'Enter a whole number between 31 and 119 bpm.':
+          'Zadejte celé číslo mezi 31 a 119 tepy/min.',
+      'Resting HR must be lower than Max HR.':
+          'Klidový tep musí být nižší než maximální tep.',
+      'Enter a whole number between 40 and 400 mg/dL.':
+          'Zadejte celé číslo mezi 40 a 400 mg/dL.',
+      'Enter a positive amount between 0.1 and 10000 {unit}.':
+          'Zadejte kladné množství mezi 0,1 a 10000 {unit}.',
+      'Enter a recipe name (e.g., Post-run smoothie).':
+          'Zadejte název receptu (např. Regenerační smoothie).',
+      'Add at least one ingredient before saving.':
+          'Před uložením přidejte alespoň jednu ingredienci.',
+      'Enter a model name (e.g., Vaporfly 3).':
+          'Zadejte název modelu (např. Vaporfly 3).',
+      'Enter an exercise name (e.g., Romanian deadlift).':
+          'Zadejte název cviku (např. Rumunský mrtvý tah).',
       'Expand sheet': 'Rozbalit panel',
       'Collapse sheet': 'Sbalit panel',
       'Close sheet': 'Zavřít panel',
@@ -9815,6 +9833,24 @@ class AppStrings {
       'Thanks for sharing on social feeds. Your cells received an energy boost!':
           'Danke fürs Teilen! Deine Zellen haben einen Energieschub erhalten!',
       'CLOSE MATRIX': 'MATRIX SCHLIESSEN',
+      'Enter a whole number between 101 and 249 bpm.':
+          'Gib eine ganze Zahl zwischen 101 und 249 bpm ein.',
+      'Enter a whole number between 31 and 119 bpm.':
+          'Gib eine ganze Zahl zwischen 31 und 119 bpm ein.',
+      'Resting HR must be lower than Max HR.':
+          'Der Ruhepuls muss niedriger als der Maximalpuls sein.',
+      'Enter a whole number between 40 and 400 mg/dL.':
+          'Gib eine ganze Zahl zwischen 40 und 400 mg/dL ein.',
+      'Enter a positive amount between 0.1 and 10000 {unit}.':
+          'Gib eine positive Menge zwischen 0,1 und 10000 {unit} ein.',
+      'Enter a recipe name (e.g., Post-run smoothie).':
+          'Gib einen Rezeptnamen ein (z. B. Post-Run-Smoothie).',
+      'Add at least one ingredient before saving.':
+          'Füge vor dem Speichern mindestens eine Zutat hinzu.',
+      'Enter a model name (e.g., Vaporfly 3).':
+          'Gib einen Modellnamen ein (z. B. Vaporfly 3).',
+      'Enter an exercise name (e.g., Romanian deadlift).':
+          'Gib einen Übungsnamen ein (z. B. Rumänisches Kreuzheben).',
       'Expand sheet': 'Ansicht erweitern',
       'Collapse sheet': 'Ansicht reduzieren',
       'Close sheet': 'Ansicht schließen',
@@ -17116,6 +17152,24 @@ class AppStrings {
       'Thanks for sharing on social feeds. Your cells received an energy boost!':
           '¡Gracias por compartir! Tus células recibieron un impulso de energía.',
       'CLOSE MATRIX': 'CERRAR MATRIZ',
+      'Enter a whole number between 101 and 249 bpm.':
+          'Introduce un número entero entre 101 y 249 lpm.',
+      'Enter a whole number between 31 and 119 bpm.':
+          'Introduce un número entero entre 31 y 119 lpm.',
+      'Resting HR must be lower than Max HR.':
+          'La frecuencia en reposo debe ser menor que la máxima.',
+      'Enter a whole number between 40 and 400 mg/dL.':
+          'Introduce un número entero entre 40 y 400 mg/dL.',
+      'Enter a positive amount between 0.1 and 10000 {unit}.':
+          'Introduce una cantidad positiva entre 0,1 y 10000 {unit}.',
+      'Enter a recipe name (e.g., Post-run smoothie).':
+          'Introduce un nombre de receta (p. ej., Batido post-entreno).',
+      'Add at least one ingredient before saving.':
+          'Añade al menos un ingrediente antes de guardar.',
+      'Enter a model name (e.g., Vaporfly 3).':
+          'Introduce un nombre de modelo (p. ej., Vaporfly 3).',
+      'Enter an exercise name (e.g., Romanian deadlift).':
+          'Introduce un nombre de ejercicio (p. ej., Peso muerto rumano).',
       'Expand sheet': 'Expandir panel',
       'Collapse sheet': 'Contraer panel',
       'Close sheet': 'Cerrar panel',
