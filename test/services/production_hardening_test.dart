@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,7 +8,6 @@ import 'package:athletics_app/models/neuro_biometrics.dart';
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/models/user_profile.dart';
 import 'package:athletics_app/localization/app_strings.dart';
-import 'package:athletics_app/screens/wellness/scientific_labs_screen.dart';
 import 'package:athletics_app/services/ai/ai_coach_intelligence_service.dart';
 import 'package:athletics_app/services/ai/ai_recovery_coach_service.dart';
 import 'package:athletics_app/services/api/api_config.dart';
@@ -121,67 +119,6 @@ void main() {
           await GarminAuthService.instance.exchangeCodeDirect('sample_code'),
           isFalse,
         );
-      },
-    );
-
-    testWidgets(
-      'ScientificLabsScreen renders without hardcoded demo metrics or overflow at 1.35x',
-      (tester) async {
-        tester.view.physicalSize = const Size(393, 852);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        const healthChannel = MethodChannel('flutter_health');
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(healthChannel, (call) async {
-              if (call.method == 'configure') return true;
-              if (call.method == 'isHealthConnectAvailable') return false;
-              if (call.method == 'hasPermissions') return false;
-              return null;
-            });
-        addTearDown(
-          () => TestDefaultBinaryMessengerBinding
-              .instance
-              .defaultBinaryMessenger
-              .setMockMethodCallHandler(healthChannel, null),
-        );
-
-        final errors = <FlutterErrorDetails>[];
-        final prevOnError = FlutterError.onError;
-        FlutterError.onError = (details) {
-          errors.add(details);
-          prevOnError?.call(details);
-        };
-        addTearDown(() => FlutterError.onError = prevOnError);
-
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: MediaQuery(
-              data: MediaQueryData(
-                size: Size(393, 852),
-                textScaler: TextScaler.linear(1.35),
-              ),
-              child: ScientificLabsScreen(),
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 200));
-
-        expect(find.byType(ScientificLabsScreen), findsOneWidget);
-        expect(find.text('54.2 ml/kg'), findsNothing);
-        expect(find.text('840 mg/L'), findsNothing);
-        expect(find.text('—'), findsWidgets);
-
-        final overflowErrors = errors.where(
-          (e) => e.exceptionAsString().contains('overflowed'),
-        );
-        expect(overflowErrors, isEmpty);
-
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(seconds: 4));
-        await tester.pump(const Duration(seconds: 4));
       },
     );
 

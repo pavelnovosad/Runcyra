@@ -8,8 +8,6 @@ import 'package:athletics_app/services/map/live_segment_service.dart';
 import 'package:athletics_app/widgets/map/live_segment_duel_hud.dart';
 import 'package:athletics_app/widgets/map/segment_finish_celebration_dialog.dart';
 import 'package:athletics_app/services/wellness/hrv_readiness_diagnostic_service.dart';
-import 'package:athletics_app/services/sensors/ble_heart_rate_service.dart';
-import 'package:athletics_app/screens/wellness/hrv_readiness_diagnostic_screen.dart';
 import 'package:athletics_app/services/haptic_service.dart';
 
 void main() {
@@ -346,53 +344,5 @@ void main() {
       await tester.pump();
       expect(closed, isTrue);
     });
-
-    testWidgets(
-      'HrvReadinessDiagnosticScreen renders start button and triggers 60s test',
-      (tester) async {
-        BleHeartRateService.instance.state.value = const BleHrSensorState();
-        addTearDown(
-          () => BleHeartRateService.instance.state.value =
-              const BleHrSensorState(),
-        );
-
-        await tester.pumpWidget(
-          const MaterialApp(home: HrvReadinessDiagnosticScreen()),
-        );
-
-        // Let initial load complete
-        await tester.pump(const Duration(milliseconds: 300));
-
-        expect(find.text('Morning HRV Diagnostic'), findsOneWidget);
-        expect(find.text('60s Test variability'), findsOneWidget);
-
-        // Without a real BLE HR sensor connected, do not fabricate a simulated test
-        await tester.tap(find.text('60s Test variability'));
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(
-          find.textContaining('Connect a BLE heart rate strap'),
-          findsOneWidget,
-        );
-        expect(
-          find.textContaining('MORNING VARIABILITY MEASUREMENT'),
-          findsNothing,
-        );
-
-        // With a connected BLE HR sensor, tapping starts the live 60s measurement
-        BleHeartRateService.instance.state.value = const BleHrSensorState(
-          isConnected: true,
-          heartRateBpm: 58,
-          rrIntervalMs: 1034,
-        );
-        await tester.tap(find.text('60s Test variability'));
-        await tester.pump(const Duration(milliseconds: 100));
-
-        // Live measurement header should appear
-        expect(
-          find.textContaining('MORNING VARIABILITY MEASUREMENT'),
-          findsOneWidget,
-        );
-      },
-    );
   });
 }

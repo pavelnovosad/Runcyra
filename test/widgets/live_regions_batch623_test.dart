@@ -37,7 +37,6 @@ void main() {
       const sites = <String>[
         'lib/main.dart',
         'lib/screens/profile_screen.dart',
-        'lib/screens/wellness/scientific_labs_screen.dart',
         'lib/screens/training/training_log_screen.dart',
         'lib/screens/command_deck_screen.dart',
         'lib/widgets/game_mode/shop/shop_navigation.dart',

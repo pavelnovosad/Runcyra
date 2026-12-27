@@ -98,7 +98,7 @@ void main() {
     for (final file in dartFiles()) {
       final source = file.readAsStringSync();
       for (final match in RegExp(
-        r'\b(GestureDetector|InkWell)\s*\(',
+        r'\b(GestureDetector|InkWell|CyraFocusableTap)\s*\(',
       ).allMatches(source)) {
         final body = callBody(source, match.start);
         if (body == null || body.length > 4000) continue;

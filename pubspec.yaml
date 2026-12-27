@@ -134,7 +134,6 @@ flutter:
     - assets/runcyra_monogram.png
     - assets/recipes/
     - assets/models/athletics_stadium.glb
-    - assets/models/dna_helix.glb
     - assets/models/runner_anatomy.glb
     - assets/anatomy/
 

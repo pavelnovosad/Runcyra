@@ -20,7 +20,6 @@ import 'package:athletics_app/utils/formatters.dart';
 import 'package:athletics_app/widgets/premium/pro_paywall_sheet.dart';
 import 'package:athletics_app/widgets/today/whoop_strain_recovery_card.dart';
 import 'package:athletics_app/widgets/training_graphs.dart';
-import 'package:athletics_app/widgets/wellness/simulated_lab_banner.dart';
 
 WellnessSnapshot _emptyWellnessSnapshot() {
   return WellnessSnapshot(
@@ -608,40 +607,6 @@ void main() {
           res.updatedAt,
           DateTime.fromMillisecondsSinceEpoch(1797000000 * 1000, isUtc: true),
         );
-      },
-    );
-
-    testWidgets(
-      'SimulatedLabBanner renders SIMULATION MODE in English and REŽIM SIMULACE in Czech (1e81ef31)',
-      (tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: const Locale('en'),
-            supportedLocales: const [Locale('en'), Locale('cs')],
-            localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            home: const Scaffold(body: SimulatedLabBanner()),
-          ),
-        );
-        expect(find.text('SIMULATION MODE'), findsOneWidget);
-        expect(find.text('REŽIM SIMULACE'), findsNothing);
-
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: const Locale('cs'),
-            supportedLocales: const [Locale('en'), Locale('cs')],
-            localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            home: const Scaffold(body: SimulatedLabBanner()),
-          ),
-        );
-        expect(find.text('REŽIM SIMULACE'), findsOneWidget);
       },
     );
 

@@ -134,7 +134,6 @@ void main() {
       'lib/screens/training/chronic_load_screen.dart',
       'lib/screens/social/feed_screen.dart',
       'lib/screens/event_hub_screen.dart',
-      'lib/screens/wellness/scientific_labs_screen.dart',
       'lib/screens/profile/settings_screen.dart',
     ];
     for (final path in liveRegionFiles) {
