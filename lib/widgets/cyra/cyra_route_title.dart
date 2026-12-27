@@ -11,6 +11,22 @@ class CyraRouteTitleObserver extends NavigatorObserver {
   static final CyraRouteTitleObserver instance = CyraRouteTitleObserver._();
 
   final ValueNotifier<String> activeTitle = ValueNotifier<String>('RunCyra');
+  String? _lastTabTitle;
+
+  void setActiveTabTitle(String title) {
+    final formatted = title.trim().isEmpty ? 'RunCyra' : title.trim();
+    _lastTabTitle = formatted == 'RunCyra' ? null : formatted;
+    if (activeTitle.value != formatted) {
+      activeTitle.value = formatted;
+    }
+    final label = formatted == 'RunCyra' ? 'RunCyra' : '$formatted — RunCyra';
+    SystemChrome.setApplicationSwitcherDescription(
+      ApplicationSwitcherDescription(
+        label: label,
+        primaryColor: AppTheme.shellText.toARGB32(),
+      ),
+    );
+  }
 
   static String formatRouteName(String? rawName) {
     if (rawName == null) return 'RunCyra';
@@ -27,7 +43,17 @@ class CyraRouteTitleObserver extends NavigatorObserver {
   }
 
   void _syncFrom(Route<dynamic>? route) {
-    final formatted = formatRouteName(route?.settings.name);
+    if (route == null || route is! PageRoute) return;
+    final rawName = route.settings.name?.trim();
+    final isRootRoute =
+        rawName == null ||
+        rawName.isEmpty ||
+        rawName == '/' ||
+        rawName == '/home' ||
+        rawName == '/main';
+    final formatted = isRootRoute && _lastTabTitle != null
+        ? _lastTabTitle!
+        : formatRouteName(rawName);
     if (activeTitle.value != formatted) {
       activeTitle.value = formatted;
     }
@@ -49,19 +75,25 @@ class CyraRouteTitleObserver extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPop(route, previousRoute);
-    _syncFrom(previousRoute);
+    if (route is PageRoute && previousRoute is PageRoute) {
+      _syncFrom(previousRoute);
+    }
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
-    _syncFrom(newRoute);
+    if (newRoute is PageRoute) {
+      _syncFrom(newRoute);
+    }
   }
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didRemove(route, previousRoute);
-    if (previousRoute != null) _syncFrom(previousRoute);
+    if (route is PageRoute && previousRoute is PageRoute) {
+      _syncFrom(previousRoute);
+    }
   }
 }
 

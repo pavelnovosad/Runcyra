@@ -154,7 +154,7 @@ class _CyraSegmentOptionState<T> extends State<_CyraSegmentOption<T>> {
     return Semantics(
       role: SemanticsRole.tab,
       container: true,
-      button: true,
+      button: false,
       selected: widget.isSelected,
       inMutuallyExclusiveGroup: true,
       label: widget.item.label,

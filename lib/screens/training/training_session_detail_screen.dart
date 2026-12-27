@@ -934,7 +934,7 @@ class _TrainingSessionDetailScreenState
         var useLightOverlayText = true;
         var splitsOverlayFontScale = 1.0;
         var splitsOverlayColumnCount = 1;
-        return DraggableScrollableSheet(
+        return AccessibleDraggableSheet(
           initialChildSize: 0.86,
           maxChildSize: 0.94,
           minChildSize: 0.55,
@@ -1214,7 +1214,7 @@ class _TrainingSessionDetailScreenState
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return SafeArea(
-          child: DraggableScrollableSheet(
+          child: AccessibleDraggableSheet(
             initialChildSize: 0.88,
             maxChildSize: 0.94,
             minChildSize: 0.60,

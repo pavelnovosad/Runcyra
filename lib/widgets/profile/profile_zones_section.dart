@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cyra/accessible_draggable_sheet.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1351,7 +1352,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
-          child: DraggableScrollableSheet(
+          child: AccessibleDraggableSheet(
             initialChildSize: 0.7,
             minChildSize: 0.5,
             maxChildSize: 0.95,
@@ -1596,7 +1597,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
-          child: DraggableScrollableSheet(
+          child: AccessibleDraggableSheet(
             initialChildSize: 0.8,
             minChildSize: 0.5,
             maxChildSize: 0.95,

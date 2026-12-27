@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../cyra/accessible_draggable_sheet.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 
@@ -4095,7 +4096,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {
-        return DraggableScrollableSheet(
+        return AccessibleDraggableSheet(
           initialChildSize: 0.60,
           minChildSize: 0.38,
           maxChildSize: 0.88,

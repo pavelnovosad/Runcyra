@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../cyra/accessible_draggable_sheet.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui';
 
@@ -547,7 +548,7 @@ class _PersonalBestsProgressionHubState
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return SafeArea(
-          child: DraggableScrollableSheet(
+          child: AccessibleDraggableSheet(
             initialChildSize: 0.88,
             maxChildSize: 0.94,
             minChildSize: 0.65,

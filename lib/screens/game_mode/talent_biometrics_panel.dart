@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/accessible_draggable_sheet.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import '../../models/talent_ascension.dart';
@@ -106,7 +107,7 @@ Future<void> showTalentBiometricsSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (BuildContext context) => DraggableScrollableSheet(
+    builder: (BuildContext context) => AccessibleDraggableSheet(
       expand: false,
       initialChildSize: 0.75,
       minChildSize: 0.45,

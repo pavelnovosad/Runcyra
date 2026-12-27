@@ -2099,7 +2099,7 @@ class _StatsHistorySheet extends StatelessWidget {
   final _CareerState career;
 
   @override
-  Widget build(BuildContext context) => DraggableScrollableSheet(
+  Widget build(BuildContext context) => AccessibleDraggableSheet(
     expand: false,
     initialChildSize: 0.7,
     builder: (_, ctrl) => SingleChildScrollView(

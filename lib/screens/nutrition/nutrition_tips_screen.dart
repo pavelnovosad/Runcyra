@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/accessible_draggable_sheet.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import '../../models/nutrition_models.dart';
 import '../../services/nutrition/performance_rules_service.dart';
@@ -1397,7 +1398,8 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
-        return DraggableScrollableSheet(
+        return AccessibleDraggableSheet(
+          showCloseButton: false,
           expand: false,
           initialChildSize: 0.78,
           minChildSize: 0.5,

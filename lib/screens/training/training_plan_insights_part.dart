@@ -5278,7 +5278,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => DraggableScrollableSheet(
+      builder: (context) => AccessibleDraggableSheet(
         expand: false,
         initialChildSize: 0.82,
         minChildSize: 0.55,

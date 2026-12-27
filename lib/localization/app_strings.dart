@@ -2112,6 +2112,9 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Zvol správný tah až ve chvíli, kdy si to načasování zaslouží.',
       'Clear': 'Vymazat',
+      'Expand sheet': 'Rozbalit panel',
+      'Collapse sheet': 'Sbalit panel',
+      'Close sheet': 'Zavřít panel',
       'Tonicity: {value}': 'Tonicita: {value}',
       'ISOTONIC': 'ISOTONICKÝ',
       'HYPERTONIC': 'HYPERTONICKÝ',
@@ -2296,7 +2299,7 @@ class AppStrings {
       'SAVE DATA & UPDATE PLAN': 'ULOŽIT DATA A AKTUALIZOVAT PLÁN',
       'Soberg Metabolic Shock': 'Søbergové metabolický šok',
       'Maximum fat burning and brown fat activation':
-          'Maximální spalování tuků a aktivace hnědého tuku',
+          'Maximální spalování tuků a hnědé tukové tkáně',
       'Based on the Soberg principle (Dr. Susanna Soberg). Alternates hot Finnish sauna with an ice bath and always finishes cold to maximize thermogenic energy demand.':
           'Založeno na Søbergově principu (Dr. Susanna Søberg). Protokol střídá horkou finskou saunu s ledovou lázní a končí vždy chladem.',
       'UCP1 activation, thermogenesis, insulin sensitivity':
@@ -8557,6 +8560,9 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Wähle den richtigen Zug erst, wenn das Timing es verdient hat.',
       'Clear': 'Löschen',
+      'Expand sheet': 'Ansicht erweitern',
+      'Collapse sheet': 'Ansicht reduzieren',
+      'Close sheet': 'Ansicht schließen',
       'Tonicity: {value}': 'Tonizität: {value}',
       'ISOTONIC': 'ISOTONISCH',
       'HYPERTONIC': 'HYPERTONISCH',
@@ -15220,6 +15226,9 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Elige el movimiento correcto solo cuando el momento se lo haya ganado.',
       'Clear': 'Borrar',
+      'Expand sheet': 'Expandir panel',
+      'Collapse sheet': 'Contraer panel',
+      'Close sheet': 'Cerrar panel',
       'Tonicity: {value}': 'Tonicidad: {value}',
       'ISOTONIC': 'ISOTÓNICO',
       'HYPERTONIC': 'HIPERTÓNICO',

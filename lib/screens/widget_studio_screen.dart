@@ -1172,7 +1172,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       theme: cardTheme,
                     );
 
-                    return DraggableScrollableSheet(
+                    return AccessibleDraggableSheet(
+                      showCloseButton: false,
                       initialChildSize: 0.85,
                       minChildSize: 0.6,
                       maxChildSize: 0.95,
@@ -2008,7 +2009,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                 return ValueListenableBuilder<int>(
                   valueListenable: previewTick,
                   builder: (context, _, _) {
-                    return DraggableScrollableSheet(
+                    return AccessibleDraggableSheet(
                       initialChildSize: 0.85,
                       minChildSize: 0.6,
                       maxChildSize: 0.95,

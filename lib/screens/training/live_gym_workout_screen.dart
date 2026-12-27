@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/cyra/accessible_draggable_sheet.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import 'package:fl_chart/fl_chart.dart';
@@ -477,7 +478,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   def.aliases.any((a) => a.toLowerCase().contains(q));
             }).toList();
 
-            return DraggableScrollableSheet(
+            return AccessibleDraggableSheet(
               expand: false,
               initialChildSize: 0.78,
               maxChildSize: 0.92,

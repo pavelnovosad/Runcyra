@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/cyra/accessible_draggable_sheet.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 
 import 'package:flutter/material.dart';
@@ -354,7 +355,8 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.6),
-      builder: (context) => DraggableScrollableSheet(
+      builder: (context) => AccessibleDraggableSheet(
+        showCloseButton: false,
         expand: false,
         initialChildSize: 0.82,
         minChildSize: 0.5,

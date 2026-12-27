@@ -1,5 +1,3 @@
-import 'dart:ui' show SemanticsFlag;
-
 import 'package:athletics_app/widgets/app_shell_navigation.dart';
 import 'package:athletics_app/widgets/cyra/cyra_button.dart';
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
@@ -8,6 +6,7 @@ import 'package:athletics_app/widgets/cyra/cyra_segmented_control.dart';
 import 'package:athletics_app/widgets/effects/shimmer_preloader.dart';
 import 'package:athletics_app/widgets/effects/tactile_spring_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shimmer/shimmer.dart';
@@ -74,8 +73,8 @@ void main() {
         );
 
         final daySemantics = tester.getSemantics(find.bySemanticsLabel('Den'));
-        // ignore: deprecated_member_use
-        expect(daySemantics.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(daySemantics.role, SemanticsRole.tab);
+        expect(daySemantics.flagsCollection.isButton, isFalse);
         // ignore: deprecated_member_use
         expect(daySemantics.hasFlag(SemanticsFlag.isSelected), isTrue);
 

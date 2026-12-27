@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/cyra/accessible_draggable_sheet.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -2840,12 +2841,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   borderRadius: BorderRadius.circular(10),
                 ),
                 padding: const EdgeInsets.all(2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildSideSegmentButton(MuscleViewSide.anterior, 'Přední'),
-                    _buildSideSegmentButton(MuscleViewSide.posterior, 'Zadní'),
-                  ],
+                child: Semantics(
+                  role: SemanticsRole.radioGroup,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildSideSegmentButton(
+                        MuscleViewSide.anterior,
+                        'Přední',
+                      ),
+                      _buildSideSegmentButton(
+                        MuscleViewSide.posterior,
+                        'Zadní',
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
@@ -4666,6 +4678,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     return CyraFocusableTap(
       semanticLabel: label,
       selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(8),
       onTap: () {
@@ -4725,6 +4738,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     return CyraFocusableTap(
       semanticLabel: label,
       selected: isSelected,
+      inMutuallyExclusiveGroup: true,
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(12),
       onTap: () {

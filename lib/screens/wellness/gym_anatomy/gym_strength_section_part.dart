@@ -598,7 +598,8 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return DraggableScrollableSheet(
+        return AccessibleDraggableSheet(
+          showCloseButton: false,
           expand: false,
           initialChildSize: 0.65,
           maxChildSize: 0.90,
