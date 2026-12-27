@@ -336,16 +336,19 @@ class _Spatial3DPoleVaultMechanicsState
                   ),
                 ),
                 // Play / Pause Button
-                IconButton(
-                  onPressed: _togglePlay,
-                  icon: Icon(
-                    _isPlaying
-                        ? Icons.pause_circle_filled
-                        : Icons.play_circle_fill,
-                    color: primaryCyan,
-                    size: 28,
+                Semantics(
+                  toggled: _isPlaying,
+                  child: IconButton(
+                    onPressed: _togglePlay,
+                    icon: Icon(
+                      _isPlaying
+                          ? Icons.pause_circle_filled
+                          : Icons.play_circle_fill,
+                      color: primaryCyan,
+                      size: 28,
+                    ),
+                    tooltip: _isPlaying ? 'Pozastavit' : 'Spustit',
                   ),
-                  tooltip: _isPlaying ? 'Pozastavit' : 'Spustit',
                 ),
               ],
             ),

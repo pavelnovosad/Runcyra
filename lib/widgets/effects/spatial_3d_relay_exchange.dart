@@ -522,23 +522,26 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
                     // Play / Pause + Phase Scrubber Slider
                     Row(
                       children: [
-                        IconButton(
-                          tooltip: _isPlaying
-                              ? 'Pause animation'
-                              : 'Play animation',
-                          iconSize: 22.0,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 36,
-                            minHeight: 36,
+                        Semantics(
+                          toggled: _isPlaying,
+                          child: IconButton(
+                            tooltip: _isPlaying
+                                ? 'Pause animation'
+                                : 'Play animation',
+                            iconSize: 22.0,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 36,
+                            ),
+                            icon: Icon(
+                              _isPlaying
+                                  ? Icons.pause_circle_filled
+                                  : Icons.play_circle_filled,
+                              color: const Color(0xFFFFD700),
+                            ),
+                            onPressed: _togglePlayPause,
                           ),
-                          icon: Icon(
-                            _isPlaying
-                                ? Icons.pause_circle_filled
-                                : Icons.play_circle_filled,
-                            color: const Color(0xFFFFD700),
-                          ),
-                          onPressed: _togglePlayPause,
                         ),
                         const SizedBox(width: 8.0),
                         Expanded(

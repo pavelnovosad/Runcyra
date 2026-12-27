@@ -1093,50 +1093,79 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
               });
             },
           ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: ListView.separated(
-              itemCount: filtered.length,
-              separatorBuilder: (ctx, i) =>
-                  const Divider(color: AppTheme.shellBorder, height: 1),
-              itemBuilder: (context, idx) {
-                final item = filtered[idx];
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 4,
-                  ),
-                  leading: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: item.primaryMuscle.accentColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  title: Text(
-                    item.czechName,
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${item.primaryMuscle.shortLabel} • ${item.category}',
-                    style: const TextStyle(
-                      color: AppTheme.shellMuted,
-                      fontSize: 12,
-                    ),
-                  ),
-                  onTap: () {
-                    HapticService.selection();
-                    widget.onSelected(item);
-                    Navigator.of(context).pop();
-                  },
-                );
-              },
+          const SizedBox(height: 10),
+          Semantics(
+            liveRegion: true,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Nalezeno cviků: ${filtered.length}',
+                style: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: filtered.isEmpty
+                ? Semantics(
+                    liveRegion: true,
+                    child: const Center(
+                      child: Text(
+                        'Žádné odpovídající cviky',
+                        style: TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: filtered.length,
+                    separatorBuilder: (ctx, i) =>
+                        const Divider(color: AppTheme.shellBorder, height: 1),
+                    itemBuilder: (context, idx) {
+                      final item = filtered[idx];
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 4,
+                        ),
+                        leading: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: item.primaryMuscle.accentColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        title: Text(
+                          item.czechName,
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${item.primaryMuscle.shortLabel} • ${item.category}',
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        onTap: () {
+                          HapticService.selection();
+                          widget.onSelected(item);
+                          Navigator.of(context).pop();
+                        },
+                      );
+                    },
+                  ),
           ),
         ],
       ),

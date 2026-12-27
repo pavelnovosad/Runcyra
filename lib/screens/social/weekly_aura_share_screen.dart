@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../services/accessibility_announcer.dart';
 import 'package:flutter/services.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -177,6 +178,12 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
       _isExporting = true;
       _exportCelebration = false;
     });
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        'EXPORTING BIO-AURA: {percent}%'.trWith({'percent': '0'}),
+      ),
+    );
 
     _exportTimer = Timer.periodic(const Duration(milliseconds: 60), (
       timer,
@@ -208,11 +215,18 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
         CelebrationService.instance.trigger(CelebrationType.challengeClaim);
         HapticService.success();
 
+        if (!mounted) return;
         setState(() {
           _isExporting = false;
           _exportCelebration = true;
           _showSuccessDialog = true;
         });
+        unawaited(
+          AccessibilityAnnouncer.announce(
+            context,
+            'Aura saved for Instagram!'.tr(),
+          ),
+        );
 
         Future.delayed(const Duration(seconds: 3), () {
           if (mounted) {
@@ -586,34 +600,38 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                             top: 50,
                                             left: 20,
                                             right: 20,
-                                            child: CyraCard(
-                                              radius: 12,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 8,
-                                                    horizontal: 12,
-                                                  ),
-                                              child: Row(
-                                                children: [
-                                                  const Icon(
-                                                    Icons.verified_rounded,
-                                                    color: Colors.green,
-                                                    size: 18,
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Expanded(
-                                                    child: Text(
-                                                      'Aura saved for Instagram!'
-                                                          .tr(),
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 10,
-                                                        fontWeight:
-                                                            FontWeight.bold,
+                                            child: Semantics(
+                                              liveRegion: true,
+                                              container: true,
+                                              child: CyraCard(
+                                                radius: 12,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 8,
+                                                      horizontal: 12,
+                                                    ),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(
+                                                      Icons.verified_rounded,
+                                                      color: Colors.green,
+                                                      size: 18,
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Text(
+                                                        'Aura saved for Instagram!'
+                                                            .tr(),
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),

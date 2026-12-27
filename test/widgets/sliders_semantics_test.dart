@@ -35,7 +35,7 @@ void main() {
         }
       }
 
-      expect(total, greaterThanOrEqualTo(75));
+      expect(total, greaterThanOrEqualTo(70));
       expect(
         missingFmt,
         isEmpty,

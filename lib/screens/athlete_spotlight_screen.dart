@@ -290,23 +290,26 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: TextButton.icon(
-              onPressed: _isLoadingFollowState ? null : _toggleFollow,
-              style: TextButton.styleFrom(
-                foregroundColor: AppTheme.shellText,
-                backgroundColor: AppTheme.shellSurface,
-                side: const BorderSide(color: AppTheme.shellBorder),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
+            child: Semantics(
+              toggled: _isFollowed,
+              child: TextButton.icon(
+                onPressed: _isLoadingFollowState ? null : _toggleFollow,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.shellText,
+                  backgroundColor: AppTheme.shellSurface,
+                  side: const BorderSide(color: AppTheme.shellBorder),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                 ),
+                icon: Icon(
+                  _isFollowed
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  size: 18,
+                ),
+                label: Text(_isFollowed ? 'Sleduji'.tr() : 'Sledovat'.tr()),
               ),
-              icon: Icon(
-                _isFollowed
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                size: 18,
-              ),
-              label: Text(_isFollowed ? 'Sleduji'.tr() : 'Sledovat'.tr()),
             ),
           ),
         ],

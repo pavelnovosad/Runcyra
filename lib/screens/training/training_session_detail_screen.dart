@@ -4080,40 +4080,35 @@ class _TrainingSessionDetailScreenState
                             Positioned(
                               bottom: 12,
                               right: 12,
-                              child: Semantics(
-                                button: true,
-                                label: _isDarkMap
+                              child: CyraFocusableTap(
+                                semanticLabel: _isDarkMap
                                     ? 'Switch map to light mode'.tr(context)
                                     : 'Switch map to dark mode'.tr(context),
+                                toggled: _isDarkMap,
                                 excludeSemantics: true,
                                 onTap: () => unawaited(_toggleMapDarkMode()),
-                                child: CyraFocusableTap(
-                                  semanticLabel: _isDarkMap
-                                      ? 'Switch map to light mode'.tr(context)
-                                      : 'Switch map to dark mode'.tr(context),
-                                  onTap: () => unawaited(_toggleMapDarkMode()),
-                                  child: Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.primaryLightGray
-                                          .withValues(alpha: 0.90),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.12,
-                                        ),
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryLightGray.withValues(
+                                      alpha: 0.90,
+                                    ),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.12,
                                       ),
                                     ),
-                                    child: Icon(
-                                      _isDarkMap
-                                          ? Icons.light_mode_rounded
-                                          : Icons.dark_mode_rounded,
-                                      size: 18,
-                                      color: _isDarkMap
-                                          ? const Color(0xFFE86A42)
-                                          : Colors.white70,
-                                    ),
+                                  ),
+                                  child: Icon(
+                                    _isDarkMap
+                                        ? Icons.light_mode_rounded
+                                        : Icons.dark_mode_rounded,
+                                    size: 18,
+                                    color: _isDarkMap
+                                        ? const Color(0xFFE86A42)
+                                        : Colors.white70,
                                   ),
                                 ),
                               ),

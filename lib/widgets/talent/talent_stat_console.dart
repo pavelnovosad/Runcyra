@@ -514,6 +514,7 @@ class _StatRail extends StatelessWidget {
             child: Semantics(
               container: true,
               button: true,
+              enabled: canSpend,
               label: 'Add'.tr(),
               child: InkWell(
                 onTap: canSpend ? onAllocate : null,

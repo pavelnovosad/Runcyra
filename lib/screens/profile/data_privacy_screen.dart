@@ -669,6 +669,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       onTap: _deleting ? null : _confirmDeleteAccount,
       semanticLabel: 'Delete account & all data'.tr(context),
       excludeSemantics: true,
+      exposeDisabledSemantics: true,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(16),

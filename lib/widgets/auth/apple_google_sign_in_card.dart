@@ -910,6 +910,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           onTap: (!AwsConfig.isConfigured || _isSyncing)
               ? null
               : _handleManualSync,
+          exposeDisabledSemantics: true,
         ),
 
         // 3. Action: Cloud Restore
@@ -938,6 +939,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           onTap: (!AwsConfig.isConfigured || _isRestoring)
               ? null
               : _handleManualRestore,
+          exposeDisabledSemantics: true,
         ),
 
         // 4. Action: Diagnostics Sheet
@@ -990,6 +992,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                 )
               : null,
           onTap: _isDeletingAccount ? null : _handleDeleteAccount,
+          exposeDisabledSemantics: true,
         ),
       ],
     );

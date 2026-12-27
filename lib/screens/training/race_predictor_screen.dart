@@ -1319,7 +1319,18 @@ class _EnvironmentalPaceShiftPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(width, y), gridPaint);
     }
 
-    // 1. Draw baseline pace curve (Blue)
+    final baselineStyle = AccessibleChartSeriesStyle.forIndex(
+      0,
+      color: colorBlue,
+      strokeWidth: 2.0,
+    );
+    final shiftedStyle = AccessibleChartSeriesStyle.forIndex(
+      1,
+      color: colorCoral,
+      strokeWidth: 2.0,
+    );
+
+    // 1. Draw baseline pace curve (Blue, solid)
     final baselinePath = Path();
     baselinePath.moveTo(0, height * 0.25);
     for (double x = 0; x <= width; x++) {
@@ -1332,9 +1343,9 @@ class _EnvironmentalPaceShiftPainter extends CustomPainter {
       ..color = colorBlue
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
-    canvas.drawPath(baselinePath, baselinePaint);
+    baselineStyle.drawPath(canvas, baselinePath, baselinePaint);
 
-    // 2. Draw shifted pace curve (Coral)
+    // 2. Draw shifted pace curve (Coral, dashed — matching legend swatch)
     final shiftedPath = Path();
     shiftedPath.moveTo(0, height * 0.25 * penaltyFactor);
     for (double x = 0; x <= width; x++) {
@@ -1348,7 +1359,7 @@ class _EnvironmentalPaceShiftPainter extends CustomPainter {
       ..color = colorCoral
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
-    canvas.drawPath(shiftedPath, shiftedPaint);
+    shiftedStyle.drawPath(canvas, shiftedPath, shiftedPaint);
 
     // Shaded gap between curves
     final gapPath = Path();

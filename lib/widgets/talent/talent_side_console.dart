@@ -191,6 +191,7 @@ class TalentCameraControls extends StatelessWidget {
           icon: overview ? Icons.zoom_in_map_rounded : Icons.fit_screen_rounded,
           tooltip: overview ? 'Zpět k detailu' : 'Zobrazit celý strom',
           palette: palette,
+          toggled: overview,
           onTap: onToggleOverview,
         ),
         const SizedBox(height: 8),
@@ -227,6 +228,7 @@ class TalentCameraButton extends StatelessWidget {
     required this.palette,
     required this.onTap,
     this.highlight = false,
+    this.toggled,
   });
 
   final IconData icon;
@@ -234,6 +236,7 @@ class TalentCameraButton extends StatelessWidget {
   final TalentPalette palette;
   final VoidCallback onTap;
   final bool highlight;
+  final bool? toggled;
 
   @override
   Widget build(BuildContext context) {
@@ -242,6 +245,7 @@ class TalentCameraButton extends StatelessWidget {
       child: CyraFocusableTap(
         useMaterialInk: true,
         semanticLabel: tooltip,
+        toggled: toggled,
         onTap: onTap,
         borderRadius: BorderRadius.circular(13),
         child: Container(

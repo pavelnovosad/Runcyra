@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/haptic_service.dart';
@@ -144,6 +145,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     _restTimer?.cancel();
     final durationSec = seconds ?? _defaultRestSeconds;
     _restSecondsNotifier.value = durationSec;
+    unawaited(AccessibilityAnnouncer.announce(context, 'Pauza $durationSec s'));
     unawaited(
       WatchConnectivityService.instance.syncGymRestTimer(
         exerciseName: exerciseName,
@@ -161,6 +163,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
         timer.cancel();
         _restSecondsNotifier.value = 0;
         HapticService.heavy();
+        unawaited(AccessibilityAnnouncer.announce(context, 'Pauza dokončena'));
         unawaited(
           WatchConnectivityService.instance.syncGymRestTimer(
             exerciseName: exerciseName,
@@ -184,6 +187,12 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     HapticService.selection();
     final next = (_restSecondsNotifier.value + deltaSeconds).clamp(0, 600);
     _restSecondsNotifier.value = next;
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        next == 0 ? 'Pauza přeskočena' : 'Pauza $next s',
+      ),
+    );
     if (next == 0) {
       _restTimer?.cancel();
       unawaited(

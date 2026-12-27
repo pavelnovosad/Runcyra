@@ -241,20 +241,23 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                               color: Color(0xFFFF9F0A),
                             ),
                           ),
-                        Text(
-                          isRecording
-                              ? 'GPS Signal Locked • Telemetry Active'
-                              : isPaused
-                              ? 'Paused'
-                              : 'Ready to Record Route',
-                          style: TextStyle(
-                            color: isRecording
-                                ? const Color(0xFF30D158)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            isRecording
+                                ? 'GPS Signal Locked • Telemetry Active'
                                 : isPaused
-                                ? const Color(0xFFFF9F0A)
-                                : Colors.white.withValues(alpha: 0.45),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
+                                ? 'Paused'
+                                : 'Ready to Record Route',
+                            style: TextStyle(
+                              color: isRecording
+                                  ? const Color(0xFF30D158)
+                                  : isPaused
+                                  ? const Color(0xFFFF9F0A)
+                                  : Colors.white.withValues(alpha: 0.45),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],

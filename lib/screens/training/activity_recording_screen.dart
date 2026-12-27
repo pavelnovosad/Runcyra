@@ -2398,20 +2398,23 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         );
                       },
                     ),
-                    IconButton(
-                      icon: Icon(
-                        _isVoiceCoachEnabled
-                            ? Icons.headphones_rounded
-                            : Icons.headphones_outlined,
-                        color: _isVoiceCoachEnabled
-                            ? const Color(0xFF38BDF8)
-                            : const Color(0xFF8E8E93),
-                        size: 22,
+                    Semantics(
+                      toggled: _isVoiceCoachEnabled,
+                      child: IconButton(
+                        icon: Icon(
+                          _isVoiceCoachEnabled
+                              ? Icons.headphones_rounded
+                              : Icons.headphones_outlined,
+                          color: _isVoiceCoachEnabled
+                              ? const Color(0xFF38BDF8)
+                              : const Color(0xFF8E8E93),
+                          size: 22,
+                        ),
+                        tooltip: _isVoiceCoachEnabled
+                            ? 'Voice AI coach on'.tr(context)
+                            : 'Voice AI coach off'.tr(context),
+                        onPressed: _toggleVoiceCoach,
                       ),
-                      tooltip: _isVoiceCoachEnabled
-                          ? 'Voice AI coach on'.tr(context)
-                          : 'Voice AI coach off'.tr(context),
-                      onPressed: _toggleVoiceCoach,
                     ),
                     CyraDisclosureToggle(
                       isExpanded: _showMap,
@@ -3874,66 +3877,62 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     return Row(
       children: [
         Expanded(
-          child: Semantics(
-            button: true,
-            label: 'Auto-Pause ${_autoPauseEnabled ? "zapnuto" : "vypnuto"}',
+          child: CyraFocusableTap(
+            expand: true,
+            semanticLabel:
+                'Auto-Pause ${_autoPauseEnabled ? "zapnuto" : "vypnuto"}',
+            toggled: _autoPauseEnabled,
             excludeSemantics: true,
             onTap: () => unawaited(_toggleAutoPause()),
-            child: CyraFocusableTap(
-              onTap: () => unawaited(_toggleAutoPause()),
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _autoPauseEnabled
+                      ? const Color(0xFF34C759).withValues(alpha: 0.40)
+                      : Colors.black.withValues(alpha: 0.06),
+                  width: 0.8,
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _autoPauseEnabled
+                        ? Icons.pause_circle_filled_rounded
+                        : Icons.pause_circle_outline_rounded,
+                    size: 16,
                     color: _autoPauseEnabled
-                        ? const Color(0xFF34C759).withValues(alpha: 0.40)
-                        : Colors.black.withValues(alpha: 0.06),
-                    width: 0.8,
+                        ? const Color(0xFF248A3D)
+                        : const Color(0xFF6C6C70),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _autoPauseEnabled
-                          ? Icons.pause_circle_filled_rounded
-                          : Icons.pause_circle_outline_rounded,
-                      size: 16,
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Auto-Pause',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _autoPauseEnabled ? 'Zap' : 'Vyp',
+                    style: TextStyle(
                       color: _autoPauseEnabled
                           ? const Color(0xFF248A3D)
                           : const Color(0xFF6C6C70),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'Auto-Pause',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _autoPauseEnabled ? 'Zap' : 'Vyp',
-                      style: TextStyle(
-                        color: _autoPauseEnabled
-                            ? const Color(0xFF248A3D)
-                            : const Color(0xFF6C6C70),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -4618,6 +4617,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 semanticLabel: _isDarkMap
                     ? 'Switch map to light mode'.tr(context)
                     : 'Switch map to dark mode'.tr(context),
+                toggled: _isDarkMap,
                 borderRadius: BorderRadius.circular(22),
                 onTap: () => unawaited(_toggleMapDarkMode()),
                 child: SizedBox(

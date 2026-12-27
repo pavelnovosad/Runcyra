@@ -238,6 +238,8 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                   child: CyraFocusableTap(
                     selected: isSelected,
                     inMutuallyExclusiveGroup: true,
+                    exposeDisabledSemantics: true,
+                    expand: true,
                     onTap: affordable
                         ? () {
                             HapticService.selection();

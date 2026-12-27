@@ -9,6 +9,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/effects/effects.dart';
 import '../../widgets/common/accessible_adaptive_slider.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 
 class CardioDriftScreen extends StatefulWidget {
   const CardioDriftScreen({super.key});
@@ -228,6 +229,34 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                             ),
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 10),
+                      AccessibleMultiSeriesLegend(
+                        swatchMode: AccessibleLegendSwatchMode.stroke,
+                        spacing: 16,
+                        textStyle: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        entries: [
+                          AccessibleLegendEntry(
+                            label: 'Pace'.tr(context),
+                            style: AccessibleChartSeriesStyle.forIndex(
+                              0,
+                              color: _neonCyan,
+                              strokeWidth: 2.5,
+                            ),
+                          ),
+                          AccessibleLegendEntry(
+                            label: 'Heart Rate'.tr(context),
+                            style: AccessibleChartSeriesStyle.forIndex(
+                              1,
+                              color: _neonPink,
+                              strokeWidth: 2.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -702,7 +731,18 @@ class _DecouplingSplitPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(width, y), axisPaint);
     }
 
-    // 1. Draw Pace Curve (flat / constant - cyan)
+    final paceStyle = AccessibleChartSeriesStyle.forIndex(
+      0,
+      color: colorCyan,
+      strokeWidth: 2.5,
+    );
+    final hrStyle = AccessibleChartSeriesStyle.forIndex(
+      1,
+      color: colorPink,
+      strokeWidth: 2.5,
+    );
+
+    // 1. Draw Pace Curve (flat / constant - cyan, solid + circle marker)
     final pacePath = Path();
     pacePath.moveTo(0, height * 0.5);
     for (double x = 0; x <= width; x++) {
@@ -715,9 +755,9 @@ class _DecouplingSplitPainter extends CustomPainter {
       ..color = colorCyan.withValues(alpha: 0.85)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5;
-    canvas.drawPath(pacePath, pacePaint);
+    paceStyle.drawPath(canvas, pacePath, pacePaint);
 
-    // 2. Draw Heart Rate Curve (starts coupled, drifts upwards past x = 40% - pink)
+    // 2. Draw Heart Rate Curve (starts coupled, drifts upwards past x = 40% - pink, dashed + diamond marker)
     final hrPath = Path();
     hrPath.moveTo(0, height * 0.52);
     for (double x = 0; x <= width; x++) {
@@ -732,7 +772,18 @@ class _DecouplingSplitPainter extends CustomPainter {
       ..color = colorPink.withValues(alpha: 0.85)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5;
-    canvas.drawPath(hrPath, hrPaint);
+    hrStyle.drawPath(canvas, hrPath, hrPaint);
+
+    // Distinct endpoint geometric markers (SC 1.4.1 non-color cue).
+    const double endRel = 1.0;
+    final double endPaceY = height * 0.5 + (endRel - 0.6) * 12.0;
+    final double endHrY = height * 0.52 - (endRel - 0.4) * driftBpm * 3.5;
+    paceStyle.drawMarker(canvas, Offset(width - 4, endPaceY), radius: 3.8);
+    hrStyle.drawMarker(
+      canvas,
+      Offset(width - 4, endHrY.clamp(4.0, height - 4.0)),
+      radius: 4.0,
+    );
 
     // Decoupling gap shaded area at the end of workout
     if (driftBpm > 2.0) {

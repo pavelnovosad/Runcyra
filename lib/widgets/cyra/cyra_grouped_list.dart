@@ -222,6 +222,7 @@ class CyraGroupedTile extends StatefulWidget {
     this.valueText,
     this.onTap,
     this.isDestructive = false,
+    this.exposeDisabledSemantics = false,
     this.minHeight = 48.0,
     this.contentPadding = const EdgeInsets.symmetric(
       horizontal: 16.0,
@@ -249,6 +250,10 @@ class CyraGroupedTile extends StatefulWidget {
 
   /// Whether this tile represents a destructive action (e.g. Logout, Delete).
   final bool isDestructive;
+
+  /// When true, disabled tiles (`onTap == null`) still expose button role and
+  /// `enabled: false` semantics instead of falling back to plain text.
+  final bool exposeDisabledSemantics;
 
   /// Minimum height to ensure Apple HIG >= 44pt touch targets.
   final double minHeight;
@@ -360,6 +365,7 @@ class _CyraGroupedTileState extends State<CyraGroupedTile> {
 
     return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
+      exposeDisabledSemantics: widget.exposeDisabledSemantics,
       onTapDown: widget.onTap != null ? _handleTapDown : null,
       onTapUp: widget.onTap != null ? _handleTapUp : null,
       onTapCancel: widget.onTap != null ? _handleTapCancel : null,

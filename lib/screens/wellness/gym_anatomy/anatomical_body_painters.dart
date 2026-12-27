@@ -5589,26 +5589,42 @@ class _BiochemicalChartPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, width, height));
     canvas.drawPath(lactateAreaPath, lacGlowPaint);
 
-    // Draw ATP Curve (Green)
+    final atpStyle = AccessibleChartSeriesStyle.forIndex(
+      0,
+      color: const Color(0xFF39FF14),
+      strokeWidth: 1.5,
+    );
+    final smo2Style = AccessibleChartSeriesStyle.forIndex(
+      1,
+      color: const Color(0xFF5AC8FA),
+      strokeWidth: 1.5,
+    );
+    final lactateStyle = AccessibleChartSeriesStyle.forIndex(
+      2,
+      color: const Color(0xFFFF2A85),
+      strokeWidth: 1.5,
+    );
+
+    // Draw ATP Curve (Green, solid + circle)
     final atpPaint = Paint()
       ..color = const Color(0xFF39FF14)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
-    canvas.drawPath(atpPath, atpPaint);
+    atpStyle.drawPath(canvas, atpPath, atpPaint);
 
-    // Draw SmO2 Curve (Cyan)
+    // Draw SmO2 Curve (Cyan, dashed + diamond)
     final smo2Paint = Paint()
       ..color = const Color(0xFF5AC8FA)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
-    canvas.drawPath(smo2Path, smo2Paint);
+    smo2Style.drawPath(canvas, smo2Path, smo2Paint);
 
-    // Draw Lactate Curve (Pink)
+    // Draw Lactate Curve (Pink, dashDot + triangle)
     final lactatePaint = Paint()
       ..color = const Color(0xFFFF2A85)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
-    canvas.drawPath(lactatePath, lactatePaint);
+    lactateStyle.drawPath(canvas, lactatePath, lactatePaint);
 
     // Draw Vertical Scrubber Line
     final double scrubX = (scrubMinutes / 90.0) * width;
@@ -5618,7 +5634,7 @@ class _BiochemicalChartPainter extends CustomPainter {
       ..strokeWidth = 1.0;
     canvas.drawLine(Offset(scrubX, 0), Offset(scrubX, height), scrubPaint);
 
-    // Glowing dot at intersection of scrubber with curves
+    // Distinct shape markers at intersection of scrubber with curves (SC 1.4.1)
     final double scrubAtpVal =
         (100.0 -
                 (100.0 - 32.0) *
@@ -5639,40 +5655,42 @@ class _BiochemicalChartPainter extends CustomPainter {
     final dotLac = mapLactate(scrubMinutes, scrubLacVal);
     final dotSmo2 = mapPercent(scrubMinutes, scrubSmo2Val);
 
-    void drawGlowDot(Offset offset, Color color) {
+    void drawStyledMarker(Offset offset, AccessibleChartSeriesStyle style) {
       canvas.drawCircle(
         offset,
         4.5,
-        Paint()..color = color.withValues(alpha: 0.35),
+        Paint()..color = style.color.withValues(alpha: 0.30),
       );
-      canvas.drawCircle(
-        offset,
-        2.5,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.fill,
-      );
-      canvas.drawCircle(
-        offset,
-        1.0,
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.fill,
-      );
+      style.drawMarker(canvas, offset, radius: 3.0);
     }
 
-    drawGlowDot(dotAtp, const Color(0xFF39FF14));
-    drawGlowDot(dotSmo2, const Color(0xFF5AC8FA));
-    drawGlowDot(dotLac, const Color(0xFFFF2A85));
+    drawStyledMarker(dotAtp, atpStyle);
+    drawStyledMarker(dotSmo2, smo2Style);
+    drawStyledMarker(dotLac, lactateStyle);
 
-    // Legend
-    void drawLegendItem(Offset offset, String label, Color color) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(offset.dx, offset.dy, 4, 4),
-          const Radius.circular(1),
-        ),
-        Paint()..color = color,
+    // Legend with matching line pattern and marker shape (SC 1.4.1)
+    void drawLegendItem(
+      Offset offset,
+      String label,
+      AccessibleChartSeriesStyle style,
+    ) {
+      final linePath = Path()
+        ..moveTo(offset.dx, offset.dy + 2)
+        ..lineTo(offset.dx + 14, offset.dy + 2);
+      style.drawPath(
+        canvas,
+        linePath,
+        Paint()
+          ..color = style.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+        dashLength: 4.0,
+        gapLength: 2.5,
+      );
+      style.drawMarker(
+        canvas,
+        Offset(offset.dx + 7, offset.dy + 2),
+        radius: 2.5,
       );
       final legendPainter = _cachedAnatomyTextPainter(
         label,
@@ -5682,12 +5700,12 @@ class _BiochemicalChartPainter extends CustomPainter {
           fontWeight: FontWeight.bold,
         ),
       );
-      legendPainter.paint(canvas, Offset(offset.dx + 8, offset.dy - 2));
+      legendPainter.paint(canvas, Offset(offset.dx + 18, offset.dy - 2));
     }
 
-    drawLegendItem(Offset(width - 150, 6), 'ATP', const Color(0xFF39FF14));
-    drawLegendItem(Offset(width - 110, 6), 'SmO2', const Color(0xFF5AC8FA));
-    drawLegendItem(Offset(width - 70, 6), 'LAKTÁT', const Color(0xFFFF2A85));
+    drawLegendItem(Offset(width - 178, 6), 'ATP', atpStyle);
+    drawLegendItem(Offset(width - 126, 6), 'SmO2', smo2Style);
+    drawLegendItem(Offset(width - 74, 6), 'LAKTÁT', lactateStyle);
   }
 
   @override

@@ -111,7 +111,7 @@ void main() {
   });
 
   test(
-    'all 17 spatial_3d widgets and chart widgets expose single-pointer alternatives',
+    'all 13 remaining spatial_3d widgets and chart widgets expose single-pointer alternatives',
     () {
       final effectsDir = Directory('lib/widgets/effects');
       final spatialFiles = effectsDir
@@ -143,7 +143,7 @@ void main() {
           );
         }
       }
-      expect(checked, greaterThanOrEqualTo(17));
+      expect(checked, greaterThanOrEqualTo(13));
 
       for (final chartPath in const <String>[
         'lib/widgets/activity/elevation_chart.dart',

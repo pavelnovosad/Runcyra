@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -141,6 +142,11 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
     } else {
       _breathPhase = 'NÁDECH';
       _bubbleController.forward(); // expand bubble
+    }
+    if (mounted &&
+        ModalRoute.of(context)?.isCurrent != false &&
+        !AppMotion.pauseLiveUpdates.value) {
+      unawaited(AccessibilityAnnouncer.announce(context, _breathPhase.trim()));
     }
   }
 

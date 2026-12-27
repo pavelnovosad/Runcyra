@@ -2872,6 +2872,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
               // 2D / 3D Switcher Pill
               CyraFocusableTap(
+                toggled: _use3DModelInAtlas,
+                semanticLabel: _use3DModelInAtlas ? '3D' : '2D',
                 onTap: () {
                   HapticFeedback.selectionClick();
                   setState(() {
@@ -5881,23 +5883,44 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 ),
               ],
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ..._muscleDatabase.entries
-                    .where((e) {
-                      final name = e.value['name']!.toString().toLowerCase();
-                      final latin = e.value['latin']!.toString().toLowerCase();
-                      final subMuscles =
-                          (e.value['subMuscles'] as List<dynamic>?)
-                              ?.map((s) => s['name'].toString().toLowerCase())
-                              .join(' ') ??
-                          '';
-                      return name.contains(_searchQuery) ||
-                          latin.contains(_searchQuery) ||
-                          subMuscles.contains(_searchQuery);
-                    })
-                    .map((e) {
+            child: Builder(
+              builder: (context) {
+                final matches = _muscleDatabase.entries.where((e) {
+                  final name = e.value['name']!.toString().toLowerCase();
+                  final latin = e.value['latin']!.toString().toLowerCase();
+                  final subMuscles =
+                      (e.value['subMuscles'] as List<dynamic>?)
+                          ?.map((s) => s['name'].toString().toLowerCase())
+                          .join(' ') ??
+                      '';
+                  return name.contains(_searchQuery) ||
+                      latin.contains(_searchQuery) ||
+                      subMuscles.contains(_searchQuery);
+                }).toList();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 6,
+                          right: 6,
+                          bottom: 4,
+                        ),
+                        child: Text(
+                          matches.isEmpty
+                              ? 'Žádné svaly nenalezeny'
+                              : 'Nalezeno svalů: ${matches.length}',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.72),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ...matches.map((e) {
                       return CyraFocusableTap(
                         useMaterialInk: true,
                         expand: true,
@@ -5946,7 +5969,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         ),
                       );
                     }),
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ],

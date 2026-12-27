@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:athletics_app/widgets/cyra/cyra_input.dart';
+import 'package:athletics_app/widgets/talent/talent_side_console.dart';
+import 'package:athletics_app/widgets/talent/talent_tree_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,8 +59,55 @@ void main() {
     },
   );
 
+  testWidgets(
+    'TalentCameraButton exposes toggled state when toggled is provided',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      var overview = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => TalentCameraButton(
+                icon: Icons.fit_screen_rounded,
+                tooltip: 'Overview',
+                palette: TalentPalette.speed,
+                toggled: overview,
+                onTap: () => setState(() => overview = !overview),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final before = _findToggledNode(
+        tester.getSemantics(find.byType(MaterialApp)),
+      );
+      expect(before, isNotNull);
+      expect(
+        before!.getSemanticsData().flagsCollection.isToggled,
+        Tristate.isFalse,
+      );
+
+      await tester.tap(find.byType(TalentCameraButton));
+      await tester.pump();
+
+      final after = _findToggledNode(
+        tester.getSemantics(find.byType(MaterialApp)),
+      );
+      expect(after, isNotNull);
+      expect(
+        after!.getSemanticsData().flagsCollection.isToggled,
+        Tristate.isTrue,
+      );
+
+      handle.dispose();
+    },
+  );
+
   test(
-    'all 9 remaining 72a10381 files declare toggled semantics and remove false radio role',
+    'all Batch 674 & 679 (72a10381) files declare toggled semantics and remove false radio role',
     () {
       const checks = <String, String>{
         'lib/widgets/cyra/cyra_input.dart': 'toggled: _obscureVisible',
@@ -79,6 +128,21 @@ void main() {
             'toggled: _gaitAutoPlay',
         'lib/screens/nutrition/race_fueling_strategy_screen.dart':
             'toggled: active',
+        // Batch 679 (11 remaining sites)
+        'lib/screens/training/activity_recording_screen.dart':
+            'toggled: _isVoiceCoachEnabled',
+        'lib/widgets/analytics/metabolic_ramp_test_modal.dart':
+            'toggled: _audioMuted',
+        'lib/screens/athlete_spotlight_screen.dart': 'toggled: _isFollowed',
+        'lib/widgets/effects/spatial_3d_hurdle_kinematics.dart':
+            'toggled: _isPlaying',
+        'lib/widgets/effects/spatial_3d_relay_exchange.dart':
+            'toggled: _isPlaying',
+        'lib/widgets/effects/spatial_3d_pole_vault_mechanics.dart':
+            'toggled: _isPlaying',
+        'lib/screens/wellness/gym_anatomy_atlas_screen.dart':
+            'toggled: _use3DModelInAtlas',
+        'lib/widgets/talent/talent_side_console.dart': 'toggled: overview',
       };
       for (final entry in checks.entries) {
         expect(
@@ -87,6 +151,17 @@ void main() {
           reason: '${entry.key} missing ${entry.value}',
         );
       }
+      final recSrc = File(
+        'lib/screens/training/activity_recording_screen.dart',
+      ).readAsStringSync();
+      expect(recSrc, contains('toggled: _autoPauseEnabled'));
+      expect(recSrc, contains('toggled: _isDarkMap'));
+      expect(
+        File(
+          'lib/screens/training/training_session_detail_screen.dart',
+        ).readAsStringSync(),
+        contains('toggled: _isDarkMap'),
+      );
       expect(
         File('lib/screens/map/map_screen.dart').readAsStringSync(),
         contains('toggled: _isDarkMap'),

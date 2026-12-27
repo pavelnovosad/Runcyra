@@ -608,6 +608,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
                       onTap: used ? null : () => _triggerSkill(skillId),
                       semanticLabel: name,
                       excludeSemantics: true,
+                      exposeDisabledSemantics: true,
                       borderRadius: BorderRadius.circular(32),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,

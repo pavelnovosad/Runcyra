@@ -182,25 +182,31 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
           ),
           Row(
             children: [
-              IconButton(
-                tooltip: _audioMuted
-                    ? 'Enable audio coach'
-                    : 'Mute audio coach',
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                icon: Icon(
-                  _audioMuted
-                      ? Icons.volume_off_rounded
-                      : Icons.volume_up_rounded,
-                  color: _audioMuted ? _vt2Coral : Colors.white70,
-                  size: 22,
+              Semantics(
+                toggled: _audioMuted,
+                child: IconButton(
+                  tooltip: _audioMuted
+                      ? 'Enable audio coach'
+                      : 'Mute audio coach',
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  icon: Icon(
+                    _audioMuted
+                        ? Icons.volume_off_rounded
+                        : Icons.volume_up_rounded,
+                    color: _audioMuted ? _vt2Coral : Colors.white70,
+                    size: 22,
+                  ),
+                  onPressed: () {
+                    final nextMuted = !_audioMuted;
+                    setState(() => _audioMuted = nextMuted);
+                    unawaited(
+                      AiPaceAudioCoachService.instance.setEnabled(!nextMuted),
+                    );
+                  },
                 ),
-                onPressed: () {
-                  final nextMuted = !_audioMuted;
-                  setState(() => _audioMuted = nextMuted);
-                  unawaited(
-                    AiPaceAudioCoachService.instance.setEnabled(!nextMuted),
-                  );
-                },
               ),
               IconButton(
                 tooltip: 'Close',

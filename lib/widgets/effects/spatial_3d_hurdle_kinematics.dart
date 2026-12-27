@@ -503,23 +503,26 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                     // Play/Pause + Phase Scrubber Slider
                     Row(
                       children: [
-                        IconButton(
-                          tooltip: _isPlaying
-                              ? 'Pause animation'
-                              : 'Play animation',
-                          iconSize: 22.0,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 36,
-                            minHeight: 36,
+                        Semantics(
+                          toggled: _isPlaying,
+                          child: IconButton(
+                            tooltip: _isPlaying
+                                ? 'Pause animation'
+                                : 'Play animation',
+                            iconSize: 22.0,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 36,
+                            ),
+                            icon: Icon(
+                              _isPlaying
+                                  ? Icons.pause_circle_filled
+                                  : Icons.play_circle_filled,
+                              color: const Color(0xFF00D1FA),
+                            ),
+                            onPressed: _togglePlayPause,
                           ),
-                          icon: Icon(
-                            _isPlaying
-                                ? Icons.pause_circle_filled
-                                : Icons.play_circle_filled,
-                            color: const Color(0xFF00D1FA),
-                          ),
-                          onPressed: _togglePlayPause,
                         ),
                         const SizedBox(width: 8.0),
                         Expanded(
