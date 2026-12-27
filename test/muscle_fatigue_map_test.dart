@@ -12,10 +12,10 @@ void main() {
       );
 
       // Verify page title is present
-      expect(find.text('Svalová Kyslíková Telemetrie'), findsOneWidget);
+      expect(find.text('Muscle Oxygen Telemetry'), findsOneWidget);
 
       // Verify fatigue map header
-      expect(find.text('TELEMETRICKÁ MAPA ÚNAVY SVALŮ'), findsOneWidget);
+      expect(find.text('MUSCLE FATIGUE TELEMETRY MAP'), findsOneWidget);
 
       // Verify toggle button 3D view is selected/present
       expect(find.text('3D'), findsOneWidget);
@@ -23,7 +23,7 @@ void main() {
 
       // Verify 3D instruction text is shown
       expect(
-        find.textContaining('Přetažením otáčejte 3D anatomickým modelem'),
+        find.textContaining('Drag to orbit the 3D anatomy model.'),
         findsOneWidget,
       );
     });
@@ -39,17 +39,17 @@ void main() {
 
       // Verify 2D instruction text is shown
       expect(
-        find.textContaining('Přední a zadní strana svalové zátěže'),
+        find.textContaining('Front and back muscle load views.'),
         findsOneWidget,
       );
-      expect(find.text('PŘEDNÍ STRANA'), findsOneWidget);
-      expect(find.text('ZADNÍ STRANA'), findsOneWidget);
+      expect(find.text('FRONT'), findsOneWidget);
+      expect(find.text('BACK'), findsOneWidget);
 
       // Toggle back to 3D
       await tester.tap(find.text('3D'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(
-        find.textContaining('Přetažením otáčejte 3D anatomickým modelem'),
+        find.textContaining('Drag to orbit the 3D anatomy model.'),
         findsOneWidget,
       );
     });

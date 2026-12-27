@@ -19,6 +19,14 @@ void main() {
         'lib/screens/wellness/cgm_glucose_screen.dart',
         'lib/screens/wellness/leg_stiffness_optimizer_screen.dart',
         'lib/screens/wellness/muscle_oxygen_simulator_screen.dart',
+        'lib/screens/wellness/shoe_insole_telemetry_screen.dart',
+        'lib/screens/wellness/altitude_acclimatization_screen.dart',
+        'lib/screens/wellness/sweat_sodium_screen.dart',
+        'lib/screens/wellness/hydration_optimizer_screen.dart',
+        'lib/screens/training/chronic_load_screen.dart',
+        'lib/screens/training/aero_wind_radar_screen.dart',
+        'lib/screens/wellness/sensor_fusion_screen.dart',
+        'lib/screens/social/weekly_aura_share_screen.dart',
       ]) {
         final lines = File(path).readAsLinesSync();
         final hits = <String>[];

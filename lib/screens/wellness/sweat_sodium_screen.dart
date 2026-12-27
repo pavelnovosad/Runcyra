@@ -27,7 +27,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
   double _sweatRateLh = 1.15; // L/h
   double _sodiumLossMgh = 920.0; // mg/h
   double _targetOsmolalityMiosm = 224.0; // mOsm/kg
-  String _beverageRecommendation = 'HYPOTONICKÝ ROZTOK (LEHKÝ ELEKTROLYT)';
+  String _beverageRecommendation = 'HYPOTONIC SOLUTION (LIGHT ELECTROLYTE)';
 
   // Interactive Calibrator (Point 9)
   double _preRunWeightKg = 76.5;
@@ -125,11 +125,11 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
       );
 
       if (_targetOsmolalityMiosm < 215.0) {
-        _beverageRecommendation = 'HYPOTONICKÝ ROZTOK (LEHKÝ ELEKTROLYT)';
+        _beverageRecommendation = 'HYPOTONIC SOLUTION (LIGHT ELECTROLYTE)';
       } else if (_targetOsmolalityMiosm < 245.0) {
-        _beverageRecommendation = 'STŘEDNÍ HYPOTONIKUM (SACHARIDY + SODÍK)';
+        _beverageRecommendation = 'MODERATE HYPOTONIC (CARBS + SODIUM)';
       } else {
-        _beverageRecommendation = 'IZOTONICKÝ ROZTOK (STANDARDIZOVANÝ)';
+        _beverageRecommendation = 'ISOTONIC SOLUTION (STANDARDIZED)';
       }
     }
 
@@ -158,7 +158,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
       SnackBar(
         backgroundColor: _neonCyan,
         content: Text(
-          '⚖️ Kalibrace dokončena. Zjištěný potní profil: ${_calibratedSweatRate.toStringAsFixed(0)} mL/hod.',
+          '⚖️ Calibration complete. Sweat profile: {rate} mL/h.'.trWith({
+            'rate': _calibratedSweatRate.toStringAsFixed(0),
+          }),
           style: const TextStyle(
             color: Color(0xFF05070B),
             fontWeight: FontWeight.bold,
@@ -174,11 +176,11 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
       if (_isBottleConnected) {
         _syncedFlidsMl = 350;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             backgroundColor: _neonCyan,
             content: Text(
-              '🍼 Láhev Garmin Smart Bottle spárována. Synchronizováno 350 ml tekutin.',
-              style: TextStyle(
+              '🍼 Garmin Smart Bottle paired. 350 ml synced.'.tr(),
+              style: const TextStyle(
                 color: Color(0xFF05070B),
                 fontWeight: FontWeight.bold,
               ),
@@ -196,11 +198,14 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
       _statusShared = true;
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         backgroundColor: _neonPurple,
         content: Text(
-          '🌌 Hydratační status odeslán klanovému kouči a nasdílen do cechovního chatu.',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          '🌌 Hydration status sent to clan coach and guild chat.'.tr(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );
@@ -217,22 +222,25 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
             side: const BorderSide(color: _neonPink),
           ),
           title: Row(
-            children: const [
-              Icon(Icons.warning_amber_rounded, color: _neonPink),
-              SizedBox(width: 8),
-              Text(
-                'KRITICKÝ DEFICIT SOLI!',
-                style: TextStyle(
-                  color: AppTheme.shellText,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: _neonPink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'CRITICAL SALT DEFICIT!'.tr(),
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
           ),
-          content: const Text(
-            'Hladina sodíku v krevní plazmě klesá pod kritických 135 mmol/L (počínající hyponatrémie). Hrozí pokles krevního tlaku a křeče. Okamžitě doplňte 800mg sodíku!',
-            style: TextStyle(
+          content: Text(
+            'Blood plasma sodium is dropping below the critical 135 mmol/L threshold (early hyponatremia). Risk of low blood pressure and cramps. Take 800 mg of sodium immediately!'
+                .tr(),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 12,
               height: 1.4,
@@ -241,9 +249,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text(
-                'POTVRDIT PŘIJEM SOLI',
-                style: TextStyle(
+              child: Text(
+                'CONFIRM SALT INTAKE'.tr(),
+                style: const TextStyle(
                   color: AppTheme.blueAccent,
                   fontWeight: FontWeight.bold,
                 ),
@@ -263,9 +271,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
       title: Semantics(
         header: true,
         headingLevel: 1,
-        child: const Text(
-          'Skener Sodíku & Osmolality',
-          style: TextStyle(
+        child: Text(
+          'Sodium & Osmolality Scanner'.tr(),
+          style: const TextStyle(
             color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
             fontSize: 20,
@@ -292,9 +300,14 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Vědecký odhad úbytku sodíku na základě klimatu a tempa. Správná osmolalita iontového nápoje zabraňuje poklesu krevního tlaku a vzniku svalových křečí.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              Text(
+                'Scientific sodium loss estimate based on climate and pace. Proper drink osmolality helps prevent low blood pressure and muscle cramps.'
+                    .tr(),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -327,9 +340,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'VAROVÁNÍ: RIZIKO HYPONATRÉMIE!',
-                                style: TextStyle(
+                              Text(
+                                'WARNING: HYPONATREMIA RISK!'.tr(),
+                                style: const TextStyle(
                                   color: _neonPink,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -337,7 +350,12 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Masivní ztráta soli (${_sodiumLossMgh.toStringAsFixed(0)} mg/h) v kombinaci s vysokou teplotou ohrožuje plasmatický objem. Vyvarujte se pití čisté vody.',
+                                'Heavy salt loss ({sodium} mg/h) combined with high heat threatens plasma volume. Avoid drinking plain water alone.'
+                                    .trWith({
+                                      'sodium': _sodiumLossMgh.toStringAsFixed(
+                                        0,
+                                      ),
+                                    }),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 10,
@@ -375,9 +393,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'HUSTOTA ELEKTROLYTŮ (OSMOLALITA)',
-                          style: TextStyle(
+                        Text(
+                          'ELECTROLYTE DENSITY (OSMOLALITY)'.tr(),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -464,17 +482,17 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
+                      children: [
                         Text(
-                          'ENVIRONMENTÁLNÍ KLIMATICKÝ SKENER',
-                          style: TextStyle(
+                          'ENVIRONMENTAL CLIMATE SCANNER'.tr(),
+                          style: const TextStyle(
                             color: _neonCyan,
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.8,
                           ),
                         ),
-                        Icon(
+                        const Icon(
                           Icons.cloud_sync_rounded,
                           color: _neonCyan,
                           size: 16,
@@ -492,7 +510,11 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Teplota okolního vzduchu (${UnitPreferencesService.instance.temperatureUnit}):',
+                                'Ambient air temperature ({unit}):'.trWith({
+                                  'unit': UnitPreferencesService
+                                      .instance
+                                      .temperatureUnit,
+                                }),
                                 style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
@@ -533,9 +555,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Relativní vlhkost vzduchu:',
-                                style: TextStyle(
+                              Text(
+                                'Relative air humidity:'.tr(),
+                                style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -575,9 +597,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Plánované tréninkové tempo:',
-                                style: TextStyle(
+                              Text(
+                                'Planned training pace:'.tr(),
+                                style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -636,9 +658,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'DOPAD SHOCK & PREDIKCE KŘEČÍ',
-                            style: TextStyle(
+                          Text(
+                            'IMPACT SHOCK & CRAMP PREDICTION'.tr(),
+                            style: const TextStyle(
                               color: _textWhite,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -662,9 +684,10 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Deficit sodíku v kombinaci s vysokou rázovou zátěží nohou (G-Force) způsobuje předčasnou únavu nervosvalových vřetének a svalové spasmy.',
-                        style: TextStyle(
+                      Text(
+                        'Sodium deficit combined with high impact G-force accelerates neuromuscular spindle fatigue and muscle spasms.'
+                            .tr(),
+                        style: const TextStyle(
                           color: _textMuted,
                           fontSize: 10,
                           height: 1.35,
@@ -675,9 +698,12 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Rázové zrychlení dopadu (Shoe G-Force):',
-                            style: TextStyle(color: _textMuted, fontSize: 11),
+                          Text(
+                            'Impact shock acceleration (Shoe G-Force):'.tr(),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 11,
+                            ),
                           ),
                           Text(
                             '${_footStrikeGForce.toStringAsFixed(1)} G',
@@ -728,9 +754,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'UPOMÍNKA (HAPTIC REMINDER)',
-                            style: TextStyle(
+                          Text(
+                            'HAPTIC DRINK REMINDER'.tr(),
+                            style: const TextStyle(
                               color: _neonCyan,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
@@ -740,7 +766,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           ValueListenableBuilder<int>(
                             valueListenable: _controlsTick,
                             builder: (context, _, _) => Text(
-                              'Každých $_hapticDrinkInterval minut',
+                              'Every {minutes} minutes'.trWith({
+                                'minutes': '$_hapticDrinkInterval',
+                              }),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 13,
@@ -749,9 +777,12 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Pijte 150ml k udržení krevního tlaku.',
-                            style: TextStyle(color: _textMuted, fontSize: 8),
+                          Text(
+                            'Drink 150 ml to maintain blood pressure.'.tr(),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 8,
+                            ),
                           ),
                         ],
                       ),
@@ -764,9 +795,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'GARMIN CHYTRÁ LÁHEV',
-                                style: TextStyle(
+                              Text(
+                                'GARMIN SMART BOTTLE'.tr(),
+                                style: const TextStyle(
                                   color: _neonPurple,
                                   fontSize: 9,
                                   fontWeight: FontWeight.bold,
@@ -784,8 +815,10 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           const SizedBox(height: 4),
                           Text(
                             _isBottleConnected
-                                ? 'Synchronizováno: $_syncedFlidsMl ml'
-                                : 'Odpojeno',
+                                ? 'Synced: {ml} ml'.trWith({
+                                    'ml': '$_syncedFlidsMl',
+                                  })
+                                : 'Disconnected'.tr(),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -812,7 +845,8 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             ),
                             onPressed: _toggleGarminBottle,
                             child: Text(
-                              _isBottleConnected ? 'ODPOJIT' : 'PŘIPOJIT',
+                              (_isBottleConnected ? 'DISCONNECT' : 'CONNECT')
+                                  .tr(),
                               style: const TextStyle(
                                 fontSize: 8,
                                 fontWeight: FontWeight.bold,
@@ -837,9 +871,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'ODHADOVANÝ ÚBYTEK TEKUTIN',
-                              style: TextStyle(
+                            Text(
+                              'ESTIMATED FLUID LOSS'.tr(),
+                              style: const TextStyle(
                                 color: _textMuted,
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
@@ -870,9 +904,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'ZTRÁTA SODÍKU (ELEKTROLYTY)',
-                              style: TextStyle(
+                            Text(
+                              'SODIUM LOSS (ELECTROLYTES)'.tr(),
+                              style: const TextStyle(
                                 color: _textMuted,
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
@@ -889,9 +923,12 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'Sodíkový deficit svalů',
-                              style: TextStyle(color: _neonPink, fontSize: 8),
+                            Text(
+                              'Muscle sodium deficit'.tr(),
+                              style: const TextStyle(
+                                color: _neonPink,
+                                fontSize: 8,
+                              ),
                             ),
                           ],
                         ),
@@ -910,13 +947,15 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'KALIBRÁTOR POTNÍHO PROFILU (WEIGHT METHOD)',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
+                        Expanded(
+                          child: Text(
+                            'SWEAT PROFILE CALIBRATOR (WEIGHT METHOD)'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                         if (_isCalibrated)
@@ -930,9 +969,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(color: _neonCyan, width: 0.5),
                             ),
-                            child: const Text(
-                              'KALIBROVÁNO',
-                              style: TextStyle(
+                            child: Text(
+                              'CALIBRATED'.tr(),
+                              style: const TextStyle(
                                 color: _neonCyan,
                                 fontSize: 7,
                                 fontWeight: FontWeight.bold,
@@ -942,9 +981,10 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Zadejte hmotnost před a po 60minutovém tréninku pro přesné zjištění individuální hustoty potu.',
-                      style: TextStyle(
+                    Text(
+                      'Enter weight before and after a 60-minute workout to determine your individual sweat rate.'
+                          .tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 10,
                         height: 1.35,
@@ -959,7 +999,11 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Váha před (${UnitPreferencesService.instance.weightUnit}):',
+                                'Weight before ({unit}):'.trWith({
+                                  'unit': UnitPreferencesService
+                                      .instance
+                                      .weightUnit,
+                                }),
                                 style: const TextStyle(
                                   color: _textMuted,
                                   fontSize: 9,
@@ -1011,7 +1055,11 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Váha po (${UnitPreferencesService.instance.weightUnit}):',
+                                'Weight after ({unit}):'.trWith({
+                                  'unit': UnitPreferencesService
+                                      .instance
+                                      .weightUnit,
+                                }),
                                 style: const TextStyle(
                                   color: _textMuted,
                                   fontSize: 9,
@@ -1091,27 +1139,30 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                   collapsedIconColor: _textMuted,
                   tilePadding: EdgeInsets.zero,
                   title: Row(
-                    children: const [
-                      Icon(
+                    children: [
+                      const Icon(
                         Icons.thermostat_rounded,
                         color: _neonCyan,
                         size: 20,
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        'TENDENCE ADAPTACE NA TEPLO (5-DENNÍ PROFIL)',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'HEAT ADAPTATION TREND (5-DAY PROFILE)'.tr(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   children: [
                     const SizedBox(height: 12),
-                    const Text(
-                      'Se zvyšující se adaptací na horko tělesné buňky zadržují ionty a pot se stává více zředěným, což chrání tělo před solným deficitem.',
+                    Text(
+                      'As heat adaptation improves, the body conserves ions and sweat becomes more diluted, protecting against salt deficit.'
+                          .tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 10,
@@ -1149,9 +1200,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const Text(
-                                  'Pocení L/h',
-                                  style: TextStyle(
+                                Text(
+                                  'Sweat rate L/h'.tr(),
+                                  style: const TextStyle(
                                     color: _neonCyan,
                                     fontSize: 9,
                                     fontWeight: FontWeight.bold,
@@ -1259,28 +1310,31 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.restaurant_menu_rounded,
                           color: _neonGold,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'DOPORUČENÉ REGENERAČNÍ POTRAVINY',
-                          style: TextStyle(
-                            color: _neonGold,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'RECOMMENDED RECOVERY FOODS'.tr(),
+                            style: const TextStyle(
+                              color: _neonGold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Sodíková deplece vyvolává buněčný deficit. K rychlému zotavení po tréninku zařaďte potraviny bohaté na draslík a hořčík k nastolení rovnováhy:',
-                      style: TextStyle(
+                    Text(
+                      'Sodium depletion creates a cellular deficit. Include foods rich in potassium and magnesium post-workout to restore balance:'
+                          .tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 10,
                         height: 1.35,
@@ -1290,11 +1344,17 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
 
                     Row(
                       children: [
-                        _buildFoodBadge('🥑 Avokádo', 'Draslík / Hořčík'),
+                        _buildFoodBadge(
+                          '🥑 Avocado'.tr(),
+                          'Potassium / Magnesium'.tr(),
+                        ),
                         const SizedBox(width: 6),
-                        _buildFoodBadge('🥥 Kokos. voda', 'Přírodní ionty'),
+                        _buildFoodBadge(
+                          '🥥 Coconut water'.tr(),
+                          'Natural ions'.tr(),
+                        ),
                         const SizedBox(width: 6),
-                        _buildFoodBadge('🍌 Banán', 'Sacharidy + K'),
+                        _buildFoodBadge('🍌 Banana'.tr(), 'Carbs + K'.tr()),
                       ],
                     ),
                   ],
@@ -1308,16 +1368,22 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(Icons.science_rounded, color: _neonCyan, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'BIOCHEMICKÉ DOPORUČENÍ (CZ)',
-                          style: TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                      children: [
+                        const Icon(
+                          Icons.science_rounded,
+                          color: _neonCyan,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'BIOCHEMICAL RECOMMENDATION'.tr(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ],
@@ -1329,7 +1395,9 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'DOPORUČENÝ NÁPOJ: $_beverageRecommendation',
+                            'RECOMMENDED DRINK: {drink}'.trWith({
+                              'drink': _beverageRecommendation.tr(),
+                            }),
                             style: const TextStyle(
                               color: _textWhite,
                               fontSize: 11,
@@ -1339,8 +1407,22 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                           const SizedBox(height: 6),
                           Text(
                             _sweatRateLh > 1.2
-                                ? 'Extrémní pocení detekováno! Běh v teplotě ${UnitPreferencesService.instance.formatTemperature(_airTemperatureC)} vyžaduje rychlou gastrickou evakuaci vody. Krevní plazma ztrácí sodík rychlostí ${_sodiumLossMgh.toStringAsFixed(0)} mg za hodinu. Pití čisté vody je nebezpečné a může vyvolat diluční hyponatrémii (otok mozkových buněk). Doporučujeme hypotonický nápoj o osmolalitě ${_targetOsmolalityMiosm.toStringAsFixed(0)} mOsm/kg obsahující 700 - 900 mg sodíku na litr a maximálně 3-4 % sacharidů (maltodextrin). To zajistí maximální transport přes sodíkovo-glukózový kotransportér SGLT1 v tenkém střevě bez žaludečních křečí.'
-                                : 'Standardní potní profil. Ztráta sodíku dosahuje mírných ${_sodiumLossMgh.toStringAsFixed(0)} mg/h. Pro udržení osmotického tlaku a svalových kontrakcí postačí klasický izotonický roztok s koncentrací sodíku okolo 400 - 500 mg/L. Dbejte na průběžné doplňování tekutin v malých doušcích každých 15 minut.',
+                                ? 'Extreme sweating detected! Running at {temp} requires rapid gastric emptying. Blood plasma loses {sodium} mg of sodium per hour. Drinking plain water alone can risk hyponatremia. Use a hypotonic drink around {osmo} mOsm/kg with 700–900 mg sodium/L and 3–4% carbs for optimal SGLT1 absorption.'
+                                      .trWith({
+                                        'temp': UnitPreferencesService.instance
+                                            .formatTemperature(
+                                              _airTemperatureC,
+                                            ),
+                                        'sodium': _sodiumLossMgh
+                                            .toStringAsFixed(0),
+                                        'osmo': _targetOsmolalityMiosm
+                                            .toStringAsFixed(0),
+                                      })
+                                : 'Standard sweat profile. Sodium loss is a moderate {sodium} mg/h. A classic isotonic solution with 400–500 mg/L sodium maintains osmotic balance. Sip fluids steadily every 15 minutes.'
+                                      .trWith({
+                                        'sodium': _sodiumLossMgh
+                                            .toStringAsFixed(0),
+                                      }),
                             style: const TextStyle(
                               color: _textMuted,
                               fontSize: 11,
@@ -1369,9 +1451,10 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                 onPressed: _shareStatus,
                 icon: const Icon(Icons.share_rounded),
                 label: Text(
-                  _statusShared
-                      ? 'STATUS SDÍLEN DO CECHU'
-                      : 'SDÍLET DEHYDRATACI DO CECHU',
+                  (_statusShared
+                          ? 'STATUS SHARED WITH GUILD'
+                          : 'SHARE HYDRATION WITH GUILD')
+                      .tr(),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,

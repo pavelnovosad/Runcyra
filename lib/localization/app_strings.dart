@@ -2278,6 +2278,465 @@ class AppStrings {
       'Front and back muscle load views. Tap a muscle to view its recovery protocol.':
           'Přední a zadní pohled. Kliknutím zobrazíte protokol.',
       'FRONT': 'PŘEDNÍ STRANA',
+      'SMART INSOLE PRESSURE TELEMETRY': 'TLAKOVÁ TELEMETRIE CHYTRÝCH STÉLEK',
+      'Analyze footstrike biomechanics, ground contact time (GCT), and pronation in real time from pressure sensors in your shoe insoles.':
+          'Analyzujte biomechaniku došlapu, čas kontaktu se zemí (GCT) a pronaci v reálném čase z tlakových senzorů ve stélkách vašich bot.',
+      'TELEMETRY PROFILE LOCKED': 'TELEMETRICKÝ PROFIL UZAMČEN',
+      'Please run insole calibration above to initialize biomechanical tracking.':
+          'Spusťte prosím výše kalibraci stélek k inicializaci biomechanického sledování.',
+      'FOOTSTRIKE PRESSURE DISTRIBUTION': 'ROZLOŽENÍ TLAKU DOŠLAPU',
+      '6-zone live diagnostics': '6zónová živá diagnostika',
+      'Heel strike': 'Přes patu',
+      'Midfoot': 'Střed nohy',
+      'Forefoot': 'Přes špičku',
+      'FLIGHT TIME RATIO (FTR)': 'POMĚR DOBY LETU (FTR)',
+      'IMPACT FORCE (SHOCK WAVE)': 'SÍLA NÁRAZU (SHOCK WAVE)',
+      '⚠️ HIGH IMPACT SHOCKS': '⚠️ VYSOKÉ RÁZY',
+      'LOW SHOCK WAVES': 'NÍZKÉ RÁZOVÉ VLNY',
+      'L/R FOOTSTRIKE BALANCE': 'L/R BALANC DOŠLAPU',
+      '⚠️ BALANCE DEVIATION': '⚠️ ODCHYLKA BALANCE',
+      'SYMMETRIC GCT FLOW': 'SYMETRICKÝ GCT TOK',
+      'Left foot (Gait Angle)': 'Levá noha (Gait Angle)',
+      'Right foot (Gait Angle)': 'Pravá noha (Gait Angle)',
+      'BIOMECHANICAL AI DIAGNOSTICS': 'BIOMECHANICKÁ AI DIAGNOSTIKA',
+      'Orthopedic assessment and injury risks:':
+          'Ortopedické zhodnocení a rizika zranění:',
+      'Warning! Heel strike generates sharp transient braking shocks around {g}G. These vibrations bypass calf damping and travel directly into the knee joint and lower back, increasing runner’s knee and shin splint risk. Shorten your stride slightly, raise cadence, and land under your center of mass.':
+          'Pozor! Běh přes patu generuje prudké brzdné rázy cca {g}G. Vibrace se přenáší do kolenního kloubu a beder, čímž roste riziko běžeckého kolene a zánětu okostice. Doporučujeme mírně zkrátit krok, zvýšit kadenci a došlapovat pod těžiště.',
+      'Forefoot strike is biomechanically fastest, but heavily loads the plantar fascia and Achilles tendon, raising calf strain and plantar fasciitis risk. Make sure you regularly stretch, foam roll your calves, and perform eccentric rehab exercises.':
+          'Běh přes špičku je biomechanicky nejrychlejší, ale výrazně zatěžuje plantární fascii a Achillovu šlachu. Hrozí přetížení lýtek a plantární fasciitida. Provádějte pravidelný strečink, uvolnění válcem a excentrická cvičení.',
+      'Great! Midfoot strike is biomechanically the most efficient. Kinetic energy absorbs smoothly in the arch and calf. Ground contact time {gct} ms is in the ideal zone, and low shock {g}G protects your joints and tendons.':
+          'Perfektní! Došlap přes střed chodidla je biomechanicky nejefektivnější. Kinetická energie se plynule vstřebává v klenbě a lýtku. Čas kontaktu {gct} ms je v ideálním pásmu a nízké rázy {g}G chrání klouby i šlachy.',
+      'INSOLE CALIBRATION GUIDE (419)': 'KALIBRAČNÍ PRŮVODCE STÉLEK (419)',
+      'Insole sensors have not been initialized yet. Run a quick static calibration for accurate pressure and balance readings.':
+          'Senzory stélek nebyly dosud inicializovány. Pro přesné vyhodnocení tlaku a balance spusťte rychlou statickou kalibraci.',
+      'Start sensor pairing': 'Zahájit párování senzorů',
+      'Step 1: Fit & Pairing\nPlace the insoles in your shoes, turn on the BLE modules, and stand firmly on both feet.':
+          'Krok 1: Usazení a párování\nVložte stélky do bot, zapněte BLE moduly a postavte se pevně oběma nohama na zem.',
+      'Step 2: Sensor Zeroing\nStand still without moving. Auto-calibrating baseline load.':
+          'Krok 2: Nulování senzorů\nStůjte klidně bez pohybu. Provádíme autokalibraci základní zátěže.',
+      'Start sensor zeroing': 'Spustit nulování senzorů',
+      'Insoles successfully calibrated. Live monitoring is active.':
+          'Stélky jsou úspěšně zkalibrovány. Živý monitoring je aktivní.',
+      'FOOTSTRIKE ANGLE (411)': 'ÚHEL DOPADU CHODIDLA (411)',
+      '3D rotational axis tilt at contact': 'Sklon rotační 3D osy při kontaktu',
+      'Pitch angle detection:': 'Úhel detekce sklonu:',
+      'Pronounced heel strike. Heel lands far ahead of forefoot.':
+          'Výrazný došlap na patu. Pata dopadá výrazně před špičkou.',
+      'Extreme forefoot strike. Risk of toe ligament and arch overload.':
+          'Extrémní došlap na špičku. Hrozí přetížení vazů prstů a klenby.',
+      'Ideal flat midfoot strike. Kinetic wave disperses evenly.':
+          'Ideální plochý došlap na střed chodidla. Kinetická vlna se rovnoměrně rozptyluje.',
+      'LIVE DYNAMIC PRONATION TRACKER (412)':
+          'ŽIVÝ DYNAMICKÝ SLEDOVAČ PRONACE (412)',
+      'Foot roll tilt profile across the full stride cycle.':
+          'Průběh náklonu chodidla během celého odvalovacího cyklu kroku.',
+      'Left foot': 'Levé chodidlo',
+      'Right foot': 'Pravé chodidlo',
+      'Arch ligaments stable': 'Vazivo klenby stabilní',
+      '🚨 ARCH COLLAPSE! Deep tendon fatigue':
+          '🚨 KOLAPS KLENBY! Hluboká únava šlach',
+      '⚠️ Arch dropping due to fatigue': '⚠️ Borcení klenby vlivem únavy',
+      'ARCH & LIGAMENT STABILITY (417)': 'STABILITA KLENBY A VAZŮ (417)',
+      'Distance: {distance}': 'Uběhnuto: {distance}',
+      'STRIDE LENGTH FATIGUE TREND (418)': 'ÚNAVOVÝ VÝVOJ DÉLKY KROKU (418)',
+      'Stride shortening as an indicator of local fatigue':
+          'Zkracování kroku jako indikátor lokálního vyčerpání',
+      '💡 Tip: When stride length drops by more than 8%, strengthen hamstrings and glutes to restore elastic rebound.':
+          '💡 Tip: Jakmile délka kroku poklesne o více než 8 %, posilte hamstringy a hýždě pro obnovu pružného odrazu.',
+      'ACTIVE: LIGHT STRIDE (+5% speed)': 'AKTIVNÍ: LEHKÝ KROK (+5 % rychlost)',
+      'INACTIVE (Unbalanced footstrike)': 'NEAKTIVNÍ (Nevyvážený došlap)',
+      'RPG GUILD STATUS (420)': 'RPG CECHOVNÍ STATUS (420)',
+      '✨ Bonus "Light Stride" activated for your clan! +5% speed on LifeMap.':
+          '✨ Bonus „Lehký krok“ aktivován pro váš klan! +5 % rychlost na LifeMapě.',
+      'Great! Your footstrike is perfectly symmetric (asymmetry under 1.5%). The "Light Stride" RPG buff is ready to share energy with your guild.':
+          'Skvělé! Váš došlap je dokonale symetrický (asymetrie pod 1,5 %). RPG bonus „Lehký krok“ je připraven pro celý cech.',
+      'To activate the clan speed bonus, stabilize L/R footstrike balance between 48.5% and 51.5%. Currently drifting off center.':
+          'Pro aktivaci klanového bonusu rychlosti stabilizujte L/R balanci došlapu mezi 48,5 % a 51,5 %. Aktuálně je mimo střed.',
+      'Supination': 'Supinace',
+      'Pronation': 'Pronace',
+      '3 days ago': 'Před 3 dny',
+      '1 week ago': 'Před týdnem',
+      'Just now': 'Právě teď',
+      '🏔️ Workout at {altitude} m logged!':
+          '🏔️ Trénink ve výšce {altitude} m zaznamenán!',
+      'Altitude Training & Hypoxia': 'Výškový trénink a hypoxie',
+      'Simulate how altitude affects oxygen saturation and erythropoietin (EPO) production. Optimize high-altitude adaptation and calculate compensating pace.':
+          'Simulátor vlivu nadmořské výšky na saturaci kyslíkem a tvorbu erythropoetinu (EPO). Optimalizujte adaptaci a propočítejte kompenzační tempo.',
+      'ALTITUDE (M ABOVE SEA LEVEL)': 'NADMOŘSKÁ VÝŠKA (M N. M.)',
+      'DAYS AT ALTITUDE (ACCLIMATIZATION)': 'DNY VE VÝŠCE (AKLIMATIZACE)',
+      '{days} days': '{days} dní',
+      'PACE-TO-ALTITUDE CONVERTER': 'PŘEVODNÍK TEMPA PRO VÝŠKU',
+      'SEA-LEVEL TARGET PACE': 'NÍŽINNÉ CÍLOVÉ TEMPO',
+      'ADJUSTED ALTITUDE PACE': 'KOMPENZAČNÍ VÝŠKOVÉ TEMPO',
+      'Pace adjustment prevents premature muscle acidosis and lactate accumulation in hypoxic conditions.':
+          'Korekce tempa brání předčasné svalové acidóze a akumulaci laktátu v hypoxickém prostředí.',
+      'HYPOXIC TELEMETRY & ILLNESS DETECTION':
+          'HYPOXICKÁ TELEMETRIE A DETEKCE RIZIK',
+      'CAUTION': 'POZOR',
+      'Mitochondrial altitude index': 'Mitochondriální výškový index',
+      'Cellular oxygen transport efficiency in hypoxia':
+          'Buněčná efektivita přenosu kyslíku v hypoxii',
+      'Acute mountain sickness (AMS) risk': 'Riziko akutní horské nemoci (AMS)',
+      'SAFE (LOW)': 'BEZPEČNÉ (NÍZKÉ)',
+      '{score}% ({status})': '{score}% ({status})',
+      'Altitude sickness warning based on SpO2 and HRV':
+          'Varování před horskou nemocí na základě SpO2 a HRV',
+      'Oxygen saturation (SpO2)': 'Saturace kyslíku (SpO2)',
+      'Current blood hemoglobin saturation':
+          'Aktuální nasycení hemoglobinu kyslíkem',
+      'HYPOXIC BREATHING EXERCISE': 'HYPOXICKÉ DECHOVÉ CVIČENÍ',
+      'Guided breathing (4-2-4 inhale, hold, exhale ratio) calms the CNS and supports erythropoietin production.':
+          'Řízené dýchání (poměr nádeh–zádrž–výdech 4-2-4) zklidňuje CNS a podporuje tvorbu erythropoetinu.',
+      'HOLD': 'ZÁDRŽ',
+      'EXHALE': 'VÝDECH',
+      'BREATHS: {rate} / min': 'DECHY: {rate} / min',
+      'Enter your current breathing rate during training. Rapid shallow breathing (hyperventilation) in hypoxia can lead to alkalosis and cramps.':
+          'Zadejte svou aktuální dechovou frekvenci. Rychlé mělké dýchání (hyperventilace) v hypoxii vede k alkalóze a křečím.',
+      '⚠️ HYPERVENTILATION ALARM! Your breathing rate is critical. Muscles lack sufficient CO2 to release oxygen from hemoglobin (Bohr effect). Shorten your stride immediately and breathe deeply into your belly!':
+          '⚠️ ALARM HYPERVENTILACE! Dechová frekvence je kritická. Svalům chybí CO2 k uvolnění kyslíku (Bohrův efekt). Okamžitě zkraťte krok a dýchejte zhluboka do břicha!',
+      'O2 PARTIAL PRESSURE': 'PARCIÁLNÍ TLAK O2',
+      'Oxygen pressure PO2': 'Tlak kyslíku PO2',
+      'Red blood cell production': 'Tvorba červených krvinek',
+      'Altitude performance drop': 'Výškový pokles výkonu',
+      'ALTITUDE RACE PREPARATION GUIDE': 'METODICKÁ PŘÍPRAVA NA VÝŠKOVÝ ZÁVOD',
+      'PRE-RACE ADAPTATION PROTOCOL': 'ADAPTAČNÍ PROTOKOL PŘED ZÁVODEM',
+      'Low-altitude race (under 1800 m):': 'Závod v nízké výšce (pod 1800 m):',
+      '• Arrival: 2–3 days before start is sufficient for light hydration acclimatization.\n• Recommendation: Prior hypoxic chamber sessions are not required.':
+          '• Příjezd: Stačí 2–3 dny před startem pro lehkou hydratační aklimatizaci.\n• Doporučení: Hypoxická komora předem není nutná.',
+      'Mid/high-altitude race (over 1800 m):':
+          'Závod ve střední/vysoké výšce (nad 1800 m):',
+      '• Arrival A (Optimal): Arrive 14–21 days before start for full EPO stimulation and plasma volume stabilization.\n• Arrival B (Express): Arrive less than 18 hours before start to race before dehydration and AMS peak.\n• Hypoxic tent: Schedule 4×45 min per week for 4 weeks prior to departure.':
+          '• Příjezd A (Optimální): 14–21 dní před startem pro plnou tvorbu EPO a stabilizaci objemu plazmy.\n• Příjezd B (Nouzový): Méně než 18 hodin před startem před nástupem dehydratace a AMS.\n• Hypoxický stan: 4×45 min týdně po dobu 4 týdnů před odletem.',
+      'ALTITUDE TRAINING LOG': 'DENÍK VÝŠKOVÝCH TRÉNINKŮ',
+      'LOG RUN': 'ZAZNAMENAT BĚH',
+      'Duration: {minutes} min': 'Doba trvání: {minutes} min',
+      'GUILD GAME INTEGRATION': 'HERNÍ CECHOVNÍ INTEGRACE',
+      'ALTITUDE GUILD BONUS': 'VÝŠKOVÝ CECHOVNÍ BONUS',
+      'Earn extra points for workouts completed above 1500 m.':
+          'Získejte extra body za tréninky nad 1500 m n. m.',
+      'Altitude clan bonus activated! (+20% XP on hills)':
+          'Výškový klanový bonus aktivován! (+20 % XP za kopce)',
+      'Clan bonus removed.': 'Klanový bonus zrušen.',
+      'AI HIGH-ALTITUDE TRAINING ANALYSIS': 'AI VYSOKOHORSKÝ TRÉNINKOVÝ ROZBOR',
+      'Active high-altitude adaptation in progress! At {altitude} m, oxygen partial pressure PO2 dropped to {po2} mmHg (vs. 159 mmHg at sea level). This hypoxia triggers strong EPO stimulation ({epo}× baseline), raising hematocrit and oxygen capacity. A {vo2}% VO2 max drop is expected, so lower zone intensity. "Live High, Train Low" keeps muscular power sharp.':
+          'Probíhá aktivní vysokohorská adaptace! Ve výšce {altitude} m klesl parciální tlak O2 na {po2} mmHg (oproti 159 mmHg u moře). Hypoxie stimuluje EPO ({epo}× baseline) a zvyšuje hematokrit. Pokles VO2 max o {vo2} % je přirozený, snižte proto intenzitu zón. Metodika „Live High, Train Low“ udrží svalovou sílu.',
+      'No altitude stress. Oxygen partial pressure and SpO2 ({spo2}%) are in the optimal physiological range with stable baseline EPO output. Ideal conditions for speed and strength sessions without VO2 max penalty.':
+          'Bez výškového stresu. Parciální tlak kyslíku a SpO2 ({spo2} %) jsou v optimálním normálu se stabilní bazální tvorbou EPO. Ideální podmínky pro rychlostní a silové tréninky bez penalizace VO2 max.',
+      'HYPOTONIC SOLUTION (LIGHT ELECTROLYTE)':
+          'HYPOTONICKÝ ROZTOK (LEHKÝ ELEKTROLYT)',
+      'MODERATE HYPOTONIC (CARBS + SODIUM)':
+          'STŘEDNÍ HYPOTONIKUM (SACHARIDY + SODÍK)',
+      'ISOTONIC SOLUTION (STANDARDIZED)': 'IZOTONICKÝ ROZTOK (STANDARDIZOVANÝ)',
+      '⚖️ Calibration complete. Sweat profile: {rate} mL/h.':
+          '⚖️ Kalibrace dokončena. Potní profil: {rate} mL/h.',
+      '🍼 Garmin Smart Bottle paired. 350 ml synced.':
+          '🍼 Láhev Garmin Smart Bottle spárována. Synchronizováno 350 ml.',
+      '🌌 Hydration status sent to clan coach and guild chat.':
+          '🌌 Hydratační status odeslán klanovému kouči a do cechovního chatu.',
+      'CRITICAL SALT DEFICIT!': 'KRITICKÝ DEFICIT SOLI!',
+      'Blood plasma sodium is dropping below the critical 135 mmol/L threshold (early hyponatremia). Risk of low blood pressure and cramps. Take 800 mg of sodium immediately!':
+          'Hladina sodíku v krevní plazmě klesá pod kritických 135 mmol/L (počínající hyponatrémie). Hrozí pokles tlaku a křeče. Okamžitě doplňte 800 mg sodíku!',
+      'CONFIRM SALT INTAKE': 'POTVRDIT PŘÍJEM SOLI',
+      'Sodium & Osmolality Scanner': 'Skener sodíku a osmolality',
+      'Scientific sodium loss estimate based on climate and pace. Proper drink osmolality helps prevent low blood pressure and muscle cramps.':
+          'Vědecký odhad úbytku sodíku na základě klimatu a tempa. Správná osmolalita nápoje brání poklesu tlaku a křečím.',
+      'WARNING: HYPONATREMIA RISK!': 'VAROVÁNÍ: RIZIKO HYPONATRÉMIE!',
+      'Heavy salt loss ({sodium} mg/h) combined with high heat threatens plasma volume. Avoid drinking plain water alone.':
+          'Masivní ztráta soli ({sodium} mg/h) ve vysokém horku ohrožuje objem plazmy. Vyvarujte se pití samotné čisté vody.',
+      'ELECTROLYTE DENSITY (OSMOLALITY)': 'HUSTOTA ELEKTROLYTŮ (OSMOLALITA)',
+      'ENVIRONMENTAL CLIMATE SCANNER': 'ENVIRONMENTÁLNÍ KLIMATICKÝ SKENER',
+      'Ambient air temperature ({unit}):': 'Teplota okolního vzduchu ({unit}):',
+      'Relative air humidity:': 'Relativní vlhkost vzduchu:',
+      'Planned training pace:': 'Plánované tréninkové tempo:',
+      'IMPACT SHOCK & CRAMP PREDICTION': 'SÍLA NÁRAZU A PREDIKCE KŘEČÍ',
+      'Sodium deficit combined with high impact G-force accelerates neuromuscular spindle fatigue and muscle spasms.':
+          'Deficit sodíku v kombinaci s vysokými rázy (G-force) urychluje nervosvalovou únavu a svalové křeče.',
+      'Impact shock acceleration (Shoe G-Force):':
+          'Rázové zrychlení dopadu (Shoe G-Force):',
+      'HAPTIC DRINK REMINDER': 'HAPTICKÁ UPOMÍNKA PITÍ',
+      'Every {minutes} minutes': 'Každých {minutes} minut',
+      'Drink 150 ml to maintain blood pressure.':
+          'Pijte 150 ml k udržení krevního tlaku.',
+      'GARMIN SMART BOTTLE': 'GARMIN CHYTRÁ LÁHEV',
+      'Synced: {ml} ml': 'Synchronizováno: {ml} ml',
+      'DISCONNECT': 'ODPOJIT',
+      'CONNECT': 'PŘIPOJIT',
+      'ESTIMATED FLUID LOSS': 'ODHADOVANÝ ÚBYTEK TEKUTIN',
+      'SODIUM LOSS (ELECTROLYTES)': 'ZTRÁTA SODÍKU (ELEKTROLYTY)',
+      'Muscle sodium deficit': 'Sodíkový deficit svalů',
+      'SWEAT PROFILE CALIBRATOR (WEIGHT METHOD)':
+          'KALIBRÁTOR POTNÍHO PROFILU (VÁHOVÁ METODA)',
+      'CALIBRATED': 'KALIBROVÁNO',
+      'Enter weight before and after a 60-minute workout to determine your individual sweat rate.':
+          'Zadejte hmotnost před a po 60minutovém tréninku pro přesný výpočet potního profilu.',
+      'Weight before ({unit}):': 'Váha před ({unit}):',
+      'Weight after ({unit}):': 'Váha po ({unit}):',
+      'HEAT ADAPTATION TREND (5-DAY PROFILE)':
+          'ADAPTACE NA TEPLO (5DENNÍ PROFIL)',
+      'As heat adaptation improves, the body conserves ions and sweat becomes more diluted, protecting against salt deficit.':
+          'S adaptací na teplo tělo šetří ionty a pot je více zředěný, což chrání před solným deficitem.',
+      'Sweat rate L/h': 'Pocení L/h',
+      'RECOMMENDED RECOVERY FOODS': 'DOPORUČENÉ REGENERAČNÍ POTRAVINY',
+      'Sodium depletion creates a cellular deficit. Include foods rich in potassium and magnesium post-workout to restore balance:':
+          'Ztráta sodíku vyvolává buněčný deficit. Zařaďte po tréninku potraviny bohaté na draslík a hořčík:',
+      '🥑 Avocado': '🥑 Avokádo',
+      'Potassium / Magnesium': 'Draslík / Hořčík',
+      '🥥 Coconut water': '🥥 Kokosová voda',
+      'Natural ions': 'Přírodní ionty',
+      '🍌 Banana': '🍌 Banán',
+      'Carbs + K': 'Sacharidy + K',
+      'BIOCHEMICAL RECOMMENDATION': 'BIOCHEMICKÉ DOPORUČENÍ',
+      'RECOMMENDED DRINK: {drink}': 'DOPORUČENÝ NÁPOJ: {drink}',
+      'Extreme sweating detected! Running at {temp} requires rapid gastric emptying. Blood plasma loses {sodium} mg of sodium per hour. Drinking plain water alone can risk hyponatremia. Use a hypotonic drink around {osmo} mOsm/kg with 700–900 mg sodium/L and 3–4% carbs for optimal SGLT1 absorption.':
+          'Detekováno extrémní pocení! Běh při {temp} vyžaduje rychlé vstřebávání. Plazma ztrácí {sodium} mg sodíku za hodinu. Samotná čistá voda zvyšuje riziko hyponatrémie. Zvolte hypotonický nápoj {osmo} mOsm/kg se 700–900 mg sodíku/L a 3–4 % sacharidů.',
+      'Standard sweat profile. Sodium loss is a moderate {sodium} mg/h. A classic isotonic solution with 400–500 mg/L sodium maintains osmotic balance. Sip fluids steadily every 15 minutes.':
+          'Standardní potní profil. Ztráta sodíku je mírných {sodium} mg/h. Klasický izotonický roztok se 400–500 mg/L sodíku udrží osmotickou rovnováhu. Pijte po malých doušcích každých 15 minut.',
+      'STATUS SHARED WITH GUILD': 'STATUS SDÍLEN DO CECHU',
+      'SHARE HYDRATION WITH GUILD': 'SDÍLET HYDRATACI DO CECHU',
+      'HYDRATED (Excellent)': 'HYDRATOVANÝ (Vynikající)',
+      'MILD DEHYDRATION (Add 200 ml)': 'MÍRNÁ DEHYDRATACE (Doplň 200 ml)',
+      'SIGNIFICANT DEHYDRATION (Add 500 ml + salt)':
+          'VÝRAZNÁ DEHYDRATACE (Doplň 500 ml + sůl)',
+      'CRITICAL DEHYDRATION (Stop & drink!)':
+          'KRITICKÁ DEHYDRATACE (Zastav a pij!)',
+      'Ginger': 'Zázvor',
+      'Blueberries': 'Borůvky',
+      'Turmeric': 'Kurkuma',
+      'Maca': 'Maca kořen',
+      'Cacao': 'Kakao',
+      'Clan Endurance Potion ({a} + {b})':
+          'Lektvar klanové vytrvalosti ({a} + {b})',
+      '🧪 Brewed: {name}! Your clan avatar gets +10% stamina recovery.':
+          '🧪 Uvařeno: {name}! Váš klanový avatar získává +10 % k regeneraci staminy.',
+      'METABOLIC BALANCE & HYDRO-DIAL': 'METABOLICKÁ ROVNOVÁHA A HYDRO-DIAL',
+      'Monitors blood osmolality, sweat fluid loss, and sodium deficit to help prevent hyponatremia during endurance sessions.':
+          'Monitoruje osmolalitu krve, ztrátu tekutin pocením a deficit sodíku proti hyponatrémii při vytrvalostním tréninku.',
+      'FLUID & ELECTROLYTE STATUS': 'STAV TEKUTIN A ELEKTROLYTŮ',
+      'OPTIMAL HOMEOSTASIS': 'OPTIMÁLNÍ HOMEOSTÁZA',
+      'BLOOD DENSITY RISK': 'RIZIKO HUSTOTY KRVE',
+      'ENVIRONMENT & LOAD SIMULATION': 'SIMULACE PROSTŘEDÍ A ZÁTĚŽE',
+      'Ambient temperature ({unit})': 'Okolní teplota ({unit})',
+      'Workout intensity (Aerobic load)': 'Intenzita tréninku (Aerobní zátěž)',
+      'RECOMMENDED DRINK OSMOLALITY RATIO:':
+          'DOPORUČENÝ OSMOLÁLNÍ POMĚR NÁPOJE:',
+      'HYPOTONIC {pct}%': 'HYPOTONICKÝ {pct}%',
+      'ISOTONIC {pct}%': 'IZOTONICKÝ {pct}%',
+      'URINE COLOR SCANNER (DEHYDRATION INDEX)':
+          'SKENER BARVY MOČI (INDEX DEHYDRATACE)',
+      'Quick dehydration check. Select the color matching your morning sample.':
+          'Rychlý odhad dehydratace. Vyberte barvu odpovídající rannímu vzorku.',
+      'Scanner analysis result:': 'Výsledek analýzy skeneru:',
+      'POST-WORKOUT RECOVERY BUDGET': 'POVÝTRÉNINKOVÝ REGENERAČNÍ ROZPOČET',
+      'Calculated glycogen and electrolyte replacement needed right after your workout:':
+          'Vypočtený nárok na doplnění glykogenu a elektrolytů ihned po tréninku:',
+      'CARBS GLYCOGEN': 'SACHARIDY GLYKOGEN',
+      'Maltodextrin / Glucose': 'Maltodextrin / Glukóza',
+      'Sweat deficit refill': 'Doplnění potního deficitu',
+      'POTASSIUM (K+)': 'DRASLÍK (K+)',
+      'Muscle cell recovery': 'Obnova svalové buňky',
+      '3-DAY CARB-LOADING CALCULATOR': '3DENNÍ SACHARIDOVÁ SUPERKOMPENZACE',
+      'Three-day pre-race carb-loading protocol to saturate liver and muscle glycogen stores.':
+          'Třídenní protokol před závodem k nasycení jaterního i svalového glykogenu.',
+      'Current runner weight:': 'Aktuální hmotnost běžce:',
+      'Required daily carb intake:': 'Nutný denní příjem sacharidů:',
+      '{grams} g/day': '{grams} g/den',
+      'CAFFEINE RACE SCHEDULE': 'KOFEINOVÝ ZÁVODNÍ ROZPIS',
+      '150 mg 45 min prior': '150 mg 45 min před',
+      '+ 50 mg every {distance}': '+ 50 mg každých {distance}',
+      'Boosts muscle excitation and lowers RPE.':
+          'Zvyšuje svalovou excitaci a snižuje RPE.',
+      'SUNLIGHT VITAMIN D & CA': 'SLUNEČNÍ VITAMÍN D A CA',
+      'Synthesized from sunlight on today’s run.':
+          'Vytvořeno ze slunce při dnešním běhu.',
+      'PROTEIN DISTRIBUTION & ANTI-INFLAMMATORY RECIPE':
+          'DISTRIBUCE BÍLKOVIN A PROTIZÁNĚTLIVÝ RECEPT',
+      'Optimal recovery requires 25–30 g of protein every 3–4 hours to stimulate synthesis. When soreness spikes, try:':
+          'Optimální regenerace vyžaduje 25–30 g bílkovin každé 3–4 hodiny. Při vyšší svalové bolesti vyzkoušejte:',
+      'GINGER TURMERIC SHAKE RECIPE': 'ZÁZVOROVÝ KURKUMOVÝ SHAKE',
+      'Ingredients: 200 ml almond milk, 1/2 tsp turmeric, 1 cm fresh ginger, 25 g whey isolate, pinch of black pepper (for curcumin absorption).':
+          'Suroviny: 200 ml mandlového mléka, 1/2 lžičky kurkumy, 1 cm zázvoru, 25 g syrovátkového izolátu, špetka pepře.',
+      'NUTRITION RPG ALCHEMY (BREWING POT)': 'NUTRIČNÍ RPG ALCHYMIE (KOTLÍK)',
+      'Prepare a real anti-inflammatory shake or healthy meal to unlock temporary buffs for clan battles and map conquests.':
+          'Připravte skutečný protizánětlivý shake nebo zdravé jídlo a odemkněte dočasné bonusy pro klanové souboje.',
+      'Ingredient 1': 'Ingredience 1',
+      'Ingredient 2': 'Ingredience 2',
+      'POTION BREWED!': 'LEKTVAR UVAŘEN!',
+      'BREW CLAN POTION': 'UVAŘIT KLANOVÝ LEKTVAR',
+      'UNDERTRAINING': 'PODTRÉNOVÁNÍ',
+      'SWEET SPOT (OPTIMAL)': 'SWEET SPOT (IDEÁLNÍ)',
+      'ELEVATED INJURY RISK': 'ZVÝŠENÉ RIZIKO ZRANĚNÍ',
+      'DANGER ZONE (HIGH RISK)': 'RIZIKOVÁ ZÓNA (VYSOKÉ RIZIKO)',
+      'from power (W)': 'z výkonu (W)',
+      'from heart rate': 'z tepové frekvence',
+      'from perceived effort (RPE)': 'z pocitové námahy (RPE)',
+      'from pace zones': 'z tempových zón',
+      'no data': 'bez dat',
+      'CTL, ATL, and ACWR are calculated from your workouts. Until you log sessions, this screen has nothing to model — and will not make up numbers.':
+          'CTL, ATL a ACWR se počítají z vašich tréninků. Dokud žádné nemáte zaznamenané, obrazovka si nic nevymýšlí.',
+      'Log a workout, import GPX/FIT/TCX, or connect Strava. Meaningful curves appear after about 4 weeks of regular logging.':
+          'Zaznamenejte trénink, importujte GPX/FIT/TCX nebo připojte Stravu. Smysluplné křivky se objeví přibližně po 4 týdnech.',
+      'You have {days} days of history and {sessions} workouts. CTL is a 42-day rolling average, so it currently underestimates your true fitness. About {missing} more days of consistent logging will stabilize the curve.':
+          'Máte {days} dní historie a {sessions} tréninků. CTL je 42denní klouzavý průměr, takže zatím kondici podhodnocuje. Za cca {missing} dní se křivka ustálí.',
+      'You have {days} days of history, but only {sessions} workouts so far. Reliable CTL/ATL needs denser logs — ideally at least 8 workouts per month.':
+          'Máte {days} dní historie, ale jen {sessions} tréninků. Pro spolehlivé CTL/ATL je ideálních alespoň 8 tréninků za měsíc.',
+      'last {days} days': 'posledních {days} dní',
+      'Tomorrow you would reach CTL {ctl}, ATL {atl}, form {tsb}, and ACWR {acwr}.':
+          'Zítra byste dosáhli CTL {ctl}, ATL {atl}, formy {tsb} a ACWR {acwr}.',
+      'Tomorrow you would reach CTL {ctl}, ATL {atl}, and form {tsb}.':
+          'Zítra byste dosáhli CTL {ctl}, ATL {atl} a formy {tsb}.',
+      'Your 7-day average is {avg} TSS/day.':
+          'Váš 7denní průměr je {avg} TSS/den.',
+      'Long-term fitness baseline': 'Dlouhodobý fitness základ',
+      'Short-term load': 'Krátkodobé zatížení',
+      'Supercompensation zone': 'Superkompenzační zóna',
+      'Active fatigue': 'Aktivní únava',
+      'Maintenance phase': 'Udržovací fáze',
+      'Overload risk index': 'Index rizika přetížení',
+      'Needs 4 weeks of data': 'Vyžaduje 4 týdny dat',
+      'You do not have enough continuous history yet to assess overload risk. Currently seeing {sessions} workouts over {days} days ({active} active days in the last 4 weeks). Fitness (CTL {ctl}) and fatigue (ATL {atl}) are tracked, while ACWR becomes reliable after 4 weeks of consistent logs.':
+          'Zatím nemáte dost souvislé historie pro hodnocení rizika přetížení. Evidujeme {sessions} tréninků za {days} dní ({active} aktivních dní za 4 týdny). CTL {ctl} a ATL {atl} se počítají, ACWR bude spolehlivý po 4 týdnech.',
+      'push it to {acwr}': 'posunulo na {acwr}',
+      'push it even higher': 'posunulo ještě výš',
+      'WARNING: ACWR {acwr} means the past week ({acute} TSS/day) significantly outpaced your monthly base ({chronic} TSS/day), raising fatigue injury risk. Planning {planned} TSS would {note}. Staying below {safe} TSS tomorrow is safer.':
+          'VAROVÁNÍ: ACWR {acwr} znamená, že poslední týden ({acute} TSS/den) výrazně převýšil měsíční základ ({chronic} TSS/den). Plánovaných {planned} TSS by ratio {note}. Bezpečnější je zítra zůstat pod {safe} TSS.',
+      'ACWR {acwr} is above the sweet spot. The ramp is still manageable, but another hard day tightens it. Keep tomorrow below {chronic} TSS and let ATL ({atl}) settle toward CTL ({ctl}).':
+          'ACWR {acwr} je nad ideálním pásmem. Držte zítřek pod {chronic} TSS a nechte ATL ({atl}) klesnout směrem k CTL ({ctl}).',
+      'Form {tsb} TSS at CTL {ctl} means you absorbed prior load and fatigue dropped below fitness. This is a strong window to race or test a PR — keep light activation so sharpness stays high.':
+          'Forma {tsb} TSS při CTL {ctl} znamená vstřebanou zátěž a nízkou únavu. Skvělé okno pro závod nebo osobní rekord.',
+      'ACWR {acwr} means the past week was noticeably lighter than your monthly base. Unless this is a planned deload or taper, CTL ({ctl}) will start declining. Returning near {chronic} TSS/day maintains your base safely.':
+          'ACWR {acwr} značí lehčí týden než měsíční základ. Pokud nejde o plánovaný taper, CTL ({ctl}) začne klesat. Návrat k {chronic} TSS/den základ udrží.',
+      'Load is absorbed: ACWR {acwr} in sweet spot, CTL {ctl}, ATL {atl}, form {tsb}. Slightly negative form with stable ACWR is normal during a build block — protect sleep and glycogen recovery.':
+          'Zátěž je vstřebaná: ACWR {acwr} v sweet spotu, CTL {ctl}, ATL {atl}, forma {tsb}. Mírně záporná forma je v rozvojovém bloku normální.',
+      'WHERE THESE NUMBERS COME FROM': 'ODKUD ČÍSLA POCHÁZEJÍ',
+      '{sessions} workouts · {days} days history · {active}/28 active days · load mainly {source}':
+          '{sessions} tréninků · {days} dní historie · {active}/28 aktivních dní · zátěž převážně {source}',
+      'Without heart rate, load is estimated from perceived effort — useful, but coarser. Connecting a chest strap or watch significantly improves accuracy.':
+          'Bez tepové frekvence se zátěž odhaduje z pocitové námahy. Připojení hrudního pásu nebo hodinek přesnost výrazně zvýší.',
+      'Course Wind Aero-Vector': 'Větrný aero-vektor trati',
+      'Pause course tour': 'Zastavit průlet trasou',
+      'Play course tour': 'Přehrát trasu',
+      'NET WIND TIME IMPACT': 'ČISTÝ ČASOVÝ DOPAD VĚTRU',
+      'TIME PENALTY': 'ČASOVÁ ZTRÁTA',
+      'TIME GAIN': 'ČASOVÝ ZISK',
+      'across full course ({distance})': 'na celou trať ({distance})',
+      'HEADWIND': 'PROTIVÍTR',
+      'TAILWIND': 'VÍTR V ZÁDECH',
+      'MAX HEADWIND': 'MAX PROTIVÍTR',
+      'AERO DRAG': 'AERO ODPOR',
+      'Pack drafting saves up to -{seconds}s and ~{carbs} g glycogen':
+          'Závětří v balíku ušetří až -{seconds} s a ~{carbs} g glykogenu',
+      '360° WIND VECTOR ROSE': '360° VEKTOROVÁ VĚTRNÁ RŮŽICE',
+      'Course heading ({deg}°)': 'Běžecký kurz ({deg}°)',
+      'Wind direction ({deg}° {dir})': 'Směr větru ({deg}° {dir})',
+      'APPARENT WIND': 'ZDÁNLIVÝ VÍTR',
+      'YAW ANGLE': 'YAW ÚHEL',
+      'PACE OFFSET': 'TEMPOVÁ KOREKCE',
+      'COURSE WIND RESISTANCE PROFILE': 'PROFIL VĚTRNÉHO ODPORU TRATI',
+      'TOUR': 'PRŮLET',
+      'Start (KM 1)': 'Start (KM 1)',
+      'Active: KM {km}': 'Aktivní: KM {km}',
+      'Finish (KM {km})': 'Cíl (KM {km})',
+      'AI TACTICAL ADVISOR (CO-PILOT)': 'AI TAKTICKÝ RÁDCE (CO-PILOT)',
+      '{count} insights': '{count} doporučení',
+      'Headwind': 'Protivítr',
+      'Pack & Drafting': 'Balík a závětří',
+      'Tailwind': 'Vítr v zádech',
+      'No critical risks found for this filter.':
+          'Pro tento filtr nejsou žádná kritická rizika.',
+      '💡 TIP: ': '💡 RADA: ',
+      'WEATHER CONDITIONS SIMULATION': 'SIMULACE PODMÍNEK POČASÍ',
+      'Density: {density} kg/m³': 'Hustota: {density} kg/m³',
+      'Wind speed:': 'Rychlost větru:',
+      'Wind direction from:': 'Směr odkud fouká:',
+      'Wind gusts (+35% turbulence)': 'Poryvy větru (+35 % turbulence)',
+      'Hide CdA physics parameters': 'Skrýt fyzikální parametry CdA',
+      'Advanced body aerodynamics & CdA': 'Pokročilá aerodynamika těla a CdA',
+      'RUNNER AERO PROFILE (CdA)': 'AERO PROFIL BĚŽCE (CdA)',
+      'Runner weight:': 'Hmotnost běžce:',
+      'DRAFTING TACTICS (DRAFTING EFFECT)': 'TAKTIKA ZÁVĚTŘÍ (DRAFTING)',
+      'PACK SAVINGS': 'ÚSPORA V BALÍKU',
+      'Running 1 meter behind a pack reduces aerodynamic drag by 55–65%, saving roughly 3–5 seconds per kilometer into a headwind.':
+          'Běh 1 metr za skupinou snižuje odpor vzduchu o 55–65 % a ušetří 3–5 s na kilometr v protivětru.',
+      'KILOMETER-BY-KILOMETER AERO TIMELINE': 'AERO ČASOVÁ OSA PO KILOMETRECH',
+      'Heading: {deg}° • Headwind: {wind} m/s':
+          'Kurz: {deg}° • Protivítr: {wind} m/s',
+      'ALL CHANNELS STABLE - NO ANOMALIES':
+          'VŠECHNY KANÁLY STABILNÍ – BEZ ANOMÁLIÍ',
+      'sweat sensor': 'potní senzor',
+      'glucose sensor': 'glukózový senzor',
+      'muscle oxygen sensor': 'senzor svalového kyslíku',
+      'Demo mode: {sensor} — simulated data, no device connected.':
+          'Demo režim: {sensor} — simulovaná data, žádné zařízení není připojené.',
+      'SYSTEM DELTA DETECTED: Optical Garmin sensor shows 18 ms HRV lag vs. Polar ECG strap. Optical noise filtered.':
+          'DETEKOVÁN SYSTÉMOVÝ ROZDÍL: Optický snímač Garmin vykazuje zpoždění HRV o 18 ms oproti EKG pásu Polar. Šum filtrován.',
+      'ALL CHANNELS STABLE. Polar H10 ECG priority ensures millisecond RR-interval accuracy.':
+          'VŠECHNY KANÁLY STABILNÍ. Priorita Polar H10 EKG zajišťuje milisekundovou přesnost RR intervalů.',
+      'Biometric Sensor Fusion': 'Biometrická fúze senzorů',
+      'Control panel for consolidating watch and external sensor streams. Removes duplicates, filters optical noise, and fuses signals into one precise stream.':
+          'Řídící panel pro sloučení dat z hodinek a externích čidel. Odstraňuje duplicity, filtruje optický šum a vytváří jeden přesný tok.',
+      'FEATURE PREVIEW — all numbers on this screen are simulated. BLE pairing is not implemented yet, so nothing connects to a real sensor or reflects your body.':
+          'NÁHLED FUNKCE — všechna čísla jsou simulovaná. Párování přes BLE zatím není implementováno, takže se nepřipojuje žádný reálný senzor.',
+      'ACTIVE DATA SOURCE CONSTELLATION': 'SOUHVĚZDÍ AKTIVNÍCH ZDROJŮ DAT',
+      'FUSION PRIORITY CONFIGURATION': 'KONFIGURACE PRIORIT SLUČOVÁNÍ',
+      'Heart rate source': 'Zdroj srdečního tepu',
+      'Polar H10 (ECG chest strap)': 'Polar H10 (EKG hrudní pás)',
+      'Garmin Watch (Optical)': 'Garmin hodinky (optické čidlo)',
+      'Running power (W)': 'Běžecký výkon (W)',
+      'Garmin OS (Pressure estimate)': 'Garmin OS (odhad z tlaku)',
+      'Route & elevation tracking': 'Záznam trasy a výšky',
+      'BIOCHEM HARDWARE CONSOLIDATION (BLE)':
+          'KONSOLIDACE BIOCHEMICKÉHO HARDWARU (BLE)',
+      'Simulating pairing: {sensor}…': 'Simuluji párování: {sensor}…',
+      'Na+ electrolytes & sweat rate':
+          'Měření Na+ elektrolytů a potní rychlosti',
+      'Continuous glucose monitoring (CGM)':
+          'Kontinuální monitoring glukózy (CGM)',
+      'Muscle oxygen saturation (SmO2)': 'Saturace svalového kyslíku (SmO2)',
+      'SIMULATED PHYSIOLOGICAL TELEMETRY': 'SIMULOVANÁ FYZIOLOGICKÁ TELEMETRIE',
+      'Sweat loss (simulated)': 'Potní ztráta (simulace)',
+      'Na+ concentration: {value} mg/l': 'Koncentrace Na+: {value} mg/l',
+      'Glucose (simulated)': 'Glykémie (simulace)',
+      'Sample curve, not your glucose': 'Ukázkový průběh, ne vaše glykémie',
+      'Muscle oxygen SmO2 (simulated)': 'Svalový kyslík SmO2 (simulace)',
+      'Muscle oxygen flow stable': 'Svalový kyslíkový tok stabilní',
+      'RUNNING ANOMALY SIMULATION': 'SIMULACE BĚŽECKÉ ANOMÁLIE',
+      'Running anomaly simulation': 'Simulace běžecké anomálie',
+      'AI BIOMETRIC FIDELITY REVIEW': 'AI BIOMETRICKÝ POSUDEK PŘESNOSTI',
+      'Example scenario: an ECG chest strap paired with a footpod yields the most accurate RR intervals and running power. This shows expected stream quality once paired.':
+          'Modelový scénář: hrudní EKG pás spolu s nožním senzorem poskytuje nejpřesnější RR intervaly i běžecký výkon.',
+      'Example scenario: an optical wrist sensor introduces noticeable error in high-frequency HRV from motion artifacts. External sensors improve accuracy once pairing is implemented.':
+          'Modelový scénář: optický snímač na zápěstí vnáší do HRV chyby z otřesů ruky. Externí čidla přesnost výrazně zvýší.',
+      'DISCONNECTED': 'ODPOJENO',
+      'Your cells excelled this week! Mitochondrial respiration ran at full capacity and Zone 2 lipid oxidation dominated as your energy substrate, building a rock-solid endurance base.':
+          'Vaše buňky tento týden excelovaly! Mitochondriální dýchání běželo naplno a metabolismus v zóně 2 buduje pevný vytrvalostní základ.',
+      'A week of pure fire! Muscle oxygenation SmO2 dipped into anaerobic depletion during intervals, building raw muscular power and lactate tolerance.':
+          'Týden čistého ohně! Svalová oxygenace SmO2 klesala v intervalech k anaerobnímu vyčerpání a posílila toleranci laktátu.',
+      'Masterful balance and deep recovery. Focused coherent HRV breathing and active recovery kept your HPA stress axis balanced and your nervous system calm.':
+          'Mistrovská rovnováha a hluboké zotavení. Dechový biofeedback a aktivní regenerace udržely nervovou soustavu klidnou.',
+      'Total command over clan territories! You captured 14 new city districts, won AR geolocation battles, and scored record guild points.':
+          'Absolutní nadvláda nad klanovými revíry! Dobyli jste 14 nových čtvrtí a získali rekordní cechovní body.',
+      'Weekly Bio-Aura': 'Týdenní bio-aura',
+      'Generate a visual summary of your weekly physiological identity. Your glowing plasma bio-aura is built to stand out on social feeds.':
+          'Vygenerujte vizuální přehled vaší týdenní fyziologické identity. Zářící plazmová bio-aura vynikne na sociálních sítích.',
+      'EXPORTING BIO-AURA: {percent}%': 'EXPORTUJI BIO-AURU: {percent}%',
+      'Aura saved for Instagram!': 'Aura uložena pro Instagram!',
+      'PULSING PLASMA AURA (WRAPPED STYLE)':
+          'PULZUJÍCÍ PLAZMOVÁ AURA (WRAPPED STYL)',
+      'WEEKLY PHYSIOLOGICAL IDENTITY:': 'TÝDENNÍ FYZIOLOGICKÁ IDENTITA:',
+      'BEAST': 'BESTIE',
+      'STORM': 'BOUŘE',
+      'FLOW': 'PRŮTOK',
+      'SOVEREIGN': 'VLADAŘ',
+      'WEEKLY AURA SUMMARY': 'TÝDENNÍ SHRNUTÍ AURY',
+      'PLASMA PULSE SPEED': 'RYCHLOST PULZOVÁNÍ PLAZMY',
+      'AURA GLOW INTENSITY': 'INTENZITA ZÁŘE AURY',
+      'VIRAL WATERMARK & REFERRAL QR': 'VODOZNAK A REFERRAL QR',
+      'SHARE BIO-AURA TO INSTAGRAM STORIES':
+          'SDÍLET BIO-AURU NA INSTAGRAM STORIES',
+      'Thanks for sharing on social feeds. Your cells received an energy boost!':
+          'Děkujeme za sdílení na sociálních sítích. Vaše buňky získaly energetický impuls!',
+      'CLOSE MATRIX': 'ZAVŘÍT MATRIX',
       'Expand sheet': 'Rozbalit panel',
       'Collapse sheet': 'Sbalit panel',
       'Close sheet': 'Zavřít panel',
@@ -8891,6 +9350,471 @@ class AppStrings {
       'Front and back muscle load views. Tap a muscle to view its recovery protocol.':
           'Vorder- und Rückansicht. Muskel für Protokoll antippen.',
       'FRONT': 'VORDERSEITE',
+      'SMART INSOLE PRESSURE TELEMETRY':
+          'DRUCKTELEMETRIE INTELLIGENTER EINLAGEN',
+      'Analyze footstrike biomechanics, ground contact time (GCT), and pronation in real time from pressure sensors in your shoe insoles.':
+          'Analysiere Aufsetzbiomechanik, Bodenkontaktzeit (GCT) und Pronation in Echtzeit über Drucksensoren in deinen Einlagen.',
+      'TELEMETRY PROFILE LOCKED': 'TELEMETRIEPROFIL GESPERRT',
+      'Please run insole calibration above to initialize biomechanical tracking.':
+          'Starte oben die Kalibrierung der Einlagen, um die biomechanische Aufzeichnung zu aktivieren.',
+      'FOOTSTRIKE PRESSURE DISTRIBUTION': 'DRUCKVERTEILUNG BEIM AUFSATZ',
+      '6-zone live diagnostics': '6-Zonen-Live-Diagnose',
+      'Heel strike': 'Fersenlauf',
+      'Midfoot': 'Mittelfuß',
+      'Forefoot': 'Vorfuß',
+      'FLIGHT TIME RATIO (FTR)': 'FLUGZEITANTEIL (FTR)',
+      'IMPACT FORCE (SHOCK WAVE)': 'AUFPRALLKRAFT (SCHOCKWELLE)',
+      '⚠️ HIGH IMPACT SHOCKS': '⚠️ HOHE AUFSCHLÄGE',
+      'LOW SHOCK WAVES': 'GERINGE SCHOCKWELLEN',
+      'L/R FOOTSTRIKE BALANCE': 'L/R-AUFSATZBALANCE',
+      '⚠️ BALANCE DEVIATION': '⚠️ BALANCE-ABWEICHUNG',
+      'SYMMETRIC GCT FLOW': 'SYMMETRISCHER GCT-FLUSS',
+      'Left foot (Gait Angle)': 'Linker Fuß (Gait Angle)',
+      'Right foot (Gait Angle)': 'Rechter Fuß (Gait Angle)',
+      'BIOMECHANICAL AI DIAGNOSTICS': 'BIOMECHANISCHE KI-DIAGNOSE',
+      'Orthopedic assessment and injury risks:':
+          'Orthopädische Bewertung und Verletzungsrisiken:',
+      'Warning! Heel strike generates sharp transient braking shocks around {g}G. These vibrations bypass calf damping and travel directly into the knee joint and lower back, increasing runner’s knee and shin splint risk. Shorten your stride slightly, raise cadence, and land under your center of mass.':
+          'Achtung! Der Fersenaufsatz erzeugt starke Bremsstöße um {g}G. Die Vibrationen gelangen direkt in Knie und unteren Rücken und erhöhen das Risiko für Läuferknie und Schienbeinkantensyndrom. Verkürze den Schritt leicht, erhöhe die Kadenz und lande unter deinem Schwerpunkt.',
+      'Forefoot strike is biomechanically fastest, but heavily loads the plantar fascia and Achilles tendon, raising calf strain and plantar fasciitis risk. Make sure you regularly stretch, foam roll your calves, and perform eccentric rehab exercises.':
+          'Der Vorfußlauf ist biomechanisch am schnellsten, belastet jedoch Plantarfaszie und Achillessehne stark. Dehne regelmäßig, nutze die Faszienrolle für die Waden und ergänze exzentrische Kräftigungsübungen.',
+      'Great! Midfoot strike is biomechanically the most efficient. Kinetic energy absorbs smoothly in the arch and calf. Ground contact time {gct} ms is in the ideal zone, and low shock {g}G protects your joints and tendons.':
+          'Perfekt! Der Mittelfußlauf ist biomechanisch am effizientesten. Die Energie wird sanft in Fußgewölbe und Wade absorbiert. Die Bodenkontaktzeit von {gct} ms liegt ideal und niedrige Stöße von {g}G schützen Gelenke und Sehnen.',
+      'INSOLE CALIBRATION GUIDE (419)': 'EINLAGEN-KALIBRIERUNGSASSISTENT (419)',
+      'Insole sensors have not been initialized yet. Run a quick static calibration for accurate pressure and balance readings.':
+          'Die Einlagensensoren wurden noch nicht initialisiert. Führe eine kurze statische Kalibrierung für genaue Druck- und Balancewerte durch.',
+      'Start sensor pairing': 'Sensorkopplung starten',
+      'Step 1: Fit & Pairing\nPlace the insoles in your shoes, turn on the BLE modules, and stand firmly on both feet.':
+          'Schritt 1: Einsetzen & Koppeln\nLege die Einlagen in deine Schuhe, schalte die BLE-Module ein und stehe fest auf beiden Füßen.',
+      'Step 2: Sensor Zeroing\nStand still without moving. Auto-calibrating baseline load.':
+          'Schritt 2: Sensor-Nullung\nStehe ruhig ohne Bewegung. Die Grundlast wird automatisch kalibriert.',
+      'Start sensor zeroing': 'Sensor-Nullung starten',
+      'Insoles successfully calibrated. Live monitoring is active.':
+          'Einlagen erfolgreich kalibriert. Live-Überwachung ist aktiv.',
+      'FOOTSTRIKE ANGLE (411)': 'AUFSATZWINKEL DES FUSSES (411)',
+      '3D rotational axis tilt at contact':
+          '3D-Rotationsachsenneigung beim Kontakt',
+      'Pitch angle detection:': 'Neigungswinkel-Erkennung:',
+      'Pronounced heel strike. Heel lands far ahead of forefoot.':
+          'Ausgeprägter Fersenaufsatz. Die Ferse landet weit vor dem Vorfuß.',
+      'Extreme forefoot strike. Risk of toe ligament and arch overload.':
+          'Extremer Vorfußaufsatz. Risiko für Zehenbänder und Fußgewölbe.',
+      'Ideal flat midfoot strike. Kinetic wave disperses evenly.':
+          'Idealer flacher Mittelfußaufsatz. Die kinetische Welle verteilt sich gleichmäßig.',
+      'LIVE DYNAMIC PRONATION TRACKER (412)':
+          'DYNAMISCHER LIVE-PRONATIONSTRACKER (412)',
+      'Foot roll tilt profile across the full stride cycle.':
+          'Abroll-Neigungsverlauf des Fußes über den gesamten Schrittzyklus.',
+      'Left foot': 'Linker Fuß',
+      'Right foot': 'Rechter Fuß',
+      'Arch ligaments stable': 'Fußgewölbebänder stabil',
+      '🚨 ARCH COLLAPSE! Deep tendon fatigue':
+          '🚨 GEWÖLBEEINBRUCH! Tiefe Sehnenermüdung',
+      '⚠️ Arch dropping due to fatigue':
+          '⚠️ Absinken des Fußgewölbes durch Ermüdung',
+      'ARCH & LIGAMENT STABILITY (417)': 'GEWÖLBE- & BÄNDERSTABILITÄT (417)',
+      'Distance: {distance}': 'Distanz: {distance}',
+      'STRIDE LENGTH FATIGUE TREND (418)':
+          'ERMÜDUNGSTREND DER SCHRITTLÄNGE (418)',
+      'Stride shortening as an indicator of local fatigue':
+          'Schrittverkürzung als Indikator lokaler Ermüdung',
+      '💡 Tip: When stride length drops by more than 8%, strengthen hamstrings and glutes to restore elastic rebound.':
+          '💡 Tipp: Sinkt die Schrittlänge um mehr als 8 %, stärke Hamstrings und Gesäßmuskulatur für besseren Abdruck.',
+      'ACTIVE: LIGHT STRIDE (+5% speed)':
+          'AKTIV: LEICHTER SCHRITT (+5 % Tempo)',
+      'INACTIVE (Unbalanced footstrike)': 'INAKTIV (Unausgeglichener Aufsatz)',
+      'RPG GUILD STATUS (420)': 'RPG-GILDENSTATUS (420)',
+      '✨ Bonus "Light Stride" activated for your clan! +5% speed on LifeMap.':
+          '✨ Bonus „Leichter Schritt“ für deinen Clan aktiviert! +5 % Tempo auf der LifeMap.',
+      'Great! Your footstrike is perfectly symmetric (asymmetry under 1.5%). The "Light Stride" RPG buff is ready to share energy with your guild.':
+          'Stark! Dein Aufsatz ist perfekt symmetrisch (Asymmetrie unter 1,5 %). Der RPG-Buff „Leichter Schritt“ ist bereit für deine Gilde.',
+      'To activate the clan speed bonus, stabilize L/R footstrike balance between 48.5% and 51.5%. Currently drifting off center.':
+          'Stabilisiere die L/R-Balance zwischen 48,5 % und 51,5 %, um den Clan-Tempobonus zu aktivieren. Aktuell weicht sie ab.',
+      'Supination': 'Supination',
+      'Pronation': 'Pronation',
+      '3 days ago': 'Vor 3 Tagen',
+      '1 week ago': 'Vor 1 Woche',
+      'Just now': 'Gerade eben',
+      '🏔️ Workout at {altitude} m logged!':
+          '🏔️ Training auf {altitude} m gespeichert!',
+      'Altitude Training & Hypoxia': 'Höhentraining & Hypoxie',
+      'Simulate how altitude affects oxygen saturation and erythropoietin (EPO) production. Optimize high-altitude adaptation and calculate compensating pace.':
+          'Simuliere den Einfluss der Höhe auf Sauerstoffsättigung und EPO-Bildung. Optimiere deine Anpassung und berechne das Ausgleichstempo.',
+      'ALTITUDE (M ABOVE SEA LEVEL)': 'HÖHE (M Ü. NN)',
+      'DAYS AT ALTITUDE (ACCLIMATIZATION)':
+          'TAGE IN DER HÖHE (AKKLIMATISIERUNG)',
+      '{days} days': '{days} Tage',
+      'PACE-TO-ALTITUDE CONVERTER': 'TEMPO-ZU-HÖHE-UMRECHNER',
+      'SEA-LEVEL TARGET PACE': 'ZIELTEMPO AUF MEERESHÖHE',
+      'ADJUSTED ALTITUDE PACE': 'ANGEPASSTES HÖHENTEMPO',
+      'Pace adjustment prevents premature muscle acidosis and lactate accumulation in hypoxic conditions.':
+          'Die Tempoanpassung beugt vorzeitiger Übersäuerung und Laktatanhäufung in Hypoxie vor.',
+      'HYPOXIC TELEMETRY & ILLNESS DETECTION':
+          'HYPOXIE-TELEMETRIE & RISIKOERKENNUNG',
+      'CAUTION': 'VORSICHT',
+      'Mitochondrial altitude index': 'Mitochondrialer Höhenindex',
+      'Cellular oxygen transport efficiency in hypoxia':
+          'Zelluläre Sauerstofftransport-Effizienz in Hypoxie',
+      'Acute mountain sickness (AMS) risk': 'Risiko für Höhenkrankheit (AMS)',
+      'SAFE (LOW)': 'SICHER (NIEDRIG)',
+      '{score}% ({status})': '{score}% ({status})',
+      'Altitude sickness warning based on SpO2 and HRV':
+          'Höhenkrankheitswarnung auf Basis von SpO2 und HRV',
+      'Oxygen saturation (SpO2)': 'Sauerstoffsättigung (SpO2)',
+      'Current blood hemoglobin saturation':
+          'Aktuelle Sauerstoffsättigung des Hämoglobins',
+      'HYPOXIC BREATHING EXERCISE': 'HYPOXIE-ATEMÜBUNG',
+      'Guided breathing (4-2-4 inhale, hold, exhale ratio) calms the CNS and supports erythropoietin production.':
+          'Geführte Atmung (4-2-4 Einatmen, Halten, Ausatmen) beruhigt das ZNS und fördert die EPO-Bildung.',
+      'HOLD': 'HALTEN',
+      'EXHALE': 'AUSATMEN',
+      'BREATHS: {rate} / min': 'ATEMZÜGE: {rate} / min',
+      'Enter your current breathing rate during training. Rapid shallow breathing (hyperventilation) in hypoxia can lead to alkalosis and cramps.':
+          'Gib deine aktuelle Atemfrequenz ein. Schnelles flaches Atmen (Hyperventilation) kann in Hypoxie zu Alkalose und Krämpfen führen.',
+      '⚠️ HYPERVENTILATION ALARM! Your breathing rate is critical. Muscles lack sufficient CO2 to release oxygen from hemoglobin (Bohr effect). Shorten your stride immediately and breathe deeply into your belly!':
+          '⚠️ HYPERVENTILATIONS-ALARM! Deine Atemfrequenz ist kritisch. Den Muskeln fehlt CO2 zur Sauerstoffabgabe (Bohr-Effekt). Verkürze sofort den Schritt und atme tief in den Bauch!',
+      'O2 PARTIAL PRESSURE': 'O2-PARTIALDRUCK',
+      'Oxygen pressure PO2': 'Sauerstoffdruck PO2',
+      'Red blood cell production': 'Bildung roter Blutkörperchen',
+      'Altitude performance drop': 'Höhenbedingter Leistungsabfall',
+      'ALTITUDE RACE PREPARATION GUIDE': 'HÖHENWETTKAMPF-VORBEREITUNG',
+      'PRE-RACE ADAPTATION PROTOCOL': 'VORWETTKAMPF-ANPASSUNGSPROTOKOLL',
+      'Low-altitude race (under 1800 m):':
+          'Rennen in geringer Höhe (unter 1800 m):',
+      '• Arrival: 2–3 days before start is sufficient for light hydration acclimatization.\n• Recommendation: Prior hypoxic chamber sessions are not required.':
+          '• Anreise: 2–3 Tage vor dem Start genügen zur leichten Akklimatisierung.\n• Empfehlung: Keine vorherige Hypoxiekammer nötig.',
+      'Mid/high-altitude race (over 1800 m):':
+          'Rennen in mittlerer/großer Höhe (über 1800 m):',
+      '• Arrival A (Optimal): Arrive 14–21 days before start for full EPO stimulation and plasma volume stabilization.\n• Arrival B (Express): Arrive less than 18 hours before start to race before dehydration and AMS peak.\n• Hypoxic tent: Schedule 4×45 min per week for 4 weeks prior to departure.':
+          '• Anreise A (Optimal): 14–21 Tage vorher für volle EPO-Stimulation und Plasmastabilisierung.\n• Anreise B (Express): Weniger als 18 Stunden vor dem Start vor dem AMS-Höhepunkt.\n• Hypoxiezelt: 4×45 min/Woche in den 4 Wochen vor Abreise.',
+      'ALTITUDE TRAINING LOG': 'HÖHENTRAININGSLOGBUCH',
+      'LOG RUN': 'LAUF SPEICHERN',
+      'Duration: {minutes} min': 'Dauer: {minutes} min',
+      'GUILD GAME INTEGRATION': 'GILDEN-INTEGRATION',
+      'ALTITUDE GUILD BONUS': 'HÖHEN-GILDENBONUS',
+      'Earn extra points for workouts completed above 1500 m.':
+          'Erhalte Extrapunkte für Trainings über 1500 m.',
+      'Altitude clan bonus activated! (+20% XP on hills)':
+          'Höhen-Clanbonus aktiviert! (+20 % XP am Berg)',
+      'Clan bonus removed.': 'Clanbonus entfernt.',
+      'AI HIGH-ALTITUDE TRAINING ANALYSIS': 'KI-HÖHENTRAININGSANALYSE',
+      'Active high-altitude adaptation in progress! At {altitude} m, oxygen partial pressure PO2 dropped to {po2} mmHg (vs. 159 mmHg at sea level). This hypoxia triggers strong EPO stimulation ({epo}× baseline), raising hematocrit and oxygen capacity. A {vo2}% VO2 max drop is expected, so lower zone intensity. "Live High, Train Low" keeps muscular power sharp.':
+          'Aktive Höhenanpassung läuft! Auf {altitude} m fiel der PO2 auf {po2} mmHg (vs. 159 mmHg auf Meereshöhe). Dies stimuliert EPO ({epo}× Basiswert) und erhöht den Hämatokrit. Ein VO2max-Rückgang von {vo2} % ist normal; reduziere die Zonenintensität. „Live High, Train Low“ erhält die Muskelkraft.',
+      'No altitude stress. Oxygen partial pressure and SpO2 ({spo2}%) are in the optimal physiological range with stable baseline EPO output. Ideal conditions for speed and strength sessions without VO2 max penalty.':
+          'Kein Höhenstress. Sauerstoffpartialdruck und SpO2 ({spo2} %) liegen optimal bei stabiler EPO-Basisproduktion. Ideale Bedingungen für Tempo- und Krafteinheiten ohne VO2max-Verlust.',
+      'HYPOTONIC SOLUTION (LIGHT ELECTROLYTE)':
+          'HYPOTONISCHE LÖSUNG (LEICHTER ELEKTROLYT)',
+      'MODERATE HYPOTONIC (CARBS + SODIUM)':
+          'MITTLERES HYPOTONIKUM (KOHLENHYDRATE + NATRIUM)',
+      'ISOTONIC SOLUTION (STANDARDIZED)': 'ISOTONISCHE LÖSUNG (STANDARDISIERT)',
+      '⚖️ Calibration complete. Sweat profile: {rate} mL/h.':
+          '⚖️ Kalibrierung abgeschlossen. Schweißprofil: {rate} mL/h.',
+      '🍼 Garmin Smart Bottle paired. 350 ml synced.':
+          '🍼 Garmin Smart Bottle gekoppelt. 350 ml synchronisiert.',
+      '🌌 Hydration status sent to clan coach and guild chat.':
+          '🌌 Hydrationsstatus an Clan-Coach und Gildenchat gesendet.',
+      'CRITICAL SALT DEFICIT!': 'KRITISCHES SALZDEFIZIT!',
+      'Blood plasma sodium is dropping below the critical 135 mmol/L threshold (early hyponatremia). Risk of low blood pressure and cramps. Take 800 mg of sodium immediately!':
+          'Der Natriumspiegel im Blutplasma fällt unter 135 mmol/L (beginnende Hyponatriämie). Risiko für Kreislaufabfall und Krämpfe. Sofort 800 mg Natrium aufnehmen!',
+      'CONFIRM SALT INTAKE': 'SALZAUFNAHME BESTÄTIGEN',
+      'Sodium & Osmolality Scanner': 'Natrium- & Osmolalitätsscanner',
+      'Scientific sodium loss estimate based on climate and pace. Proper drink osmolality helps prevent low blood pressure and muscle cramps.':
+          'Wissenschaftliche Natriumverlust-Schätzung nach Klima und Tempo. Richtige Osmolalität beugt Blutdruckabfall und Krämpfen vor.',
+      'WARNING: HYPONATREMIA RISK!': 'WARNUNG: HYPONATRIÄMIE-RISIKO!',
+      'Heavy salt loss ({sodium} mg/h) combined with high heat threatens plasma volume. Avoid drinking plain water alone.':
+          'Starker Salzverlust ({sodium} mg/h) bei hoher Hitze gefährdet das Plasmavolumen. Trinke nicht nur reines Wasser.',
+      'ELECTROLYTE DENSITY (OSMOLALITY)': 'ELEKTROLYTDICHTE (OSMOLALITÄT)',
+      'ENVIRONMENTAL CLIMATE SCANNER': 'UMGEBUNGS- & KLIMASCANNER',
+      'Ambient air temperature ({unit}):': 'Umgebungstemperatur ({unit}):',
+      'Relative air humidity:': 'Relative Luftfeuchtigkeit:',
+      'Planned training pace:': 'Geplantes Trainingstempo:',
+      'IMPACT SHOCK & CRAMP PREDICTION': 'AUFPRALLSCHOCK & KRAMPFPROGNOSE',
+      'Sodium deficit combined with high impact G-force accelerates neuromuscular spindle fatigue and muscle spasms.':
+          'Natriumdefizit kombiniert mit hoher Aufprall-G-Kraft beschleunigt neuromuskuläre Ermüdung und Krämpfe.',
+      'Impact shock acceleration (Shoe G-Force):':
+          'Aufprallbeschleunigung (Shoe G-Force):',
+      'HAPTIC DRINK REMINDER': 'HAPTISCHE TRINKERINNERUNG',
+      'Every {minutes} minutes': 'Alle {minutes} Minuten',
+      'Drink 150 ml to maintain blood pressure.':
+          'Trinke 150 ml zur Stabilisierung des Blutdrucks.',
+      'GARMIN SMART BOTTLE': 'GARMIN SMART BOTTLE',
+      'Synced: {ml} ml': 'Synchronisiert: {ml} ml',
+      'DISCONNECT': 'TRENNEN',
+      'CONNECT': 'VERBINDEN',
+      'ESTIMATED FLUID LOSS': 'GESCHÄTZTER FLÜSSIGKEITSVERLUST',
+      'SODIUM LOSS (ELECTROLYTES)': 'NATRIUMVERLUST (ELEKTROLYTE)',
+      'Muscle sodium deficit': 'Muskuläres Natriumdefizit',
+      'SWEAT PROFILE CALIBRATOR (WEIGHT METHOD)':
+          'SCHWEISSPROFIL-KALIBRIERER (GEWICHTSMETHODE)',
+      'CALIBRATED': 'KALIBRIERT',
+      'Enter weight before and after a 60-minute workout to determine your individual sweat rate.':
+          'Gib dein Gewicht vor und nach einem 60-Minuten-Training ein, um deine Schweißrate zu bestimmen.',
+      'Weight before ({unit}):': 'Gewicht vorher ({unit}):',
+      'Weight after ({unit}):': 'Gewicht nachher ({unit}):',
+      'HEAT ADAPTATION TREND (5-DAY PROFILE)': 'HITZEANPASSUNG (5-TAGE-PROFIL)',
+      'As heat adaptation improves, the body conserves ions and sweat becomes more diluted, protecting against salt deficit.':
+          'Mit besserer Hitzeanpassung spart der Körper Ionen und der Schweiß wird verdünnter.',
+      'Sweat rate L/h': 'Schweißrate L/h',
+      'RECOMMENDED RECOVERY FOODS': 'EMPFOHLENE REGENERATIONSNAHRUNG',
+      'Sodium depletion creates a cellular deficit. Include foods rich in potassium and magnesium post-workout to restore balance:':
+          'Natriumverlust erzeugt ein Zellulärdefizit. Nutze kalium- und magnesiumreiche Lebensmittel nach dem Training:',
+      '🥑 Avocado': '🥑 Avocado',
+      'Potassium / Magnesium': 'Kalium / Magnesium',
+      '🥥 Coconut water': '🥥 Kokoswasser',
+      'Natural ions': 'Natürliche Ionen',
+      '🍌 Banana': '🍌 Banane',
+      'Carbs + K': 'Kohlenhydrate + K',
+      'BIOCHEMICAL RECOMMENDATION': 'BIOCHEMISCHE EMPFEHLUNG',
+      'RECOMMENDED DRINK: {drink}': 'EMPFOHLENES GETRÄNK: {drink}',
+      'Extreme sweating detected! Running at {temp} requires rapid gastric emptying. Blood plasma loses {sodium} mg of sodium per hour. Drinking plain water alone can risk hyponatremia. Use a hypotonic drink around {osmo} mOsm/kg with 700–900 mg sodium/L and 3–4% carbs for optimal SGLT1 absorption.':
+          'Extremes Schwitzen erkannt! Bei {temp} ist schnelle Magenentleerung nötig. Verlust: {sodium} mg Natrium/h. Reines Wasser riskiert Hyponatriämie. Nutze ein hypotonisches Getränk (~{osmo} mOsm/kg) mit 700–900 mg Natrium/L und 3–4 % Kohlenhydraten.',
+      'Standard sweat profile. Sodium loss is a moderate {sodium} mg/h. A classic isotonic solution with 400–500 mg/L sodium maintains osmotic balance. Sip fluids steadily every 15 minutes.':
+          'Standard-Schweißprofil. Mäßiger Verlust von {sodium} mg/h. Eine isotonische Lösung mit 400–500 mg/L Natrium hält das Gleichgewicht. Alle 15 Minuten kleine Schlucke trinken.',
+      'STATUS SHARED WITH GUILD': 'STATUS MIT GILDE GETEILT',
+      'SHARE HYDRATION WITH GUILD': 'HYDRATION MIT GILDE TEILEN',
+      'HYDRATED (Excellent)': 'HYDRIERT (Ausgezeichnet)',
+      'MILD DEHYDRATION (Add 200 ml)': 'LEICHTE DEHYDRATION (200 ml trinken)',
+      'SIGNIFICANT DEHYDRATION (Add 500 ml + salt)':
+          'DEUTLICHE DEHYDRATION (500 ml + Salz)',
+      'CRITICAL DEHYDRATION (Stop & drink!)':
+          'KRITISCHE DEHYDRATION (Stopp & trinken!)',
+      'Ginger': 'Ingwer',
+      'Blueberries': 'Heidelbeeren',
+      'Turmeric': 'Kurkuma',
+      'Maca': 'Maca-Wurzel',
+      'Cacao': 'Kakao',
+      'Clan Endurance Potion ({a} + {b})': 'Clan-Ausdauertrank ({a} + {b})',
+      '🧪 Brewed: {name}! Your clan avatar gets +10% stamina recovery.':
+          '🧪 Gebraut: {name}! Dein Clan-Avatar erhält +10 % Ausdauerregeneration.',
+      'METABOLIC BALANCE & HYDRO-DIAL': 'STOFFWECHSELBALANCE & HYDRO-DIAL',
+      'Monitors blood osmolality, sweat fluid loss, and sodium deficit to help prevent hyponatremia during endurance sessions.':
+          'Überwacht Blutosmolalität, Flüssigkeitsverlust und Natriumdefizit zum Schutz vor Hyponatriämie.',
+      'FLUID & ELECTROLYTE STATUS': 'FLÜSSIGKEITS- & ELEKTROLYTSTATUS',
+      'OPTIMAL HOMEOSTASIS': 'OPTIMALE HOMÖOSTASE',
+      'BLOOD DENSITY RISK': 'BLUTDICHTERISIKO',
+      'ENVIRONMENT & LOAD SIMULATION': 'UMGEBUNGS- & BELASTUNGSSIMULATION',
+      'Ambient temperature ({unit})': 'Umgebungstemperatur ({unit})',
+      'Workout intensity (Aerobic load)':
+          'Trainingsintensität (Aerobe Belastung)',
+      'RECOMMENDED DRINK OSMOLALITY RATIO:':
+          'EMPFOHLENES OSMOLALITÄTSVERHÄLTNIS:',
+      'HYPOTONIC {pct}%': 'HYPOTONISCH {pct}%',
+      'ISOTONIC {pct}%': 'ISOTONISCH {pct}%',
+      'URINE COLOR SCANNER (DEHYDRATION INDEX)':
+          'URINFARBSCANNER (DEHYDRATIONSINDEX)',
+      'Quick dehydration check. Select the color matching your morning sample.':
+          'Schneller Dehydrationscheck. Wähle die passende Farbe deiner Morgenprobe.',
+      'Scanner analysis result:': 'Ergebnis der Scanner-Analyse:',
+      'POST-WORKOUT RECOVERY BUDGET': 'ERHOLUNGSBUDGET NACH DEM TRAINING',
+      'Calculated glycogen and electrolyte replacement needed right after your workout:':
+          'Berechneter Glykogen- und Elektrolytbedarf direkt nach dem Training:',
+      'CARBS GLYCOGEN': 'KOHLENHYDRATE GLYKOGEN',
+      'Maltodextrin / Glucose': 'Maltodextrin / Glukose',
+      'Sweat deficit refill': 'Schweißdefizit ausgleichen',
+      'POTASSIUM (K+)': 'KALIUM (K+)',
+      'Muscle cell recovery': 'Muskelzell-Erholung',
+      '3-DAY CARB-LOADING CALCULATOR': '3-TAGE-CARB-LOADING-RECHNER',
+      'Three-day pre-race carb-loading protocol to saturate liver and muscle glycogen stores.':
+          'Dreitägiges Carb-Loading-Protokoll vor dem Rennen zur Glykogensättigung.',
+      'Current runner weight:': 'Aktuelles Gewicht:',
+      'Required daily carb intake:': 'Täglicher Kohlenhydratbedarf:',
+      '{grams} g/day': '{grams} g/Tag',
+      'CAFFEINE RACE SCHEDULE': 'KOFFEIN-WETTKAMPFPLAN',
+      '150 mg 45 min prior': '150 mg 45 min vorher',
+      '+ 50 mg every {distance}': '+ 50 mg alle {distance}',
+      'Boosts muscle excitation and lowers RPE.':
+          'Steigert Muskelaktivierung und senkt RPE.',
+      'SUNLIGHT VITAMIN D & CA': 'SONNEN-VITAMIN D & CA',
+      'Synthesized from sunlight on today’s run.':
+          'Durch Sonnenlicht beim heutigen Lauf gebildet.',
+      'PROTEIN DISTRIBUTION & ANTI-INFLAMMATORY RECIPE':
+          'PROTEINVERTEILUNG & ENTZÜNDUNGSHEMMENDES REZEPT',
+      'Optimal recovery requires 25–30 g of protein every 3–4 hours to stimulate synthesis. When soreness spikes, try:':
+          'Optimale Erholung braucht 25–30 g Protein alle 3–4 Stunden. Bei starkem Muskelkater probiere:',
+      'GINGER TURMERIC SHAKE RECIPE': 'INGWER-KURKUMA-SHAKE-REZEPT',
+      'Ingredients: 200 ml almond milk, 1/2 tsp turmeric, 1 cm fresh ginger, 25 g whey isolate, pinch of black pepper (for curcumin absorption).':
+          'Zutaten: 200 ml Mandelmilch, 1/2 TL Kurkuma, 1 cm Ingwer, 25 g Whey-Isolat, Prise schwarzer Pfeffer.',
+      'NUTRITION RPG ALCHEMY (BREWING POT)': 'ERNÄHRUNGS-RPG-ALCHEMIE',
+      'Prepare a real anti-inflammatory shake or healthy meal to unlock temporary buffs for clan battles and map conquests.':
+          'Bereite einen echten Shake oder eine gesunde Mahlzeit zu und schalte temporäre Clan-Buffs frei.',
+      'Ingredient 1': 'Zutat 1',
+      'Ingredient 2': 'Zutat 2',
+      'POTION BREWED!': 'TRANK GEBRAUT!',
+      'BREW CLAN POTION': 'CLAN-TRANK BRAUEN',
+      'UNDERTRAINING': 'UNTERTRAINING',
+      'SWEET SPOT (OPTIMAL)': 'SWEET SPOT (OPTIMAL)',
+      'ELEVATED INJURY RISK': 'ERHÖHTES VERLETZUNGSRISIKO',
+      'DANGER ZONE (HIGH RISK)': 'GEFAHRENZONE (HOHES RISIKO)',
+      'from power (W)': 'aus Leistung (W)',
+      'from heart rate': 'aus Herzfrequenz',
+      'from perceived effort (RPE)': 'aus RPE',
+      'from pace zones': 'aus Tempozonen',
+      'no data': 'keine Daten',
+      'CTL, ATL, and ACWR are calculated from your workouts. Until you log sessions, this screen has nothing to model — and will not make up numbers.':
+          'CTL, ATL und ACWR basieren auf deinen Trainings. Ohne Einträge werden keine Zahlen erfunden.',
+      'Log a workout, import GPX/FIT/TCX, or connect Strava. Meaningful curves appear after about 4 weeks of regular logging.':
+          'Trage Trainings ein, importiere GPX/FIT/TCX oder verbinde Strava. Nach rund 4 Wochen entstehen aussagekräftige Kurven.',
+      'You have {days} days of history and {sessions} workouts. CTL is a 42-day rolling average, so it currently underestimates your true fitness. About {missing} more days of consistent logging will stabilize the curve.':
+          'Du hast {days} Tage Historie und {sessions} Trainings. CTL ist ein 42-Tage-Schnitt; etwa {missing} weitere Tage stabilisieren die Kurve.',
+      'You have {days} days of history, but only {sessions} workouts so far. Reliable CTL/ATL needs denser logs — ideally at least 8 workouts per month.':
+          'Du hast {days} Tage Historie, aber erst {sessions} Trainings. Für verlässliche Werte sind mindestens 8 Einheiten pro Monat ideal.',
+      'last {days} days': 'letzte {days} Tage',
+      'Tomorrow you would reach CTL {ctl}, ATL {atl}, form {tsb}, and ACWR {acwr}.':
+          'Morgen erreichst du CTL {ctl}, ATL {atl}, Form {tsb} und ACWR {acwr}.',
+      'Tomorrow you would reach CTL {ctl}, ATL {atl}, and form {tsb}.':
+          'Morgen erreichst du CTL {ctl}, ATL {atl} und Form {tsb}.',
+      'Your 7-day average is {avg} TSS/day.':
+          'Dein 7-Tage-Schnitt liegt bei {avg} TSS/Tag.',
+      'Long-term fitness baseline': 'Langfristige Fitnessbasis',
+      'Short-term load': 'Kurzfristige Belastung',
+      'Supercompensation zone': 'Superkompensationszone',
+      'Active fatigue': 'Aktive Ermüdung',
+      'Maintenance phase': 'Erhaltungsphase',
+      'Overload risk index': 'Überlastungsrisiko-Index',
+      'Needs 4 weeks of data': 'Benötigt 4 Wochen Daten',
+      'You do not have enough continuous history yet to assess overload risk. Currently seeing {sessions} workouts over {days} days ({active} active days in the last 4 weeks). Fitness (CTL {ctl}) and fatigue (ATL {atl}) are tracked, while ACWR becomes reliable after 4 weeks of consistent logs.':
+          'Noch nicht genug Historie für eine Überlastungsbewertung: {sessions} Trainings in {days} Tagen ({active} aktive Tage). CTL {ctl} und ATL {atl} laufen, ACWR folgt nach 4 Wochen.',
+      'push it to {acwr}': 'auf {acwr} erhöhen',
+      'push it even higher': 'noch weiter erhöhen',
+      'WARNING: ACWR {acwr} means the past week ({acute} TSS/day) significantly outpaced your monthly base ({chronic} TSS/day), raising fatigue injury risk. Planning {planned} TSS would {note}. Staying below {safe} TSS tomorrow is safer.':
+          'WARNUNG: ACWR {acwr} zeigt, dass die letzte Woche ({acute} TSS/Tag) deine Basis ({chronic} TSS/Tag) deutlich übertraf. {planned} TSS würden es {note}. Sicherer sind morgen unter {safe} TSS.',
+      'ACWR {acwr} is above the sweet spot. The ramp is still manageable, but another hard day tightens it. Keep tomorrow below {chronic} TSS and let ATL ({atl}) settle toward CTL ({ctl}).':
+          'ACWR {acwr} liegt über dem Sweet Spot. Bleibe morgen unter {chronic} TSS, damit ATL ({atl}) Richtung CTL ({ctl}) sinkt.',
+      'Form {tsb} TSS at CTL {ctl} means you absorbed prior load and fatigue dropped below fitness. This is a strong window to race or test a PR — keep light activation so sharpness stays high.':
+          'Form {tsb} TSS bei CTL {ctl} zeigt gute Erholung. Ideales Zeitfenster für einen Wettkampf oder eine Bestzeit.',
+      'ACWR {acwr} means the past week was noticeably lighter than your monthly base. Unless this is a planned deload or taper, CTL ({ctl}) will start declining. Returning near {chronic} TSS/day maintains your base safely.':
+          'ACWR {acwr} bedeutet eine leichtere Woche als üblich. Ohne geplanten Taper sinkt CTL ({ctl}). Rund {chronic} TSS/Tag halten die Basis.',
+      'Load is absorbed: ACWR {acwr} in sweet spot, CTL {ctl}, ATL {atl}, form {tsb}. Slightly negative form with stable ACWR is normal during a build block — protect sleep and glycogen recovery.':
+          'Belastung verarbeitet: ACWR {acwr} im Sweet Spot, CTL {ctl}, ATL {atl}, Form {tsb}. Leicht negative Form ist im Aufbau normal.',
+      'WHERE THESE NUMBERS COME FROM': 'WOHER DIESE ZAHLEN KOMMEN',
+      '{sessions} workouts · {days} days history · {active}/28 active days · load mainly {source}':
+          '{sessions} Trainings · {days} Tage Historie · {active}/28 aktive Tage · Last überwiegend {source}',
+      'Without heart rate, load is estimated from perceived effort — useful, but coarser. Connecting a chest strap or watch significantly improves accuracy.':
+          'Ohne Herzfrequenz wird die Last über RPE geschätzt. Ein Brustgurt oder eine Uhr erhöht die Genauigkeit deutlich.',
+      'Course Wind Aero-Vector': 'Strecken-Wind-Aerovektor',
+      'Pause course tour': 'Streckenflug pausieren',
+      'Play course tour': 'Streckenflug starten',
+      'NET WIND TIME IMPACT': 'NETTO-WINDZEITEINFLUSS',
+      'TIME PENALTY': 'ZEITVERLUST',
+      'TIME GAIN': 'ZEITGEWINN',
+      'across full course ({distance})':
+          'über die gesamte Strecke ({distance})',
+      'HEADWIND': 'GEGENWIND',
+      'TAILWIND': 'RÜCKENWIND',
+      'MAX HEADWIND': 'MAX. GEGENWIND',
+      'AERO DRAG': 'LUFTWIDERSTAND',
+      'Pack drafting saves up to -{seconds}s and ~{carbs} g glycogen':
+          'Windschatten spart bis zu -{seconds} s und ~{carbs} g Glykogen',
+      '360° WIND VECTOR ROSE': '360°-WINDVEKTORROSE',
+      'Course heading ({deg}°)': 'Streckenkurs ({deg}°)',
+      'Wind direction ({deg}° {dir})': 'Windrichtung ({deg}° {dir})',
+      'APPARENT WIND': 'SCHEINBARER WIND',
+      'YAW ANGLE': 'GIERWINKEL',
+      'PACE OFFSET': 'TEMPO-OFFSET',
+      'COURSE WIND RESISTANCE PROFILE': 'WINDWIDERSTANDSPROFIL',
+      'TOUR': 'TOUR',
+      'Start (KM 1)': 'Start (KM 1)',
+      'Active: KM {km}': 'Aktiv: KM {km}',
+      'Finish (KM {km})': 'Ziel (KM {km})',
+      'AI TACTICAL ADVISOR (CO-PILOT)': 'KI-TAKTIKBERATER (CO-PILOT)',
+      '{count} insights': '{count} Hinweise',
+      'Headwind': 'Gegenwind',
+      'Pack & Drafting': 'Gruppe & Windschatten',
+      'Tailwind': 'Rückenwind',
+      'No critical risks found for this filter.':
+          'Für diesen Filter keine kritischen Risiken.',
+      '💡 TIP: ': '💡 TIPP: ',
+      'WEATHER CONDITIONS SIMULATION': 'WETTERBEDINGUNGSSIMULATION',
+      'Density: {density} kg/m³': 'Dichte: {density} kg/m³',
+      'Wind speed:': 'Windgeschwindigkeit:',
+      'Wind direction from:': 'Windrichtung aus:',
+      'Wind gusts (+35% turbulence)': 'Windböen (+35 % Turbulenz)',
+      'Hide CdA physics parameters': 'CdA-Parameter ausblenden',
+      'Advanced body aerodynamics & CdA': 'Erweiterte Aerodynamik & CdA',
+      'RUNNER AERO PROFILE (CdA)': 'LÄUFER-AEROPROFIL (CdA)',
+      'Runner weight:': 'Läufergewicht:',
+      'DRAFTING TACTICS (DRAFTING EFFECT)': 'WINDSCHATTEN-TAKTIK',
+      'PACK SAVINGS': 'GRUPPENERSPARNIS',
+      'Running 1 meter behind a pack reduces aerodynamic drag by 55–65%, saving roughly 3–5 seconds per kilometer into a headwind.':
+          '1 m hinter einer Gruppe senkt den Luftwiderstand um 55–65 % und spart 3–5 s/km bei Gegenwind.',
+      'KILOMETER-BY-KILOMETER AERO TIMELINE': 'KILOMETER-AERO-ZEITLEISTE',
+      'Heading: {deg}° • Headwind: {wind} m/s':
+          'Kurs: {deg}° • Gegenwind: {wind} m/s',
+      'ALL CHANNELS STABLE - NO ANOMALIES':
+          'ALLE KANÄLE STABIL – KEINE ANOMALIEN',
+      'sweat sensor': 'Schweißsensor',
+      'glucose sensor': 'Glukosesensor',
+      'muscle oxygen sensor': 'Muskelsauerstoffsensor',
+      'Demo mode: {sensor} — simulated data, no device connected.':
+          'Demo-Modus: {sensor} — simulierte Daten, kein Gerät verbunden.',
+      'SYSTEM DELTA DETECTED: Optical Garmin sensor shows 18 ms HRV lag vs. Polar ECG strap. Optical noise filtered.':
+          'SYSTEMABWEICHUNG ERKANNT: Optischer Garmin-Sensor zeigt 18 ms HRV-Verzögerung gegenüber Polar-EKG-Gurt. Rauschen gefiltert.',
+      'ALL CHANNELS STABLE. Polar H10 ECG priority ensures millisecond RR-interval accuracy.':
+          'ALLE KANÄLE STABIL. Polar-H10-EKG-Priorität sichert millisekundengenaue RR-Intervalle.',
+      'Biometric Sensor Fusion': 'Biometrische Sensorfusion',
+      'Control panel for consolidating watch and external sensor streams. Removes duplicates, filters optical noise, and fuses signals into one precise stream.':
+          'Kontrollfeld zur Bündelung von Uhr- und externen Sensordaten. Entfernt Duplikate und filtert optisches Rauschen.',
+      'FEATURE PREVIEW — all numbers on this screen are simulated. BLE pairing is not implemented yet, so nothing connects to a real sensor or reflects your body.':
+          'FUNKTIONSVORSCHAU — alle Werte sind simuliert. BLE-Kopplung ist noch nicht implementiert.',
+      'ACTIVE DATA SOURCE CONSTELLATION': 'KONSTELLATION AKTIVER DATENQUELLEN',
+      'FUSION PRIORITY CONFIGURATION': 'FUSIONSPRIORITÄTEN',
+      'Heart rate source': 'Herzfrequenzquelle',
+      'Polar H10 (ECG chest strap)': 'Polar H10 (EKG-Brustgurt)',
+      'Garmin Watch (Optical)': 'Garmin Uhr (Optisch)',
+      'Running power (W)': 'Laufleistung (W)',
+      'Garmin OS (Pressure estimate)': 'Garmin OS (Druckschätzung)',
+      'Route & elevation tracking': 'Strecken- & Höhentracking',
+      'BIOCHEM HARDWARE CONSOLIDATION (BLE)':
+          'BIOCHEM-HARDWARE-KONSOLIDIERUNG (BLE)',
+      'Simulating pairing: {sensor}…': 'Kopplung wird simuliert: {sensor}…',
+      'Na+ electrolytes & sweat rate': 'Na+-Elektrolyte & Schweißrate',
+      'Continuous glucose monitoring (CGM)':
+          'Kontinuierliches Glukosemonitoring (CGM)',
+      'Muscle oxygen saturation (SmO2)': 'Muskelsauerstoffsättigung (SmO2)',
+      'SIMULATED PHYSIOLOGICAL TELEMETRY': 'SIMULIERTE PHYSIOLOGIE-TELEMETRIE',
+      'Sweat loss (simulated)': 'Schweißverlust (simuliert)',
+      'Na+ concentration: {value} mg/l': 'Na+-Konzentration: {value} mg/l',
+      'Glucose (simulated)': 'Glukose (simuliert)',
+      'Sample curve, not your glucose': 'Beispielkurve, nicht deine Glukose',
+      'Muscle oxygen SmO2 (simulated)': 'Muskelsauerstoff SmO2 (simuliert)',
+      'Muscle oxygen flow stable': 'Muskelsauerstofffluss stabil',
+      'RUNNING ANOMALY SIMULATION': 'LAUFANOMALIE-SIMULATION',
+      'Running anomaly simulation': 'Laufanomalie-Simulation',
+      'AI BIOMETRIC FIDELITY REVIEW': 'KI-BIOMETRIE-GENAUIGKEITSPRÜFUNG',
+      'Example scenario: an ECG chest strap paired with a footpod yields the most accurate RR intervals and running power. This shows expected stream quality once paired.':
+          'Beispielszenario: Ein EKG-Brustgurt mit Footpod liefert die genauesten RR-Intervalle und Laufleistung.',
+      'Example scenario: an optical wrist sensor introduces noticeable error in high-frequency HRV from motion artifacts. External sensors improve accuracy once pairing is implemented.':
+          'Beispielszenario: Ein optischer Handgelenksensor erzeugt durch Bewegung HRV-Messfehler. Externe Sensoren helfen.',
+      'DISCONNECTED': 'GETRENNT',
+      'Your cells excelled this week! Mitochondrial respiration ran at full capacity and Zone 2 lipid oxidation dominated as your energy substrate, building a rock-solid endurance base.':
+          'Deine Zellen haben diese Woche geglänzt! Mitochondrien arbeiteten voll und Zone-2-Stoffwechsel baute eine starke Basis auf.',
+      'A week of pure fire! Muscle oxygenation SmO2 dipped into anaerobic depletion during intervals, building raw muscular power and lactate tolerance.':
+          'Eine Woche voller Power! Die Muskeloxygenierung sank in Intervallen tief und steigerte deine Laktattoleranz.',
+      'Masterful balance and deep recovery. Focused coherent HRV breathing and active recovery kept your HPA stress axis balanced and your nervous system calm.':
+          'Meisterhafte Balance und tiefe Erholung. Atemfeedback und aktive Regeneration hielten das Nervensystem ruhig.',
+      'Total command over clan territories! You captured 14 new city districts, won AR geolocation battles, and scored record guild points.':
+          'Volle Kontrolle über die Clan-Gebiete! 14 neue Viertel erobert und Rekord-Gildenpunkte erzielt.',
+      'Weekly Bio-Aura': 'Wöchentliche Bio-Aura',
+      'Generate a visual summary of your weekly physiological identity. Your glowing plasma bio-aura is built to stand out on social feeds.':
+          'Erstelle eine visuelle Übersicht deiner wöchentlichen Identität. Die leuchtende Plasma-Aura sticht in sozialen Feeds hervor.',
+      'EXPORTING BIO-AURA: {percent}%': 'BIO-AURA WIRD EXPORTIERT: {percent}%',
+      'Aura saved for Instagram!': 'Aura für Instagram gespeichert!',
+      'PULSING PLASMA AURA (WRAPPED STYLE)':
+          'PULSIERENDE PLASMA-AURA (WRAPPED-STIL)',
+      'WEEKLY PHYSIOLOGICAL IDENTITY:': 'WÖCHENTLICHE PHYSIOLOGIE-IDENTITÄT:',
+      'BEAST': 'BESTIE',
+      'STORM': 'STURM',
+      'FLOW': 'FLOW',
+      'SOVEREIGN': 'HERRSCHER',
+      'WEEKLY AURA SUMMARY': 'WÖCHENTLICHE AURA-ZUSAMMENFASSUNG',
+      'PLASMA PULSE SPEED': 'PLASMA-PULSGESCHWINDIGKEIT',
+      'AURA GLOW INTENSITY': 'AURA-LEUCHTINTENSITÄT',
+      'VIRAL WATERMARK & REFERRAL QR': 'WASSERZEICHEN & EMPFEHLUNGS-QR',
+      'SHARE BIO-AURA TO INSTAGRAM STORIES':
+          'BIO-AURA IN INSTAGRAM STORIES TEILEN',
+      'Thanks for sharing on social feeds. Your cells received an energy boost!':
+          'Danke fürs Teilen! Deine Zellen haben einen Energieschub erhalten!',
+      'CLOSE MATRIX': 'MATRIX SCHLIESSEN',
       'Expand sheet': 'Ansicht erweitern',
       'Collapse sheet': 'Ansicht reduzieren',
       'Close sheet': 'Ansicht schließen',
@@ -15723,6 +16647,475 @@ class AppStrings {
       'Front and back muscle load views. Tap a muscle to view its recovery protocol.':
           'Vista frontal y trasera. Toca un músculo.',
       'FRONT': 'FRONTAL',
+      'SMART INSOLE PRESSURE TELEMETRY':
+          'TELEMETRÍA DE PRESIÓN DE PLANTILLAS INTELIGENTES',
+      'Analyze footstrike biomechanics, ground contact time (GCT), and pronation in real time from pressure sensors in your shoe insoles.':
+          'Analiza la biomecánica de pisada, el tiempo de contacto con el suelo (GCT) y la pronación en tiempo real desde los sensores de tus plantillas.',
+      'TELEMETRY PROFILE LOCKED': 'PERFIL DE TELEMETRÍA BLOQUEADO',
+      'Please run insole calibration above to initialize biomechanical tracking.':
+          'Ejecuta la calibración de plantillas arriba para inicializar el seguimiento biomecánico.',
+      'FOOTSTRIKE PRESSURE DISTRIBUTION': 'DISTRIBUCIÓN DE PRESIÓN DE PISADA',
+      '6-zone live diagnostics': 'Diagnóstico en vivo de 6 zonas',
+      'Heel strike': 'Talón',
+      'Midfoot': 'Mediopie',
+      'Forefoot': 'Antepié',
+      'FLIGHT TIME RATIO (FTR)': 'RELACIÓN DE TIEMPO DE VUELO (FTR)',
+      'IMPACT FORCE (SHOCK WAVE)': 'FUERZA DE IMPACTO (ONDA DE CHOQUE)',
+      '⚠️ HIGH IMPACT SHOCKS': '⚠️ IMPACTOS ALTOS',
+      'LOW SHOCK WAVES': 'ONDAS DE CHOQUE BAJAS',
+      'L/R FOOTSTRIKE BALANCE': 'EQUILIBRIO DE PISADA I/D',
+      '⚠️ BALANCE DEVIATION': '⚠️ DESVIACIÓN DE EQUILIBRIO',
+      'SYMMETRIC GCT FLOW': 'FLUJO GCT SIMÉTRICO',
+      'Left foot (Gait Angle)': 'Pie izquierdo (Gait Angle)',
+      'Right foot (Gait Angle)': 'Pie derecho (Gait Angle)',
+      'BIOMECHANICAL AI DIAGNOSTICS': 'DIAGNÓSTICO IA BIOMECÁNICO',
+      'Orthopedic assessment and injury risks:':
+          'Evaluación ortopédica y riesgos de lesión:',
+      'Warning! Heel strike generates sharp transient braking shocks around {g}G. These vibrations bypass calf damping and travel directly into the knee joint and lower back, increasing runner’s knee and shin splint risk. Shorten your stride slightly, raise cadence, and land under your center of mass.':
+          '¡Atención! La pisada de talón genera impactos bruscos de frenado de unos {g}G que pasan directamente a la rodilla y la zona lumbar, aumentando el riesgo de lesión. Acorta ligeramente la zancada, sube la cadencia y aterriza bajo tu centro de gravedad.',
+      'Forefoot strike is biomechanically fastest, but heavily loads the plantar fascia and Achilles tendon, raising calf strain and plantar fasciitis risk. Make sure you regularly stretch, foam roll your calves, and perform eccentric rehab exercises.':
+          'La pisada de antepié es la más rápida, pero sobrecarga la fascia plantar y el tendón de Aquiles. Estira regularmente, usa el rodillo en los gemelos y realiza ejercicios excéntricos.',
+      'Great! Midfoot strike is biomechanically the most efficient. Kinetic energy absorbs smoothly in the arch and calf. Ground contact time {gct} ms is in the ideal zone, and low shock {g}G protects your joints and tendons.':
+          '¡Excelente! La pisada de mediopié es la más eficiente. La energía se absorbe suavemente en el arco y el gemelo. El contacto de {gct} ms es ideal y el bajo impacto de {g}G protege articulaciones y tendones.',
+      'INSOLE CALIBRATION GUIDE (419)':
+          'GUÍA DE CALIBRACIÓN DE PLANTILLAS (419)',
+      'Insole sensors have not been initialized yet. Run a quick static calibration for accurate pressure and balance readings.':
+          'Los sensores de las plantillas aún no están inicializados. Realiza una calibración estática rápida para lecturas precisas.',
+      'Start sensor pairing': 'Iniciar emparejamiento de sensores',
+      'Step 1: Fit & Pairing\nPlace the insoles in your shoes, turn on the BLE modules, and stand firmly on both feet.':
+          'Paso 1: Ajuste y emparejamiento\nColoca las plantillas en tus zapatillas, enciende los módulos BLE y apóyate firmemente en ambos pies.',
+      'Step 2: Sensor Zeroing\nStand still without moving. Auto-calibrating baseline load.':
+          'Paso 2: Puesta a cero\nPermanece quieto sin moverte. Calibrando automáticamente la carga base.',
+      'Start sensor zeroing': 'Iniciar puesta a cero',
+      'Insoles successfully calibrated. Live monitoring is active.':
+          'Plantillas calibradas correctamente. El monitoreo en vivo está activo.',
+      'FOOTSTRIKE ANGLE (411)': 'ÁNGULO DE PISADA (411)',
+      '3D rotational axis tilt at contact':
+          'Inclinación del eje rotacional 3D al contacto',
+      'Pitch angle detection:': 'Detección de ángulo de inclinación:',
+      'Pronounced heel strike. Heel lands far ahead of forefoot.':
+          'Pisada de talón pronunciada. El talón aterriza muy por delante del antepié.',
+      'Extreme forefoot strike. Risk of toe ligament and arch overload.':
+          'Pisada de antepié extrema. Riesgo de sobrecarga en dedos y arco.',
+      'Ideal flat midfoot strike. Kinetic wave disperses evenly.':
+          'Pisada plana de mediopié ideal. La onda cinética se dispersa uniformemente.',
+      'LIVE DYNAMIC PRONATION TRACKER (412)':
+          'RASTREADOR DINÁMICO DE PRONACIÓN (412)',
+      'Foot roll tilt profile across the full stride cycle.':
+          'Perfil de inclinación del pie durante todo el ciclo de zancada.',
+      'Left foot': 'Pie izquierdo',
+      'Right foot': 'Pie derecho',
+      'Arch ligaments stable': 'Ligamentos del arco estables',
+      '🚨 ARCH COLLAPSE! Deep tendon fatigue':
+          '🚨 ¡COLAPSO DEL ARCO! Fatiga profunda de tendones',
+      '⚠️ Arch dropping due to fatigue': '⚠️ Caída del arco por fatiga',
+      'ARCH & LIGAMENT STABILITY (417)':
+          'ESTABILIDAD DE ARCO Y LIGAMENTOS (417)',
+      'Distance: {distance}': 'Distancia: {distance}',
+      'STRIDE LENGTH FATIGUE TREND (418)':
+          'TENDENCIA DE FATIGA EN LONGITUD DE ZANCADA (418)',
+      'Stride shortening as an indicator of local fatigue':
+          'Acortamiento de zancada como indicador de fatiga local',
+      '💡 Tip: When stride length drops by more than 8%, strengthen hamstrings and glutes to restore elastic rebound.':
+          '💡 Consejo: Si la longitud de zancada baja más del 8 %, fortalece isquiotibiales y glúteos para recuperar el impulso.',
+      'ACTIVE: LIGHT STRIDE (+5% speed)':
+          'ACTIVO: ZANCADA LIGERA (+5 % velocidad)',
+      'INACTIVE (Unbalanced footstrike)': 'INACTIVO (Pisada desequilibrada)',
+      'RPG GUILD STATUS (420)': 'ESTADO DE GREMIO RPG (420)',
+      '✨ Bonus "Light Stride" activated for your clan! +5% speed on LifeMap.':
+          '✨ ¡Bono «Zancada Ligera» activado para tu clan! +5 % velocidad en LifeMap.',
+      'Great! Your footstrike is perfectly symmetric (asymmetry under 1.5%). The "Light Stride" RPG buff is ready to share energy with your guild.':
+          '¡Genial! Tu pisada es perfectamente simétrica (asimetría inferior al 1,5 %). El bono «Zancada Ligera» está listo para tu gremio.',
+      'To activate the clan speed bonus, stabilize L/R footstrike balance between 48.5% and 51.5%. Currently drifting off center.':
+          'Para activar el bono de velocidad, estabiliza el equilibrio I/D entre 48,5 % y 51,5 %. Actualmente está desviado.',
+      'Supination': 'Supinación',
+      'Pronation': 'Pronación',
+      '3 days ago': 'Hace 3 días',
+      '1 week ago': 'Hace 1 semana',
+      'Just now': 'Ahora mismo',
+      '🏔️ Workout at {altitude} m logged!':
+          '🏔️ ¡Entrenamiento a {altitude} m registrado!',
+      'Altitude Training & Hypoxia': 'Entrenamiento en altura e hipoxia',
+      'Simulate how altitude affects oxygen saturation and erythropoietin (EPO) production. Optimize high-altitude adaptation and calculate compensating pace.':
+          'Simula cómo la altitud afecta la saturación de oxígeno y la producción de EPO. Optimiza tu adaptación y calcula el ritmo compensado.',
+      'ALTITUDE (M ABOVE SEA LEVEL)': 'ALTITUD (M S. N. M.)',
+      'DAYS AT ALTITUDE (ACCLIMATIZATION)': 'DÍAS EN ALTITUD (ACLIMATACIÓN)',
+      '{days} days': '{days} días',
+      'PACE-TO-ALTITUDE CONVERTER': 'CONVERSOR DE RITMO POR ALTITUD',
+      'SEA-LEVEL TARGET PACE': 'RITMO OBJETIVO A NIVEL DEL MAR',
+      'ADJUSTED ALTITUDE PACE': 'RITMO COMPENSADO EN ALTITUD',
+      'Pace adjustment prevents premature muscle acidosis and lactate accumulation in hypoxic conditions.':
+          'El ajuste de ritmo evita la acidosis muscular temprana y la acumulación de lactato en hipoxia.',
+      'HYPOXIC TELEMETRY & ILLNESS DETECTION':
+          'TELEMETRÍA HIPÓXICA Y DETECCIÓN DE RIESGOS',
+      'CAUTION': 'PRECAUCIÓN',
+      'Mitochondrial altitude index': 'Índice mitocondrial de altitud',
+      'Cellular oxygen transport efficiency in hypoxia':
+          'Eficiencia celular de transporte de oxígeno en hipoxia',
+      'Acute mountain sickness (AMS) risk':
+          'Riesgo de mal agudo de montaña (AMS)',
+      'SAFE (LOW)': 'SEGURO (BAJO)',
+      '{score}% ({status})': '{score}% ({status})',
+      'Altitude sickness warning based on SpO2 and HRV':
+          'Alerta de mal de altura basada en SpO2 y VFC',
+      'Oxygen saturation (SpO2)': 'Saturación de oxígeno (SpO2)',
+      'Current blood hemoglobin saturation':
+          'Saturación actual de hemoglobina en sangre',
+      'HYPOXIC BREATHING EXERCISE': 'EJERCICIO DE RESPIRACIÓN HIPÓXICA',
+      'Guided breathing (4-2-4 inhale, hold, exhale ratio) calms the CNS and supports erythropoietin production.':
+          'La respiración guiada (4-2-4 inhalar, mantener, exhalar) calma el SNC y apoya la producción de EPO.',
+      'HOLD': 'MANTÉN',
+      'EXHALE': 'EXHALA',
+      'BREATHS: {rate} / min': 'RESPIRACIONES: {rate} / min',
+      'Enter your current breathing rate during training. Rapid shallow breathing (hyperventilation) in hypoxia can lead to alkalosis and cramps.':
+          'Introduce tu frecuencia respiratoria. La respiración rápida y superficial en hipoxia puede causar alcalosis y calambres.',
+      '⚠️ HYPERVENTILATION ALARM! Your breathing rate is critical. Muscles lack sufficient CO2 to release oxygen from hemoglobin (Bohr effect). Shorten your stride immediately and breathe deeply into your belly!':
+          '¡⚠️ ALARMA DE HIPERVENTILACIÓN! Tu frecuencia respiratoria es crítica. Falta CO2 para liberar oxígeno (efecto Bohr). Acorta la zancada y respira profundo hacia el abdomen.',
+      'O2 PARTIAL PRESSURE': 'PRESIÓN PARCIAL DE O2',
+      'Oxygen pressure PO2': 'Presión de oxígeno PO2',
+      'Red blood cell production': 'Producción de glóbulos rojos',
+      'Altitude performance drop': 'Caída del rendimiento por altitud',
+      'ALTITUDE RACE PREPARATION GUIDE': 'GUÍA DE PREPARACIÓN EN ALTITUD',
+      'PRE-RACE ADAPTATION PROTOCOL': 'PROTOCOLO DE ADAPTACIÓN PREVIA',
+      'Low-altitude race (under 1800 m):':
+          'Carrera en baja altitud (menos de 1800 m):',
+      '• Arrival: 2–3 days before start is sufficient for light hydration acclimatization.\n• Recommendation: Prior hypoxic chamber sessions are not required.':
+          '• Llegada: 2–3 días antes son suficientes para una aclimatación ligera.\n• Recomendación: No se requiere cámara hipóxica previa.',
+      'Mid/high-altitude race (over 1800 m):':
+          'Carrera en media/alta altitud (más de 1800 m):',
+      '• Arrival A (Optimal): Arrive 14–21 days before start for full EPO stimulation and plasma volume stabilization.\n• Arrival B (Express): Arrive less than 18 hours before start to race before dehydration and AMS peak.\n• Hypoxic tent: Schedule 4×45 min per week for 4 weeks prior to departure.':
+          '• Llegada A (Óptima): 14–21 días antes para estimulación completa de EPO.\n• Llegada B (Exprés): Menos de 18 horas antes de la salida para correr antes del pico de AMS.\n• Tienda hipóxica: 4×45 min por semana durante 4 semanas antes del viaje.',
+      'ALTITUDE TRAINING LOG': 'REGISTRO DE ENTRENAMIENTO EN ALTITUD',
+      'LOG RUN': 'REGISTRAR CARRERA',
+      'Duration: {minutes} min': 'Duración: {minutes} min',
+      'GUILD GAME INTEGRATION': 'INTEGRACIÓN DE GREMIO',
+      'ALTITUDE GUILD BONUS': 'BONO DE GREMIO POR ALTITUD',
+      'Earn extra points for workouts completed above 1500 m.':
+          'Gana puntos extra por entrenamientos por encima de 1500 m.',
+      'Altitude clan bonus activated! (+20% XP on hills)':
+          '¡Bono de altura activado! (+20 % XP en cuestas)',
+      'Clan bonus removed.': 'Bono de clan eliminado.',
+      'AI HIGH-ALTITUDE TRAINING ANALYSIS':
+          'ANÁLISIS IA DE ENTRENAMIENTO EN ALTURA',
+      'Active high-altitude adaptation in progress! At {altitude} m, oxygen partial pressure PO2 dropped to {po2} mmHg (vs. 159 mmHg at sea level). This hypoxia triggers strong EPO stimulation ({epo}× baseline), raising hematocrit and oxygen capacity. A {vo2}% VO2 max drop is expected, so lower zone intensity. "Live High, Train Low" keeps muscular power sharp.':
+          '¡Adaptación activa en progreso! A {altitude} m, la presión PO2 bajó a {po2} mmHg (frente a 159 mmHg a nivel del mar). Esto estimula la EPO ({epo}× base) y eleva el hematocrito. Una caída del {vo2} % en VO2 máx es normal; baja la intensidad. «Live High, Train Low» conserva la fuerza.',
+      'No altitude stress. Oxygen partial pressure and SpO2 ({spo2}%) are in the optimal physiological range with stable baseline EPO output. Ideal conditions for speed and strength sessions without VO2 max penalty.':
+          'Sin estrés de altitud. La presión parcial de oxígeno y SpO2 ({spo2} %) están en rango óptimo con EPO basal estable. Condiciones ideales para sesiones de velocidad y fuerza.',
+      'HYPOTONIC SOLUTION (LIGHT ELECTROLYTE)':
+          'SOLUCIÓN HIPOTÓNICA (ELECTROLITO LIGERO)',
+      'MODERATE HYPOTONIC (CARBS + SODIUM)':
+          'HIPOTÓNICA MODERADA (CARBOHIDRATOS + SODIO)',
+      'ISOTONIC SOLUTION (STANDARDIZED)': 'SOLUCIÓN ISOTÓNICA (ESTANDARIZADA)',
+      '⚖️ Calibration complete. Sweat profile: {rate} mL/h.':
+          '⚖️ Calibración completada. Perfil de sudor: {rate} mL/h.',
+      '🍼 Garmin Smart Bottle paired. 350 ml synced.':
+          '🍼 Botella Garmin Smart vinculada. 350 ml sincronizados.',
+      '🌌 Hydration status sent to clan coach and guild chat.':
+          '🌌 Estado de hidratación enviado al entrenador y chat del gremio.',
+      'CRITICAL SALT DEFICIT!': '¡DÉFICIT CRÍTICO DE SAL!',
+      'Blood plasma sodium is dropping below the critical 135 mmol/L threshold (early hyponatremia). Risk of low blood pressure and cramps. Take 800 mg of sodium immediately!':
+          'El sodio plasmático cae por debajo de 135 mmol/L (hiponatremia inicial). Riesgo de hipotensión y calambres. ¡Toma 800 mg de sodio de inmediato!',
+      'CONFIRM SALT INTAKE': 'CONFIRMAR INGESTA DE SAL',
+      'Sodium & Osmolality Scanner': 'Escáner de sodio y osmolalidad',
+      'Scientific sodium loss estimate based on climate and pace. Proper drink osmolality helps prevent low blood pressure and muscle cramps.':
+          'Estimación científica de pérdida de sodio según clima y ritmo. Una osmolalidad adecuada evita hipotensión y calambres.',
+      'WARNING: HYPONATREMIA RISK!': '¡ADVERTENCIA: RIESGO DE HIPONATREMIA!',
+      'Heavy salt loss ({sodium} mg/h) combined with high heat threatens plasma volume. Avoid drinking plain water alone.':
+          'La fuerte pérdida de sal ({sodium} mg/h) con calor amenaza el volumen plasmático. Evita beber solo agua pura.',
+      'ELECTROLYTE DENSITY (OSMOLALITY)':
+          'DENSIDAD DE ELECTROLITOS (OSMOLALIDAD)',
+      'ENVIRONMENTAL CLIMATE SCANNER': 'ESCÁNER CLIMÁTICO AMBIENTAL',
+      'Ambient air temperature ({unit}):': 'Temperatura ambiente ({unit}):',
+      'Relative air humidity:': 'Humedad relativa del aire:',
+      'Planned training pace:': 'Ritmo de entrenamiento planificado:',
+      'IMPACT SHOCK & CRAMP PREDICTION': 'IMPACTO Y PREDICCIÓN DE CALAMBRES',
+      'Sodium deficit combined with high impact G-force accelerates neuromuscular spindle fatigue and muscle spasms.':
+          'El déficit de sodio junto con alto impacto G acelera la fatiga neuromuscular y los calambres.',
+      'Impact shock acceleration (Shoe G-Force):':
+          'Aceleración de impacto (G-Force):',
+      'HAPTIC DRINK REMINDER': 'RECORDATORIO HÁPTICO DE HIDRATACIÓN',
+      'Every {minutes} minutes': 'Cada {minutes} minutos',
+      'Drink 150 ml to maintain blood pressure.':
+          'Bebe 150 ml para mantener la presión arterial.',
+      'GARMIN SMART BOTTLE': 'BOTELLA INTELIGENTE GARMIN',
+      'Synced: {ml} ml': 'Sincronizado: {ml} ml',
+      'DISCONNECT': 'DESCONECTAR',
+      'CONNECT': 'CONECTAR',
+      'ESTIMATED FLUID LOSS': 'PÉRDIDA ESTIMADA DE LÍQUIDOS',
+      'SODIUM LOSS (ELECTROLYTES)': 'PÉRDIDA DE SODIO (ELECTROLITOS)',
+      'Muscle sodium deficit': 'Déficit de sodio muscular',
+      'SWEAT PROFILE CALIBRATOR (WEIGHT METHOD)':
+          'CALIBRADOR DE SUDOR (MÉTODO DE PESO)',
+      'CALIBRATED': 'CALIBRADO',
+      'Enter weight before and after a 60-minute workout to determine your individual sweat rate.':
+          'Introduce tu peso antes y después de entrenar 60 min para calcular tu tasa de sudor.',
+      'Weight before ({unit}):': 'Peso antes ({unit}):',
+      'Weight after ({unit}):': 'Peso después ({unit}):',
+      'HEAT ADAPTATION TREND (5-DAY PROFILE)':
+          'ADAPTACIÓN AL CALOR (PERFIL 5 DÍAS)',
+      'As heat adaptation improves, the body conserves ions and sweat becomes more diluted, protecting against salt deficit.':
+          'Al mejorar la adaptación al calor, el cuerpo conserva iones y el sudor es más diluido.',
+      'Sweat rate L/h': 'Sudoración L/h',
+      'RECOMMENDED RECOVERY FOODS': 'ALIMENTOS RECOMENDADOS',
+      'Sodium depletion creates a cellular deficit. Include foods rich in potassium and magnesium post-workout to restore balance:':
+          'La pérdida de sodio crea déficit celular. Incluye alimentos ricos en potasio y magnesio tras entrenar:',
+      '🥑 Avocado': '🥑 Aguacate',
+      'Potassium / Magnesium': 'Potasio / Magnesio',
+      '🥥 Coconut water': '🥥 Agua de coco',
+      'Natural ions': 'Iones naturales',
+      '🍌 Banana': '🍌 Plátano',
+      'Carbs + K': 'Carbohidratos + K',
+      'BIOCHEMICAL RECOMMENDATION': 'RECOMENDACIÓN BIOQUÍMICA',
+      'RECOMMENDED DRINK: {drink}': 'BEBIDA RECOMENDADA: {drink}',
+      'Extreme sweating detected! Running at {temp} requires rapid gastric emptying. Blood plasma loses {sodium} mg of sodium per hour. Drinking plain water alone can risk hyponatremia. Use a hypotonic drink around {osmo} mOsm/kg with 700–900 mg sodium/L and 3–4% carbs for optimal SGLT1 absorption.':
+          '¡Sudoración extrema! Correr a {temp} requiere vaciado gástrico rápido. Pérdida: {sodium} mg sodio/h. Evita solo agua pura. Usa una bebida hipotónica (~{osmo} mOsm/kg) con 700–900 mg sodio/L y 3–4 % carbohidratos.',
+      'Standard sweat profile. Sodium loss is a moderate {sodium} mg/h. A classic isotonic solution with 400–500 mg/L sodium maintains osmotic balance. Sip fluids steadily every 15 minutes.':
+          'Perfil de sudor estándar. Pérdida moderada de {sodium} mg/h. Una solución isotónica con 400–500 mg/L mantiene el equilibrio. Bebe sorbos cada 15 minutos.',
+      'STATUS SHARED WITH GUILD': 'ESTADO COMPARTIDO CON EL GREMIO',
+      'SHARE HYDRATION WITH GUILD': 'COMPARTIR HIDRATACIÓN CON EL GREMIO',
+      'HYDRATED (Excellent)': 'HIDRATADO (Excelente)',
+      'MILD DEHYDRATION (Add 200 ml)': 'DESHIDRATACIÓN LEVE (Añade 200 ml)',
+      'SIGNIFICANT DEHYDRATION (Add 500 ml + salt)':
+          'DESHIDRATACIÓN IMPORTANTE (500 ml + sal)',
+      'CRITICAL DEHYDRATION (Stop & drink!)':
+          'DESHIDRATACIÓN CRÍTICA (¡Detente y bebe!)',
+      'Ginger': 'Jengibre',
+      'Blueberries': 'Arándanos',
+      'Turmeric': 'Cúrcuma',
+      'Maca': 'Maca',
+      'Cacao': 'Cacao',
+      'Clan Endurance Potion ({a} + {b})':
+          'Poción de resistencia del clan ({a} + {b})',
+      '🧪 Brewed: {name}! Your clan avatar gets +10% stamina recovery.':
+          '🧪 ¡Preparado: {name}! Tu avatar gana +10 % recuperación de resistencia.',
+      'METABOLIC BALANCE & HYDRO-DIAL': 'EQUILIBRIO METABÓLICO E HYDRO-DIAL',
+      'Monitors blood osmolality, sweat fluid loss, and sodium deficit to help prevent hyponatremia during endurance sessions.':
+          'Monitorea la osmolalidad sanguínea, pérdida de líquido y déficit de sodio para prevenir la hiponatremia.',
+      'FLUID & ELECTROLYTE STATUS': 'ESTADO DE LÍQUIDOS Y ELECTROLITOS',
+      'OPTIMAL HOMEOSTASIS': 'HOMEOSTASIS ÓPTIMA',
+      'BLOOD DENSITY RISK': 'RIESGO DE DENSIDAD SANGUÍNEA',
+      'ENVIRONMENT & LOAD SIMULATION': 'SIMULACIÓN DE ENTORNO Y CARGA',
+      'Ambient temperature ({unit})': 'Temperatura ambiente ({unit})',
+      'Workout intensity (Aerobic load)': 'Intensidad (Carga aeróbica)',
+      'RECOMMENDED DRINK OSMOLALITY RATIO:': 'PROPORCIÓN OSMOLAR RECOMENDADA:',
+      'HYPOTONIC {pct}%': 'HIPOTÓNICA {pct}%',
+      'ISOTONIC {pct}%': 'ISOTÓNICA {pct}%',
+      'URINE COLOR SCANNER (DEHYDRATION INDEX)':
+          'ESCÁNER DE COLOR DE ORINA (ÍNDICE DE DESHIDRATACIÓN)',
+      'Quick dehydration check. Select the color matching your morning sample.':
+          'Control rápido de deshidratación. Selecciona el color de tu muestra matutina.',
+      'Scanner analysis result:': 'Resultado del análisis:',
+      'POST-WORKOUT RECOVERY BUDGET':
+          'PRESUPUESTO DE RECUPERACIÓN POST-ENTRENO',
+      'Calculated glycogen and electrolyte replacement needed right after your workout:':
+          'Reposición calculada de glucógeno y electrolitos tras entrenar:',
+      'CARBS GLYCOGEN': 'CARBOHIDRATOS GLUCÓGENO',
+      'Maltodextrin / Glucose': 'Maltodextrina / Glucosa',
+      'Sweat deficit refill': 'Reposición del déficit',
+      'POTASSIUM (K+)': 'POTASIO (K+)',
+      'Muscle cell recovery': 'Recuperación celular',
+      '3-DAY CARB-LOADING CALCULATOR':
+          'CALCULADORA DE CARGA DE CARBOHIDRATOS (3 DÍAS)',
+      'Three-day pre-race carb-loading protocol to saturate liver and muscle glycogen stores.':
+          'Protocolo de 3 días previo a la carrera para saturar el glucógeno.',
+      'Current runner weight:': 'Peso actual:',
+      'Required daily carb intake:': 'Ingesta diaria de carbohidratos:',
+      '{grams} g/day': '{grams} g/día',
+      'CAFFEINE RACE SCHEDULE': 'PLAN DE CAFEÍNA EN CARRERA',
+      '150 mg 45 min prior': '150 mg 45 min antes',
+      '+ 50 mg every {distance}': '+ 50 mg cada {distance}',
+      'Boosts muscle excitation and lowers RPE.':
+          'Aumenta la activación muscular y reduce el RPE.',
+      'SUNLIGHT VITAMIN D & CA': 'VITAMINA D SOLAR Y CA',
+      'Synthesized from sunlight on today’s run.':
+          'Sintetizado del sol en la carrera de hoy.',
+      'PROTEIN DISTRIBUTION & ANTI-INFLAMMATORY RECIPE':
+          'DISTRIBUCIÓN DE PROTEÍNA Y RECETA ANTIINFLAMATORIA',
+      'Optimal recovery requires 25–30 g of protein every 3–4 hours to stimulate synthesis. When soreness spikes, try:':
+          'La recuperación óptima requiere 25–30 g de proteína cada 3–4 h. Con molestias, prueba:',
+      'GINGER TURMERIC SHAKE RECIPE': 'RECETA DE BATIDO DE JENGIBRE Y CÚRCUMA',
+      'Ingredients: 200 ml almond milk, 1/2 tsp turmeric, 1 cm fresh ginger, 25 g whey isolate, pinch of black pepper (for curcumin absorption).':
+          'Ingredientes: 200 ml leche de almendras, 1/2 cdta cúrcuma, 1 cm jengibre, 25 g aislado de suero, pizca de pimienta negra.',
+      'NUTRITION RPG ALCHEMY (BREWING POT)': 'ALQUIMIA RPG DE NUTRICIÓN',
+      'Prepare a real anti-inflammatory shake or healthy meal to unlock temporary buffs for clan battles and map conquests.':
+          'Prepara un batido antiinflamatorio o comida saludable para desbloquear bonos temporales de clan.',
+      'Ingredient 1': 'Ingrediente 1',
+      'Ingredient 2': 'Ingrediente 2',
+      'POTION BREWED!': '¡POCIÓN PREPARADA!',
+      'BREW CLAN POTION': 'PREPARAR POCIÓN DE CLAN',
+      'UNDERTRAINING': 'SUBENTRENAMIENTO',
+      'SWEET SPOT (OPTIMAL)': 'ZONA ÓPTIMA',
+      'ELEVATED INJURY RISK': 'RIESGO DE LESIÓN ELEVADO',
+      'DANGER ZONE (HIGH RISK)': 'ZONA DE PELIGRO (ALTO RIESGO)',
+      'from power (W)': 'de potencia (W)',
+      'from heart rate': 'de frecuencia cardíaca',
+      'from perceived effort (RPE)': 'de esfuerzo percibido (RPE)',
+      'from pace zones': 'de zonas de ritmo',
+      'no data': 'sin datos',
+      'CTL, ATL, and ACWR are calculated from your workouts. Until you log sessions, this screen has nothing to model — and will not make up numbers.':
+          'CTL, ATL y ACWR se calculan con tus entrenamientos. Sin registros, no se inventan datos.',
+      'Log a workout, import GPX/FIT/TCX, or connect Strava. Meaningful curves appear after about 4 weeks of regular logging.':
+          'Registra un entreno, importa GPX/FIT/TCX o conecta Strava. Las curvas fiables aparecen tras 4 semanas.',
+      'You have {days} days of history and {sessions} workouts. CTL is a 42-day rolling average, so it currently underestimates your true fitness. About {missing} more days of consistent logging will stabilize the curve.':
+          'Tienes {days} días de historial y {sessions} entrenos. CTL usa 42 días; en unos {missing} días la curva se estabilizará.',
+      'You have {days} days of history, but only {sessions} workouts so far. Reliable CTL/ATL needs denser logs — ideally at least 8 workouts per month.':
+          'Tienes {days} días de historial, pero solo {sessions} entrenos. Lo ideal son al menos 8 entrenos al mes.',
+      'last {days} days': 'últimos {days} días',
+      'Tomorrow you would reach CTL {ctl}, ATL {atl}, form {tsb}, and ACWR {acwr}.':
+          'Mañana alcanzarías CTL {ctl}, ATL {atl}, forma {tsb} y ACWR {acwr}.',
+      'Tomorrow you would reach CTL {ctl}, ATL {atl}, and form {tsb}.':
+          'Mañana alcanzarías CTL {ctl}, ATL {atl} y forma {tsb}.',
+      'Your 7-day average is {avg} TSS/day.':
+          'Tu promedio de 7 días es {avg} TSS/día.',
+      'Long-term fitness baseline': 'Base de forma a largo plazo',
+      'Short-term load': 'Carga a corto plazo',
+      'Supercompensation zone': 'Zona de supercompensación',
+      'Active fatigue': 'Fatiga activa',
+      'Maintenance phase': 'Fase de mantenimiento',
+      'Overload risk index': 'Índice de riesgo de sobrecarga',
+      'Needs 4 weeks of data': 'Requiere 4 semanas de datos',
+      'You do not have enough continuous history yet to assess overload risk. Currently seeing {sessions} workouts over {days} days ({active} active days in the last 4 weeks). Fitness (CTL {ctl}) and fatigue (ATL {atl}) are tracked, while ACWR becomes reliable after 4 weeks of consistent logs.':
+          'Aún falta historial para evaluar el riesgo: {sessions} entrenos en {days} días ({active} días activos). CTL {ctl} y ATL {atl} están activos; ACWR será fiable tras 4 semanas.',
+      'push it to {acwr}': 'subirlo a {acwr}',
+      'push it even higher': 'subirlo aún más',
+      'WARNING: ACWR {acwr} means the past week ({acute} TSS/day) significantly outpaced your monthly base ({chronic} TSS/day), raising fatigue injury risk. Planning {planned} TSS would {note}. Staying below {safe} TSS tomorrow is safer.':
+          'AVISO: ACWR {acwr} indica que la última semana ({acute} TSS/día) superó tu base ({chronic} TSS/día). {planned} TSS podrían {note}. Mañana es más seguro mantenerte bajo {safe} TSS.',
+      'ACWR {acwr} is above the sweet spot. The ramp is still manageable, but another hard day tightens it. Keep tomorrow below {chronic} TSS and let ATL ({atl}) settle toward CTL ({ctl}).':
+          'ACWR {acwr} está por encima de la zona óptima. Mantente bajo {chronic} TSS mañana para que ATL ({atl}) baje hacia CTL ({ctl}).',
+      'Form {tsb} TSS at CTL {ctl} means you absorbed prior load and fatigue dropped below fitness. This is a strong window to race or test a PR — keep light activation so sharpness stays high.':
+          'Forma {tsb} TSS con CTL {ctl} indica buena recuperación. Gran momento para competir o buscar marca personal.',
+      'ACWR {acwr} means the past week was noticeably lighter than your monthly base. Unless this is a planned deload or taper, CTL ({ctl}) will start declining. Returning near {chronic} TSS/day maintains your base safely.':
+          'ACWR {acwr} refleja una semana más ligera. Sin descarga planificada, CTL ({ctl}) bajará. Volver a ~{chronic} TSS/día mantiene la base.',
+      'Load is absorbed: ACWR {acwr} in sweet spot, CTL {ctl}, ATL {atl}, form {tsb}. Slightly negative form with stable ACWR is normal during a build block — protect sleep and glycogen recovery.':
+          'Carga asimilada: ACWR {acwr} en zona óptima, CTL {ctl}, ATL {atl}, forma {tsb}. Una forma ligeramente negativa es normal en bloque de carga.',
+      'WHERE THESE NUMBERS COME FROM': 'ORIGEN DE ESTOS DATOS',
+      '{sessions} workouts · {days} days history · {active}/28 active days · load mainly {source}':
+          '{sessions} entrenos · {days} días de historial · {active}/28 días activos · carga principalmente {source}',
+      'Without heart rate, load is estimated from perceived effort — useful, but coarser. Connecting a chest strap or watch significantly improves accuracy.':
+          'Sin pulso, la carga se estima por esfuerzo percibido. Una banda o reloj mejora notablemente la precisión.',
+      'Course Wind Aero-Vector': 'Vector aerodinámico de viento',
+      'Pause course tour': 'Pausar recorrido',
+      'Play course tour': 'Reproducir recorrido',
+      'NET WIND TIME IMPACT': 'IMPACTO NETO DEL VIENTO',
+      'TIME PENALTY': 'PÉRDIDA DE TIEMPO',
+      'TIME GAIN': 'GANANCIA DE TIEMPO',
+      'across full course ({distance})': 'en todo el recorrido ({distance})',
+      'HEADWIND': 'VIENTO EN CONTRA',
+      'TAILWIND': 'VIENTO A FAVOR',
+      'MAX HEADWIND': 'MÁX. VIENTO EN CONTRA',
+      'AERO DRAG': 'RESISTENCIA AERO',
+      'Pack drafting saves up to -{seconds}s and ~{carbs} g glycogen':
+          'El pelotón ahorra hasta -{seconds} s y ~{carbs} g de glucógeno',
+      '360° WIND VECTOR ROSE': 'ROSA VECTORIAL 360°',
+      'Course heading ({deg}°)': 'Rumbo ({deg}°)',
+      'Wind direction ({deg}° {dir})': 'Dirección del viento ({deg}° {dir})',
+      'APPARENT WIND': 'VIENTO APARENTE',
+      'YAW ANGLE': 'ÁNGULO YAW',
+      'PACE OFFSET': 'AJUSTE DE RITMO',
+      'COURSE WIND RESISTANCE PROFILE': 'PERFIL DE RESISTENCIA AL VIENTO',
+      'TOUR': 'TOUR',
+      'Start (KM 1)': 'Inicio (KM 1)',
+      'Active: KM {km}': 'Activo: KM {km}',
+      'Finish (KM {km})': 'Meta (KM {km})',
+      'AI TACTICAL ADVISOR (CO-PILOT)': 'ASESOR TÁCTICO IA',
+      '{count} insights': '{count} avisos',
+      'Headwind': 'Viento en contra',
+      'Pack & Drafting': 'Grupo y rebufo',
+      'Tailwind': 'Viento a favor',
+      'No critical risks found for this filter.':
+          'No hay riesgos críticos para este filtro.',
+      '💡 TIP: ': '💡 CONSEJO: ',
+      'WEATHER CONDITIONS SIMULATION': 'SIMULACIÓN DEL CLIMA',
+      'Density: {density} kg/m³': 'Densidad: {density} kg/m³',
+      'Wind speed:': 'Velocidad del viento:',
+      'Wind direction from:': 'Dirección del viento:',
+      'Wind gusts (+35% turbulence)': 'Ráfagas (+35 % turbulencia)',
+      'Hide CdA physics parameters': 'Ocultar parámetros CdA',
+      'Advanced body aerodynamics & CdA': 'Aerodinámica avanzada y CdA',
+      'RUNNER AERO PROFILE (CdA)': 'PERFIL AERO (CdA)',
+      'Runner weight:': 'Peso del corredor:',
+      'DRAFTING TACTICS (DRAFTING EFFECT)': 'TÁCTICA DE REBUFO',
+      'PACK SAVINGS': 'AHORRO EN GRUPO',
+      'Running 1 meter behind a pack reduces aerodynamic drag by 55–65%, saving roughly 3–5 seconds per kilometer into a headwind.':
+          'Correr a 1 m tras un grupo reduce la resistencia 55–65 % y ahorra 3–5 s/km contra el viento.',
+      'KILOMETER-BY-KILOMETER AERO TIMELINE': 'CRONOGRAMA AERO POR KM',
+      'Heading: {deg}° • Headwind: {wind} m/s':
+          'Rumbo: {deg}° • Viento: {wind} m/s',
+      'ALL CHANNELS STABLE - NO ANOMALIES':
+          'TODOS LOS CANALES ESTABLES – SIN ANOMALÍAS',
+      'sweat sensor': 'sensor de sudor',
+      'glucose sensor': 'sensor de glucosa',
+      'muscle oxygen sensor': 'sensor de oxígeno muscular',
+      'Demo mode: {sensor} — simulated data, no device connected.':
+          'Modo demo: {sensor} — datos simulados, ningún dispositivo conectado.',
+      'SYSTEM DELTA DETECTED: Optical Garmin sensor shows 18 ms HRV lag vs. Polar ECG strap. Optical noise filtered.':
+          'DIFERENCIA DETECTADA: El sensor óptico Garmin muestra 18 ms de retraso VFC frente a la banda ECG Polar. Ruido filtrado.',
+      'ALL CHANNELS STABLE. Polar H10 ECG priority ensures millisecond RR-interval accuracy.':
+          'TODOS LOS CANALES ESTABLES. La prioridad ECG Polar H10 garantiza precisión en intervalos RR.',
+      'Biometric Sensor Fusion': 'Fusión biométrica de sensores',
+      'Control panel for consolidating watch and external sensor streams. Removes duplicates, filters optical noise, and fuses signals into one precise stream.':
+          'Panel para consolidar reloj y sensores externos. Elimina duplicados y filtra el ruido óptico.',
+      'FEATURE PREVIEW — all numbers on this screen are simulated. BLE pairing is not implemented yet, so nothing connects to a real sensor or reflects your body.':
+          'VISTA PREVIA — todos los valores son simulados. El emparejamiento BLE aún no está implementado.',
+      'ACTIVE DATA SOURCE CONSTELLATION': 'CONSTELACIÓN DE FUENTES DE DATOS',
+      'FUSION PRIORITY CONFIGURATION': 'CONFIGURACIÓN DE PRIORIDADES',
+      'Heart rate source': 'Fuente de pulso',
+      'Polar H10 (ECG chest strap)': 'Polar H10 (banda ECG)',
+      'Garmin Watch (Optical)': 'Reloj Garmin (óptico)',
+      'Running power (W)': 'Potencia de carrera (W)',
+      'Garmin OS (Pressure estimate)': 'Garmin OS (estimación)',
+      'Route & elevation tracking': 'Registro de ruta y altitud',
+      'BIOCHEM HARDWARE CONSOLIDATION (BLE)':
+          'CONSOLIDACIÓN HARDWARE BIOQUÍMICO (BLE)',
+      'Simulating pairing: {sensor}…': 'Simulando emparejamiento: {sensor}…',
+      'Na+ electrolytes & sweat rate': 'Electrolitos Na+ y tasa de sudor',
+      'Continuous glucose monitoring (CGM)':
+          'Monitoreo continuo de glucosa (CGM)',
+      'Muscle oxygen saturation (SmO2)':
+          'Saturación de oxígeno muscular (SmO2)',
+      'SIMULATED PHYSIOLOGICAL TELEMETRY': 'TELEMETRÍA FISIOLÓGICA SIMULADA',
+      'Sweat loss (simulated)': 'Pérdida de sudor (simulada)',
+      'Na+ concentration: {value} mg/l': 'Concentración Na+: {value} mg/l',
+      'Glucose (simulated)': 'Glucosa (simulada)',
+      'Sample curve, not your glucose': 'Curva de ejemplo, no tu glucosa',
+      'Muscle oxygen SmO2 (simulated)': 'Oxígeno muscular SmO2 (simulado)',
+      'Muscle oxygen flow stable': 'Flujo de oxígeno muscular estable',
+      'RUNNING ANOMALY SIMULATION': 'SIMULACIÓN DE ANOMALÍA',
+      'Running anomaly simulation': 'Simulación de anomalía',
+      'AI BIOMETRIC FIDELITY REVIEW': 'REVISIÓN IA DE FIDELIDAD BIOMÉTRICA',
+      'Example scenario: an ECG chest strap paired with a footpod yields the most accurate RR intervals and running power. This shows expected stream quality once paired.':
+          'Escenario de ejemplo: una banda ECG junto con un sensor de pie ofrece los intervalos RR y potencia más precisos.',
+      'Example scenario: an optical wrist sensor introduces noticeable error in high-frequency HRV from motion artifacts. External sensors improve accuracy once pairing is implemented.':
+          'Escenario de ejemplo: un sensor óptico de muñeca añade error en la VFC por movimiento. Los sensores externos mejoran la precisión.',
+      'DISCONNECTED': 'DESCONECTADO',
+      'Your cells excelled this week! Mitochondrial respiration ran at full capacity and Zone 2 lipid oxidation dominated as your energy substrate, building a rock-solid endurance base.':
+          '¡Tus células brillaron esta semana! La respiración mitocondrial y la zona 2 construyeron una base sólida.',
+      'A week of pure fire! Muscle oxygenation SmO2 dipped into anaerobic depletion during intervals, building raw muscular power and lactate tolerance.':
+          '¡Semana de fuego! La oxigenación muscular bajó en intervalos, mejorando potencia y tolerancia al lactato.',
+      'Masterful balance and deep recovery. Focused coherent HRV breathing and active recovery kept your HPA stress axis balanced and your nervous system calm.':
+          'Equilibrio magistral y recuperación profunda. La respiración coherente mantuvo tu sistema nervioso en calma.',
+      'Total command over clan territories! You captured 14 new city districts, won AR geolocation battles, and scored record guild points.':
+          '¡Dominio total de los territorios! Capturaste 14 distritos nuevos y sumaste puntos récord para el gremio.',
+      'Weekly Bio-Aura': 'Bio-aura semanal',
+      'Generate a visual summary of your weekly physiological identity. Your glowing plasma bio-aura is built to stand out on social feeds.':
+          'Genera un resumen visual de tu identidad fisiológica semanal. Tu bio-aura de plasma destacará en redes sociales.',
+      'EXPORTING BIO-AURA: {percent}%': 'EXPORTANDO BIO-AURA: {percent}%',
+      'Aura saved for Instagram!': '¡Aura guardada para Instagram!',
+      'PULSING PLASMA AURA (WRAPPED STYLE)':
+          'AURA DE PLASMA PULSANTE (ESTILO WRAPPED)',
+      'WEEKLY PHYSIOLOGICAL IDENTITY:': 'IDENTIDAD FISIOLÓGICA SEMANAL:',
+      'BEAST': 'BESTIA',
+      'STORM': 'TORMENTA',
+      'FLOW': 'FLUJO',
+      'SOVEREIGN': 'SOBERANO',
+      'WEEKLY AURA SUMMARY': 'RESUMEN SEMANAL DEL AURA',
+      'PLASMA PULSE SPEED': 'VELOCIDAD DE PULSO DE PLASMA',
+      'AURA GLOW INTENSITY': 'INTENSIDAD DEL BRILLO',
+      'VIRAL WATERMARK & REFERRAL QR': 'MARCA DE AGUA Y QR',
+      'SHARE BIO-AURA TO INSTAGRAM STORIES': 'COMPARTIR BIO-AURA EN INSTAGRAM',
+      'Thanks for sharing on social feeds. Your cells received an energy boost!':
+          '¡Gracias por compartir! Tus células recibieron un impulso de energía.',
+      'CLOSE MATRIX': 'CERRAR MATRIZ',
       'Expand sheet': 'Expandir panel',
       'Collapse sheet': 'Contraer panel',
       'Close sheet': 'Cerrar panel',

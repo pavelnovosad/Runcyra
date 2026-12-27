@@ -119,15 +119,15 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
   String _statusLabel(TrainingLoadStatus status) {
     switch (status) {
       case TrainingLoadStatus.unknown:
-        return 'ZATÍM MÁLO DAT';
+        return 'NOT ENOUGH DATA YET'.tr();
       case TrainingLoadStatus.undertraining:
-        return 'PODTRÉNOVÁNÍ';
+        return 'UNDERTRAINING'.tr();
       case TrainingLoadStatus.optimal:
-        return 'SWEET SPOT (IDEÁLNÍ)';
+        return 'SWEET SPOT (OPTIMAL)'.tr();
       case TrainingLoadStatus.overreaching:
-        return 'ZVÝŠENÉ RIZIKO ZRANĚNÍ';
+        return 'ELEVATED INJURY RISK'.tr();
       case TrainingLoadStatus.danger:
-        return 'DANGER ZONE (EXTRÉMNÍ RIZIKO)';
+        return 'DANGER ZONE (HIGH RISK)'.tr();
     }
   }
 
@@ -148,15 +148,15 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
   String _sourceLabel(TrainingLoadSource? source) {
     switch (source) {
       case TrainingLoadSource.power:
-        return 'z výkonu (W)';
+        return 'from power (W)'.tr();
       case TrainingLoadSource.heartRate:
-        return 'z tepové frekvence';
+        return 'from heart rate'.tr();
       case TrainingLoadSource.perceivedEffort:
-        return 'z pocitové námahy (RPE)';
+        return 'from perceived effort (RPE)'.tr();
       case TrainingLoadSource.paceZone:
-        return 'z tempových zón';
+        return 'from pace zones'.tr();
       case null:
-        return 'bez dat';
+        return 'no data'.tr();
     }
   }
 
@@ -363,14 +363,24 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            const Text(
-              'CTL, ATL a ACWR se počítají z tvých tréninků. Dokud žádné nemáš zaznamenané, tahle obrazovka ti nemá co říct — a nebude si nic vymýšlet.',
-              style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+            Text(
+              'CTL, ATL, and ACWR are calculated from your workouts. Until you log sessions, this screen has nothing to model — and will not make up numbers.'
+                  .tr(),
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 12,
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Zaznamenej trénink, importuj GPX/FIT/TCX nebo připoj Stravu. První křivky dávají smysl zhruba po 4 týdnech pravidelného logování.',
-              style: TextStyle(color: _textMuted, fontSize: 11, height: 1.45),
+            Text(
+              'Log a workout, import GPX/FIT/TCX, or connect Strava. Meaningful curves appear after about 4 weeks of regular logging.'
+                  .tr(),
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 11,
+                height: 1.45,
+              ),
             ),
           ],
         ),
@@ -406,8 +416,17 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
           const SizedBox(height: 10),
           Text(
             missingDays > 0
-                ? 'Máš ${snapshot.historyDays} dní historie a ${snapshot.sessionCount} tréninků. CTL je 42denní klouzavý průměr, takže zatím ukazuje méně, než jaká je tvoje skutečná kondice. Ještě zhruba $missingDays dní pravidelného logování a čísla začnou sedět.'
-                : 'Máš ${snapshot.historyDays} dní historie, ale zatím jen ${snapshot.sessionCount} tréninků. Pro spolehlivé CTL/ATL potřebuješ hustší záznam — ideálně alespoň 8 tréninků za měsíc.',
+                ? 'You have {days} days of history and {sessions} workouts. CTL is a 42-day rolling average, so it currently underestimates your true fitness. About {missing} more days of consistent logging will stabilize the curve.'
+                      .trWith({
+                        'days': '${snapshot.historyDays}',
+                        'sessions': '${snapshot.sessionCount}',
+                        'missing': '$missingDays',
+                      })
+                : 'You have {days} days of history, but only {sessions} workouts so far. Reliable CTL/ATL needs denser logs — ideally at least 8 workouts per month.'
+                      .trWith({
+                        'days': '${snapshot.historyDays}',
+                        'sessions': '${snapshot.sessionCount}',
+                      }),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 11,
@@ -504,7 +523,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 VisualGlyphShape.diamond,
               ),
               Text(
-                'posledních ${snapshot.days.length} dní',
+                'last {days} days'.trWith({'days': '${snapshot.days.length}'}),
                 style: const TextStyle(color: _textMuted, fontSize: 9),
               ),
             ],
@@ -591,10 +610,22 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
               if (projection != null) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'Zítra by ses dostal na CTL ${projection.ctl.toStringAsFixed(1)}, '
-                  'ATL ${projection.atl.toStringAsFixed(1)}, '
-                  'formu ${projection.tsb >= 0 ? '+' : ''}${projection.tsb.toStringAsFixed(1)}'
-                  '${snapshot.isAcwrReliable ? ' a ACWR ${projection.acwr.toStringAsFixed(2)}' : ''}.',
+                  snapshot.isAcwrReliable
+                      ? 'Tomorrow you would reach CTL {ctl}, ATL {atl}, form {tsb}, and ACWR {acwr}.'
+                            .trWith({
+                              'ctl': projection.ctl.toStringAsFixed(1),
+                              'atl': projection.atl.toStringAsFixed(1),
+                              'tsb':
+                                  '${projection.tsb >= 0 ? '+' : ''}${projection.tsb.toStringAsFixed(1)}',
+                              'acwr': projection.acwr.toStringAsFixed(2),
+                            })
+                      : 'Tomorrow you would reach CTL {ctl}, ATL {atl}, and form {tsb}.'
+                            .trWith({
+                              'ctl': projection.ctl.toStringAsFixed(1),
+                              'atl': projection.atl.toStringAsFixed(1),
+                              'tsb':
+                                  '${projection.tsb >= 0 ? '+' : ''}${projection.tsb.toStringAsFixed(1)}',
+                            }),
                   style: const TextStyle(
                     color: _textMuted,
                     fontSize: 11,
@@ -603,7 +634,9 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Tvůj průměr za posledních 7 dní je ${snapshot.acuteDailyAverage.toStringAsFixed(0)} TSS/den.',
+                  'Your 7-day average is {avg} TSS/day.'.trWith({
+                    'avg': snapshot.acuteDailyAverage.toStringAsFixed(0),
+                  }),
                   style: const TextStyle(color: _textMuted, fontSize: 10),
                 ),
               ],
@@ -624,7 +657,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
               child: _buildMetricCard(
                 label: 'FITNESS (CTL)'.tr(),
                 value: '${snapshot.ctl.toStringAsFixed(1)} TSS/d',
-                caption: 'Dlouhodobý fitness st.',
+                caption: 'Long-term fitness baseline'.tr(),
                 captionColor: _neonCyan,
               ),
             ),
@@ -633,7 +666,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
               child: _buildMetricCard(
                 label: 'FATIGUE (ATL)'.tr(),
                 value: '${snapshot.atl.toStringAsFixed(1)} TSS/d',
-                caption: 'Krátkodobé přetížení',
+                caption: 'Short-term load'.tr(),
                 captionColor: _neonPink,
               ),
             ),
@@ -649,9 +682,13 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 valueColor: tsb >= 5.0 && tsb <= 25.0
                     ? _neonCyan
                     : (tsb < -15.0 ? _neonPink : _neonGold),
-                caption: tsb >= 5.0 && tsb <= 25.0
-                    ? 'Superkompenzační zóna'
-                    : (tsb < -15.0 ? 'Aktivní únava' : 'Udržovací fáze'),
+                caption:
+                    (tsb >= 5.0 && tsb <= 25.0
+                            ? 'Supercompensation zone'
+                            : (tsb < -15.0
+                                  ? 'Active fatigue'
+                                  : 'Maintenance phase'))
+                        .tr(),
                 captionColor: _neonGold,
               ),
             ),
@@ -662,9 +699,11 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 value: snapshot.isAcwrReliable
                     ? snapshot.acwr.toStringAsFixed(2)
                     : '—',
-                caption: snapshot.isAcwrReliable
-                    ? 'Rizikový index přetížení'
-                    : 'Potřebuje 4 týdny dat',
+                caption:
+                    (snapshot.isAcwrReliable
+                            ? 'Overload risk index'
+                            : 'Needs 4 weeks of data')
+                        .tr(),
                 captionColor: _neonCyan,
               ),
             ),
@@ -755,45 +794,67 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
     final projection = _projection;
 
     if (!snapshot.isAcwrReliable) {
-      return 'Zatím nemáš dost souvislé historie na to, aby mělo smysl mluvit o riziku přetížení. '
-          'Aktuálně vidím ${snapshot.sessionCount} tréninků za ${snapshot.historyDays} dní a '
-          '${snapshot.activeDaysLast28} aktivních dní za poslední 4 týdny. '
-          'Kondice (CTL ${snapshot.ctl.toStringAsFixed(1)}) i únava (ATL ${snapshot.atl.toStringAsFixed(1)}) '
-          'se počítají správně, ale ACWR bude vypovídající až po čtyřech týdnech pravidelného záznamu.';
+      return 'You do not have enough continuous history yet to assess overload risk. Currently seeing {sessions} workouts over {days} days ({active} active days in the last 4 weeks). Fitness (CTL {ctl}) and fatigue (ATL {atl}) are tracked, while ACWR becomes reliable after 4 weeks of consistent logs.'
+          .trWith({
+            'sessions': '${snapshot.sessionCount}',
+            'days': '${snapshot.historyDays}',
+            'active': '${snapshot.activeDaysLast28}',
+            'ctl': snapshot.ctl.toStringAsFixed(1),
+            'atl': snapshot.atl.toStringAsFixed(1),
+          });
     }
 
     if (snapshot.status == TrainingLoadStatus.danger) {
-      return 'VAROVÁNÍ: ACWR ${snapshot.acwr.toStringAsFixed(2)} znamená, že poslední týden '
-          '(${snapshot.acuteDailyAverage.toStringAsFixed(0)} TSS/den) výrazně přerostl tvůj měsíční základ '
-          '(${snapshot.chronicDailyAverage.toStringAsFixed(0)} TSS/den). To je pásmo, kde podle Gabbettových dat '
-          'stoupá riziko únavových zranění. Plánovaných $planned TSS by ratio '
-          '${projection != null ? 'posunulo na ${projection.acwr.toStringAsFixed(2)}' : 'ještě zvýšilo'}. '
-          'Rozumnější je zítra zůstat pod ${(snapshot.chronicDailyAverage * 0.8).toStringAsFixed(0)} TSS.';
+      final projectedNote = projection != null
+          ? 'push it to {acwr}'.trWith({
+              'acwr': projection.acwr.toStringAsFixed(2),
+            })
+          : 'push it even higher'.tr();
+      return 'WARNING: ACWR {acwr} means the past week ({acute} TSS/day) significantly outpaced your monthly base ({chronic} TSS/day), raising fatigue injury risk. Planning {planned} TSS would {note}. Staying below {safe} TSS tomorrow is safer.'
+          .trWith({
+            'acwr': snapshot.acwr.toStringAsFixed(2),
+            'acute': snapshot.acuteDailyAverage.toStringAsFixed(0),
+            'chronic': snapshot.chronicDailyAverage.toStringAsFixed(0),
+            'planned': planned,
+            'note': projectedNote,
+            'safe': (snapshot.chronicDailyAverage * 0.8).toStringAsFixed(0),
+          });
     }
 
     if (snapshot.status == TrainingLoadStatus.overreaching) {
-      return 'ACWR ${snapshot.acwr.toStringAsFixed(2)} je nad sweet spotem. Rampa je zatím zvládnutelná, '
-          'ale další tvrdý den ji utáhne. Drž zítřek pod ${snapshot.chronicDailyAverage.toStringAsFixed(0)} TSS '
-          'a nech ATL (${snapshot.atl.toStringAsFixed(1)}) klesnout k CTL (${snapshot.ctl.toStringAsFixed(1)}).';
+      return 'ACWR {acwr} is above the sweet spot. The ramp is still manageable, but another hard day tightens it. Keep tomorrow below {chronic} TSS and let ATL ({atl}) settle toward CTL ({ctl}).'
+          .trWith({
+            'acwr': snapshot.acwr.toStringAsFixed(2),
+            'chronic': snapshot.chronicDailyAverage.toStringAsFixed(0),
+            'atl': snapshot.atl.toStringAsFixed(1),
+            'ctl': snapshot.ctl.toStringAsFixed(1),
+          });
     }
 
     if (tsb >= 5.0 && tsb <= 25.0) {
-      return 'Forma ${tsb >= 0 ? '+' : ''}${tsb.toStringAsFixed(1)} TSS při CTL ${snapshot.ctl.toStringAsFixed(1)} '
-          'znamená, že jsi vstřebal předchozí zátěž a únava klesla pod kondici. '
-          'Tohle je okno, kdy dává smysl závodit nebo testovat osobní maximum. '
-          'Udrž lehkou aktivaci, ať neztratíš ostrost.';
+      return 'Form {tsb} TSS at CTL {ctl} means you absorbed prior load and fatigue dropped below fitness. This is a strong window to race or test a PR — keep light activation so sharpness stays high.'
+          .trWith({
+            'tsb': '${tsb >= 0 ? '+' : ''}${tsb.toStringAsFixed(1)}',
+            'ctl': snapshot.ctl.toStringAsFixed(1),
+          });
     }
 
     if (snapshot.status == TrainingLoadStatus.undertraining) {
-      return 'ACWR ${snapshot.acwr.toStringAsFixed(2)} znamená, že poslední týden byl výrazně lehčí než tvůj měsíční základ. '
-          'Pokud to není záměrný deload nebo taper, kondice (CTL ${snapshot.ctl.toStringAsFixed(1)}) začne klesat. '
-          'Návrat kolem ${snapshot.chronicDailyAverage.toStringAsFixed(0)} TSS/den udrží základ bez rizika.';
+      return 'ACWR {acwr} means the past week was noticeably lighter than your monthly base. Unless this is a planned deload or taper, CTL ({ctl}) will start declining. Returning near {chronic} TSS/day maintains your base safely.'
+          .trWith({
+            'acwr': snapshot.acwr.toStringAsFixed(2),
+            'ctl': snapshot.ctl.toStringAsFixed(1),
+            'chronic': snapshot.chronicDailyAverage.toStringAsFixed(0),
+          });
     }
 
-    return 'Zátěž je vstřebaná: ACWR ${snapshot.acwr.toStringAsFixed(2)} v sweet spotu, '
-        'CTL ${snapshot.ctl.toStringAsFixed(1)}, ATL ${snapshot.atl.toStringAsFixed(1)}, '
-        'forma ${tsb >= 0 ? '+' : ''}${tsb.toStringAsFixed(1)}. Záporná forma při stabilním ACWR je '
-        'fyziologicky v pořádku — je to cena za rozvoj. Pokračuj v bloku a hlídej spánek a doplnění glykogenu.';
+    return 'Load is absorbed: ACWR {acwr} in sweet spot, CTL {ctl}, ATL {atl}, form {tsb}. Slightly negative form with stable ACWR is normal during a build block — protect sleep and glycogen recovery.'
+        .trWith({
+          'acwr': snapshot.acwr.toStringAsFixed(2),
+          'ctl': snapshot.ctl.toStringAsFixed(1),
+          'atl': snapshot.atl.toStringAsFixed(1),
+          'tsb': '${tsb >= 0 ? '+' : ''}${tsb.toStringAsFixed(1)}',
+        });
   }
 
   Widget _buildDataQualityCard(TrainingLoadSnapshot snapshot) {
@@ -801,9 +862,9 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'ODKUD ČÍSLA POCHÁZEJÍ',
-            style: TextStyle(
+          Text(
+            'WHERE THESE NUMBERS COME FROM'.tr(),
+            style: const TextStyle(
               color: _textMuted,
               fontSize: 9,
               fontWeight: FontWeight.bold,
@@ -812,8 +873,13 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '${snapshot.sessionCount} tréninků · ${snapshot.historyDays} dní historie · '
-            '${snapshot.activeDaysLast28}/28 aktivních dní · zátěž převážně ${_sourceLabel(snapshot.dominantSource)}',
+            '{sessions} workouts · {days} days history · {active}/28 active days · load mainly {source}'
+                .trWith({
+                  'sessions': '${snapshot.sessionCount}',
+                  'days': '${snapshot.historyDays}',
+                  'active': '${snapshot.activeDaysLast28}',
+                  'source': _sourceLabel(snapshot.dominantSource),
+                }),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 10,
@@ -823,10 +889,14 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
           if (snapshot.dominantSource == TrainingLoadSource.perceivedEffort ||
               snapshot.dominantSource == TrainingLoadSource.paceZone) ...[
             const SizedBox(height: 8),
-            const Text(
-              'Bez tepové frekvence se zátěž odhaduje z pocitové námahy — je to použitelné, ale hrubší. '
-              'Připojení hrudního pásu nebo hodinek čísla výrazně zpřesní.',
-              style: TextStyle(color: _textMuted, fontSize: 10, height: 1.4),
+            Text(
+              'Without heart rate, load is estimated from perceived effort — useful, but coarser. Connecting a chest strap or watch significantly improves accuracy.'
+                  .tr(),
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 10,
+                height: 1.4,
+              ),
             ),
           ],
         ],

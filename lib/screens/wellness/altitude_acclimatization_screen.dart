@@ -53,9 +53,9 @@ class _AltitudeAcclimatizationScreenState
 
   // Historical Altitude Journal (Item 17)
   final List<Map<String, dynamic>> _altitudeHistory = [
-    {'date': 'Včera', 'altitude': 1200.0, 'spo2': 97.0, 'duration': 45},
-    {'date': 'Před 3 dny', 'altitude': 1800.0, 'spo2': 94.0, 'duration': 60},
-    {'date': 'Před týdnem', 'altitude': 2400.0, 'spo2': 91.0, 'duration': 30},
+    {'date': 'Yesterday', 'altitude': 1200.0, 'spo2': 97.0, 'duration': 45},
+    {'date': '3 days ago', 'altitude': 1800.0, 'spo2': 94.0, 'duration': 60},
+    {'date': '1 week ago', 'altitude': 2400.0, 'spo2': 91.0, 'duration': 30},
   ];
 
   // Particles for altitude simulation
@@ -175,7 +175,7 @@ class _AltitudeAcclimatizationScreenState
       final double currentSpo2 = _spo2Percent.roundToDouble();
 
       _altitudeHistory.insert(0, {
-        'date': 'Právě teď',
+        'date': 'Just now',
         'altitude': currentAlt,
         'spo2': currentSpo2,
         'duration': (30 + math.Random().nextInt(60)),
@@ -189,7 +189,9 @@ class _AltitudeAcclimatizationScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '🏔️ Trénink ve výšce ${_altitudeMeters.toStringAsFixed(0)}m zaznamenán do deníku!',
+          '🏔️ Workout at {altitude} m logged!'.trWith({
+            'altitude': _altitudeMeters.toStringAsFixed(0),
+          }),
         ),
         backgroundColor: _neonCyan,
       ),
@@ -228,9 +230,9 @@ class _AltitudeAcclimatizationScreenState
       title: Semantics(
         header: true,
         headingLevel: 1,
-        child: const Text(
-          'Výškový Trénink & Hypoxie',
-          style: TextStyle(
+        child: Text(
+          'Altitude Training & Hypoxia'.tr(),
+          style: const TextStyle(
             color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
             fontSize: 20,
@@ -257,9 +259,14 @@ class _AltitudeAcclimatizationScreenState
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Simulátor vlivu nadmořské výšky na saturaci kyslíkem a tvorbu erythropoetinu (EPO). Optimalizujte vysokohorskou adaptaci a propočítejte kompenzační tempo.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              Text(
+                'Simulate how altitude affects oxygen saturation and erythropoietin (EPO) production. Optimize high-altitude adaptation and calculate compensating pace.'
+                    .tr(),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -362,9 +369,9 @@ class _AltitudeAcclimatizationScreenState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'NADMOŘSKÁ VÝŠKA (M.N.M.)',
-                            style: TextStyle(
+                          Text(
+                            'ALTITUDE (M ABOVE SEA LEVEL)'.tr(),
+                            style: const TextStyle(
                               color: _textWhite,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -403,16 +410,18 @@ class _AltitudeAcclimatizationScreenState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'DNY STRÁVENÉ VE VÝŠCE (AKLIMATIZACE)',
-                            style: TextStyle(
+                          Text(
+                            'DAYS AT ALTITUDE (ACCLIMATIZATION)'.tr(),
+                            style: const TextStyle(
                               color: _textWhite,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
-                            '${_acclimatizationDays.toStringAsFixed(0)} dní',
+                            '{days} days'.trWith({
+                              'days': _acclimatizationDays.toStringAsFixed(0),
+                            }),
                             style: const TextStyle(
                               color: _neonCyan,
                               fontSize: 13,
@@ -447,9 +456,9 @@ class _AltitudeAcclimatizationScreenState
               const SizedBox(height: 16),
 
               // NEW CARD: Pace-to-Altitude Converter (Item 13)
-              const Text(
-                'PŘEVODNÍK TEMPA (PACE-TO-ALTITUDE)',
-                style: TextStyle(
+              Text(
+                'PACE-TO-ALTITUDE CONVERTER'.tr(),
+                style: const TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -466,9 +475,9 @@ class _AltitudeAcclimatizationScreenState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'NÍŽINNÉ CÍLOVÉ TEMPO',
-                            style: TextStyle(
+                          Text(
+                            'SEA-LEVEL TARGET PACE'.tr(),
+                            style: const TextStyle(
                               color: _textWhite,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -547,9 +556,9 @@ class _AltitudeAcclimatizationScreenState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'KOMPENZAČNÍ VÝŠKOVÉ TEMPO',
-                            style: TextStyle(
+                          Text(
+                            'ADJUSTED ALTITUDE PACE'.tr(),
+                            style: const TextStyle(
                               color: _textMuted,
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -566,9 +575,10 @@ class _AltitudeAcclimatizationScreenState
                         ],
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'Korekce tempa zamezuje předčasné svalové acidóze a akumulaci laktátu v hypoxickém prostředí.',
-                        style: TextStyle(
+                      Text(
+                        'Pace adjustment prevents premature muscle acidosis and lactate accumulation in hypoxic conditions.'
+                            .tr(),
+                        style: const TextStyle(
                           color: _textMuted,
                           fontSize: 8,
                           height: 1.3,
@@ -581,9 +591,9 @@ class _AltitudeAcclimatizationScreenState
               const SizedBox(height: 16),
 
               // NEW CARD: AMS Hypoxia Alarm Scanner & Mitochondrial Index (Item 15, 16)
-              const Text(
-                'HYPOXICKÁ TELEMETRIE A DETEKCE HOR ZRANĚNÍ',
-                style: TextStyle(
+              Text(
+                'HYPOXIC TELEMETRY & ILLNESS DETECTION'.tr(),
+                style: const TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -594,37 +604,47 @@ class _AltitudeAcclimatizationScreenState
               _buildGlassmorphicCard(
                 child: ValueListenableBuilder<int>(
                   valueListenable: _controlsTick,
-                  builder: (context, _, _) => Column(
-                    children: [
-                      _buildMetricRow(
-                        title: 'Mitochondriální výškový index',
-                        value: '${_mitochondrialAltIndex.toStringAsFixed(0)} %',
-                        color: _mitochondrialAltIndex > 80.0
-                            ? _neonCyan
-                            : _neonPink,
-                        subtitle:
-                            'Buněčná efektivita přenosu kyslíku v hypoxii',
-                      ),
-                      const Divider(color: Colors.white10),
-                      // Item 15: AMS Alarm
-                      _buildMetricRow(
-                        title: 'Riziko akutní horské nemoci (AMS)',
-                        value: _altitudeMeters < 2000.0
-                            ? 'BEZPEČNÉ (NÍZKÉ)'
-                            : '${_amsRiskScore.toStringAsFixed(0)}% (${_amsRiskScore > 40.0 ? "POZOR" : "OPTIMÁLNÍ"})',
-                        color: _amsRiskScore > 40.0 ? _neonPink : _neonCyan,
-                        subtitle:
-                            'Varování před horskou nemocí na základě SpO2 a HRV',
-                      ),
-                      const Divider(color: Colors.white10),
-                      _buildMetricRow(
-                        title: 'Saturace kyslíku (SpO2)',
-                        value: '${_spo2Percent.toStringAsFixed(0)} %',
-                        color: _spo2Percent > 92.0 ? _neonCyan : _neonPink,
-                        subtitle: 'Aktuální nasycení krevního hemoglobinu',
-                      ),
-                    ],
-                  ),
+                  builder: (context, _, _) {
+                    final amsStatus =
+                        (_amsRiskScore > 40.0 ? 'CAUTION' : 'OPTIMAL').tr();
+                    return Column(
+                      children: [
+                        _buildMetricRow(
+                          title: 'Mitochondrial altitude index'.tr(),
+                          value:
+                              '${_mitochondrialAltIndex.toStringAsFixed(0)} %',
+                          color: _mitochondrialAltIndex > 80.0
+                              ? _neonCyan
+                              : _neonPink,
+                          subtitle:
+                              'Cellular oxygen transport efficiency in hypoxia'
+                                  .tr(),
+                        ),
+                        const Divider(color: Colors.white10),
+                        // Item 15: AMS Alarm
+                        _buildMetricRow(
+                          title: 'Acute mountain sickness (AMS) risk'.tr(),
+                          value: _altitudeMeters < 2000.0
+                              ? 'SAFE (LOW)'.tr()
+                              : '{score}% ({status})'.trWith({
+                                  'score': _amsRiskScore.toStringAsFixed(0),
+                                  'status': amsStatus,
+                                }),
+                          color: _amsRiskScore > 40.0 ? _neonPink : _neonCyan,
+                          subtitle:
+                              'Altitude sickness warning based on SpO2 and HRV'
+                                  .tr(),
+                        ),
+                        const Divider(color: Colors.white10),
+                        _buildMetricRow(
+                          title: 'Oxygen saturation (SpO2)'.tr(),
+                          value: '${_spo2Percent.toStringAsFixed(0)} %',
+                          color: _spo2Percent > 92.0 ? _neonCyan : _neonPink,
+                          subtitle: 'Current blood hemoglobin saturation'.tr(),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 16),
@@ -638,12 +658,16 @@ class _AltitudeAcclimatizationScreenState
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
-                          children: const [
-                            Icon(Icons.air_rounded, color: _neonCyan, size: 18),
-                            SizedBox(width: 8),
+                          children: [
+                            const Icon(
+                              Icons.air_rounded,
+                              color: _neonCyan,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
                             Text(
-                              'HYPOXICKÉ DECHOVÉ CVIČENÍ',
-                              style: TextStyle(
+                              'HYPOXIC BREATHING EXERCISE'.tr(),
+                              style: const TextStyle(
                                 color: _textWhite,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -654,7 +678,7 @@ class _AltitudeAcclimatizationScreenState
                         TextButton(
                           onPressed: _toggleBreathingGuide,
                           child: Text(
-                            _breathingGuideActive ? 'ZASTAVIT' : 'SPUSTIT',
+                            (_breathingGuideActive ? 'STOP' : 'START').tr(),
                             style: TextStyle(
                               color: _breathingGuideActive
                                   ? _neonPink
@@ -667,9 +691,10 @@ class _AltitudeAcclimatizationScreenState
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Speciální dechové cvičení (poměr nádechu, zádrže a výdechu 4-2-4) napomáhá zklidnění CNS a urychluje tvorbu erythropoetinu.',
-                      style: TextStyle(
+                    Text(
+                      'Guided breathing (4-2-4 inhale, hold, exhale ratio) calms the CNS and supports erythropoietin production.'
+                          .tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 9,
                         height: 1.4,
@@ -702,9 +727,12 @@ class _AltitudeAcclimatizationScreenState
                             ),
                             alignment: Alignment.center,
                             child: Text(
-                              _breathCounter < 4
-                                  ? 'NÁDECH'
-                                  : (_breathCounter < 6 ? 'HOLD' : 'VÝDECH'),
+                              (_breathCounter < 4
+                                      ? 'INHALE'
+                                      : (_breathCounter < 6
+                                            ? 'HOLD'
+                                            : 'EXHALE'))
+                                  .tr(),
                               style: TextStyle(
                                 color: _breathCounter < 4
                                     ? _neonCyan
@@ -762,7 +790,9 @@ class _AltitudeAcclimatizationScreenState
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'DECHY: ${_respirationRateBpm.toStringAsFixed(0)} / min',
+                            'BREATHS: {rate} / min'.trWith({
+                              'rate': _respirationRateBpm.toStringAsFixed(0),
+                            }),
                             style: TextStyle(
                               color: _hyperventilationDetected
                                   ? _neonPink
@@ -775,9 +805,10 @@ class _AltitudeAcclimatizationScreenState
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Zadejte svou aktuální dechovou frekvenci při tréninku. Rychlé mělké dýchání (hyperventilace) v hypoxii vede k alkalóze a křečím.',
-                      style: TextStyle(
+                    Text(
+                      'Enter your current breathing rate during training. Rapid shallow breathing (hyperventilation) in hypoxia can lead to alkalosis and cramps.'
+                          .tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 9,
                         height: 1.4,
@@ -825,17 +856,18 @@ class _AltitudeAcclimatizationScreenState
                                 ),
                               ),
                               child: Row(
-                                children: const [
-                                  Icon(
+                                children: [
+                                  const Icon(
                                     Icons.warning_amber_rounded,
                                     color: _neonPink,
                                     size: 18,
                                   ),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      '⚠️ ALARM HYPERVENTILACE! Vaše dechová frekvence je kritická. Svaly nedostávají dostatek CO2 pro uvolnění kyslíku z hemoglobinu (Bohrův efekt). Okamžitě zkraťte krok a dýchejte zhluboka do břicha!',
-                                      style: TextStyle(
+                                      '⚠️ HYPERVENTILATION ALARM! Your breathing rate is critical. Muscles lack sufficient CO2 to release oxygen from hemoglobin (Bohr effect). Shorten your stride immediately and breathe deeply into your belly!'
+                                          .tr(),
+                                      style: const TextStyle(
                                         color: _textWhite,
                                         fontSize: 8.5,
                                         height: 1.3,
@@ -862,9 +894,9 @@ class _AltitudeAcclimatizationScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'PARCIÁLNÍ TLAK O2',
-                            style: TextStyle(
+                          Text(
+                            'O2 PARTIAL PRESSURE'.tr(),
+                            style: const TextStyle(
                               color: _textMuted,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
@@ -880,9 +912,12 @@ class _AltitudeAcclimatizationScreenState
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Tlak kyslíku PO2',
-                            style: TextStyle(color: _neonCyan, fontSize: 8),
+                          Text(
+                            'Oxygen pressure PO2'.tr(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 8,
+                            ),
                           ),
                         ],
                       ),
@@ -912,9 +947,12 @@ class _AltitudeAcclimatizationScreenState
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Tvorba červených krvinek',
-                            style: TextStyle(color: _neonPurple, fontSize: 8),
+                          Text(
+                            'Red blood cell production'.tr(),
+                            style: const TextStyle(
+                              color: _neonPurple,
+                              fontSize: 8,
+                            ),
                           ),
                         ],
                       ),
@@ -951,9 +989,12 @@ class _AltitudeAcclimatizationScreenState
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Výškový úbytek výkonu',
-                            style: TextStyle(color: _neonGold, fontSize: 8),
+                          Text(
+                            'Altitude performance drop'.tr(),
+                            style: const TextStyle(
+                              color: _neonGold,
+                              fontSize: 8,
+                            ),
                           ),
                         ],
                       ),
@@ -995,10 +1036,10 @@ class _AltitudeAcclimatizationScreenState
               ),
               const SizedBox(height: 16),
 
-              // NEW CARD: Příprava na vysokohorský závod (Item 18)
-              const Text(
-                'METODICKÁ PŘÍPRAVA NA VÝŠKOVÝ ZÁVOD',
-                style: TextStyle(
+              // NEW CARD: High-altitude race preparation (Item 18)
+              Text(
+                'ALTITUDE RACE PREPARATION GUIDE'.tr(),
+                style: const TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -1011,16 +1052,16 @@ class _AltitudeAcclimatizationScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.event_note_rounded,
                           color: _neonCyan,
                           size: 18,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'ADAPTAČNÍ PROTOKOL PŘED ZÁVODEM',
-                          style: TextStyle(
+                          'PRE-RACE ADAPTATION PROTOCOL'.tr(),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
@@ -1030,36 +1071,38 @@ class _AltitudeAcclimatizationScreenState
                     ),
                     const SizedBox(height: 12),
                     if (_altitudeMeters < 1800.0) ...[
-                      const Text(
-                        'Závod v nízké výšce (pod 1800m):',
-                        style: TextStyle(
+                      Text(
+                        'Low-altitude race (under 1800 m):'.tr(),
+                        style: const TextStyle(
                           color: _neonCyan,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        '• Příjezd: Stačí 2-3 dny před startem pro lehkou hydratační aklimatizaci.\n• Doporučení: Není nutná předchozí hypoxická komora.',
-                        style: TextStyle(
+                      Text(
+                        '• Arrival: 2–3 days before start is sufficient for light hydration acclimatization.\n• Recommendation: Prior hypoxic chamber sessions are not required.'
+                            .tr(),
+                        style: const TextStyle(
                           color: _textMuted,
                           fontSize: 9.5,
                           height: 1.4,
                         ),
                       ),
                     ] else ...[
-                      const Text(
-                        'Závod ve střední/vysoké výšce (nad 1800m):',
-                        style: TextStyle(
+                      Text(
+                        'Mid/high-altitude race (over 1800 m):'.tr(),
+                        style: const TextStyle(
                           color: _neonGold,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        '• Příjezd A (Optimální): Dorazte na místo 14-21 dní před startem pro plnou erythropoetinovou tvorbu a stabilizaci plazmatického objemu.\n• Příjezd B (Nouzový): Dorazte méně než 18 hodin před startem, abyste běželi dříve, než se plně projeví dehydratace a horský stres (AMS).\n• Hypoxická komora: Zařaďte 4x týdně 45 minut v hypoxickém stanu po dobu 4 týdnů před odletem.',
-                        style: TextStyle(
+                      Text(
+                        '• Arrival A (Optimal): Arrive 14–21 days before start for full EPO stimulation and plasma volume stabilization.\n• Arrival B (Express): Arrive less than 18 hours before start to race before dehydration and AMS peak.\n• Hypoxic tent: Schedule 4×45 min per week for 4 weeks prior to departure.'
+                            .tr(),
+                        style: const TextStyle(
                           color: _textMuted,
                           fontSize: 9.5,
                           height: 1.45,
@@ -1071,10 +1114,10 @@ class _AltitudeAcclimatizationScreenState
               ),
               const SizedBox(height: 16),
 
-              // NEW CARD: Historický výškový deník (Item 17)
-              const Text(
-                'DENÍK VÝŠKOVÝCH TRÉNINKŮ (LOG)',
-                style: TextStyle(
+              // NEW CARD: Altitude training log (Item 17)
+              Text(
+                'ALTITUDE TRAINING LOG'.tr(),
+                style: const TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -1114,9 +1157,9 @@ class _AltitudeAcclimatizationScreenState
                             size: 12,
                             color: _neonCyan,
                           ),
-                          label: const Text(
-                            'ZAZNAMENAT BĚH',
-                            style: TextStyle(
+                          label: Text(
+                            'LOG RUN'.tr(),
+                            style: const TextStyle(
                               color: _neonCyan,
                               fontSize: 8,
                               fontWeight: FontWeight.bold,
@@ -1146,7 +1189,7 @@ class _AltitudeAcclimatizationScreenState
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    log['date'] as String,
+                                    (log['date'] as String).tr(),
                                     style: const TextStyle(
                                       color: _textWhite,
                                       fontSize: 9,
@@ -1155,7 +1198,9 @@ class _AltitudeAcclimatizationScreenState
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Doba trvání: ${log['duration']} minut',
+                                    'Duration: {minutes} min'.trWith({
+                                      'minutes': '${log['duration']}',
+                                    }),
                                     style: const TextStyle(
                                       color: _textMuted,
                                       fontSize: 8,
@@ -1196,9 +1241,9 @@ class _AltitudeAcclimatizationScreenState
               const SizedBox(height: 16),
 
               // NEW CARD: RPG Guild / Altitude Bonus (Item 20)
-              const Text(
-                'HERNÍ CECHOVNÍ INTEGRACE',
-                style: TextStyle(
+              Text(
+                'GUILD GAME INTEGRATION'.tr(),
+                style: const TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -1216,19 +1261,20 @@ class _AltitudeAcclimatizationScreenState
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
+                            children: [
                               Text(
-                                'VÝŠKOVÝ CECHOVNÍ BONUS (GUILD)',
-                                style: TextStyle(
+                                'ALTITUDE GUILD BONUS'.tr(),
+                                style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
-                                'Získejte extra body za tréninky realizované nad 1500 m.n.m.',
-                                style: TextStyle(
+                                'Earn extra points for workouts completed above 1500 m.'
+                                    .tr(),
+                                style: const TextStyle(
                                   color: _textMuted,
                                   fontSize: 8,
                                 ),
@@ -1246,9 +1292,10 @@ class _AltitudeAcclimatizationScreenState
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        _guildBonusClaimed
-                                            ? 'Výškový klanový bonus zaktivován! (+20% XP za kopce)'
-                                            : 'Klanový bonus zrušen.',
+                                        (_guildBonusClaimed
+                                                ? 'Altitude clan bonus activated! (+20% XP on hills)'
+                                                : 'Clan bonus removed.')
+                                            .tr(),
                                       ),
                                       backgroundColor: _neonCyan,
                                     ),
@@ -1272,7 +1319,7 @@ class _AltitudeAcclimatizationScreenState
                             ),
                           ),
                           child: Text(
-                            _guildBonusClaimed ? 'AKTIVNÍ' : 'VYBRAT',
+                            (_guildBonusClaimed ? 'ACTIVE' : 'CLAIM').tr(),
                             style: const TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.w900,
@@ -1287,22 +1334,28 @@ class _AltitudeAcclimatizationScreenState
               ),
               const SizedBox(height: 16),
 
-              // 4. Clinical high-altitude review in Czech
+              // 4. Clinical high-altitude review
               _buildGlassmorphicCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(Icons.terrain_rounded, color: _neonCyan, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'AI VYSOKOHORSKÝ TRÉNINKOVÝ ROZBOR (CZ)',
-                          style: TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                      children: [
+                        const Icon(
+                          Icons.terrain_rounded,
+                          color: _neonCyan,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'AI HIGH-ALTITUDE TRAINING ANALYSIS'.tr(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ],
@@ -1319,8 +1372,19 @@ class _AltitudeAcclimatizationScreenState
                     const SizedBox(height: 4),
                     Text(
                       _altitudeMeters > 1500.0
-                          ? 'Probíhá aktivní vysokohorská adaptace! Ve výšce ${_altitudeMeters.toStringAsFixed(0)} metrů klesl parciální tlak kyslíku PO2 na pouhých ${_partialPressureO2.toStringAsFixed(0)} mmHg (oproti 159 mmHg na úrovni moře). Tento nedostatek kyslíku (hypoxie) vyvolal masivní hormonální stimulaci erythropoetinu (EPO index: ${_epoStimulusIndex.toStringAsFixed(1)}x baseline). Tělo reaguje zahuštěním hematokritu pro zvýšení kyslíkové kapacity. Pokles VO2 max o ${_vo2MaxPenaltyPct.toStringAsFixed(1)} % je přirozený, proto doporučujeme snížit intenzitu tréninku v zónách. Ideální metodika je "Live High, Train Low" (spát ve výšce, trénovat v nížině), aby nedošlo k degradaci svalové síly.'
-                          : 'Bez výškového stresses. Parciální tlak kyslíku a saturace SpO2 (${_spo2Percent.toStringAsFixed(0)} %) jsou v optimálním fyziologickém normálu. Erythropoetinová stimulace je stabilní a odpovídá bazální produkci. Tento stav je skvělý pro rychlostní a silové tréninky bez kyslíkové penalizace VO2 max.',
+                          ? 'Active high-altitude adaptation in progress! At {altitude} m, oxygen partial pressure PO2 dropped to {po2} mmHg (vs. 159 mmHg at sea level). This hypoxia triggers strong EPO stimulation ({epo}× baseline), raising hematocrit and oxygen capacity. A {vo2}% VO2 max drop is expected, so lower zone intensity. "Live High, Train Low" keeps muscular power sharp.'
+                                .trWith({
+                                  'altitude': _altitudeMeters.toStringAsFixed(
+                                    0,
+                                  ),
+                                  'po2': _partialPressureO2.toStringAsFixed(0),
+                                  'epo': _epoStimulusIndex.toStringAsFixed(1),
+                                  'vo2': _vo2MaxPenaltyPct.toStringAsFixed(1),
+                                })
+                          : 'No altitude stress. Oxygen partial pressure and SpO2 ({spo2}%) are in the optimal physiological range with stable baseline EPO output. Ideal conditions for speed and strength sessions without VO2 max penalty.'
+                                .trWith({
+                                  'spo2': _spo2Percent.toStringAsFixed(0),
+                                }),
                       style: const TextStyle(
                         color: _textMuted,
                         fontSize: 11,

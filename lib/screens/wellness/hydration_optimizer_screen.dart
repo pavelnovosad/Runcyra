@@ -40,10 +40,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
     const Color(0xFFE5B80B), // amber
   ];
   final List<String> _urineStatusTexts = [
-    'HYDRATOVANÝ (Vynikající)',
-    'MÍRNÁ DEHYDRATACE (Doplň 200ml)',
-    'VÝRAZNÁ DEHYDRATACE (Doplň 500ml + soli)',
-    'KRITICKÁ DEHYDRATACE (Zastav trénink a pij!)',
+    'HYDRATED (Excellent)',
+    'MILD DEHYDRATION (Add 200 ml)',
+    'SIGNIFICANT DEHYDRATION (Add 500 ml + salt)',
+    'CRITICAL DEHYDRATION (Stop & drink!)',
   ];
 
   // 2. Carbo-loading Calculator State (Point 139)
@@ -56,8 +56,8 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
   double _vitaminDGeneratedIu = 800.0;
 
   // 4. RPG Alchemy Brewing State (Point 140)
-  String _selectedIngredient1 = 'Zázvor';
-  String _selectedIngredient2 = 'Kurkuma';
+  String _selectedIngredient1 = 'Ginger';
+  String _selectedIngredient2 = 'Turmeric';
   bool _potionBrewed = false;
   String _potionName = '';
 
@@ -152,15 +152,18 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
   void _brewPotion() {
     setState(() {
       _potionBrewed = true;
-      _potionName =
-          'Lektvar klanové vytrvalosti ($_selectedIngredient1 + $_selectedIngredient2)';
+      _potionName = 'Clan Endurance Potion ({a} + {b})'.trWith({
+        'a': _selectedIngredient1.tr(),
+        'b': _selectedIngredient2.tr(),
+      });
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: _neonPurple,
         content: Text(
-          '🧪 Uvařeno: $_potionName! Váš klanový avatar získává +10% k regeneraci staminy.',
+          '🧪 Brewed: {name}! Your clan avatar gets +10% stamina recovery.'
+              .trWith({'name': _potionName}),
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -197,9 +200,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
               const SimulatedLabBanner(),
               const SizedBox(height: 12),
               // Header title
-              const Text(
-                'METABOLICKÁ ROVNOVÁHA A HYDRO-DIAL',
-                style: TextStyle(
+              Text(
+                'METABOLIC BALANCE & HYDRO-DIAL'.tr(),
+                style: const TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -207,9 +210,14 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Tento panel monitoruje osmolalitu krve, ztrátu tekutin pocením a deficit sodíku k zamezení hyponatremie během vytrvalostní zátěže.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              Text(
+                'Monitors blood osmolality, sweat fluid loss, and sodium deficit to help prevent hyponatremia during endurance sessions.'
+                    .tr(),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -220,9 +228,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'STAV TEKUTIN A ELEKTROLYTŮ',
-                          style: TextStyle(
+                        Text(
+                          'FLUID & ELECTROLYTE STATUS'.tr(),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -252,9 +260,11 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               ),
                             ),
                             child: Text(
-                              _osmolalityIndex >= 280 && _osmolalityIndex <= 295
-                                  ? 'HOMEOSTÁZA OPTIMÁLNÍ'
-                                  : 'RIZIKO HUSTOTY KRVE',
+                              (_osmolalityIndex >= 280 &&
+                                          _osmolalityIndex <= 295
+                                      ? 'OPTIMAL HOMEOSTASIS'
+                                      : 'BLOOD DENSITY RISK')
+                                  .tr(),
                               style: TextStyle(
                                 color:
                                     _osmolalityIndex >= 280 &&
@@ -364,9 +374,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'SIMULACE ŽIVOTNÍHO PROSTŘEDÍ A ZÁTĚŽE',
-                      style: TextStyle(
+                    Text(
+                      'ENVIRONMENT & LOAD SIMULATION'.tr(),
+                      style: const TextStyle(
                         color: _textWhite,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -385,7 +395,11 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Vnější okolní teplota (${UnitPreferencesService.instance.temperatureUnit})',
+                                'Ambient temperature ({unit})'.trWith({
+                                  'unit': UnitPreferencesService
+                                      .instance
+                                      .temperatureUnit,
+                                }),
                                 style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
@@ -431,9 +445,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Intenzita tréninku (Aerobní zátěž)',
-                                style: TextStyle(
+                              Text(
+                                'Workout intensity (Aerobic load)'.tr(),
+                                style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -471,9 +485,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                           const Divider(color: Colors.white10, height: 20),
 
                           // Recommended Osmolality Ratio Bar
-                          const Text(
-                            'DOPORUČENÝ OSMOLÁLNÍ POMĚR NÁPOJE:',
-                            style: TextStyle(
+                          Text(
+                            'RECOMMENDED DRINK OSMOLALITY RATIO:'.tr(),
+                            style: const TextStyle(
                               color: _textWhite,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
@@ -493,7 +507,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                                       color: _neonCyan,
                                       child: Center(
                                         child: Text(
-                                          'HYPOTONICKÝ ${_hypotonicRatio.toStringAsFixed(0)}%',
+                                          'HYPOTONIC {pct}%'.trWith({
+                                            'pct': _hypotonicRatio
+                                                .toStringAsFixed(0),
+                                          }),
                                           style: const TextStyle(
                                             color: Colors.black,
                                             fontSize: 7,
@@ -509,7 +526,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                                       color: _neonGold,
                                       child: Center(
                                         child: Text(
-                                          'ISOTONICKÝ ${_isotonicRatio.toStringAsFixed(0)}%',
+                                          'ISOTONIC {pct}%'.trWith({
+                                            'pct': _isotonicRatio
+                                                .toStringAsFixed(0),
+                                          }),
                                           style: const TextStyle(
                                             color: Colors.black,
                                             fontSize: 7,
@@ -537,27 +557,30 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.camera_enhance_rounded,
                           color: _neonCyan,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'SKENER BARVY MOČI (DEHYDRATION INDEX)',
-                          style: TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'URINE COLOR SCANNER (DEHYDRATION INDEX)'.tr(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Rychlý odhad dehydratace organismu. Vyberte barvu moči z testovacího stripu na základě ranního vzorku.',
+                    Text(
+                      'Quick dehydration check. Select the color matching your morning sample.'
+                          .tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 10,
@@ -630,13 +653,16 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Výsledek analýzy skeneru:',
-                            style: TextStyle(color: _textMuted, fontSize: 9),
+                          Text(
+                            'Scanner analysis result:'.tr(),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 9,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            _urineStatusTexts[_selectedUrineColorIndex],
+                            _urineStatusTexts[_selectedUrineColorIndex].tr(),
                             style: TextStyle(
                               color: _selectedUrineColorIndex >= 2
                                   ? _neonPink
@@ -658,9 +684,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'POVÝTRÉNINKOVÝ REGENERAČNÍ ROZPOČET',
-                      style: TextStyle(
+                    Text(
+                      'POST-WORKOUT RECOVERY BUDGET'.tr(),
+                      style: const TextStyle(
                         color: _textWhite,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -668,9 +694,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Vypočtený nárok na doplnění glykogenu a elektrolytů bezprostředně po ukončení tréninku:',
-                      style: TextStyle(
+                    Text(
+                      'Calculated glycogen and electrolyte replacement needed right after your workout:'
+                          .tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 10,
                         height: 1.35,
@@ -689,19 +716,19 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                         return Row(
                           children: [
                             _buildReplenishCol(
-                              'SACHARIDY GLYKOGEN',
+                              'CARBS GLYCOGEN'.tr(),
                               '${postRunCarbsReplenish.toStringAsFixed(0)} g',
-                              'Maltodextrin/Glukóza',
+                              'Maltodextrin / Glucose'.tr(),
                             ),
                             _buildReplenishCol(
-                              'SODÍK (ELEKTROLYT)',
+                              'SODIUM (ELECTROLYTE)'.tr(),
                               '${postRunSodiumMg.toStringAsFixed(0)} mg',
-                              'Doplnění sweat deficitu',
+                              'Sweat deficit refill'.tr(),
                             ),
                             _buildReplenishCol(
-                              'DRASLÍK (K+)',
+                              'POTASSIUM (K+)'.tr(),
                               '${postRunPotassiumMg.toStringAsFixed(0)} mg',
-                              'Obnova svalové buňky',
+                              'Muscle cell recovery'.tr(),
                             ),
                           ],
                         );
@@ -718,28 +745,31 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.calendar_today_rounded,
                           color: _neonCyan,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          '3-DENNÍ SACHARIDOVÁ SUPERKOMPENZACE',
-                          style: TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '3-DAY CARB-LOADING CALCULATOR'.tr(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Třídenní carbo-loading protokol před závodem k plnému nasycení jaterních a svalových glykogenových buněk.',
-                      style: TextStyle(
+                    Text(
+                      'Three-day pre-race carb-loading protocol to saturate liver and muscle glycogen stores.'
+                          .tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 10,
                         height: 1.35,
@@ -750,9 +780,12 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Aktuální hmotnost běžce:',
-                          style: TextStyle(color: _textWhite, fontSize: 11),
+                        Text(
+                          'Current runner weight:'.tr(),
+                          style: const TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                          ),
                         ),
                         Row(
                           children: [
@@ -810,16 +843,18 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Nutný denní příjem sacharidů:',
-                            style: TextStyle(
+                          Text(
+                            'Required daily carb intake:'.tr(),
+                            style: const TextStyle(
                               color: _textWhite,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
-                            '${_dailyCarbLoadGrams.toStringAsFixed(0)} g/den',
+                            '{grams} g/day'.trWith({
+                              'grams': _dailyCarbLoadGrams.toStringAsFixed(0),
+                            }),
                             style: const TextStyle(
                               color: _neonCyan,
                               fontSize: 15,
@@ -842,18 +877,18 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'KOFEINOVÝ ZÁVODNÍ ROZPIS',
-                            style: TextStyle(
+                          Text(
+                            'CAFFEINE RACE SCHEDULE'.tr(),
+                            style: const TextStyle(
                               color: _neonCyan,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
-                            '150mg 45 min před',
-                            style: TextStyle(
+                          Text(
+                            '150 mg 45 min prior'.tr(),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -861,7 +896,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '+ 50mg každých ${UnitPreferencesService.instance.formatDistance(10, decimals: 0)}',
+                            '+ 50 mg every {distance}'.trWith({
+                              'distance': UnitPreferencesService.instance
+                                  .formatDistance(10, decimals: 0),
+                            }),
                             style: const TextStyle(
                               color: _neonGold,
                               fontSize: 10,
@@ -869,9 +907,12 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Zvyšuje svalovou excitaci a potlačuje RPE.',
-                            style: TextStyle(color: _textMuted, fontSize: 8),
+                          Text(
+                            'Boosts muscle excitation and lowers RPE.'.tr(),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 8,
+                            ),
                           ),
                         ],
                       ),
@@ -881,9 +922,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'SLUNEČNÍ VITAMÍN D & CA',
-                            style: TextStyle(
+                          Text(
+                            'SUNLIGHT VITAMIN D & CA'.tr(),
+                            style: const TextStyle(
                               color: _neonGold,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
@@ -910,9 +951,12 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Vytvořeno ze slunce při dnešním běhu.',
-                            style: TextStyle(color: _textMuted, fontSize: 8),
+                          Text(
+                            'Synthesized from sunlight on today’s run.'.tr(),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 8,
+                            ),
                           ),
                         ],
                       ),
@@ -927,9 +971,9 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'DISTRIBUCE BÍLKOVIN & PROTIZÁNĚTLIVÝ RECEPT',
-                      style: TextStyle(
+                    Text(
+                      'PROTEIN DISTRIBUTION & ANTI-INFLAMMATORY RECIPE'.tr(),
+                      style: const TextStyle(
                         color: _textWhite,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -937,9 +981,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Optimální regenerace vyžaduje dodání 25-30g proteinů každé 3-4 hodiny pro stimulaci proteosyntézy. Při zvýšené svalové bolesti zařaďte:',
-                      style: TextStyle(
+                    Text(
+                      'Optimal recovery requires 25–30 g of protein every 3–4 hours to stimulate synthesis. When soreness spikes, try:'
+                          .tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 10,
                         height: 1.35,
@@ -956,19 +1001,20 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
-                            'ZÁZVOROVÝ TURMERIC-SHAKE RECEPT',
-                            style: TextStyle(
+                            'GINGER TURMERIC SHAKE RECIPE'.tr(),
+                            style: const TextStyle(
                               color: _neonGold,
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'Suroviny: 200ml mandlového mléka, 1/2 lžičky kurkumy, 1cm čerstvého zázvoru, 25g izolátu syrovátkového proteinu, špetka pepře (pro vstřebatelnost kurkuminu).',
-                            style: TextStyle(
+                            'Ingredients: 200 ml almond milk, 1/2 tsp turmeric, 1 cm fresh ginger, 25 g whey isolate, pinch of black pepper (for curcumin absorption).'
+                                .tr(),
+                            style: const TextStyle(
                               color: _textMuted,
                               fontSize: 9,
                               height: 1.4,
@@ -988,28 +1034,31 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.science_rounded,
                           color: _neonPurple,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'NUTRIČNÍ RPG ALCHYMIE (BREWING POT)',
-                          style: TextStyle(
-                            color: _neonPurple,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'NUTRITION RPG ALCHEMY (BREWING POT)'.tr(),
+                            style: const TextStyle(
+                              color: _neonPurple,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Uvařte v reálném světě protizánětlivý shake nebo zdravé jídlo a odemkněte dočasné herní bonusy pro klanové souboje a mapová dobývání.',
-                      style: TextStyle(
+                    Text(
+                      'Prepare a real anti-inflammatory shake or healthy meal to unlock temporary buffs for clan battles and map conquests.'
+                          .tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 10,
                         height: 1.35,
@@ -1021,7 +1070,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       children: [
                         Expanded(
                           child: Semantics(
-                            label: 'Ingredience 1',
+                            label: 'Ingredient 1'.tr(),
                             child: DropdownButton<String>(
                               dropdownColor: AppTheme.shellSurface,
                               value: _selectedIngredient1,
@@ -1036,12 +1085,12 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               },
                               items: [
                                 DropdownMenuItem(
-                                  value: 'Zázvor',
-                                  child: Text('Zázvor (Stamina)'),
+                                  value: 'Ginger',
+                                  child: Text('Ginger (Stamina)'.tr()),
                                 ),
                                 DropdownMenuItem(
-                                  value: 'Borůvky',
-                                  child: Text('Borůvky (Antiox)'),
+                                  value: 'Blueberries',
+                                  child: Text('Blueberries (Antiox)'.tr()),
                                 ),
                                 DropdownMenuItem(
                                   value: 'Matcha',
@@ -1054,7 +1103,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                         const SizedBox(width: 8),
                         Expanded(
                           child: Semantics(
-                            label: 'Ingredience 2',
+                            label: 'Ingredient 2'.tr(),
                             child: DropdownButton<String>(
                               dropdownColor: AppTheme.shellSurface,
                               value: _selectedIngredient2,
@@ -1069,16 +1118,16 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               },
                               items: [
                                 DropdownMenuItem(
-                                  value: 'Kurkuma',
-                                  child: Text('Kurkuma (Shield)'.tr()),
+                                  value: 'Turmeric',
+                                  child: Text('Turmeric (Shield)'.tr()),
                                 ),
                                 DropdownMenuItem(
-                                  value: 'Maca kořen',
+                                  value: 'Maca',
                                   child: Text('Maca (Power)'.tr()),
                                 ),
                                 DropdownMenuItem(
-                                  value: 'Kakao',
-                                  child: Text('Kakao (Focus)'.tr()),
+                                  value: 'Cacao',
+                                  child: Text('Cacao (Focus)'.tr()),
                                 ),
                               ],
                             ),
@@ -1104,9 +1153,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                           size: 14,
                         ),
                         label: Text(
-                          _potionBrewed
-                              ? 'LEKTVAR UVAŘEN!'
-                              : 'UVAŘIT KLANOVÝ LEKTVAR',
+                          (_potionBrewed
+                                  ? 'POTION BREWED!'
+                                  : 'BREW CLAN POTION')
+                              .tr(),
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,

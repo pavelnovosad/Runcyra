@@ -226,9 +226,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
               const SimulatedLabBanner(),
               const SizedBox(height: 12),
               // Header title
-              const Text(
-                'TLAKOVÁ TELEMETRIE CHYTRÝCH STÉLEK',
-                style: TextStyle(
+              Text(
+                'SMART INSOLE PRESSURE TELEMETRY'.tr(),
+                style: const TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -236,9 +236,14 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Analyzujte biomechaniku došlapu, čas kontaktu se zemí (GCT) a pronaci v reálném čase z tlakových senzorů ve stélkách vašich bot.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              Text(
+                'Analyze footstrike biomechanics, ground contact time (GCT), and pronation in real time from pressure sensors in your shoe insoles.'
+                    .tr(),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -258,31 +263,35 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
               else ...[
                 // Fallback for calibration wizard instructions
                 _buildGlassmorphicCard(
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24.0),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24.0),
                     child: Center(
                       child: Column(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.lock_outline_rounded,
                             color: _neonGold,
                             size: 48,
                           ),
-                          SizedBox(height: 12),
+                          const SizedBox(height: 12),
                           Text(
-                            'TELEMETRICKÝ PROFIL UZAMČEN',
-                            style: TextStyle(
+                            'TELEMETRY PROFILE LOCKED'.tr(),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.5,
                             ),
                           ),
-                          SizedBox(height: 6),
+                          const SizedBox(height: 6),
                           Text(
-                            'Spusťte prosím výše kalibraci stélek k inicializaci biomechanického sledování.',
+                            'Please run insole calibration above to initialize biomechanical tracking.'
+                                .tr(),
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: _textMuted, fontSize: 11),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 11,
+                            ),
                           ),
                         ],
                       ),
@@ -309,22 +318,22 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ROZLOŽENÍ TLAKU DOŠLAPU',
-                        style: TextStyle(
+                        'FOOTSTRIKE PRESSURE DISTRIBUTION'.tr(),
+                        style: const TextStyle(
                           color: _textWhite,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.8,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        '6-zónová live diagnostika',
-                        style: TextStyle(color: _textMuted, fontSize: 9),
+                        '6-zone live diagnostics'.tr(),
+                        style: const TextStyle(color: _textMuted, fontSize: 9),
                       ),
                     ],
                   ),
@@ -385,9 +394,15 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildStrikeButton(pattern: 'HEEL', label: 'Cez patu'),
-                  _buildStrikeButton(pattern: 'MIDFOOT', label: 'Stred nohy'),
-                  _buildStrikeButton(pattern: 'FOREFOOT', label: 'Cez špičku'),
+                  _buildStrikeButton(
+                    pattern: 'HEEL',
+                    label: 'Heel strike'.tr(),
+                  ),
+                  _buildStrikeButton(pattern: 'MIDFOOT', label: 'Midfoot'.tr()),
+                  _buildStrikeButton(
+                    pattern: 'FOREFOOT',
+                    label: 'Forefoot'.tr(),
+                  ),
                 ],
               ),
             ],
@@ -447,9 +462,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'POMĚR DOBY LETU (FTR)',
-                      style: TextStyle(
+                    Text(
+                      'FLIGHT TIME RATIO (FTR)'.tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
@@ -503,9 +518,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'SÍLA NÁRAZU (SHOCK WAVE)',
-                      style: TextStyle(
+                    Text(
+                      'IMPACT FORCE (SHOCK WAVE)'.tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
@@ -523,8 +538,8 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                     const SizedBox(height: 4),
                     Text(
                       _shockWaveGLeft > 2.2 || _shockWaveGRight > 2.2
-                          ? '⚠️ VYSOKÉ RÁZY'
-                          : 'NÍZKÉ RÁZOVÉ VLNY',
+                          ? '⚠️ HIGH IMPACT SHOCKS'.tr()
+                          : 'LOW SHOCK WAVES'.tr(),
                       style: TextStyle(
                         color: _shockWaveGLeft > 2.2 || _shockWaveGRight > 2.2
                             ? _neonPink
@@ -543,9 +558,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'L/R BALANC DOŠLAPU',
-                      style: TextStyle(
+                    Text(
+                      'L/R FOOTSTRIKE BALANCE'.tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
@@ -563,8 +578,8 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                     const SizedBox(height: 4),
                     Text(
                       _balanceDriftWarning
-                          ? '⚠️ DEVIACE DEKLI'
-                          : 'SYMETRICKÝ GCT TOK',
+                          ? '⚠️ BALANCE DEVIATION'.tr()
+                          : 'SYMMETRIC GCT FLOW'.tr(),
                       style: TextStyle(
                         color: _balanceDriftWarning ? _neonPink : _neonCyan,
                         fontSize: 8,
@@ -607,13 +622,13 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
               ),
               const SizedBox(height: 12),
               _buildPronationBar(
-                label: 'Levá noha (Gait Angle)',
+                label: 'Left foot (Gait Angle)'.tr(),
                 draft: _pronationLeftDraft,
                 onCommit: (v) => setState(() => _pronationLeft = v),
               ),
               const SizedBox(height: 12),
               _buildPronationBar(
-                label: 'Pravá noha (Gait Angle)',
+                label: 'Right foot (Gait Angle)'.tr(),
                 draft: _pronationRightDraft,
                 onCommit: (v) => setState(() => _pronationRight = v),
               ),
@@ -627,29 +642,31 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.health_and_safety_rounded,
                     color: _neonCyan,
                     size: 20,
                   ),
-                  SizedBox(width: 8),
-                  Text(
-                    'BIOMECHANICKÁ AI DIAGNOSTIKA (CZ)',
-                    style: TextStyle(
-                      color: _neonCyan,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'BIOMECHANICAL AI DIAGNOSTICS'.tr(),
+                      style: const TextStyle(
+                        color: _neonCyan,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.8,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Ortopedické zhodnocení a rizika zranění:',
-                style: TextStyle(
+              Text(
+                'Orthopedic assessment and injury risks:'.tr(),
+                style: const TextStyle(
                   color: _textWhite,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -658,10 +675,16 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
               const SizedBox(height: 4),
               Text(
                 _strikePattern == 'HEEL'
-                    ? 'Pozor! Běh přes patu (Heel Strike) generuje prudké brzdné rázy (Transient Impact force) o velikosti cca ${_shockWaveGLeft.toStringAsFixed(1)}G. Tyto vibrace se nepohlcují v lýtku, ale přenáší se přímo do kolenního kloubu a beder. Hrozí riziko běžícího kolene a zánětu okostice (Shin Splints). Doporučujeme mírně zkrátit krok, zvýšit kadenci a pokusit se došlapovat pod těžiště na střed nohy.'
+                    ? 'Warning! Heel strike generates sharp transient braking shocks around {g}G. These vibrations bypass calf damping and travel directly into the knee joint and lower back, increasing runner’s knee and shin splint risk. Shorten your stride slightly, raise cadence, and land under your center of mass.'
+                          .trWith({'g': _shockWaveGLeft.toStringAsFixed(1)})
                     : (_strikePattern == 'FOREFOOT'
-                          ? 'Běh přes špičku (Forefoot Strike) je biomechanicky nejrychlejší, avšak extrémně zatěžuje plantární fascii a Achillovu šlachu. Hrozí riziko přetížení lýtkových svalů a rozvoj plantární fasciitidy. Ujistěte se, že provádíte pravidelný strečink a myofasciální uvolnění lýtek pomocí foam rolleru a excentrických rehabilitačních cvičení.'
-                          : 'Perfektní! Došlap přes střední část chodidla (Midfoot Strike) je z biomechanického hlediska nejefektivnější. Kinetická energie se ideálně absorbuje v klenbě a lýtkovém svalu. Ground Contact Time $_groundContactTime ms je v ideálním pásmu. Nízká úroveň rázů ${_shockWaveGLeft.toStringAsFixed(1)}G chrání vaše klouby a šlachy.'),
+                          ? 'Forefoot strike is biomechanically fastest, but heavily loads the plantar fascia and Achilles tendon, raising calf strain and plantar fasciitis risk. Make sure you regularly stretch, foam roll your calves, and perform eccentric rehab exercises.'
+                                .tr()
+                          : 'Great! Midfoot strike is biomechanically the most efficient. Kinetic energy absorbs smoothly in the arch and calf. Ground contact time {gct} ms is in the ideal zone, and low shock {g}G protects your joints and tendons.'
+                                .trWith({
+                                  'gct': '$_groundContactTime',
+                                  'g': _shockWaveGLeft.toStringAsFixed(1),
+                                })),
                 style: const TextStyle(
                   color: _textMuted,
                   fontSize: 11,
@@ -690,9 +713,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 size: 20,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'KALIBRAČNÍ PRŮVODCE STÉLEK (419)',
-                style: TextStyle(
+              Text(
+                'INSOLE CALIBRATION GUIDE (419)'.tr(),
+                style: const TextStyle(
                   color: _neonGold,
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
@@ -710,9 +733,14 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
           ),
           const SizedBox(height: 12),
           if (_calibrationStep == 0) ...[
-            const Text(
-              'Senzory stélek nebyly dosud inicializovány. Pro správné vyhodnocení tlaku a balance je nutné provést rychlou statickou kalibraci.',
-              style: TextStyle(color: _textMuted, fontSize: 11, height: 1.4),
+            Text(
+              'Insole sensors have not been initialized yet. Run a quick static calibration for accurate pressure and balance readings.'
+                  .tr(),
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 11,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 14),
             ElevatedButton(
@@ -726,15 +754,19 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 minimumSize: const Size.fromHeight(40),
               ),
               onPressed: () => setState(() => _calibrationStep = 1),
-              child: const Text(
-                'Zahájit párování senzorů',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              child: Text(
+                'Start sensor pairing'.tr(),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ] else if (_calibrationStep == 1) ...[
-            const Text(
-              'Krok 1: Usazení & Párování\nVložte stélky do bot, zapněte moduly BLE a postavte se pevně oběma nohama na zem.',
-              style: TextStyle(
+            Text(
+              'Step 1: Fit & Pairing\nPlace the insoles in your shoes, turn on the BLE modules, and stand firmly on both feet.'
+                  .tr(),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
@@ -754,7 +786,10 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                       ),
                     ),
                     onPressed: () => setState(() => _calibrationStep = 0),
-                    child: const Text('Zpět', style: TextStyle(fontSize: 10)),
+                    child: Text(
+                      'Back'.tr(),
+                      style: const TextStyle(fontSize: 10),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -768,9 +803,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                       ),
                     ),
                     onPressed: () => setState(() => _calibrationStep = 2),
-                    child: const Text(
-                      'Spárováno',
-                      style: TextStyle(
+                    child: Text(
+                      'Paired'.tr(),
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -780,9 +815,10 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
               ],
             ),
           ] else if (_calibrationStep == 2) ...[
-            const Text(
-              'Krok 2: Nulování zatížení senzorů (Zeroing)\nStůjte klidně bez pohybu. Provádíme autokalibraci váhového zatížení.',
-              style: TextStyle(
+            Text(
+              'Step 2: Sensor Zeroing\nStand still without moving. Auto-calibrating baseline load.'
+                  .tr(),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
@@ -829,24 +865,29 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                   minimumSize: const Size.fromHeight(40),
                 ),
                 onPressed: _startZeroingCalibration,
-                child: const Text(
-                  'Spustit nulování senzorů',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                child: Text(
+                  'Start sensor zeroing'.tr(),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
           ] else ...[
             Row(
               children: [
-                const Text(
-                  'Stélky jsou úspěšně zkalibrovány. Live monitoring je aktivní.',
-                  style: TextStyle(
-                    color: _neonGreen,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    'Insoles successfully calibrated. Live monitoring is active.'
+                        .tr(),
+                    style: const TextStyle(
+                      color: _neonGreen,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 TextButton(
                   onPressed: () => setState(() => _calibrationStep = 0),
                   child: Text(
@@ -875,22 +916,22 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'ÚHEL DOPADU CHODIDLA (411)',
-                    style: TextStyle(
+                    'FOOTSTRIKE ANGLE (411)'.tr(),
+                    style: const TextStyle(
                       color: _textWhite,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    'Sklon rotační 3D osy při kontaktu',
-                    style: TextStyle(color: _textMuted, fontSize: 9),
+                    '3D rotational axis tilt at contact'.tr(),
+                    style: const TextStyle(color: _textMuted, fontSize: 9),
                   ),
                 ],
               ),
@@ -949,9 +990,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Úhel pitch detekce:',
-                      style: TextStyle(
+                    Text(
+                      'Pitch angle detection:'.tr(),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -960,10 +1001,13 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                     const SizedBox(height: 4),
                     Text(
                       _footstrikeAngle > 18.0
-                          ? 'Výrazný heel-strike. Pata dopadá s velkým předstihem před špičkou.'
+                          ? 'Pronounced heel strike. Heel lands far ahead of forefoot.'
+                                .tr()
                           : _footstrikeAngle < 2.0
-                          ? 'Extrémní forefoot došlap. Hrozí přetížení vazů prstů a klenby.'
-                          : 'Ideální plochý midfoot dopad. Kinetická vlna se ideálně rozptyluje.',
+                          ? 'Extreme forefoot strike. Risk of toe ligament and arch overload.'
+                                .tr()
+                          : 'Ideal flat midfoot strike. Kinetic wave disperses evenly.'
+                                .tr(),
                       style: const TextStyle(
                         color: _textMuted,
                         fontSize: 9,
@@ -1020,9 +1064,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'LIVE VLNOVÝ DYNAMICKÝ PRONATION TRACKER (412)',
-            style: TextStyle(
+          Text(
+            'LIVE DYNAMIC PRONATION TRACKER (412)'.tr(),
+            style: const TextStyle(
               color: _textWhite,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -1030,9 +1074,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Průběh náklonu chodidla během celého odvalovacího cyklu kroku.',
-            style: TextStyle(color: _textMuted, fontSize: 9),
+          Text(
+            'Foot roll tilt profile across the full stride cycle.'.tr(),
+            style: const TextStyle(color: _textMuted, fontSize: 9),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -1071,9 +1115,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 ),
               ),
               const SizedBox(width: 4),
-              const Text(
-                'Levé chodidlo',
-                style: TextStyle(color: _textMuted, fontSize: 9),
+              Text(
+                'Left foot'.tr(),
+                style: const TextStyle(color: _textMuted, fontSize: 9),
               ),
               const SizedBox(width: 16),
               Container(
@@ -1085,9 +1129,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 ),
               ),
               const SizedBox(width: 4),
-              const Text(
-                'Pravé chodidlo',
-                style: TextStyle(color: _textMuted, fontSize: 9),
+              Text(
+                'Right foot'.tr(),
+                style: const TextStyle(color: _textMuted, fontSize: 9),
               ),
             ],
           ),
@@ -1099,13 +1143,13 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
   // Feature 417: Foot arch collapse alert card
   Widget _buildArchCollapseCard() {
     Color gaugeColor = _neonGreen;
-    String statusText = 'Vazivo klenby stabilní';
+    String statusText = 'Arch ligaments stable'.tr();
     if (_archStability < 75.0) {
       gaugeColor = _neonPink;
-      statusText = '🚨 KOLAPS KLENBY! Hluboká únava šlach';
+      statusText = '🚨 ARCH COLLAPSE! Deep tendon fatigue'.tr();
     } else if (_archStability < 88.0) {
       gaugeColor = _neonGold;
-      statusText = '⚠️ Borcení klenby vlivem únavy';
+      statusText = '⚠️ Arch dropping due to fatigue'.tr();
     }
 
     return _buildGlassmorphicCard(
@@ -1115,9 +1159,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'STABILITA KLENBY A VAZŮ (417)',
-                style: TextStyle(
+              Text(
+                'ARCH & LIGAMENT STABILITY (417)'.tr(),
+                style: const TextStyle(
                   color: _textWhite,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -1158,7 +1202,12 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 ),
               ),
               Text(
-                'Uběhnuto: ${UnitPreferencesService.instance.formatDistance(_simulatedDistance, decimals: 1)}',
+                'Distance: {distance}'.trWith({
+                  'distance': UnitPreferencesService.instance.formatDistance(
+                    _simulatedDistance,
+                    decimals: 1,
+                  ),
+                }),
                 style: const TextStyle(color: _textMuted, fontSize: 9),
               ),
             ],
@@ -1177,22 +1226,22 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'ÚNAVOVÝ VÝVOJ DÉLKY KROKU (418)',
-                    style: TextStyle(
+                    'STRIDE LENGTH FATIGUE TREND (418)'.tr(),
+                    style: const TextStyle(
                       color: _textWhite,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    'Zkracování kroku jako indikátor lokálního vyčerpání',
-                    style: TextStyle(color: _textMuted, fontSize: 9),
+                    'Stride shortening as an indicator of local fatigue'.tr(),
+                    style: const TextStyle(color: _textMuted, fontSize: 9),
                   ),
                 ],
               ),
@@ -1237,9 +1286,10 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            '💡 Tipy: Jakmile délka kroku poklesne o více než 8 %, doporučujeme posílit hamstringy a hýždě (gluteus maximus) k obnově elastického odrazu.',
-            style: TextStyle(
+          Text(
+            '💡 Tip: When stride length drops by more than 8%, strengthen hamstrings and glutes to restore elastic rebound.'
+                .tr(),
+            style: const TextStyle(
               color: _textMuted,
               fontSize: 9,
               fontStyle: FontStyle.italic,
@@ -1251,12 +1301,12 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
     );
   }
 
-  // Feature 420: RPG status "Lehký Krok" card
+  // Feature 420: RPG status "Light Stride" card
   Widget _buildRpgStatusCard(bool symmetryOptimal) {
     Color statusColor = symmetryOptimal ? _neonGreen : _textMuted;
     String statusTitle = symmetryOptimal
-        ? 'AKTIVNÍ: LEHKÝ KROK (+5% rychlost)'
-        : 'NEAKTIVNÍ (Nevyvážený došlap)';
+        ? 'ACTIVE: LIGHT STRIDE (+5% speed)'.tr()
+        : 'INACTIVE (Unbalanced footstrike)'.tr();
 
     return CyraCard(
       radius: 24,
@@ -1273,9 +1323,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'RPG CECHOVNÍ STATUS (420)',
-                      style: TextStyle(
+                    Text(
+                      'RPG GUILD STATUS (420)'.tr(),
+                      style: const TextStyle(
                         color: _textMuted,
                         fontSize: 8,
                         fontWeight: FontWeight.w900,
@@ -1314,9 +1364,10 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                       _rpgBonusClaimed = true;
                     });
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          '✨ Bonus "Lehký Krok" byl úspěšně aktivován pro váš klan! +5% rychlost na LifeMapě.',
+                          '✨ Bonus "Light Stride" activated for your clan! +5% speed on LifeMap.'
+                              .tr(),
                         ),
                         backgroundColor: Colors.teal,
                       ),
@@ -1341,8 +1392,10 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
           const SizedBox(height: 10),
           Text(
             symmetryOptimal
-                ? 'Skvělé! Váš došlap je dokonale symetrický (asymetrie balance je pod 1.5%). RPG status "Lehký Krok" je k dispozici k uvolnění energie pro celou cechovní družinu.'
-                : 'Pro aktivaci klanového bonusu rychlosti musíte stabilizovat L/R balanci došlapu v rozmezí 48.5% - 51.5%. Momentálně vykazujete vychýlení.',
+                ? 'Great! Your footstrike is perfectly symmetric (asymmetry under 1.5%). The "Light Stride" RPG buff is ready to share energy with your guild.'
+                      .tr()
+                : 'To activate the clan speed bonus, stabilize L/R footstrike balance between 48.5% and 51.5%. Currently drifting off center.'
+                      .tr(),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 10,
@@ -1404,13 +1457,13 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
     return ValueListenableBuilder<double>(
       valueListenable: draft,
       builder: (context, val, _) {
-        String stateStr = 'Neutrální';
+        String stateStr = 'Neutral'.tr();
         Color stateColor = _neonCyan;
         if (val < -0.2) {
-          stateStr = 'Supinace';
+          stateStr = 'Supination'.tr();
           stateColor = _neonPurple;
         } else if (val > 0.2) {
-          stateStr = 'Pronace';
+          stateStr = 'Pronation'.tr();
           stateColor = _neonGold;
         }
         return Column(

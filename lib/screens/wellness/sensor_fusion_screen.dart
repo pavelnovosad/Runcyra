@@ -23,7 +23,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
   // Metrics
   double _dataFidelityIndex = 98.6; // %
   bool _simulateAnomaly = false;
-  String _anomalyLog = 'VŠECHNY KANÁLY STABILNÍ - BEZ ANOMÁLIÍ';
+  String _anomalyLog = 'ALL CHANNELS STABLE - NO ANOMALIES';
 
   // Animation controller for data constellation streams (pauses when obscured)
   late final AnimationController _streamController;
@@ -161,10 +161,18 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
           // screen will look like once one is. Naming a real, purchasable
           // medical device here made an invented reading look like that
           // device's output.
+          final sensorLabel =
+              (_scanningDeviceType == 'SWEAT'
+                      ? 'sweat sensor'
+                      : (_scanningDeviceType == 'CGM'
+                            ? 'glucose sensor'
+                            : 'muscle oxygen sensor'))
+                  .tr();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Demo režim: ${_scanningDeviceType == "SWEAT" ? "potní senzor" : (_scanningDeviceType == "CGM" ? "glukózový senzor" : "senzor svalového kyslíku")} — simulovaná data, žádné zařízení není připojené.',
+                'Demo mode: {sensor} — simulated data, no device connected.'
+                    .trWith({'sensor': sensorLabel}),
               ),
               backgroundColor: _neonGold,
             ),
@@ -193,10 +201,10 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
       if (_simulateAnomaly) {
         base -= 14.5;
         _anomalyLog =
-            'DETEKOVÁN SYSTÉMOVÝ ROZDÍL: Optický snímač Garmin vykazuje zpoždění HRV o 18 ms oproti EKG pásu Polar. Hluk optiky filtrován.';
+            'SYSTEM DELTA DETECTED: Optical Garmin sensor shows 18 ms HRV lag vs. Polar ECG strap. Optical noise filtered.';
       } else {
         _anomalyLog =
-            'VŠECHNY KANÁLY STABILNÍ. Polar H10 EKG priorita zajišťuje milisekundovou přesnost RR intervalů.';
+            'ALL CHANNELS STABLE. Polar H10 ECG priority ensures millisecond RR-interval accuracy.';
       }
 
       // Fine adjustments based on priorities (EKG + Footpod are higher fidelity)
@@ -220,9 +228,9 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
       title: Semantics(
         header: true,
         headingLevel: 1,
-        child: const Text(
-          'Biometrická Fúze Senzorů',
-          style: TextStyle(
+        child: Text(
+          'Biometric Sensor Fusion'.tr(),
+          style: const TextStyle(
             color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
             fontSize: 20,
@@ -247,9 +255,14 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Řídící panel pro konsolidaci dat z hodinek a externích čidel. Odstraňuje duplicity, filtruje biomechanický šum z optických senzorů a slučuje signály do jednoho precizního toku.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              Text(
+                'Control panel for consolidating watch and external sensor streams. Removes duplicates, filters optical noise, and fuses signals into one precise stream.'
+                    .tr(),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 12),
               // The app has no BLE stack yet, so nothing on this screen is a
@@ -262,17 +275,20 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: _neonGold.withValues(alpha: 0.3)),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.science_outlined, color: _neonGold, size: 18),
-                    SizedBox(width: 10),
+                    const Icon(
+                      Icons.science_outlined,
+                      color: _neonGold,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'NÁHLED FUNKCE — všechna čísla na této obrazovce jsou simulovaná. '
-                        'Párování přes BLE zatím není implementované, takže se nic nepřipojuje '
-                        'k žádnému skutečnému senzoru a hodnoty neodpovídají tvému tělu.',
-                        style: TextStyle(
+                        'FEATURE PREVIEW — all numbers on this screen are simulated. BLE pairing is not implemented yet, so nothing connects to a real sensor or reflects your body.'
+                            .tr(),
+                        style: const TextStyle(
                           color: _textWhite,
                           fontSize: 11,
                           height: 1.45,
@@ -291,9 +307,9 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'SOUHVĚZDÍ AKTIVNÍCH DATATOČŮ',
-                          style: TextStyle(
+                        Text(
+                          'ACTIVE DATA SOURCE CONSTELLATION'.tr(),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -373,9 +389,9 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'KONFIGURACE METODIKY SLUČOVÁNÍ (PRIORITY)',
-                      style: TextStyle(
+                    Text(
+                      'FUSION PRIORITY CONFIGURATION'.tr(),
+                      style: const TextStyle(
                         color: _textWhite,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -388,16 +404,16 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Snímání srdečního tepu',
-                          style: TextStyle(
+                        Text(
+                          'Heart rate source'.tr(),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Semantics(
-                          label: 'Snímání srdečního tepu',
+                          label: 'Heart rate source'.tr(),
                           child: DropdownButton<String>(
                             value: _heartRatePriority,
                             dropdownColor: const Color(0xFF0D121F),
@@ -407,14 +423,14 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
-                            items: const [
+                            items: [
                               DropdownMenuItem(
                                 value: 'POLAR',
-                                child: Text('Polar H10 (EKG hrudní pás)'),
+                                child: Text('Polar H10 (ECG chest strap)'.tr()),
                               ),
                               DropdownMenuItem(
                                 value: 'GARMIN',
-                                child: Text('Garmin Watch (Optické čidlo)'),
+                                child: Text('Garmin Watch (Optical)'.tr()),
                               ),
                             ],
                             onChanged: (val) {
@@ -435,16 +451,16 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Výpočet běžeckého výkonu (W)',
-                          style: TextStyle(
+                        Text(
+                          'Running power (W)'.tr(),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Semantics(
-                          label: 'Výpočet běžeckého výkonu (W)',
+                          label: 'Running power (W)'.tr(),
                           child: DropdownButton<String>(
                             value: _powerPriority,
                             dropdownColor: const Color(0xFF0D121F),
@@ -463,7 +479,9 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                               ),
                               DropdownMenuItem(
                                 value: 'GARMIN_CALC',
-                                child: Text('Garmin OS (Výpočet z tlaku)'),
+                                child: Text(
+                                  'Garmin OS (Pressure estimate)'.tr(),
+                                ),
                               ),
                             ],
                             onChanged: (val) {
@@ -484,16 +502,16 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Záznam trasy a nadm. výšky',
-                          style: TextStyle(
+                        Text(
+                          'Route & elevation tracking'.tr(),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Semantics(
-                          label: 'Záznam trasy a nadm. výšky',
+                          label: 'Route & elevation tracking'.tr(),
                           child: DropdownButton<String>(
                             value: _gpsPriority,
                             dropdownColor: const Color(0xFF0D121F),
@@ -536,20 +554,22 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.bluetooth_searching_rounded,
                           color: _neonCyan,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'KONSOLIDACE BIOCHEMICKÉHO HARDWARU (BLE)',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'BIOCHEM HARDWARE CONSOLIDATION (BLE)'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ],
@@ -583,12 +603,28 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                Text(
-                                  'Simuluji párování: ${_scanningDeviceType == "SWEAT" ? "potní senzor" : (_scanningDeviceType == "CGM" ? "glukózový senzor" : "senzor svalového kyslíku")}…',
-                                  style: const TextStyle(
-                                    color: _neonCyan,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                                Expanded(
+                                  child: Builder(
+                                    builder: (_) {
+                                      final label =
+                                          (_scanningDeviceType == 'SWEAT'
+                                                  ? 'sweat sensor'
+                                                  : (_scanningDeviceType ==
+                                                            'CGM'
+                                                        ? 'glucose sensor'
+                                                        : 'muscle oxygen sensor'))
+                                              .tr();
+                                      return Text(
+                                        'Simulating pairing: {sensor}…'.trWith({
+                                          'sensor': label,
+                                        }),
+                                        style: const TextStyle(
+                                          color: _neonCyan,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                               ],
@@ -612,7 +648,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                     ],
                     _buildDeviceConnectionRow(
                       name: 'FlowBio Sweat Patch',
-                      desc: 'Měření Na+ elektrolytů & Sweat-Rate',
+                      desc: 'Na+ electrolytes & sweat rate'.tr(),
                       connected: _sweatConnected,
                       typeCode: 'SWEAT',
                       color: _neonCyan,
@@ -620,7 +656,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                     const Divider(color: Colors.white10, height: 20),
                     _buildDeviceConnectionRow(
                       name: 'Abbott Lingo CGM',
-                      desc: 'Kontinuální monitoring glukózy (CGM)',
+                      desc: 'Continuous glucose monitoring (CGM)'.tr(),
                       connected: _cgmConnected,
                       typeCode: 'CGM',
                       color: _neonPurple,
@@ -628,7 +664,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                     const Divider(color: Colors.white10, height: 20),
                     _buildDeviceConnectionRow(
                       name: 'Moxy NIRS Sensor',
-                      desc: 'Saturace svalového kyslíku (SmO2)',
+                      desc: 'Muscle oxygen saturation (SmO2)'.tr(),
                       connected: _moxyConnected,
                       typeCode: 'MOXY',
                       color: _neonGold,
@@ -648,16 +684,16 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
-                            children: const [
-                              Icon(
+                            children: [
+                              const Icon(
                                 Icons.sensors_rounded,
                                 color: _neonPink,
                                 size: 20,
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Text(
-                                'SIMULOVANÁ FYZIOLOGICKÁ TELEMETRIE',
-                                style: TextStyle(
+                                'SIMULATED PHYSIOLOGICAL TELEMETRY'.tr(),
+                                style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -695,12 +731,13 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                           children: [
                             if (_sweatConnected) ...[
                               _buildLiveTelemetryBox(
-                                title: 'Potní ztráta (simulace)',
+                                title: 'Sweat loss (simulated)'.tr(),
                                 value:
-                                    '${_liveSweatRate.toStringAsFixed(2)} l/hod',
+                                    '${_liveSweatRate.toStringAsFixed(2)} l/h',
                                 color: _neonCyan,
-                                desc:
-                                    'Koncentrace Na+: ${_liveSodiumLoss.toStringAsFixed(0)} mg/l',
+                                desc: 'Na+ concentration: {value} mg/l'.trWith({
+                                  'value': _liveSodiumLoss.toStringAsFixed(0),
+                                }),
                                 indicator: LinearProgressIndicator(
                                   value: (_liveSweatRate / 2.5).clamp(0.0, 1.0),
                                   color: _neonCyan,
@@ -712,11 +749,11 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                             ],
                             if (_cgmConnected) ...[
                               _buildLiveTelemetryBox(
-                                title: 'Glykémie (simulace)',
+                                title: 'Glucose (simulated)'.tr(),
                                 value:
                                     '${_liveGlucose.toStringAsFixed(1)} mmol/l',
                                 color: _neonPurple,
-                                desc: 'Ukázkový průběh, ne tvoje glykémie',
+                                desc: 'Sample curve, not your glucose'.tr(),
                                 indicator: SizedBox(
                                   height: 20,
                                   width: double.infinity,
@@ -740,10 +777,10 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                             ],
                             if (_moxyConnected) ...[
                               _buildLiveTelemetryBox(
-                                title: 'Svalový kyslík SmO2 (simulace)',
+                                title: 'Muscle oxygen SmO2 (simulated)'.tr(),
                                 value: '${_liveSmO2.toStringAsFixed(1)} %',
                                 color: _neonGold,
-                                desc: 'Svalový kyslíkový tok stabilní',
+                                desc: 'Muscle oxygen flow stable'.tr(),
                                 indicator: LinearProgressIndicator(
                                   value: (_liveSmO2 / 100.0).clamp(0.0, 1.0),
                                   color: _neonGold,
@@ -771,16 +808,16 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'SIMULACE BĚŽECKÉ ANOMÁLIE',
-                          style: TextStyle(
+                        Text(
+                          'RUNNING ANOMALY SIMULATION'.tr(),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Semantics(
-                          label: 'Simulace běžecké anomálie',
+                          label: 'Running anomaly simulation'.tr(),
                           child: Switch.adaptive(
                             value: _simulateAnomaly,
                             activeThumbColor: _neonPink,
@@ -809,7 +846,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                         ),
                       ),
                       child: Text(
-                        _anomalyLog,
+                        _anomalyLog.tr(),
                         style: TextStyle(
                           color: _simulateAnomaly ? _neonPink : _textMuted,
                           fontSize: 10,
@@ -829,25 +866,32 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(Icons.radar_rounded, color: _neonCyan, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'AI BIOMETRICKÝ POSUDEK FIDELITY (CZ)',
-                          style: TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                      children: [
+                        const Icon(
+                          Icons.radar_rounded,
+                          color: _neonCyan,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'AI BIOMETRIC FIDELITY REVIEW'.tr(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      _dataFidelityIndex > 95
-                          ? 'Modelový scénář: hrudní pás s přímým EKG měřením spolu s akcelerometrem dává nejpřesnější RR intervaly i běžecký výkon. Takhle by vypadala kvalita datového toku, kdyby tahle sestava byla skutečně připojená.'
-                          : 'Modelový scénář: optický zápěstní senzor přináší v měření vysokofrekvenčního HRV znatelnou chybu z mechanických otřesů ruky. Pro přesnější analýzu se hodí externí čidla — až bude párování implementované.',
+                      (_dataFidelityIndex > 95
+                              ? 'Example scenario: an ECG chest strap paired with a footpod yields the most accurate RR intervals and running power. This shows expected stream quality once paired.'
+                              : 'Example scenario: an optical wrist sensor introduces noticeable error in high-frequency HRV from motion artifacts. External sensors improve accuracy once pairing is implemented.')
+                          .tr(),
                       style: const TextStyle(
                         color: _textMuted,
                         fontSize: 11,
@@ -921,7 +965,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                 ),
               ),
               child: Text(
-                connected ? 'PŘIPOJENO' : 'ODPOJENO',
+                (connected ? 'CONNECTED' : 'DISCONNECTED').tr(),
                 style: TextStyle(
                   color: connected ? color : _textMuted,
                   fontSize: 8,
@@ -950,7 +994,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                 ),
               ),
               child: Text(
-                connected ? 'ODPOJIT' : 'PŘIPOJIT',
+                (connected ? 'DISCONNECT' : 'CONNECT').tr(),
                 style: const TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w900,

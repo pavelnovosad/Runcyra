@@ -215,31 +215,34 @@ void main() {
 
         // Verify Header and Badge
         expect(find.text('AERO RADAR'), findsOneWidget);
-        expect(find.text('Větrný Aero-Vektor Trati'), findsOneWidget);
+        expect(find.text('Course Wind Aero-Vector'), findsOneWidget);
 
         // Verify Net Aero Summary Card
-        expect(find.text('ČISTÝ ČASOVÝ DOPAD VĚTRU'), findsOneWidget);
-        expect(find.text('PROTIVÍTR'), findsOneWidget);
-        expect(find.text('VÍTR V ZÁDECH'), findsOneWidget);
-        expect(find.text('MAX PROTIVÍTR'), findsOneWidget);
-        expect(find.text('AERO ODPOR'), findsOneWidget);
+        expect(find.text('NET WIND TIME IMPACT'), findsOneWidget);
+        expect(find.text('HEADWIND'), findsOneWidget);
+        expect(find.text('TAILWIND'), findsOneWidget);
+        expect(find.text('MAX HEADWIND'), findsOneWidget);
+        expect(find.text('AERO DRAG'), findsOneWidget);
 
         // Verify 360° Aero-Compass Card
-        expect(find.text('360° VEKTOROVÁ VĚTRNÁ RŮŽICE'), findsOneWidget);
-        expect(find.textContaining('Běžecký kurz'), findsOneWidget);
-        expect(find.textContaining('Směr větru'), findsOneWidget);
+        expect(find.text('360° WIND VECTOR ROSE'), findsOneWidget);
+        expect(find.textContaining('Course heading'), findsOneWidget);
+        expect(find.textContaining('Wind direction ('), findsOneWidget);
 
         // Verify Weather Simulation Controls
-        expect(find.text('SIMULACE PODMÍNEK POČASÍ'), findsOneWidget);
-        expect(find.text('Rychlost větru:'), findsOneWidget);
-        expect(find.text('Směr odkud fouká:'), findsOneWidget);
+        expect(find.text('WEATHER CONDITIONS SIMULATION'), findsOneWidget);
+        expect(find.text('Wind speed:'), findsOneWidget);
+        expect(find.text('Wind direction from:'), findsOneWidget);
 
         // Verify Drafting Benefits Card
-        expect(find.text('TAKTIKA ZÁVĚTŘÍ (DRAFTING EFFECT)'), findsOneWidget);
-        expect(find.text('ÚSPORA V BALÍKU'), findsOneWidget);
+        expect(find.text('DRAFTING TACTICS (DRAFTING EFFECT)'), findsOneWidget);
+        expect(find.text('PACK SAVINGS'), findsOneWidget);
 
         // Verify Aero Timeline
-        expect(find.text('AERO ČASOVÁ OSA PO KILOMETRECH'), findsOneWidget);
+        expect(
+          find.text('KILOMETER-BY-KILOMETER AERO TIMELINE'),
+          findsOneWidget,
+        );
         expect(find.text('1k'), findsOneWidget);
 
         // Tap on kilometer 2 in timeline
@@ -252,19 +255,19 @@ void main() {
 
         // Verify New Minimalist & AI Features:
         // 1. Telemetry pills
-        expect(find.text('ZDÁNLIVÝ VÍTR'), findsOneWidget);
-        expect(find.text('YAW ÚHEL'), findsOneWidget);
-        expect(find.text('TEMPOVÁ KOREKCE'), findsOneWidget);
+        expect(find.text('APPARENT WIND'), findsOneWidget);
+        expect(find.text('YAW ANGLE'), findsOneWidget);
+        expect(find.text('PACE OFFSET'), findsOneWidget);
 
         // 2. Route wind profile scrubber
-        expect(find.text('PROFIL VĚTRNÉHO ODPORU TRATI'), findsOneWidget);
+        expect(find.text('COURSE WIND RESISTANCE PROFILE'), findsOneWidget);
         expect(find.text('Start (KM 1)'), findsOneWidget);
 
         // 3. AI Tactical Co-pilot card and directives
-        expect(find.text('AI TAKTICKÝ RÁDCE (CO-PILOT)'), findsOneWidget);
-        expect(find.text('Vše'), findsOneWidget);
-        expect(find.text('Protivítr'), findsOneWidget);
-        expect(find.text('Balík & Závětří'), findsOneWidget);
+        expect(find.text('AI TACTICAL ADVISOR (CO-PILOT)'), findsOneWidget);
+        expect(find.text('All'), findsOneWidget);
+        expect(find.text('Headwind'), findsOneWidget);
+        expect(find.text('Pack & Drafting'), findsOneWidget);
 
         // 4. Quick weather presets
         expect(find.text('Klidno'), findsOneWidget);
@@ -276,15 +279,15 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap on expandable advanced CdA physics toggle
-        final advancedToggle = find.text('Pokročilá aerodynamika těla & CdA');
+        final advancedToggle = find.text('Advanced body aerodynamics & CdA');
         expect(advancedToggle, findsOneWidget);
         await tester.tap(advancedToggle);
         await tester.pumpAndSettle();
 
         // Verify CdA profile chips appeared
-        expect(find.text('AERO PROFIL BĚŽCE (CdA)'), findsOneWidget);
+        expect(find.text('RUNNER AERO PROFILE (CdA)'), findsOneWidget);
         expect(find.text('Elitní aero (0.21 m²)'), findsOneWidget);
-        expect(find.text('Hmotnost běžce:'), findsOneWidget);
+        expect(find.text('Runner weight:'), findsOneWidget);
       },
     );
 

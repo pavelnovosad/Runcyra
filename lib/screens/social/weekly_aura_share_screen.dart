@@ -61,44 +61,44 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
 
   final List<Map<String, dynamic>> _auraProfiles = [
     {
-      'title': 'AEROBNÍ BESTIE',
+      'title': 'AEROBIC BEAST',
       'accent': _neonCyan,
       'weeklyDistanceKm': 52.4,
-      'hrvRecovery': '84 ms (Vynikající)',
+      'hrvRecovery': '84 ms (Excellent)',
       'cumulativeStrain': '6.4 / 10',
       'clanPoints': '+250 GET',
       'desc':
-          'Vaše buňky v tomto týdnu excelovaly! Mitochondriální dýchání běželo na plný plyn a tukový metabolismus v Zóně 2 byl dominantním energetickým substrátem. Budujete nezničitelný vytrvalostní základ.',
+          'Your cells excelled this week! Mitochondrial respiration ran at full capacity and Zone 2 lipid oxidation dominated as your energy substrate, building a rock-solid endurance base.',
     },
     {
-      'title': 'ANAEROBNÍ BOUŘE',
+      'title': 'ANAEROBIC STORM',
       'accent': _neonPink,
       'weeklyDistanceKm': 38.2,
-      'hrvRecovery': '62 ms (Stabilní)',
+      'hrvRecovery': '62 ms (Stable)',
       'cumulativeStrain': '8.2 / 10',
       'clanPoints': '+380 GET',
       'desc':
-          'Zažili jste týden absolutního ohně! Vaše svalová oxygenace SmO2 klesala k anaerobnímu vyčerpání v intervalech. Vyvinuli jste brutální svalovou sílu a toleranci na kumulaci laktátu.',
+          'A week of pure fire! Muscle oxygenation SmO2 dipped into anaerobic depletion during intervals, building raw muscular power and lactate tolerance.',
     },
     {
-      'title': 'DUŠEVNÍ PRŮTOK',
+      'title': 'MINDFUL FLOW',
       'accent': _neonGold,
       'weeklyDistanceKm': 24.8,
-      'hrvRecovery': '92 ms (Špičkové)',
+      'hrvRecovery': '92 ms (Peak)',
       'cumulativeStrain': '4.1 / 10',
       'clanPoints': '+120 GET',
       'desc':
-          'Mistrovská rovnováha a hluboké zotavení. Zaměřili jste se na koherentní HRV dechový biofeedback a aktivní regeneraci. Vaše stresová osa HPA je vyvážená a nervová soustava je stoprocentně klidná.',
+          'Masterful balance and deep recovery. Focused coherent HRV breathing and active recovery kept your HPA stress axis balanced and your nervous system calm.',
     },
     {
-      'title': 'VLADAŘ ÚZEMÍ',
+      'title': 'TERRITORY SOVEREIGN',
       'accent': _neonPurple,
       'weeklyDistanceKm': 45.1,
-      'hrvRecovery': '71 ms (Dobré)',
+      'hrvRecovery': '71 ms (Good)',
       'cumulativeStrain': '7.1 / 10',
       'clanPoints': '+520 GET',
       'desc':
-          'Absolutní nadvláda nad klanovými revíry! Dobyli jste 14 nových městských districtů, zvítězili v AR geolokačních bitvách a nasbírali rekordní cechovní body. Stromovka a Letná patří vám!',
+          'Total command over clan territories! You captured 14 new city districts, won AR geolocation battles, and scored record guild points.',
     },
   ];
 
@@ -191,7 +191,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
           XpTransaction(
             id: '${DateTime.now().millisecondsSinceEpoch}_social_share_weekly_aura',
             amount: 50,
-            title: 'Propagace RunCyra: Týdenní Aura',
+            title: 'RunCyra Share: Weekly Aura',
             timestamp: DateTime.now(),
             type: XpTransactionType.other,
           ),
@@ -229,9 +229,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
       title: Semantics(
         header: true,
         headingLevel: 1,
-        child: const Text(
-          'Týdenní Bio-Aura',
-          style: TextStyle(
+        child: Text(
+          'Weekly Bio-Aura'.tr(),
+          style: const TextStyle(
             color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
             fontSize: 20,
@@ -267,9 +267,10 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Nechte si vygenerovat vizuální zprávu o vaší týdenní fyziologické osobnosti. Zářící plazmová bio-aura přitáhne na sociálních sítích obrovskou pozornost.',
-                          style: TextStyle(
+                        Text(
+                          'Generate a visual summary of your weekly physiological identity. Your glowing plasma bio-aura is built to stand out on social feeds.'
+                              .tr(),
+                          style: const TextStyle(
                             color: _textMuted,
                             fontSize: 12,
                             height: 1.45,
@@ -548,7 +549,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                                         height: 16,
                                                       ),
                                                       Text(
-                                                        'EXPORTUJI BIOMETRICKOU AURU: {percent}%'
+                                                        'EXPORTING BIO-AURA: {percent}%'
                                                             .trWith({
                                                               'percent':
                                                                   (progress *
@@ -595,7 +596,8 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                                   const SizedBox(width: 8),
                                                   Expanded(
                                                     child: Text(
-                                                      'Aura uložena pro Instagram!',
+                                                      'Aura saved for Instagram!'
+                                                          .tr(),
                                                       style: const TextStyle(
                                                         color: Colors.white,
                                                         fontSize: 10,
@@ -613,9 +615,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                const Text(
-                                  'PULZUJÍCÍ PLAZMOVÁ AURA (SPOTIFY WRAPPED STYLE)',
-                                  style: TextStyle(
+                                Text(
+                                  'PULSING PLASMA AURA (WRAPPED STYLE)'.tr(),
+                                  style: const TextStyle(
                                     color: _textMuted,
                                     fontSize: 8,
                                     fontWeight: FontWeight.w900,
@@ -635,9 +637,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'TÝDENNÍ PHYSIOLOGICAL IDENTITY:',
-                                style: TextStyle(
+                              Text(
+                                'WEEKLY PHYSIOLOGICAL IDENTITY:'.tr(),
+                                style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -649,7 +651,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                   Expanded(
                                     child: _buildAuraButton(
                                       0,
-                                      'BESTIE',
+                                      'BEAST',
                                       _neonCyan,
                                     ),
                                   ),
@@ -657,7 +659,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                   Expanded(
                                     child: _buildAuraButton(
                                       1,
-                                      'BOUŘE',
+                                      'STORM',
                                       _neonPink,
                                     ),
                                   ),
@@ -665,7 +667,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                   Expanded(
                                     child: _buildAuraButton(
                                       2,
-                                      'PRŮTOK',
+                                      'FLOW',
                                       _neonGold,
                                     ),
                                   ),
@@ -673,7 +675,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                   Expanded(
                                     child: _buildAuraButton(
                                       3,
-                                      'VLADAŘ',
+                                      'SOVEREIGN',
                                       _neonPurple,
                                     ),
                                   ),
@@ -701,7 +703,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'TÝDENNÍ SHRNUTÍ AURY (CZ)',
+                                    'WEEKLY AURA SUMMARY'.tr(),
                                     style: TextStyle(
                                       color: activeColor,
                                       fontSize: 11,
@@ -713,7 +715,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                profile['desc'] as String,
+                                (profile['desc'] as String).tr(),
                                 style: const TextStyle(
                                   color: _textWhite,
                                   fontSize: 11,
@@ -741,9 +743,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        const Text(
-                                          'RYCHLOST PULZOVÁNÍ PLAZMY',
-                                          style: TextStyle(
+                                        Text(
+                                          'PLASMA PULSE SPEED'.tr(),
+                                          style: const TextStyle(
                                             color: _textWhite,
                                             fontSize: 11,
                                             fontWeight: FontWeight.bold,
@@ -800,9 +802,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        const Text(
-                                          'INTENZITA ZÁŘE AURY',
-                                          style: TextStyle(
+                                        Text(
+                                          'AURA GLOW INTENSITY'.tr(),
+                                          style: const TextStyle(
                                             color: _textWhite,
                                             fontSize: 11,
                                             fontWeight: FontWeight.bold,
@@ -850,16 +852,16 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'VIROVÝ VODOZNAK A REFERRAL QR',
-                                    style: TextStyle(
+                                  Text(
+                                    'VIRAL WATERMARK & REFERRAL QR'.tr(),
+                                    style: const TextStyle(
                                       color: _textWhite,
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                   Semantics(
-                                    label: 'VIROVÝ VODOZNAK A REFERRAL QR',
+                                    label: 'VIRAL WATERMARK & REFERRAL QR'.tr(),
                                     child: Switch.adaptive(
                                       value: _showReferralWatermark,
                                       activeThumbColor: activeColor,
@@ -897,9 +899,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                           ),
                           onPressed: _isExporting ? null : _triggerExport,
                           icon: const Icon(Icons.star_rounded, size: 20),
-                          label: const Text(
-                            'SDÍLET BIO-AURU NA INSTAGRAM STORIES',
-                            style: TextStyle(
+                          label: Text(
+                            'SHARE BIO-AURA TO INSTAGRAM STORIES'.tr(),
+                            style: const TextStyle(
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.5,
                             ),
@@ -966,9 +968,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                               ),
                               const SizedBox(height: 20),
                               Text(
-                                'BIO-AURA VYVEZENA DO MATRICE!'.tr(),
+                                'BIO-AURA EXPORTED TO MATRIX!'.tr(),
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 18,
                                   fontWeight: FontWeight.w900,
@@ -976,8 +978,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              const Text(
-                                'Děkujeme za propagaci a sdílení na sociálních sítích. Vaše buňky byly posíleny energetickým impulzem!',
+                              Text(
+                                'Thanks for sharing on social feeds. Your cells received an energy boost!'
+                                    .tr(),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _textMuted,
@@ -1064,9 +1067,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                     _showSuccessDialog = false;
                                   });
                                 },
-                                child: const Text(
-                                  'ZAVŘÍT MATRIX',
-                                  style: TextStyle(
+                                child: Text(
+                                  'CLOSE MATRIX'.tr(),
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 0.5,
                                   ),
@@ -1361,7 +1364,7 @@ class _WeeklyAuraPainter extends CustomPainter {
     // Overlay weekly metrics text
     _drawStatRow(
       canvas,
-      'TÝDENNÍ OBJEM',
+      'WEEKLY VOLUME',
       weeklyDistance,
       cardRect.top + 16,
       cardRect.left + 16,
@@ -1385,7 +1388,7 @@ class _WeeklyAuraPainter extends CustomPainter {
     );
     _drawStatRow(
       canvas,
-      'CECHOVNÍ KONTRIBUCE',
+      'GUILD CONTRIBUTION',
       clanPoints,
       cardRect.top + 70,
       cardRect.left + 16,
@@ -1550,26 +1553,26 @@ class _WeeklyAuraPainter extends CustomPainter {
   String _auraTitleText(int type) {
     switch (type) {
       case 0:
-        return 'AEROBNÍ BESTIE';
+        return 'AEROBIC BEAST';
       case 1:
-        return 'ANAEROBNÍ BOUŘE';
+        return 'ANAEROBIC STORM';
       case 2:
-        return 'DUŠEVNÍ PRŮTOK';
+        return 'MINDFUL FLOW';
       default:
-        return 'VLADAŘ ÚZEMÍ';
+        return 'TERRITORY SOVEREIGN';
     }
   }
 
   String _auraSubTitleText(int type) {
     switch (type) {
       case 0:
-        return 'MITOCHONDRIÁLNÍ EFEKTIVITA ZÓNY 2';
+        return 'ZONE 2 MITOCHONDRIAL EFFICIENCY';
       case 1:
-        return 'MAXIMÁLNÍ SVALOVÝ LAKTÁTOVÝ OHEŇ';
+        return 'PEAK MUSCULAR LACTATE FIRE';
       case 2:
-        return 'VYVÁŽENÁ STRESOVÁ SYMPATICKÁ OSA';
+        return 'BALANCED SYMPATHETIC STRESS AXIS';
       default:
-        return 'CECHOVNÍ NADVLÁDA A DOBYTÉ ČTVRTI';
+        return 'GUILD DOMINATION & CAPTURED DISTRICTS';
     }
   }
 

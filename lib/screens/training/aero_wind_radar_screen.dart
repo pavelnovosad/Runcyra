@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/aero_wind_radar_models.dart';
 import '../../models/race_pacing_fuel_models.dart';
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
@@ -236,7 +237,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Zpět',
+          tooltip: 'Back'.tr(),
           icon: const Icon(
             Icons.arrow_back_ios_new,
             color: Colors.white,
@@ -274,9 +275,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               child: Semantics(
                 header: true,
                 headingLevel: 1,
-                child: const Text(
-                  'Větrný Aero-Vektor Trati',
-                  style: TextStyle(
+                child: Text(
+                  'Course Wind Aero-Vector'.tr(),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
                     fontSize: 15,
@@ -289,9 +290,8 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
         ),
         actions: [
           IconButton(
-            tooltip: _isTourPlaying
-                ? 'Zastavit průlet trasou'
-                : 'Přehrát trasu',
+            tooltip: (_isTourPlaying ? 'Pause course tour' : 'Play course tour')
+                .tr(),
             icon: Icon(
               _isTourPlaying
                   ? Icons.pause_circle_filled_rounded
@@ -442,9 +442,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'ČISTÝ ČASOVÝ DOPAD VĚTRU',
-                style: TextStyle(
+              Text(
+                'NET WIND TIME IMPACT'.tr(),
+                style: const TextStyle(
                   color: Colors.white54,
                   fontSize: 10,
                   fontWeight: FontWeight.w900,
@@ -458,7 +458,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  isPenalty ? 'ČASOVÁ ZTRÁTA' : 'ČASOVÝ ZISK',
+                  (isPenalty ? 'TIME PENALTY' : 'TIME GAIN').tr(),
                   style: TextStyle(
                     color: accentColor,
                     fontSize: 9.5,
@@ -485,7 +485,12 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'na celou trať (${UnitPreferencesService.instance.formatDistance(analysis.preset.distanceKm, decimals: 1)})',
+                  'across full course ({distance})'.trWith({
+                    'distance': UnitPreferencesService.instance.formatDistance(
+                      analysis.preset.distanceKm,
+                      decimals: 1,
+                    ),
+                  }),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.6),
                     fontSize: 12,
@@ -501,7 +506,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildMiniMetric(
-                label: 'PROTIVÍTR',
+                label: 'HEADWIND'.tr(),
                 value: UnitPreferencesService.instance.formatDistance(
                   analysis.headwindKilometersCount.toDouble(),
                   decimals: 0,
@@ -509,7 +514,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                 color: _neonRed,
               ),
               _buildMiniMetric(
-                label: 'VÍTR V ZÁDECH',
+                label: 'TAILWIND'.tr(),
                 value: UnitPreferencesService.instance.formatDistance(
                   analysis.tailwindKilometersCount.toDouble(),
                   decimals: 0,
@@ -517,12 +522,12 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                 color: _neonGreen,
               ),
               _buildMiniMetric(
-                label: 'MAX PROTIVÍTR',
+                label: 'MAX HEADWIND'.tr(),
                 value: '${analysis.maxHeadwindMps.toStringAsFixed(1)} m/s',
                 color: _neonAmber,
               ),
               _buildMiniMetric(
-                label: 'AERO ODPOR',
+                label: 'AERO DRAG'.tr(),
                 value: '${analysis.avgAeroWatts.round()} W',
                 color: _neonCyan,
               ),
@@ -541,7 +546,13 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Závětří v balíku ušetří až -${analysis.totalDraftingTimeSavedSeconds.round()}s a ~${analysis.totalCarbsSavedGrams.toStringAsFixed(0)} g glykogenu',
+                    'Pack drafting saves up to -{seconds}s and ~{carbs} g glycogen'
+                        .trWith({
+                          'seconds':
+                              '${analysis.totalDraftingTimeSavedSeconds.round()}',
+                          'carbs': analysis.totalCarbsSavedGrams
+                              .toStringAsFixed(0),
+                        }),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.75),
                       fontSize: 10.5,
@@ -610,13 +621,13 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.explore_rounded, color: _neonCyan, size: 18),
-                  SizedBox(width: 8),
+                  const Icon(Icons.explore_rounded, color: _neonCyan, size: 18),
+                  const SizedBox(width: 8),
                   Text(
-                    '360° VEKTOROVÁ VĚTRNÁ RŮŽICE',
-                    style: TextStyle(
+                    '360° WIND VECTOR ROSE'.tr(),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
@@ -683,12 +694,17 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             children: [
               _buildLegendDot(
                 _neonCyan,
-                'Běžecký kurz (${selectedSegment.courseHeadingDegrees.round()}°)',
+                'Course heading ({deg}°)'.trWith({
+                  'deg': '${selectedSegment.courseHeadingDegrees.round()}',
+                }),
               ),
               const SizedBox(width: 14),
               _buildLegendDot(
                 _neonGold,
-                'Směr větru (${conditions.windDirectionDegrees.round()}° ${conditions.cardinalDirection.split(' ').first})',
+                'Wind direction ({deg}° {dir})'.trWith({
+                  'deg': '${conditions.windDirectionDegrees.round()}',
+                  'dir': conditions.cardinalDirection.split(' ').first,
+                }),
               ),
             ],
           ),
@@ -726,7 +742,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             children: [
               Expanded(
                 child: _buildTelemetryPill(
-                  label: 'ZDÁNLIVÝ VÍTR',
+                  label: 'APPARENT WIND'.tr(),
                   value:
                       '${selectedSegment.apparentAirspeedMps.toStringAsFixed(1)} m/s',
                   color: _neonSky,
@@ -735,7 +751,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: _buildTelemetryPill(
-                  label: 'YAW ÚHEL',
+                  label: 'YAW ANGLE'.tr(),
                   value: '${selectedSegment.yawAngleDegrees.round()}°',
                   color: _neonAmber,
                 ),
@@ -743,7 +759,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               const SizedBox(width: 8),
               Expanded(
                 child: _buildTelemetryPill(
-                  label: 'TEMPOVÁ KOREKCE',
+                  label: 'PACE OFFSET'.tr(),
                   value:
                       '${selectedSegment.recommendedPaceOffsetSeconds > 0 ? '+' : ''}${selectedSegment.recommendedPaceOffsetSeconds.toStringAsFixed(1)}s',
                   color: selectedSegment.recommendedPaceOffsetSeconds > 0
@@ -842,9 +858,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                     size: 16,
                   ),
                   const SizedBox(width: 6),
-                  const Text(
-                    'PROFIL VĚTRNÉHO ODPORU TRATI',
-                    style: TextStyle(
+                  Text(
+                    'COURSE WIND RESISTANCE PROFILE'.tr(),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11,
                       fontWeight: FontWeight.w900,
@@ -872,7 +888,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                       ),
                       const SizedBox(width: 2),
                       Text(
-                        _isTourPlaying ? 'PAUZA' : 'PRŮLET',
+                        (_isTourPlaying ? 'PAUSE' : 'TOUR').tr(),
                         style: const TextStyle(
                           color: _neonSky,
                           fontSize: 9.5,
@@ -961,14 +977,14 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Start (KM 1)',
+                'Start (KM 1)'.tr(),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.4),
                   fontSize: 9,
                 ),
               ),
               Text(
-                'Aktivní: KM $activeKm',
+                'Active: KM {km}'.trWith({'km': '$activeKm'}),
                 style: const TextStyle(
                   color: _neonCyan,
                   fontSize: 10,
@@ -976,7 +992,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                 ),
               ),
               Text(
-                'Cíl (KM $totalKm)',
+                'Finish (KM {km})'.trWith({'km': '$totalKm'}),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.4),
                   fontSize: 9,
@@ -1039,9 +1055,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'AI TAKTICKÝ RÁDCE (CO-PILOT)',
-                    style: TextStyle(
+                  Text(
+                    'AI TACTICAL ADVISOR (CO-PILOT)'.tr(),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w900,
@@ -1057,7 +1073,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '${allInsights.length} doporučení',
+                  '{count} insights'.trWith({'count': '${allInsights.length}'}),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.6),
                     fontSize: 9.5,
@@ -1075,13 +1091,13 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             physics: const BouncingScrollPhysics(),
             child: Row(
               children: [
-                _buildFilterChip('Vše', 'all'),
+                _buildFilterChip('All'.tr(), 'all'),
                 const SizedBox(width: 6),
-                _buildFilterChip('Protivítr', 'headwind'),
+                _buildFilterChip('Headwind'.tr(), 'headwind'),
                 const SizedBox(width: 6),
-                _buildFilterChip('Balík & Závětří', 'drafting'),
+                _buildFilterChip('Pack & Drafting'.tr(), 'drafting'),
                 const SizedBox(width: 6),
-                _buildFilterChip('Vítr v zádech', 'tailwind'),
+                _buildFilterChip('Tailwind'.tr(), 'tailwind'),
               ],
             ),
           ),
@@ -1096,7 +1112,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   liveRegion: true,
                   container: true,
                   child: Text(
-                    'Pro tento filtr nejsou zaznamenána žádná kritická rizika.',
+                    'No critical risks found for this filter.'.tr(),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.5),
                       fontSize: 11,
@@ -1221,7 +1237,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '💡 RADA: ',
+                                      '💡 TIP: '.tr(),
                                       style: TextStyle(
                                         color: badgeColor,
                                         fontSize: 9,
@@ -1303,13 +1319,13 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.tune_rounded, color: _neonCyan, size: 16),
-                  SizedBox(width: 6),
+                  const Icon(Icons.tune_rounded, color: _neonCyan, size: 16),
+                  const SizedBox(width: 6),
                   Text(
-                    'SIMULACE PODMÍNEK POČASÍ',
-                    style: TextStyle(
+                    'WEATHER CONDITIONS SIMULATION'.tr(),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w900,
@@ -1319,7 +1335,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                 ],
               ),
               Text(
-                'Hustota: ${conditions.airDensityKgM3.toStringAsFixed(3)} kg/m³',
+                'Density: {density} kg/m³'.trWith({
+                  'density': conditions.airDensityKgM3.toStringAsFixed(3),
+                }),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.5),
                   fontSize: 10,
@@ -1385,9 +1403,12 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Rychlost větru:',
-                        style: TextStyle(color: Colors.white70, fontSize: 11),
+                      Text(
+                        'Wind speed:'.tr(),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
                       ),
                       Text(
                         '${draftWind.toStringAsFixed(1)} m/s (${UnitPreferencesService.instance.speedInPreferredUnit(effectiveDraftKmh.toDouble()).round()} ${UnitPreferencesService.instance.speedUnit})',
@@ -1439,9 +1460,12 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Směr odkud fouká:',
-                      style: TextStyle(color: Colors.white70, fontSize: 11),
+                    Text(
+                      'Wind direction from:'.tr(),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                      ),
                     ),
                     Text(
                       '${draftDir.round()}° - ${WindWeatherConditions(windSpeedMps: _windSpeedMps, windDirectionDegrees: draftDir, gustSpeedMps: _windSpeedMps, temperatureCelsius: _temperatureC, barometricPressureHpa: 1013.25, relativeHumidityPercent: 62.0).cardinalDirection}',
@@ -1492,7 +1516,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   const Icon(Icons.waves_rounded, color: _neonAmber, size: 14),
                   const SizedBox(width: 6),
                   Text(
-                    'Poryvy větru (+35% turbulence)',
+                    'Wind gusts (+35% turbulence)'.tr(),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.75),
                       fontSize: 10.5,
@@ -1501,7 +1525,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                 ],
               ),
               Semantics(
-                label: 'Poryvy větru (+35% turbulence)',
+                label: 'Wind gusts (+35% turbulence)'.tr(),
                 child: Switch.adaptive(
                   value: _isGustActive,
                   activeTrackColor: _neonAmber,
@@ -1534,9 +1558,10 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _showAdvancedPhysics
-                        ? 'Skrýt fyzikální parametry CdA'
-                        : 'Pokročilá aerodynamika těla & CdA',
+                    (_showAdvancedPhysics
+                            ? 'Hide CdA physics parameters'
+                            : 'Advanced body aerodynamics & CdA')
+                        .tr(),
                     style: const TextStyle(
                       color: _neonSky,
                       fontSize: 10.5,
@@ -1553,7 +1578,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             const Divider(color: Colors.white10),
             const SizedBox(height: 8),
             Text(
-              'AERO PROFIL BĚŽCE (CdA)',
+              'RUNNER AERO PROFILE (CdA)'.tr(),
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.5),
                 fontSize: 9.5,
@@ -1601,9 +1626,12 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Hmotnost běžce:',
-                        style: TextStyle(color: Colors.white70, fontSize: 10.5),
+                      Text(
+                        'Runner weight:'.tr(),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 10.5,
+                        ),
                       ),
                       Text(
                         UnitPreferencesService.instance.formatWeight(
@@ -1668,13 +1696,13 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.groups_rounded, color: _neonGreen, size: 18),
-              SizedBox(width: 8),
+              const Icon(Icons.groups_rounded, color: _neonGreen, size: 18),
+              const SizedBox(width: 8),
               Text(
-                'TAKTIKA ZÁVĚTŘÍ (DRAFTING EFFECT)',
-                style: TextStyle(
+                'DRAFTING TACTICS (DRAFTING EFFECT)'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w900,
@@ -1703,9 +1731,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const Text(
-                      'ÚSPORA V BALÍKU',
-                      style: TextStyle(
+                    Text(
+                      'PACK SAVINGS'.tr(),
+                      style: const TextStyle(
                         color: Colors.white54,
                         fontSize: 8.5,
                         fontWeight: FontWeight.bold,
@@ -1717,7 +1745,8 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Běh za skupinou běžců na vzdálenost 1 metru snižuje aerodynamický odpor o 55-65%. Ušetříte ekvivalent až 3 až 5 sekund na kilometr v protivětru.',
+                  'Running 1 meter behind a pack reduces aerodynamic drag by 55–65%, saving roughly 3–5 seconds per kilometer into a headwind.'
+                      .tr(),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 11,
@@ -1750,9 +1779,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'AERO ČASOVÁ OSA PO KILOMETRECH',
-            style: TextStyle(
+          Text(
+            'KILOMETER-BY-KILOMETER AERO TIMELINE'.tr(),
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 12,
               fontWeight: FontWeight.w900,
@@ -1838,7 +1867,13 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                                       ),
                                     ),
                                     Text(
-                                      'Kurz: ${s.courseHeadingDegrees.round()}° • Protivítr: ${s.headwindComponentMps.toStringAsFixed(1)} m/s',
+                                      'Heading: {deg}° • Headwind: {wind} m/s'
+                                          .trWith({
+                                            'deg':
+                                                '${s.courseHeadingDegrees.round()}',
+                                            'wind': s.headwindComponentMps
+                                                .toStringAsFixed(1),
+                                          }),
                                       style: TextStyle(
                                         color: Colors.white.withValues(
                                           alpha: 0.5,
