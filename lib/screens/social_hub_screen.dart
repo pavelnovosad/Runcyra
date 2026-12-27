@@ -11,6 +11,7 @@ import 'social/feed_screen.dart';
 import 'social/relay_race_screen.dart';
 import 'social/combined_events_screen.dart';
 import '../widgets/today/interactive_team_challenge_card.dart';
+import '../widgets/cyra/cyra_route_title.dart';
 
 class SocialHubScreen extends StatelessWidget {
   const SocialHubScreen({
@@ -120,10 +121,9 @@ class SocialHubScreen extends StatelessWidget {
                       onTap: () {
                         HapticService.selection();
                         Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            settings: const RouteSettings(
-                              name: '/relay_race_screen',
-                            ),
+                          cyraPageRoute<void>(
+                            routeName: '/relay_race_screen',
+                            title: 'Relay Race',
                             builder: (context) => const RelayRaceScreen(),
                           ),
                         );
@@ -134,10 +134,9 @@ class SocialHubScreen extends StatelessWidget {
                       onTap: () {
                         HapticService.selection();
                         Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            settings: const RouteSettings(
-                              name: '/combined_events_screen_loader',
-                            ),
+                          cyraPageRoute<void>(
+                            routeName: '/combined_events_screen_loader',
+                            title: 'Combined Events Screen Loader',
                             builder: (context) =>
                                 const CombinedEventsScreenLoader(),
                           ),

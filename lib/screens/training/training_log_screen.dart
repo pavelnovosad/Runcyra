@@ -553,10 +553,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   Future<void> _showManualEntryForm(ParsedActivity activity) async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/add_edit_training_session_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/add_edit_training_session_screen',
+        title: 'Add Edit Training Session',
         builder: (context) => AddEditTrainingSessionScreen(
           initialDate: activity.date,
           importedName: activity.name,
@@ -569,10 +568,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   Future<void> _openManualEntry() async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/add_edit_training_session_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/add_edit_training_session_screen',
+        title: 'Add Edit Training Session',
         builder: (context) => const AddEditTrainingSessionScreen(),
       ),
     );
@@ -582,8 +580,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   Future<void> _openActivityRecorder() async {
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/activity_recording_screen'),
+      cyraPageRoute(
+        routeName: '/activity_recording_screen',
+        title: 'Activity Recording',
         builder: (context) => const ActivityRecordingScreen(),
       ),
     );
@@ -663,8 +662,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       case 'anatomy':
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/gym_anatomy_atlas_screen'),
+          cyraPageRoute(
+            routeName: '/gym_anatomy_atlas_screen',
+            title: 'Gym Anatomy Atlas',
             builder: (_) => const GymAnatomyAtlasScreen(),
           ),
         );
@@ -1905,8 +1905,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/weekly_autopilot_command_screen'),
+      cyraPageRoute(
+        routeName: '/weekly_autopilot_command_screen',
+        title: 'Weekly Autopilot Command',
         builder: (context) => WeeklyAutopilotCommandScreen(profile: profile),
       ),
     );
@@ -1915,10 +1916,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   void _openSportsIntelligenceReports() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/sports_intelligence_reports_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/sports_intelligence_reports_screen',
+        title: 'Sports Intelligence Reports',
         builder: (context) => const SportsIntelligenceReportsScreen(),
       ),
     );
@@ -1946,8 +1946,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/post_session_story_screen'),
+      cyraPageRoute(
+        routeName: '/post_session_story_screen',
+        title: 'Post Session Story',
         builder: (context) => PostSessionStoryScreen(
           label: summary.label,
           headline: summary.meaningHeadline,
@@ -1964,10 +1965,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             Navigator.of(context).pop();
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(
-                  name: '/training_session_detail_screen',
-                ),
+              cyraPageRoute(
+                routeName: '/training_session_detail_screen',
+                title: 'Training Session Detail',
                 builder: (context) =>
                     TrainingSessionDetailScreen(session: session),
               ),
@@ -1978,8 +1978,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             Navigator.of(context).pop();
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/nutrition_screen'),
+              cyraPageRoute(
+                routeName: '/nutrition_screen',
+                title: 'Nutrition',
                 builder: (context) => const NutritionScreen(),
               ),
             );
@@ -2007,8 +2008,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     if (!mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/streak_meaning_screen'),
+      cyraPageRoute(
+        routeName: '/streak_meaning_screen',
+        title: 'Streak Meaning',
         builder: (context) => StreakMeaningScreen(
           snapshot: snapshot,
           onOpenTraining: () {
@@ -2018,8 +2020,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             Navigator.of(context).pop();
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/nutrition_screen'),
+              cyraPageRoute(
+                routeName: '/nutrition_screen',
+                title: 'Nutrition',
                 builder: (context) => const NutritionScreen(),
               ),
             );
@@ -2030,8 +2033,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             final profile = _profile ?? await UserProfileService().getProfile();
             if (!mounted) return;
             await navigator.push(
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/recovery_center_screen'),
+              cyraPageRoute(
+                routeName: '/recovery_center_screen',
+                title: 'Recovery Center',
                 builder: (context) => RecoveryCenterScreen(profile: profile),
               ),
             );
@@ -2270,8 +2274,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     HapticService.selection();
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/training_session_detail_screen'),
+      cyraPageRoute(
+        routeName: '/training_session_detail_screen',
+        title: 'Training Session Detail',
         builder: (context) => TrainingSessionDetailScreen(session: session),
       ),
     );
@@ -2282,10 +2287,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     HapticService.selection();
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/add_edit_training_session_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/add_edit_training_session_screen',
+        title: 'Add Edit Training Session',
         builder: (context) => AddEditTrainingSessionScreen(session: session),
       ),
     );
@@ -2308,8 +2312,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/post_session_story_screen'),
+      cyraPageRoute(
+        routeName: '/post_session_story_screen',
+        title: 'Post Session Story',
         builder: (context) => PostSessionStoryScreen(
           label: summary.label,
           headline: summary.meaningHeadline,

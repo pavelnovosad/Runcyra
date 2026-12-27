@@ -209,8 +209,9 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
   Future<void> _logRecipeNow(CookbookRecipe recipe) async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/add_food_screen'),
+      cyraPageRoute(
+        routeName: '/add_food_screen',
+        title: 'Add Food',
         builder: (_) => AddFoodScreen(
           initialFood: recipe.toFoodPortion(),
           initialMealType: recipe.course.defaultMealType,
@@ -225,6 +226,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
   Widget build(BuildContext context) {
     final filtered = _filteredRecipes;
     return CyraScaffold(
+      routeTitle: 'Recipe Hub',
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.36,
       body: _isLoading
@@ -268,10 +270,9 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
                           onTap: () =>
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(
-                                  settings: const RouteSettings(
-                                    name: '/recipe_detail_screen',
-                                  ),
+                                cyraPageRoute(
+                                  routeName: '/recipe_detail_screen',
+                                  title: 'Recipe Detail',
                                   builder: (_) => RecipeDetailScreen(
                                     recipe: recipe,
                                     selectedDate: widget.selectedDate,
@@ -849,6 +850,7 @@ class RecipeDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Recipe Hub',
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.36,
       bottomNavigationBar: _buildDetailBottomBar(context),
@@ -1201,8 +1203,9 @@ class RecipeDetailScreen extends StatelessWidget {
                 onPressed: () async {
                   await Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      settings: const RouteSettings(name: '/add_food_screen'),
+                    cyraPageRoute(
+                      routeName: '/add_food_screen',
+                      title: 'Add Food',
                       builder: (_) => AddFoodScreen(
                         initialFood: recipe.toFoodPortion(),
                         initialMealType: recipe.course.defaultMealType,

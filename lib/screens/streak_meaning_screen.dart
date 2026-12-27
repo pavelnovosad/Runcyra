@@ -23,6 +23,7 @@ class StreakMeaningScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Streak Insights',
       variant: AppBackgroundVariant.onboarding,
       hueShift: 0.67,
       body: CustomScrollView(

@@ -109,8 +109,9 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
       return;
     }
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/athlete_spotlight_screen'),
+      cyraPageRoute<void>(
+        routeName: '/athlete_spotlight_screen',
+        title: 'Athlete Spotlight',
         builder: (context) => AthleteSpotlightScreen(entry: entry),
       ),
     );

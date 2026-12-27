@@ -8,6 +8,7 @@ import '../../models/weekly_os_models.dart';
 import '../../services/weekly/weekly_os_service.dart';
 import 'client_plan_export_screen.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class WeeklyOperatingSystemScreen extends StatefulWidget {
   const WeeklyOperatingSystemScreen({super.key, required this.profile});
@@ -488,8 +489,9 @@ class _WeeklyOperatingSystemScreenState
   void _openPlanExport() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/client_plan_export_screen'),
+      cyraPageRoute(
+        routeName: '/client_plan_export_screen',
+        title: 'Client Plan Export',
         builder: (context) => ClientPlanExportScreen(profile: widget.profile),
       ),
     );

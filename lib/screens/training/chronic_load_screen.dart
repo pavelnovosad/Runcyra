@@ -163,6 +163,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
+      routeTitle: 'Chronic Load',
       variant: AppBackgroundVariant.cardio,
       hueShift: 0.11,
       body: SafeArea(

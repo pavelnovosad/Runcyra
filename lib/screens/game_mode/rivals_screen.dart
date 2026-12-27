@@ -100,6 +100,7 @@ class _RivalsScreenState extends State<RivalsScreen> {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Rivals',
       variant: AppBackgroundVariant.race,
       hueShift: 0.38,
       body: CustomScrollView(

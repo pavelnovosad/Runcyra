@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/effects/effects.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 /// Dedicated training screen.
 ///
@@ -380,8 +381,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
         HapticService.selection();
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/gym_anatomy_atlas_screen'),
+          cyraPageRoute(
+            routeName: '/gym_anatomy_atlas_screen',
+            title: 'Gym Anatomy Atlas',
             builder: (context) => const GymAnatomyAtlasScreen(),
           ),
         );

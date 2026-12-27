@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
+import 'cyra_route_title.dart';
 import 'modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
@@ -71,8 +72,9 @@ class _CyraContextMenuState extends State<CyraContextMenu> {
     final targetSize = renderBox.size;
 
     Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        settings: const RouteSettings(name: '/context_menu'),
+      cyraTransitionPageRoute<void>(
+        routeName: '/context_menu',
+        title: 'Actions',
         opaque: false,
         barrierDismissible: true,
         barrierLabel: MaterialLocalizations.of(

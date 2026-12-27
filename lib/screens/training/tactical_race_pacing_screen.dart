@@ -13,6 +13,7 @@ import '../../widgets/common/accessible_chart_scope.dart';
 import '../training/activity_recording_screen.dart';
 import '../nutrition/race_fueling_strategy_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class TacticalRacePacingScreen extends StatefulWidget {
   final RaceRoutePreset? initialPreset;
@@ -225,10 +226,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               HapticService.selection();
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(
-                    name: '/race_fueling_strategy_screen',
-                  ),
+                cyraPageRoute(
+                  routeName: '/race_fueling_strategy_screen',
+                  title: 'Race Fueling Strategy',
                   builder: (_) => RaceFuelingStrategyScreen(
                     distanceKm: _selectedPreset.distanceKm,
                     targetDuration: Duration(minutes: _targetMinutes),
@@ -1013,10 +1013,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               HapticService.selection();
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(
-                    name: '/race_fueling_strategy_screen',
-                  ),
+                cyraPageRoute(
+                  routeName: '/race_fueling_strategy_screen',
+                  title: 'Race Fueling Strategy',
                   builder: (_) => RaceFuelingStrategyScreen(
                     distanceKm: _selectedPreset.distanceKm,
                     targetDuration: Duration(minutes: _targetMinutes),
@@ -1200,10 +1199,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               HapticService.selection();
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(
-                    name: '/race_fueling_strategy_screen',
-                  ),
+                cyraPageRoute(
+                  routeName: '/race_fueling_strategy_screen',
+                  title: 'Race Fueling Strategy',
                   builder: (_) => RaceFuelingStrategyScreen(
                     distanceKm: _selectedPreset.distanceKm,
                     targetDuration: Duration(minutes: _targetMinutes),
@@ -1259,8 +1257,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
           HapticService.success();
           Navigator.push(
             context,
-            MaterialPageRoute(
-              settings: const RouteSettings(name: '/activity_recording_screen'),
+            cyraPageRoute(
+              routeName: '/activity_recording_screen',
+              title: 'Activity Recording',
               builder: (_) => ActivityRecordingScreen(
                 initialTargetPace: plan.averagePaceSecondsPerKm,
               ),

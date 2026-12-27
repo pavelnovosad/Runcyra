@@ -34,6 +34,7 @@ class SponsorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Sponsors',
       variant: AppBackgroundVariant.profile,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,

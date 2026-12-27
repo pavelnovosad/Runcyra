@@ -196,6 +196,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
     final accent = _categoryAccent;
 
     return CyraScaffold(
+      routeTitle: 'Custom Food',
       variant: AppBackgroundVariant.nutrition,
       bottomNavigationBar: ClipRect(
         child: Container(

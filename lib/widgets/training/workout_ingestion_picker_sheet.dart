@@ -12,6 +12,7 @@ import '../../theme/app_theme.dart';
 import '../../screens/training/gym_workout_review_screen.dart';
 import '../../screens/training/training_plan_review_screen.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../cyra/cyra_route_title.dart';
 
 /// Minimalist, modern bottom sheet for scanning workouts or plans offline from photo/file.
 class WorkoutIngestionPickerSheet extends StatefulWidget {
@@ -103,8 +104,9 @@ class _WorkoutIngestionPickerSheetState
 
         // Navigate to Gym Review Screen
         Navigator.of(context).push(
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/gym_workout_review_screen'),
+          cyraPageRoute(
+            routeName: '/gym_workout_review_screen',
+            title: 'Gym Workout Review',
             builder: (_) => GymWorkoutReviewScreen(
               initialWorkout: workout,
               onSaved: widget.onGymWorkoutSaved,
@@ -121,8 +123,9 @@ class _WorkoutIngestionPickerSheetState
 
         // Navigate to Plan Review Screen
         final savedPlan = await Navigator.of(context).push<ScannedTrainingPlan>(
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/training_plan_review_screen'),
+          cyraPageRoute(
+            routeName: '/training_plan_review_screen',
+            title: 'Training Plan Review',
             builder: (_) => TrainingPlanReviewScreen(
               initialPlan: plan,
               onPlanSaved: widget.onPlanSaved,
@@ -261,10 +264,9 @@ class _WorkoutIngestionPickerSheetState
                 if (_mode == IngestionMode.gymWorkout) {
                   final workout = _service.ingestGymWorkoutFromText(raw);
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      settings: const RouteSettings(
-                        name: '/gym_workout_review_screen',
-                      ),
+                    cyraPageRoute(
+                      routeName: '/gym_workout_review_screen',
+                      title: 'Gym Workout Review',
                       builder: (_) => GymWorkoutReviewScreen(
                         initialWorkout: workout,
                         onSaved: widget.onGymWorkoutSaved,
@@ -278,10 +280,9 @@ class _WorkoutIngestionPickerSheetState
                   );
                   Navigator.of(context)
                       .push<ScannedTrainingPlan>(
-                        MaterialPageRoute(
-                          settings: const RouteSettings(
-                            name: '/training_plan_review_screen',
-                          ),
+                        cyraPageRoute(
+                          routeName: '/training_plan_review_screen',
+                          title: 'Training Plan Review',
                           builder: (_) => TrainingPlanReviewScreen(
                             initialPlan: plan,
                             onPlanSaved: widget.onPlanSaved,

@@ -30,6 +30,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../training/live_gym_workout_screen.dart';
 import 'gym_anatomy/realistic_muscle_model_painter.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 part 'gym_anatomy/anatomical_body_painters.dart';
 part 'gym_anatomy/gym_anatomy_physiological_cards.dart';
@@ -2398,8 +2399,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       return;
     }
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/main_shell'),
+      cyraPageRoute(
+        routeName: '/main_shell',
+        title: 'Main Shell',
         builder: (_) => const MainShell(initialIndex: 0),
       ),
     );
@@ -9218,8 +9220,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }) async {
     HapticFeedback.mediumImpact();
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/live_gym_workout_screen'),
+      cyraPageRoute(
+        routeName: '/live_gym_workout_screen',
+        title: 'Live Gym Workout',
         builder: (_) => LiveGymWorkoutScreen(
           routine: routine,
           initialWorkout: initialWorkout,

@@ -20,6 +20,7 @@ import 'health_records_vault_screen.dart';
 import 'sleep_command_center_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/semantic_heading.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 /// Clean Apple Human Interface Guidelines (HIG) Recovery Center.
 /// Minimalist modern athletic telemetry standard — zero AI clichés, zero glow clutter.
@@ -1049,8 +1050,9 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
       case RecoveryCenterActionRoute.training:
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/training_plan_screen'),
+          cyraPageRoute(
+            routeName: '/training_plan_screen',
+            title: 'Training Plan',
             builder: (context) => const TrainingPlanScreen(),
           ),
         );
@@ -1058,8 +1060,9 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
       case RecoveryCenterActionRoute.nutrition:
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/nutrition_screen'),
+          cyraPageRoute(
+            routeName: '/nutrition_screen',
+            title: 'Nutrition',
             builder: (context) => const NutritionScreen(),
           ),
         );
@@ -1067,8 +1070,9 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
       case RecoveryCenterActionRoute.sleep:
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/sleep_command_center_screen'),
+          cyraPageRoute(
+            routeName: '/sleep_command_center_screen',
+            title: 'Sleep Command Center',
             builder: (context) => const SleepCommandCenterScreen(),
           ),
         );
@@ -1076,10 +1080,9 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
       case RecoveryCenterActionRoute.signals:
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/device_signal_command_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/device_signal_command_screen',
+            title: 'Device Signal Command',
             builder: (context) => DeviceSignalCommandScreen(onUpdated: _load),
           ),
         );
@@ -1090,8 +1093,9 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
   void _openHealthRecordsVault() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/health_records_vault_screen'),
+      cyraPageRoute(
+        routeName: '/health_records_vault_screen',
+        title: 'Health Records Vault',
         builder: (context) => HealthRecordsVaultScreen(profile: widget.profile),
       ),
     );

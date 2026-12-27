@@ -149,40 +149,123 @@ void main() {
     },
   );
 
+  testWidgets(
+    'CyraScaffold routeTitle emits Title without forcing an AppBar and skips duplicates inside cyraPageRoute',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CyraScaffold(
+            variant: AppBackgroundVariant.training,
+            routeTitle: 'Athlete Academy',
+            body: Text('SliverBody'),
+          ),
+        ),
+      );
+      expect(find.byType(AppBar), findsNothing);
+      expect(
+        tester.widget<Title>(find.byType(Title).last).title,
+        'Athlete Academy — RunCyra',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CyraRouteTitle(
+            title: 'Outer Route',
+            child: CyraScaffold(
+              variant: AppBackgroundVariant.training,
+              routeTitle: 'Inner Scaffold',
+              body: Text('NestedBody'),
+            ),
+          ),
+        ),
+      );
+      // Inner CyraRouteTitle suppresses duplicate Title / namesRoute wrapper.
+      expect(
+        tester.widget<Title>(find.byType(Title).last).title,
+        'Outer Route — RunCyra',
+      );
+    },
+  );
+
+  testWidgets(
+    'AppSectionScaffold extracts composite Column title and supports routeTitle',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: AppSectionScaffold(
+            variant: AppBackgroundVariant.training,
+            title: Column(children: [Text('Race Predictor'), Text('Subtitle')]),
+            body: Text('PredictorBody'),
+          ),
+        ),
+      );
+      expect(
+        tester.widget<Title>(find.byType(Title).last).title,
+        'Race Predictor — RunCyra',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: AppSectionScaffold(
+            variant: AppBackgroundVariant.training,
+            routeTitle: 'System Health',
+            body: Text('HealthBody'),
+          ),
+        ),
+      );
+      expect(
+        tester.widget<Title>(find.byType(Title).last).title,
+        'System Health — RunCyra',
+      );
+    },
+  );
+
+  test('CyraRouteTitleObserver.activeTitle tracks active tab updates', () {
+    CyraRouteTitleObserver.instance.setActiveTabTitle('Training — Calendar');
+    expect(
+      CyraRouteTitleObserver.instance.activeTitle.value,
+      'Training — Calendar',
+    );
+    expect(
+      CyraRouteTitleObserver.formatBrandLabel(
+        CyraRouteTitleObserver.instance.activeTitle.value,
+      ),
+      'Training — Calendar — RunCyra',
+    );
+    CyraRouteTitleObserver.instance.setActiveTabTitle('RunCyra');
+  });
+
   test(
-    'all MaterialPageRoute/CupertinoPageRoute/PageRouteBuilder calls set settings:',
+    'zero bare MaterialPageRoute/CupertinoPageRoute/PageRouteBuilder calls remain outside route helpers',
     () {
       final routePattern = RegExp(
         r'\b(MaterialPageRoute|CupertinoPageRoute|PageRouteBuilder)(<[^>]*>)?\(',
       );
-      final missing = <String>[];
-      var total = 0;
+      const allowed = <String>{
+        'lib/app_routes.dart',
+        'lib/widgets/cyra/cyra_route_title.dart',
+      };
+      final offenders = <String>[];
 
       for (final entity in Directory('lib').listSync(recursive: true)) {
         if (entity is! File || !entity.path.endsWith('.dart')) continue;
         final path = entity.path.replaceAll('\\', '/');
+        if (allowed.contains(path)) continue;
         final lines = entity.readAsLinesSync();
         for (var i = 0; i < lines.length; i++) {
-          if (!routePattern.hasMatch(lines[i])) continue;
-          // Skip doc comment lines mentioning the class name.
-          if (lines[i].trimLeft().startsWith('///') ||
-              lines[i].trimLeft().startsWith('//')) {
-            continue;
-          }
-          total++;
-          final end = (i + 20).clamp(0, lines.length);
-          final block = lines.sublist(i, end).join('\n');
-          if (!block.contains('settings:')) {
-            missing.add('$path:${i + 1}');
+          final trimmed = lines[i].trimLeft();
+          if (trimmed.startsWith('///') || trimmed.startsWith('//')) continue;
+          if (routePattern.hasMatch(lines[i])) {
+            offenders.add('$path:${i + 1}: $trimmed');
           }
         }
       }
 
-      expect(total, greaterThan(200));
       expect(
-        missing,
+        offenders,
         isEmpty,
-        reason: 'PageRoute calls missing RouteSettings:\n${missing.join('\n')}',
+        reason:
+            'Use cyraPageRoute / cyraCupertinoPageRoute / cyraTransitionPageRoute:\n${offenders.join('\n')}',
       );
     },
   );

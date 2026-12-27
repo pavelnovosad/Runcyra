@@ -65,6 +65,7 @@ import '../services/training/training_service.dart';
 import '../services/training/vo2max_estimation_service.dart';
 import '../services/wellness/wellness_functional_age_service.dart';
 import '../services/wellness/wellness_service.dart';
+import '../widgets/cyra/cyra_route_title.dart';
 
 class AppScreenItem {
   final String title;
@@ -201,8 +202,9 @@ List<AppScreenItem> getAppScreens() => [
     builder: (context, _) => NutritionCommandCenterScreen(
       onOpenLog: () => Navigator.push(
         context,
-        MaterialPageRoute(
-          settings: const RouteSettings(name: '/nutrition_screen'),
+        cyraPageRoute(
+          routeName: '/nutrition_screen',
+          title: 'Nutrition',
           builder: (_) => const NutritionScreen(),
         ),
       ),
@@ -618,10 +620,9 @@ class _WellnessDetailLoaderState extends State<WellnessDetailLoader> {
       onOpenSources: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/device_signal_command_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/device_signal_command_screen',
+            title: 'Device Signal Command',
             builder: (context) =>
                 DeviceSignalCommandScreen(onUpdated: () async {}),
           ),
@@ -1330,10 +1331,9 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
       onOpenChallengeForge: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/challenge_control_center_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/challenge_control_center_screen',
+            title: 'Challenge Control Center',
             builder: (context) =>
                 ChallengeControlCenterScreen(profile: _profile),
           ),
@@ -1342,10 +1342,9 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
       onOpenGame: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/challenge_control_center_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/challenge_control_center_screen',
+            title: 'Challenge Control Center',
             builder: (context) =>
                 ChallengeControlCenterScreen(profile: _profile),
           ),
@@ -1354,8 +1353,9 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
       onOpenAthletics: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/review_inbox_command_screen'),
+          cyraPageRoute(
+            routeName: '/review_inbox_command_screen',
+            title: 'Review Inbox Command',
             builder: (context) => ReviewInboxCommandScreen(profile: _profile),
           ),
         );
@@ -1363,8 +1363,9 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
       onOpenShareCards: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/widget_studio_screen'),
+          cyraPageRoute(
+            routeName: '/widget_studio_screen',
+            title: 'Widget Studio',
             builder: (context) => WidgetStudioScreen(profile: _profile),
           ),
         );
@@ -1372,10 +1373,9 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
       onForgeMission: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/challenge_control_center_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/challenge_control_center_screen',
+            title: 'Challenge Control Center',
             builder: (context) =>
                 ChallengeControlCenterScreen(profile: _profile),
           ),

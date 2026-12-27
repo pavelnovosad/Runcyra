@@ -22,6 +22,7 @@ class SeasonJourneyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Season Journey',
       variant: AppBackgroundVariant.stats,
       hueShift: 0.57,
       body: CustomScrollView(

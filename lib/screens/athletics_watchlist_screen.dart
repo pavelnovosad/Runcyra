@@ -33,6 +33,7 @@ class AthleticsWatchlistScreen extends StatelessWidget {
       ..sort((a, b) => b.date.compareTo(a.date));
 
     return CyraScaffold(
+      routeTitle: 'Athletics Watchlist',
       variant: AppBackgroundVariant.athletics,
       hueShift: 0.33,
       body: CustomScrollView(

@@ -119,6 +119,7 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
         _athlete?.focusEvent ?? _identity?.focusEvent ?? 'Academy';
 
     return CyraScaffold(
+      routeTitle: 'Athlete Academy',
       variant: AppBackgroundVariant.onboarding,
       onRefresh: _load,
       body: CustomScrollView(

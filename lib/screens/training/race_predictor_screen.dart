@@ -14,6 +14,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../localization/app_strings.dart';
 import 'activity_recording_screen.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class RacePredictorScreen extends StatefulWidget {
   const RacePredictorScreen({super.key});
@@ -1220,10 +1221,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                             final targetPaceMinPerKm =
                                 plan.averagePaceSecondsPerKm / 60.0;
                             Navigator.of(context).push(
-                              MaterialPageRoute(
-                                settings: const RouteSettings(
-                                  name: '/activity_recording_screen',
-                                ),
+                              cyraPageRoute(
+                                routeName: '/activity_recording_screen',
+                                title: 'Activity Recording',
                                 builder: (_) => ActivityRecordingScreen(
                                   initialTargetPace: targetPaceMinPerKm,
                                 ),

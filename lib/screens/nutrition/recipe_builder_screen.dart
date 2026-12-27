@@ -315,6 +315,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Recipe Builder',
       variant: AppBackgroundVariant.nutrition,
       body: _isLoading
           ? const CyraSkeletonList(count: 4)

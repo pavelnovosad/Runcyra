@@ -433,10 +433,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           Navigator.pop(ctx);
           final result = await Navigator.push<bool>(
             context,
-            MaterialPageRoute(
-              settings: const RouteSettings(
-                name: '/training_session_detail_screen',
-              ),
+            cyraPageRoute(
+              routeName: '/training_session_detail_screen',
+              title: 'Training Session Detail',
               builder: (context) =>
                   TrainingSessionDetailScreen(session: session),
             ),
@@ -447,10 +446,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           Navigator.pop(ctx);
           final result = await Navigator.push(
             context,
-            MaterialPageRoute(
-              settings: const RouteSettings(
-                name: '/add_edit_training_session_screen',
-              ),
+            cyraPageRoute(
+              routeName: '/add_edit_training_session_screen',
+              title: 'Add Edit Training Session',
               builder: (context) =>
                   AddEditTrainingSessionScreen(initialDate: normalized),
             ),
@@ -918,6 +916,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Training Calendar',
       variant: AppBackgroundVariant.training,
       onRefresh: () => _loadData(forceRefreshNutrition: true),
       body: RefreshIndicator(

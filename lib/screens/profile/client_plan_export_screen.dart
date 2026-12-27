@@ -10,6 +10,7 @@ import '../../models/user_profile.dart';
 import '../../services/plan_export/client_plan_export_service.dart';
 import 'plan_acknowledgment_command_screen.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class ClientPlanExportScreen extends StatefulWidget {
   const ClientPlanExportScreen({super.key, required this.profile});
@@ -371,10 +372,9 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
   void _openCommitment() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/plan_acknowledgment_command_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/plan_acknowledgment_command_screen',
+        title: 'Plan Acknowledgment Command',
         builder: (context) =>
             PlanAcknowledgmentCommandScreen(profile: widget.profile),
       ),

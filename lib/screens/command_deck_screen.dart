@@ -1591,8 +1591,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       case 'performance':
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/performance_lab_screen'),
+          cyraPageRoute(
+            routeName: '/performance_lab_screen',
+            title: 'Performance Lab',
             builder: (context) => PerformanceLabScreen(
               profile: profile,
               onOpenRecovery: _openProfile,
@@ -1669,8 +1670,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openProfile() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/profile_screen'),
+      cyraPageRoute(
+        routeName: '/profile_screen',
+        title: 'Profile',
         builder: (context) => const ProfileScreen(),
       ),
     );
@@ -1679,8 +1681,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openSleep() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/sleep_command_center_screen'),
+      cyraPageRoute(
+        routeName: '/sleep_command_center_screen',
+        title: 'Sleep Command Center',
         builder: (context) => const SleepCommandCenterScreen(),
       ),
     );
@@ -1689,8 +1692,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openCycle() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/cycle_command_center_screen'),
+      cyraPageRoute(
+        routeName: '/cycle_command_center_screen',
+        title: 'Cycle Command Center',
         builder: (context) => const CycleCommandCenterScreen(),
       ),
     );
@@ -1699,13 +1703,15 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openNutrition() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/nutrition_command_center_screen'),
+      cyraPageRoute(
+        routeName: '/nutrition_command_center_screen',
+        title: 'Nutrition Command Center',
         builder: (context) => NutritionCommandCenterScreen(
           onOpenLog: () {
             Navigator.of(context).push(
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/nutrition_screen'),
+              cyraPageRoute(
+                routeName: '/nutrition_screen',
+                title: 'Nutrition',
                 builder: (_) => const NutritionScreen(),
               ),
             );
@@ -1718,8 +1724,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openCookbook() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/recipe_hub_screen'),
+      cyraPageRoute(
+        routeName: '/recipe_hub_screen',
+        title: 'Recipe Hub',
         builder: (context) => RecipeHubScreen(selectedDate: DateTime.now()),
       ),
     );
@@ -1728,8 +1735,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openNutritionCategorySelector() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/add_food_screen'),
+      cyraPageRoute(
+        routeName: '/add_food_screen',
+        title: 'Add Food',
         builder: (context) => AddFoodScreen(
           selectedDate: DateTime.now(),
           category: NutritionCategory.meal,
@@ -1742,8 +1750,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openBarcodeScanner() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/barcode_scanner_screen'),
+      cyraPageRoute(
+        routeName: '/barcode_scanner_screen',
+        title: 'Barcode Scanner',
         builder: (context) =>
             const BarcodeScannerScreen(category: NutritionCategory.meal),
       ),
@@ -1753,8 +1762,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openCustomFoodBuilder() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/custom_food_screen'),
+      cyraPageRoute(
+        routeName: '/custom_food_screen',
+        title: 'Custom Food',
         builder: (context) =>
             const CustomFoodScreen(category: NutritionCategory.meal),
       ),
@@ -1764,8 +1774,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openRecipeBuilder() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/recipe_builder_screen'),
+      cyraPageRoute(
+        routeName: '/recipe_builder_screen',
+        title: 'Recipe Builder',
         builder: (context) =>
             const RecipeBuilderScreen(category: NutritionCategory.meal),
       ),
@@ -1775,8 +1786,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openIntakeRecommendation() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/recommendation_screen'),
+      cyraPageRoute(
+        routeName: '/recommendation_screen',
+        title: 'Recommendation',
         builder: (context) => const RecommendationScreen(),
       ),
     );
@@ -1785,8 +1797,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openNutritionTips() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/nutrition_tips_screen'),
+      cyraPageRoute(
+        routeName: '/nutrition_tips_screen',
+        title: 'Nutrition Tips',
         builder: (context) => const NutritionTipsScreen(),
       ),
     );
@@ -1795,8 +1808,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openTrainingPlan() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/training_plan_screen'),
+      cyraPageRoute(
+        routeName: '/training_plan_screen',
+        title: 'Training Plan',
         builder: (context) => const TrainingPlanScreen(),
       ),
     );
@@ -1805,8 +1819,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openZoneCalibration() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/zone_calibration_screen'),
+      cyraPageRoute(
+        routeName: '/zone_calibration_screen',
+        title: 'Zone Calibration',
         builder: (context) => const ZoneCalibrationScreen(),
       ),
     );
@@ -1815,8 +1830,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openActivityRecorder() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/activity_recording_screen'),
+      cyraPageRoute(
+        routeName: '/activity_recording_screen',
+        title: 'Activity Recording',
         builder: (context) => const ActivityRecordingScreen(),
       ),
     );
@@ -1825,10 +1841,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openManualSessionEntry() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/add_edit_training_session_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/add_edit_training_session_screen',
+        title: 'Add Edit Training Session',
         builder: (context) => const AddEditTrainingSessionScreen(),
       ),
     );
@@ -1837,8 +1852,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openTrainingCalendar() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/training_calendar_screen'),
+      cyraPageRoute(
+        routeName: '/training_calendar_screen',
+        title: 'Training Calendar',
         builder: (context) => const TrainingCalendarScreen(),
       ),
     );
@@ -1847,8 +1863,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openGlucose() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/glucose_command_center_screen'),
+      cyraPageRoute(
+        routeName: '/glucose_command_center_screen',
+        title: 'Glucose Command Center',
         builder: (context) => const GlucoseCommandCenterScreen(),
       ),
     );
@@ -1857,8 +1874,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openHabits() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/habits_command_screen'),
+      cyraPageRoute(
+        routeName: '/habits_command_screen',
+        title: 'Habits Command',
         builder: (context) => const HabitsCommandScreen(),
       ),
     );
@@ -1871,8 +1889,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/challenge_control_center_screen'),
+      cyraPageRoute(
+        routeName: '/challenge_control_center_screen',
+        title: 'Challenge Control Center',
         builder: (context) => ChallengeControlCenterScreen(profile: profile),
       ),
     );
@@ -1885,8 +1904,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/athlete_academy_screen'),
+      cyraPageRoute(
+        routeName: '/athlete_academy_screen',
+        title: 'Athlete Academy',
         builder: (context) => AthleteAcademyScreen(profile: profile),
       ),
     );
@@ -1937,8 +1957,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   Future<void> _openAthleteSpotlight(TopListEntry entry) async {
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/athlete_spotlight_screen'),
+      cyraPageRoute<void>(
+        routeName: '/athlete_spotlight_screen',
+        title: 'Athlete Spotlight',
         builder: (context) => AthleteSpotlightScreen(entry: entry),
       ),
     );
@@ -1954,8 +1975,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/meet_radar_screen'),
+      cyraPageRoute<void>(
+        routeName: '/meet_radar_screen',
+        title: 'Meet Radar',
         builder: (context) => MeetRadarScreen(
           entries: entries,
           onOpenAthlete: _openAthleteSpotlight,
@@ -1976,8 +1998,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/event_hub_screen'),
+      cyraPageRoute<void>(
+        routeName: '/event_hub_screen',
+        title: 'Event Hub',
         builder: (context) => EventHubScreen(
           entries: entries,
           scheduledSessions: _sessions,
@@ -1998,8 +2021,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/fantasy_athletics_screen'),
+      cyraPageRoute<void>(
+        routeName: '/fantasy_athletics_screen',
+        title: 'Fantasy Athletics',
         builder: (context) => FantasyAthleticsScreen(
           entries: entries,
           discipline: _resolveAthleticsDiscipline(identity.focusEvent),
@@ -2094,8 +2118,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     );
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/athletics_leaderboard_screen'),
+      cyraPageRoute<void>(
+        routeName: '/athletics_leaderboard_screen',
+        title: 'Athletics Leaderboard',
         builder: (context) => AthleticsLeaderboardScreen(
           entries: entries,
           discipline: _resolveAthleticsDiscipline(identity.focusEvent),
@@ -2157,8 +2182,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/athletics_watchlist_screen'),
+      cyraPageRoute<void>(
+        routeName: '/athletics_watchlist_screen',
+        title: 'Athletics Watchlist',
         builder: (context) => AthleticsWatchlistScreen(
           entries: followedEntries,
           discipline: _resolveAthleticsDiscipline(identity.focusEvent),
@@ -2184,8 +2210,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/protocol_command_center_screen'),
+      cyraPageRoute(
+        routeName: '/protocol_command_center_screen',
+        title: 'Protocol Command Center',
         builder: (context) => ProtocolCommandCenterScreen(profile: profile),
       ),
     );
@@ -2198,10 +2225,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/plan_acknowledgment_command_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/plan_acknowledgment_command_screen',
+        title: 'Plan Acknowledgment Command',
         builder: (context) => PlanAcknowledgmentCommandScreen(profile: profile),
       ),
     );
@@ -2214,8 +2240,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/forecast_command_center_screen'),
+      cyraPageRoute(
+        routeName: '/forecast_command_center_screen',
+        title: 'Forecast Command Center',
         builder: (context) => ForecastCommandCenterScreen(profile: profile),
       ),
     );
@@ -2228,8 +2255,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/scenario_command_center_screen'),
+      cyraPageRoute(
+        routeName: '/scenario_command_center_screen',
+        title: 'Scenario Command Center',
         builder: (context) => ScenarioCommandCenterScreen(profile: profile),
       ),
     );
@@ -2242,8 +2270,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/adaptive_setup_command_screen'),
+      cyraPageRoute(
+        routeName: '/adaptive_setup_command_screen',
+        title: 'Adaptive Setup Command',
         builder: (context) => AdaptiveSetupCommandScreen(profile: profile),
       ),
     );
@@ -2256,8 +2285,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/day_planner_command_screen'),
+      cyraPageRoute(
+        routeName: '/day_planner_command_screen',
+        title: 'Day Planner Command',
         builder: (context) => DayPlannerCommandScreen(profile: profile),
       ),
     );
@@ -2270,8 +2300,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/weekly_autopilot_command_screen'),
+      cyraPageRoute(
+        routeName: '/weekly_autopilot_command_screen',
+        title: 'Weekly Autopilot Command',
         builder: (context) => WeeklyAutopilotCommandScreen(profile: profile),
       ),
     );
@@ -2284,8 +2315,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/adaptive_alert_command_screen'),
+      cyraPageRoute(
+        routeName: '/adaptive_alert_command_screen',
+        title: 'Adaptive Alert Command',
         builder: (context) => AdaptiveAlertCommandScreen(profile: profile),
       ),
     );
@@ -2298,10 +2330,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/adaptive_alert_routing_command_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/adaptive_alert_routing_command_screen',
+        title: 'Adaptive Alert Routing Command',
         builder: (context) =>
             AdaptiveAlertRoutingCommandScreen(profile: profile),
       ),
@@ -2315,8 +2346,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/weekly_operating_system_screen'),
+      cyraPageRoute(
+        routeName: '/weekly_operating_system_screen',
+        title: 'Weekly Operating System',
         builder: (context) => WeeklyOperatingSystemScreen(profile: profile),
       ),
     );
@@ -2329,8 +2361,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/client_plan_export_screen'),
+      cyraPageRoute(
+        routeName: '/client_plan_export_screen',
+        title: 'Client Plan Export',
         builder: (context) => ClientPlanExportScreen(profile: profile),
       ),
     );
@@ -2343,10 +2376,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/coach_weekly_orchestration_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/coach_weekly_orchestration_screen',
+        title: 'Coach Weekly Orchestration',
         builder: (context) => CoachWeeklyOrchestrationScreen(profile: profile),
       ),
     );
@@ -2360,8 +2392,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/social_hub_screen'),
+      cyraPageRoute(
+        routeName: '/social_hub_screen',
+        title: 'Social Hub',
         builder: (context) => SocialHubScreen(
           social: social,
           challenges: challenges,
@@ -2401,8 +2434,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/review_inbox_command_screen'),
+      cyraPageRoute(
+        routeName: '/review_inbox_command_screen',
+        title: 'Review Inbox Command',
         builder: (context) => ReviewInboxCommandScreen(profile: profile),
       ),
     );
@@ -2415,8 +2449,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/resource_vault_command_screen'),
+      cyraPageRoute(
+        routeName: '/resource_vault_command_screen',
+        title: 'Resource Vault Command',
         builder: (context) => ResourceVaultCommandScreen(profile: profile),
       ),
     );
@@ -2429,8 +2464,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/health_records_vault_screen'),
+      cyraPageRoute(
+        routeName: '/health_records_vault_screen',
+        title: 'Health Records Vault',
         builder: (context) => HealthRecordsVaultScreen(profile: profile),
       ),
     );
@@ -2454,8 +2490,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     if (!mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/wellness_detail_screen'),
+      cyraPageRoute(
+        routeName: '/wellness_detail_screen',
+        title: 'Wellness Detail',
         builder: (context) => WellnessDetailScreen(
           snapshot: snapshot,
           sources: sources,
@@ -2469,8 +2506,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openSignals() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/device_signal_command_screen'),
+      cyraPageRoute(
+        routeName: '/device_signal_command_screen',
+        title: 'Device Signal Command',
         builder: (context) => DeviceSignalCommandScreen(onUpdated: _load),
       ),
     );
@@ -2525,8 +2563,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/widget_studio_screen'),
+      cyraPageRoute(
+        routeName: '/widget_studio_screen',
+        title: 'Widget Studio',
         builder: (context) => WidgetStudioScreen(profile: profile),
       ),
     );
@@ -2563,8 +2602,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/shareable_athlete_cards_screen'),
+      cyraPageRoute(
+        routeName: '/shareable_athlete_cards_screen',
+        title: 'Shareable Athlete Cards',
         builder: (context) => ShareableAthleteCardsScreen(
           cards: cards,
           athleteName: profile.name,
@@ -2577,8 +2617,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openSocialFeed() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/feed_screen'),
+      cyraPageRoute(
+        routeName: '/feed_screen',
+        title: 'Feed',
         builder: (context) => const FeedScreen(currentUserId: 'me'),
       ),
     );
@@ -2606,8 +2647,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/post_session_story_screen'),
+      cyraPageRoute(
+        routeName: '/post_session_story_screen',
+        title: 'Post Session Story',
         builder: (context) => PostSessionStoryScreen(
           label: summary.label,
           headline: summary.meaningHeadline,
@@ -2624,10 +2666,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             Navigator.of(context).pop();
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(
-                  name: '/training_session_detail_screen',
-                ),
+              cyraPageRoute(
+                routeName: '/training_session_detail_screen',
+                title: 'Training Session Detail',
                 builder: (context) =>
                     TrainingSessionDetailScreen(session: session),
               ),
@@ -2656,8 +2697,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     if (!mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/streak_meaning_screen'),
+      cyraPageRoute(
+        routeName: '/streak_meaning_screen',
+        title: 'Streak Meaning',
         builder: (context) => StreakMeaningScreen(
           snapshot: snapshot,
           onOpenTraining: () {
@@ -2680,8 +2722,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void _openMapConquest() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/map_screen'),
+      cyraPageRoute(
+        routeName: '/map_screen',
+        title: 'Map',
         builder: (context) => const MapScreen(),
       ),
     );
@@ -2821,8 +2864,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/career_hub_screen'),
+      cyraPageRoute(
+        routeName: '/career_hub_screen',
+        title: 'Career Hub',
         builder: (context) => CareerHubScreen(athleteName: athlete.name),
       ),
     );
@@ -2835,8 +2879,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/training_screen'),
+      cyraPageRoute(
+        routeName: '/training_screen',
+        title: 'Training',
         builder: (context) => TrainingScreen(
           energy: athlete.energy,
           morale: athlete.morale,
@@ -2855,8 +2900,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/calendar_screen'),
+      cyraPageRoute(
+        routeName: '/calendar_screen',
+        title: 'Calendar',
         builder: (context) =>
             CalendarScreen(data: _buildSeasonCalendarData(athlete)),
       ),
@@ -2870,8 +2916,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/daily_challenges_screen'),
+      cyraPageRoute(
+        routeName: '/daily_challenges_screen',
+        title: 'Daily Challenges',
         builder: (context) => DailyChallengesScreen(
           challenges: _buildDailyChallengesSeed(athlete),
         ),
@@ -2886,8 +2933,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/unity_world_screen'),
+      cyraPageRoute(
+        routeName: '/unity_world_screen',
+        title: 'Unity World',
         builder: (context) => UnityWorldScreen(
           athlete: athlete,
           initialAtmosphereKey: _campusAtmosphereKeyNow(),
@@ -2923,8 +2971,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     final location = _deckMeetLocation(athlete);
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/meet_lobby_screen'),
+      cyraPageRoute<void>(
+        routeName: '/meet_lobby_screen',
+        title: 'Meet Lobby',
         builder: (context) => MeetLobbyScreen(
           data: MeetLobbyData(
             meetId: _slugify('${meetName}_${athlete.seasonWeek}'),
@@ -2962,8 +3011,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     if (!mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/stats_screen'),
+      cyraPageRoute(
+        routeName: '/stats_screen',
+        title: 'Stats',
         builder: (context) =>
             StatsScreen(data: _buildAthleteStatsData(athlete, leaderboard)),
       ),
@@ -2977,8 +3027,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/sponsor_screen'),
+      cyraPageRoute(
+        routeName: '/sponsor_screen',
+        title: 'Sponsor',
         builder: (context) => SponsorScreen(
           state: SponsorState(
             contractId: '',
@@ -3001,8 +3052,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     );
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/achievements_screen'),
+      cyraPageRoute(
+        routeName: '/achievements_screen',
+        title: 'Achievements',
         builder: (context) => AchievementsScreen(
           data: AchievementsData.fromGameState(
             wins: athlete.wins,
@@ -3022,8 +3074,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/talent_tree_screen'),
+      cyraPageRoute(
+        routeName: '/talent_tree_screen',
+        title: 'Talent Tree',
         builder: (context) => TalentTreeScreen(athlete: athlete),
       ),
     );
@@ -3036,8 +3089,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/physio_rehab_screen'),
+      cyraPageRoute(
+        routeName: '/physio_rehab_screen',
+        title: 'Physio Rehab',
         builder: (context) => PhysioRehabScreen(athlete: athlete),
       ),
     );
@@ -3050,8 +3104,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/rhythm_runner_screen'),
+      cyraPageRoute(
+        routeName: '/rhythm_runner_screen',
+        title: 'Rhythm Runner',
         builder: (context) => RhythmRunnerScreen(athlete: athlete),
       ),
     );
@@ -3212,8 +3267,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/race_companion_screen'),
+      cyraPageRoute(
+        routeName: '/race_companion_screen',
+        title: 'Race Companion',
         builder: (context) => RaceCompanionScreen(
           companion: brief.raceCompanion,
           onPrimaryAction: () {
@@ -3232,8 +3288,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/season_journey_screen'),
+      cyraPageRoute(
+        routeName: '/season_journey_screen',
+        title: 'Season Journey',
         builder: (context) => SeasonJourneyScreen(
           title: brief.headline,
           subtitle:
@@ -3360,8 +3417,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/equipment_shop_screen'),
+      cyraPageRoute(
+        routeName: '/equipment_shop_screen',
+        title: 'Equipment Shop',
         builder: (context) => EquipmentShopScreen(
           initialCoins: 0,
           initialPrestige: athlete.prestige,

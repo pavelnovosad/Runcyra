@@ -9,6 +9,7 @@ import '../../widgets/app_cinematic_background.dart';
 import 'recipe_hub_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class RaceFuelingStrategyScreen extends StatefulWidget {
   final double distanceKm;
@@ -61,6 +62,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
+      routeTitle: 'Race Fueling Strategy',
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.15,
       body: SafeArea(
@@ -585,8 +587,9 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                   HapticService.selection();
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      settings: const RouteSettings(name: '/recipe_hub_screen'),
+                    cyraPageRoute(
+                      routeName: '/recipe_hub_screen',
+                      title: 'Recipe Hub',
                       builder: (_) =>
                           RecipeHubScreen(selectedDate: DateTime.now()),
                     ),

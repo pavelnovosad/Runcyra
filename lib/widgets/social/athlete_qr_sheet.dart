@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../services/social/athlete_connection_service.dart';
 import '../../screens/social/athlete_qr_scanner_screen.dart';
 import '../../localization/app_strings.dart';
+import '../cyra/cyra_route_title.dart';
 
 /// Modal bottom sheet displaying the athlete's personal QR code for quick trackside linking.
 class AthleteQrSheet extends StatelessWidget {
@@ -190,10 +191,9 @@ class AthleteQrSheet extends StatelessWidget {
                       HapticService.selection();
                       Navigator.of(context).pop();
                       Navigator.of(context).push(
-                        MaterialPageRoute(
-                          settings: const RouteSettings(
-                            name: '/athlete_qr_scanner_screen',
-                          ),
+                        cyraPageRoute(
+                          routeName: '/athlete_qr_scanner_screen',
+                          title: 'Athlete QR Scanner',
                           builder: (_) =>
                               AthleteQrScannerScreen(currentUserId: userId),
                         ),

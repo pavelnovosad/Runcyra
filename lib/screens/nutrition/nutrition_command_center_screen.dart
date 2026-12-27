@@ -53,6 +53,7 @@ class _NutritionCommandCenterScreenState
     final accent = _accentFor(snapshot?.fuelScore ?? 0);
 
     return AppSectionScaffold(
+      routeTitle: 'Hydration & Fueling',
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.18,
       onRefresh: () => _load(forceRefresh: true),

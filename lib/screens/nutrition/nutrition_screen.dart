@@ -368,10 +368,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
           Navigator.pop(ctx);
           final result = await Navigator.push<bool>(
             context,
-            MaterialPageRoute(
-              settings: const RouteSettings(
-                name: '/training_session_detail_screen',
-              ),
+            cyraPageRoute(
+              routeName: '/training_session_detail_screen',
+              title: 'Training Session Detail',
               builder: (context) =>
                   TrainingSessionDetailScreen(session: session),
             ),
@@ -416,10 +415,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
           Navigator.pop(ctx);
           final result = await Navigator.push(
             context,
-            MaterialPageRoute(
-              settings: const RouteSettings(
-                name: '/add_edit_training_session_screen',
-              ),
+            cyraPageRoute(
+              routeName: '/add_edit_training_session_screen',
+              title: 'Add Edit Training Session',
               builder: (context) =>
                   AddEditTrainingSessionScreen(initialDate: normalized),
             ),
@@ -493,6 +491,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       child: Builder(
         builder: (context) {
           return CyraScaffold(
+            routeTitle: 'Nutrition',
             variant: AppBackgroundVariant.nutrition,
             hueShift: 0.27,
             onRefresh: _loadData,
@@ -787,10 +786,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
               onTap: () async {
                 final food = await Navigator.push<Food?>(
                   context,
-                  MaterialPageRoute(
-                    settings: const RouteSettings(
-                      name: '/barcode_scanner_screen',
-                    ),
+                  cyraPageRoute(
+                    routeName: '/barcode_scanner_screen',
+                    title: 'Barcode Scanner',
                     builder: (_) => const BarcodeScannerScreen(
                       category: NutritionCategory.meal,
                     ),
@@ -799,8 +797,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 if (food == null || !mounted) return;
                 await Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    settings: const RouteSettings(name: '/add_food_screen'),
+                  cyraPageRoute(
+                    routeName: '/add_food_screen',
+                    title: 'Add Food',
                     builder: (_) => AddFoodScreen(
                       initialFood: food,
                       selectedDate: _selectedDate,
@@ -834,8 +833,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    settings: const RouteSettings(name: '/recipe_hub_screen'),
+                  cyraPageRoute(
+                    routeName: '/recipe_hub_screen',
+                    title: 'Recipe Hub',
                     builder: (_) =>
                         RecipeHubScreen(selectedDate: _selectedDate),
                   ),
@@ -853,10 +853,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    settings: const RouteSettings(
-                      name: '/recommendation_screen',
-                    ),
+                  cyraPageRoute(
+                    routeName: '/recommendation_screen',
+                    title: 'Recommendation',
                     builder: (_) => const RecommendationScreen(),
                   ),
                 ).then((_) {
@@ -932,10 +931,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
             HapticService.selection();
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(
-                  name: '/race_fueling_strategy_screen',
-                ),
+              cyraPageRoute(
+                routeName: '/race_fueling_strategy_screen',
+                title: 'Race Fueling Strategy',
                 builder: (_) => const RaceFuelingStrategyScreen(),
               ),
             );
@@ -1186,10 +1184,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
     switch (selected) {
       case 'race_fueling':
         navigator.push(
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/race_fueling_strategy_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/race_fueling_strategy_screen',
+            title: 'Race Fueling Strategy',
             builder: (_) => const RaceFuelingStrategyScreen(),
           ),
         );
@@ -1197,8 +1194,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
       case 'calculator':
         navigator
             .push(
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/recommendation_screen'),
+              cyraPageRoute(
+                routeName: '/recommendation_screen',
+                title: 'Recommendation',
                 builder: (_) => const RecommendationScreen(),
               ),
             )
@@ -1208,10 +1206,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
         break;
       case 'command':
         navigator.push(
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/nutrition_command_center_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/nutrition_command_center_screen',
+            title: 'Nutrition Command Center',
             builder: (_) =>
                 NutritionCommandCenterScreen(onOpenLog: () => navigator.pop()),
           ),
@@ -1219,8 +1216,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
         break;
       case 'tips':
         navigator.push(
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/nutrition_tips_screen'),
+          cyraPageRoute(
+            routeName: '/nutrition_tips_screen',
+            title: 'Nutrition Tips',
             builder: (_) => const NutritionTipsScreen(),
           ),
         );
@@ -1826,8 +1824,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
   }) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/add_food_screen'),
+      cyraPageRoute(
+        routeName: '/add_food_screen',
+        title: 'Add Food',
         builder: (_) => AddFoodScreen(
           selectedDate: _selectedDate,
           initialMealType: preSelectedMeal,

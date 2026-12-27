@@ -56,6 +56,7 @@ class AppSectionScaffold extends StatelessWidget {
     required this.variant,
     required this.body,
     this.title,
+    this.routeTitle,
     this.actions,
     this.floatingActionButton,
     this.extendBodyBehindAppBar = false,
@@ -69,6 +70,7 @@ class AppSectionScaffold extends StatelessWidget {
   final AppBackgroundVariant variant;
   final Widget body;
   final Widget? title;
+  final String? routeTitle;
   final List<Widget>? actions;
   final Widget? floatingActionButton;
   final bool extendBodyBehindAppBar;
@@ -159,14 +161,28 @@ class AppSectionScaffold extends StatelessWidget {
         floatingActionButton: floatingActionButton,
       ),
     );
-    final String? rawTitle = switch (title) {
-      final Text t => t.data?.trim(),
-      final Semantics s when s.child is Text => (s.child! as Text).data?.trim(),
-      _ => null,
-    };
+    String? extractTitleText(Widget? widget) {
+      return switch (widget) {
+        final Text t => t.data?.trim(),
+        final Semantics s => extractTitleText(s.child),
+        final Flex f =>
+          f.children
+              .map(extractTitleText)
+              .firstWhere((v) => v != null && v.isNotEmpty, orElse: () => null),
+        final Padding p => extractTitleText(p.child),
+        final Align a => extractTitleText(a.child),
+        final Flexible f => extractTitleText(f.child),
+        _ => null,
+      };
+    }
+
+    final String? rawTitle = (routeTitle?.trim().isNotEmpty == true)
+        ? routeTitle!.trim()
+        : extractTitleText(title);
     if (rawTitle != null &&
         rawTitle.isNotEmpty &&
-        !CyraMainLandmarkScope.hasAncestorMain(context)) {
+        !CyraMainLandmarkScope.hasAncestorMain(context) &&
+        context.findAncestorWidgetOfExactType<CyraRouteTitle>() == null) {
       return CyraRouteTitle(
         title: rawTitle,
         scopesRoute: false,

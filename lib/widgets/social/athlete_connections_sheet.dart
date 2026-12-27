@@ -10,6 +10,7 @@ import '../../services/social/athlete_connection_service.dart';
 import '../../screens/social/athlete_search_screen.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
+import '../cyra/cyra_route_title.dart';
 
 /// Modal sheet for managing friends and Live Training permissions (`can_view_live_training`).
 class AthleteConnectionsSheet extends StatefulWidget {
@@ -135,10 +136,9 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                     onTap: () {
                       HapticService.selection();
                       Navigator.of(context).push(
-                        MaterialPageRoute(
-                          settings: const RouteSettings(
-                            name: '/athlete_search_screen',
-                          ),
+                        cyraPageRoute(
+                          routeName: '/athlete_search_screen',
+                          title: 'Athlete Search',
                           builder: (_) => AthleteSearchScreen(
                             currentUserId: widget.currentUserId,
                           ),

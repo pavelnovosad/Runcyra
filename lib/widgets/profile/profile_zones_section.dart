@@ -19,6 +19,7 @@ import '../../localization/app_strings.dart';
 import '../../widgets/zone_visualizer.dart';
 import '../../widgets/profile_vo2_trend_chart.dart';
 import '../../screens/training/zone_calibration_screen.dart';
+import '../cyra/cyra_route_title.dart';
 
 String _formatZonePace(double secondsPerKm, {bool isImperial = false}) {
   final adjusted = isImperial
@@ -1259,8 +1260,9 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
 
   void _openZoneCalibrationScreen() {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/zone_calibration_screen'),
+      cyraPageRoute(
+        routeName: '/zone_calibration_screen',
+        title: 'Zone Calibration',
         builder: (context) => ZoneCalibrationScreen(
           profile: widget.profile,
           sessions: widget.sessions,

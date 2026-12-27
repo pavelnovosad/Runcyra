@@ -49,6 +49,7 @@ class PostSessionStoryScreen extends StatelessWidget {
     ];
 
     return CyraScaffold(
+      routeTitle: 'Post Session Story',
       variant: AppBackgroundVariant.social,
       hueShift: 0.17,
       body: CustomScrollView(

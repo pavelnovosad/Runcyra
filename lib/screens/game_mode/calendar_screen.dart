@@ -67,6 +67,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Season Calendar',
       variant: AppBackgroundVariant.game,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,

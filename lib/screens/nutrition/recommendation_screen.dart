@@ -122,6 +122,7 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
     }
 
     return CyraScaffold(
+      routeTitle: 'Nutrition Recommendations',
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.45,
       bottomNavigationBar: Container(

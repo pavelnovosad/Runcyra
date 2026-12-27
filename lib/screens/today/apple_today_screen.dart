@@ -120,10 +120,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       final shouldShow = await AppleRunnerOnboardingScreen.shouldShow();
       if (shouldShow && mounted) {
         Navigator.of(context).push(
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/apple_runner_onboarding_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/apple_runner_onboarding_screen',
+            title: 'Apple Runner Onboarding',
             fullscreenDialog: true,
             builder: (_) => AppleRunnerOnboardingScreen(
               onFinish: () {
@@ -287,8 +286,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     final intervalPreset = IntervalWorkoutPreset.fromPlannedWorkout(workout);
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/activity_recording_screen'),
+      cyraPageRoute(
+        routeName: '/activity_recording_screen',
+        title: 'Activity Recording',
         builder: (_) => ActivityRecordingScreen(
           initialActivityType: activityType,
           initialTargetPace: workout.targetPaceSeconds?.toDouble(),
@@ -998,10 +998,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             }
                             Navigator.push(
                               context,
-                              MaterialPageRoute(
-                                settings: const RouteSettings(
-                                  name: '/tactical_race_pacing_screen',
-                                ),
+                              cyraPageRoute(
+                                routeName: '/tactical_race_pacing_screen',
+                                title: 'Tactical Race Pacing',
                                 builder: (_) =>
                                     const TacticalRacePacingScreen(),
                               ),
@@ -1009,10 +1008,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                           } else {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(
-                                settings: const RouteSettings(
-                                  name: '/activity_recording_screen',
-                                ),
+                              cyraPageRoute(
+                                routeName: '/activity_recording_screen',
+                                title: 'Activity Recording',
                                 builder: (_) => ActivityRecordingScreen(
                                   initialActivityType: ActivityType.running,
                                   initialEquipmentId: selectedShoe?.id,
@@ -1527,10 +1525,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
             if (profile != null) {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(
-                    name: '/recovery_center_screen',
-                  ),
+                cyraPageRoute(
+                  routeName: '/recovery_center_screen',
+                  title: 'Recovery Center',
                   builder: (_) => RecoveryCenterScreen(profile: profile),
                 ),
               );
@@ -1659,8 +1656,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              settings: const RouteSettings(name: '/mapy_route_planner_screen'),
+            cyraPageRoute(
+              routeName: '/mapy_route_planner_screen',
+              title: 'Mapy Route Planner',
               builder: (_) => MapyRoutePlannerScreen(profile: _profile),
             ),
           );
@@ -2015,10 +2013,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(
-                                    settings: const RouteSettings(
-                                      name: '/cyra_arena_screen',
-                                    ),
+                                  cyraPageRoute(
+                                    routeName: '/cyra_arena_screen',
+                                    title: 'Cyra Arena',
                                     builder: (_) =>
                                         CyraArenaScreen(profile: _profile),
                                   ),
@@ -2084,10 +2081,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               onOpenPlan: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(
-                                    settings: const RouteSettings(
-                                      name: '/training_plan_screen',
-                                    ),
+                                  cyraPageRoute(
+                                    routeName: '/training_plan_screen',
+                                    title: 'Training Plan',
                                     builder: (_) => const TrainingPlanScreen(),
                                   ),
                                 ).then((_) => _loadDashboardData());
@@ -2118,10 +2114,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(
-                                    settings: const RouteSettings(
-                                      name: '/gym_anatomy_atlas_screen',
-                                    ),
+                                  cyraPageRoute(
+                                    routeName: '/gym_anatomy_atlas_screen',
+                                    title: 'Gym Anatomy Atlas',
                                     builder: (_) =>
                                         const GymAnatomyAtlasScreen(),
                                   ),
@@ -3695,10 +3690,9 @@ class _RecentActivityCard extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/training_session_detail_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/training_session_detail_screen',
+            title: 'Training Session Detail',
             builder: (_) => TrainingSessionDetailScreen(session: s),
           ),
         ).then((_) => onRefresh?.call());
@@ -3969,10 +3963,9 @@ class _RecentActivityCard extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        settings: const RouteSettings(
-                          name: '/add_edit_training_session_screen',
-                        ),
+                      cyraPageRoute(
+                        routeName: '/add_edit_training_session_screen',
+                        title: 'Add Edit Training Session',
                         builder: (_) => const AddEditTrainingSessionScreen(),
                       ),
                     ).then((_) => onRefresh?.call());

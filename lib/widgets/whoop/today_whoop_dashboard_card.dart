@@ -11,6 +11,7 @@ import '../cyra/juice_metrics.dart';
 import 'whoop_colors.dart';
 import 'habit_impact_journal_sheet.dart';
 import 'habit_impact_analytics_sheet.dart';
+import '../cyra/cyra_route_title.dart';
 
 /// The CYRA PULSE Tri-Dial Master Card for Today Dashboard.
 ///
@@ -406,10 +407,9 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                   HapticFeedback.lightImpact();
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      settings: const RouteSettings(
-                        name: '/device_signal_command_screen',
-                      ),
+                    cyraPageRoute(
+                      routeName: '/device_signal_command_screen',
+                      title: 'Device Signal Command',
                       builder: (_) => DeviceSignalCommandScreen(
                         onUpdated: () async {
                           await _loadSnapshot();

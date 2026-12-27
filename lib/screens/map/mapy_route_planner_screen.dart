@@ -28,6 +28,7 @@ import 'widgets/route_elevation_profile_sheet.dart';
 import 'widgets/route_itinerary_sheet.dart';
 import '../../widgets/common/accessible_map_scope.dart';
 import '../../widgets/common/map_directional_pan_overlay.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 /// Sheet display modes for Mapy.cz / Mapy.com 3-state bottom sheet.
 enum PlannerSheetMode {
@@ -3803,8 +3804,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     };
 
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/activity_recording_screen'),
+      cyraPageRoute<void>(
+        routeName: '/activity_recording_screen',
+        title: 'Activity Recording',
         builder: (_) => ActivityRecordingScreen(
           initialGuidedRoute: guidedPoints,
           initialGuidedRouteName: route.routePathSubtitle,

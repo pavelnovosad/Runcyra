@@ -8,6 +8,7 @@ import '../../models/weekly_autopilot_models.dart';
 import '../../services/autopilot/weekly_autopilot_service.dart';
 import 'adaptive_alert_command_screen.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class WeeklyAutopilotCommandScreen extends StatefulWidget {
   const WeeklyAutopilotCommandScreen({super.key, required this.profile});
@@ -384,8 +385,9 @@ class _WeeklyAutopilotCommandScreenState
   void _openAlerts() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/adaptive_alert_command_screen'),
+      cyraPageRoute(
+        routeName: '/adaptive_alert_command_screen',
+        title: 'Adaptive Alert Command',
         builder: (context) =>
             AdaptiveAlertCommandScreen(profile: widget.profile),
       ),

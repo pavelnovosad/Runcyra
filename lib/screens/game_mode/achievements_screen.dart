@@ -81,6 +81,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     }
 
     return CyraScaffold(
+      routeTitle: 'Achievements',
       variant: AppBackgroundVariant.arena,
       hueShift: 0.1,
       body: CustomScrollView(

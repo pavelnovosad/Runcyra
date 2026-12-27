@@ -910,8 +910,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Navigator.pop(dialogContext);
               Navigator.push(
                 context,
-                MaterialPageRoute<void>(
-                  settings: const RouteSettings(name: '/help_center_screen'),
+                cyraPageRoute<void>(
+                  routeName: '/help_center_screen',
+                  title: 'Help Center',
                   builder: (_) => const HelpCenterScreen(),
                 ),
               );
@@ -1273,6 +1274,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Settings',
       variant: AppBackgroundVariant.profile,
       hueShift: 0.33,
       body: _isLoading
@@ -2000,8 +2002,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             HapticService.selection();
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/privacy_policy_screen'),
+              cyraPageRoute(
+                routeName: '/privacy_policy_screen',
+                title: 'Privacy Policy',
                 builder: (context) => const PrivacyPolicyScreen(),
               ),
             );
@@ -2031,8 +2034,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/user_context_screen'),
+              cyraPageRoute(
+                routeName: '/user_context_screen',
+                title: 'User Context',
                 builder: (context) => const UserContextScreen(),
               ),
             );
@@ -2796,8 +2800,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(name: '/system_health_screen'),
+                cyraPageRoute(
+                  routeName: '/system_health_screen',
+                  title: 'System Health',
                   builder: (context) => const SystemHealthScreen(),
                 ),
               );
@@ -2812,8 +2817,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/help_center_screen'),
+              cyraPageRoute(
+                routeName: '/help_center_screen',
+                title: 'Help Center',
                 builder: (context) => const HelpCenterScreen(),
               ),
             );
@@ -2906,8 +2912,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/data_privacy_screen'),
+              cyraPageRoute(
+                routeName: '/data_privacy_screen',
+                title: 'Data Privacy',
                 builder: (context) => const DataPrivacyScreen(),
               ),
             );
@@ -2922,8 +2929,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/privacy_policy_screen'),
+              cyraPageRoute(
+                routeName: '/privacy_policy_screen',
+                title: 'Privacy Policy',
                 builder: (context) => const PrivacyPolicyScreen(),
               ),
             );
@@ -2938,8 +2946,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/terms_of_service_screen'),
+              cyraPageRoute(
+                routeName: '/terms_of_service_screen',
+                title: 'Terms Of Service',
                 builder: (context) => const TermsOfServiceScreen(),
               ),
             );

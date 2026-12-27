@@ -304,8 +304,9 @@ class _MainShellState extends State<MainShell> {
     switch (action.type) {
       case AppIntentActionType.startRecording:
         Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/activity_recording_screen'),
+          cyraPageRoute<void>(
+            routeName: '/activity_recording_screen',
+            title: 'Activity Recording',
             builder: (_) =>
                 ActivityRecordingScreen(initialActivityType: action.sport),
           ),
@@ -326,8 +327,9 @@ class _MainShellState extends State<MainShell> {
       case WatchCommandType.startRun:
         if (!ActivityRecordingScreen.isScreenOpen) {
           await Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(name: '/activity_recording_screen'),
+            cyraPageRoute<void>(
+              routeName: '/activity_recording_screen',
+              title: 'Activity Recording',
               builder: (_) => const ActivityRecordingScreen(
                 initialActivityType: ActivityType.running,
               ),
@@ -462,16 +464,18 @@ class _MainShellState extends State<MainShell> {
     switch (modalKey) {
       case 'settings':
         Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/settings_screen'),
+          cyraPageRoute<void>(
+            routeName: '/settings_screen',
+            title: 'Settings',
             builder: (_) => const SettingsScreen(),
           ),
         );
         break;
       case 'privacy':
         Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/data_privacy_screen'),
+          cyraPageRoute<void>(
+            routeName: '/data_privacy_screen',
+            title: 'Data Privacy',
             builder: (_) => const DataPrivacyScreen(),
           ),
         );
@@ -486,8 +490,9 @@ class _MainShellState extends State<MainShell> {
         break;
       case 'recording':
         Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/activity_recording_screen'),
+          cyraPageRoute<void>(
+            routeName: '/activity_recording_screen',
+            title: 'Activity Recording',
             builder: (_) => const ActivityRecordingScreen(),
           ),
         );
@@ -582,10 +587,9 @@ class _MainShellState extends State<MainShell> {
           onStartWorkout: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(
-                  name: '/activity_recording_screen',
-                ),
+              cyraPageRoute(
+                routeName: '/activity_recording_screen',
+                title: 'Activity Recording',
                 builder: (_) => const ActivityRecordingScreen(),
               ),
             );
@@ -593,8 +597,9 @@ class _MainShellState extends State<MainShell> {
           onOpenCommandDeck: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/command_deck_screen'),
+              cyraPageRoute(
+                routeName: '/command_deck_screen',
+                title: 'Command Deck',
                 builder: (_) => const CommandDeckScreen(),
               ),
             );
@@ -1341,8 +1346,9 @@ class _MainShellState extends State<MainShell> {
   void _openCommandDeck() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/command_deck_screen'),
+      cyraPageRoute(
+        routeName: '/command_deck_screen',
+        title: 'Command Deck',
         builder: (context) => const CommandDeckScreen(),
       ),
     );
@@ -1799,8 +1805,9 @@ class _MainShellState extends State<MainShell> {
       case _StarterSecondaryRoute.athletics:
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/event_hub_screen'),
+          cyraPageRoute(
+            routeName: '/event_hub_screen',
+            title: 'Event Hub',
             builder: (context) => const EventHubScreen(),
           ),
         );
@@ -1814,8 +1821,9 @@ class _MainShellState extends State<MainShell> {
       case _StarterSecondaryRoute.feed:
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/feed_screen'),
+          cyraPageRoute(
+            routeName: '/feed_screen',
+            title: 'Feed',
             builder: (context) => const FeedScreen(currentUserId: 'me'),
           ),
         );

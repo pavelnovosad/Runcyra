@@ -44,6 +44,7 @@ class AthleticsLeaderboardScreen extends StatelessWidget {
     final uniqueCountries = entries.map((entry) => entry.countryCode).toSet();
 
     return CyraScaffold(
+      routeTitle: 'Athletics Leaderboard',
       variant: AppBackgroundVariant.race,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,

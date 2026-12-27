@@ -220,8 +220,9 @@ class _CareerHubScreenState extends State<CareerHubScreen>
     if (!mounted) return;
     final data = SeasonEndData.fromBridge(msg);
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/season_end_screen'),
+      cyraPageRoute(
+        routeName: '/season_end_screen',
+        title: 'Season End',
         builder: (_) => SeasonEndScreen(data: data),
         fullscreenDialog: true,
       ),
@@ -692,8 +693,9 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           onTap: () {
             HapticService.selection();
             Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(name: '/diamond_league_screen'),
+              cyraPageRoute<void>(
+                routeName: '/diamond_league_screen',
+                title: 'Diamond League',
                 builder: (context) => const DiamondLeagueScreen(),
               ),
             );
@@ -947,8 +949,9 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           onTap: () {
             HapticService.selection();
             Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(name: '/shoe_lab_screen'),
+              cyraPageRoute<void>(
+                routeName: '/shoe_lab_screen',
+                title: 'Shoe Lab',
                 builder: (_) => const ShoeLabScreen(),
               ),
             );
@@ -961,8 +964,9 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           onTap: () {
             HapticService.selection();
             Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(name: '/decathlon_hub_screen'),
+              cyraPageRoute<void>(
+                routeName: '/decathlon_hub_screen',
+                title: 'Decathlon Hub',
                 builder: (_) => const DecathlonHubScreen(),
               ),
             );
@@ -975,8 +979,9 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           onTap: () {
             HapticService.selection();
             Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(name: '/diamond_league_screen'),
+              cyraPageRoute<void>(
+                routeName: '/diamond_league_screen',
+                title: 'Diamond League',
                 builder: (_) => const DiamondLeagueScreen(),
               ),
             );
@@ -1059,10 +1064,9 @@ class _CareerHubScreenState extends State<CareerHubScreen>
               onTap: () {
                 HapticService.selection();
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    settings: const RouteSettings(
-                      name: '/daily_challenges_screen',
-                    ),
+                  cyraPageRoute<void>(
+                    routeName: '/daily_challenges_screen',
+                    title: 'Daily Challenges',
                     builder: (_) => DailyChallengesScreen(
                       challenges: _buildDailyChallengesSeed(),
                     ),

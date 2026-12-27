@@ -7,6 +7,7 @@ import '../../services/social/athlete_connection_service.dart';
 import 'athlete_qr_scanner_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 /// Minimalist Apple-inspired athlete discovery and search screen.
 class AthleteSearchScreen extends StatefulWidget {
@@ -179,10 +180,9 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                       onTap: () {
                         HapticService.selection();
                         Navigator.of(context).push(
-                          MaterialPageRoute(
-                            settings: const RouteSettings(
-                              name: '/athlete_qr_scanner_screen',
-                            ),
+                          cyraPageRoute(
+                            routeName: '/athlete_qr_scanner_screen',
+                            title: 'Athlete QR Scanner',
                             builder: (_) => AthleteQrScannerScreen(
                               currentUserId: widget.currentUserId,
                             ),

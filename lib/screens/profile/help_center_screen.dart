@@ -8,6 +8,7 @@ import '../../services/aws/aws_backup_service.dart';
 import '../../services/crash_reporting_service.dart';
 import '../../utils/safe_url_launcher.dart';
 import 'data_privacy_screen.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 /// Clean Apple HIG Help Center with interactive FAQ, bug-report mailto
 /// prefilled with non-sensitive diagnostics, and direct privacy navigation.
@@ -247,10 +248,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute<void>(
-                            settings: const RouteSettings(
-                              name: '/data_privacy_screen',
-                            ),
+                          cyraPageRoute<void>(
+                            routeName: '/data_privacy_screen',
+                            title: 'Data Privacy',
                             builder: (_) => const DataPrivacyScreen(),
                           ),
                         );

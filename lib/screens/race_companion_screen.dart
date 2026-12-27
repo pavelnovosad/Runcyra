@@ -20,6 +20,7 @@ class RaceCompanionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Race Companion',
       variant: AppBackgroundVariant.race,
       hueShift: 0.62,
       bottomNavigationBar: _buildBottomBar(context),

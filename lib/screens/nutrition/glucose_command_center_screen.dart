@@ -49,6 +49,7 @@ class _GlucoseCommandCenterScreenState
     final accent = _accentFor(snapshot?.stabilityScore ?? 0);
 
     return AppSectionScaffold(
+      routeTitle: 'Glucose Overview',
       variant: AppBackgroundVariant.nutrition,
       onRefresh: () => _load(forceRefresh: true),
       body: SafeArea(

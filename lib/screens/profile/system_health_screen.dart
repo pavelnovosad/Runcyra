@@ -10,6 +10,7 @@ import '../../widgets/cyra/cyra_card.dart';
 import '../../services/native/metrickit_telemetry_service.dart';
 import 'analytics_dashboard_screen.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class SystemHealthScreen extends StatefulWidget {
   const SystemHealthScreen({super.key});
@@ -355,6 +356,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
+      routeTitle: 'System Health',
       variant: AppBackgroundVariant.gear,
       hueShift: 0.14,
       body: SafeArea(
@@ -1170,10 +1172,9 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
               HapticService.selection();
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(
-                    name: '/analytics_dashboard_screen',
-                  ),
+                cyraPageRoute(
+                  routeName: '/analytics_dashboard_screen',
+                  title: 'Analytics Dashboard',
                   builder: (context) => const AnalyticsDashboardScreen(),
                 ),
               );

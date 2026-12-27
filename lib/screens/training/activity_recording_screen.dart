@@ -1513,10 +1513,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       );
       if (mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/training_session_detail_screen',
-            ),
+          cyraPageRoute(
+            routeName: '/training_session_detail_screen',
+            title: 'Training Session Detail',
             builder: (_) => TrainingSessionDetailScreen(session: session),
           ),
         );
@@ -1923,10 +1922,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     Navigator.pop(ctx);
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        settings: const RouteSettings(
-                          name: '/tactical_race_pacing_screen',
-                        ),
+                      cyraPageRoute(
+                        routeName: '/tactical_race_pacing_screen',
+                        title: 'Tactical Race Pacing',
                         builder: (_) => const TacticalRacePacingScreen(),
                       ),
                     );

@@ -9,6 +9,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../common/accessible_stepper_scope.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
+import '../cyra/cyra_route_title.dart';
 
 enum SplitStrategy { even, negativeSplit, conservativeStart }
 
@@ -746,10 +747,9 @@ class _PaceAndSplitCalculatorModalState
                 Navigator.pop(context);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    settings: const RouteSettings(
-                      name: '/activity_recording_screen',
-                    ),
+                  cyraPageRoute(
+                    routeName: '/activity_recording_screen',
+                    title: 'Activity Recording',
                     builder: (_) => ActivityRecordingScreen(
                       initialTargetPace: _paceSecondsPerKm,
                     ),

@@ -94,6 +94,7 @@ class _SportsIntelligenceReportsScreenState
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
+      routeTitle: 'Intelligence Reports',
       variant: AppBackgroundVariant.stats,
       hueShift: 0.71,
       body: SafeArea(
@@ -723,8 +724,9 @@ class _SportsIntelligenceReportsScreenState
       onPressed: () {
         HapticService.selection();
         Navigator.of(context).push(
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/ai_coach_chat_screen'),
+          cyraPageRoute(
+            routeName: '/ai_coach_chat_screen',
+            title: 'AI Coach Chat',
             builder: (context) => const AiCoachChatScreen(),
           ),
         );

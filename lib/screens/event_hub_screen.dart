@@ -233,8 +233,9 @@ class _EventHubScreenState extends State<EventHubScreen> {
       return;
     }
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/athlete_spotlight_screen'),
+      cyraPageRoute<void>(
+        routeName: '/athlete_spotlight_screen',
+        title: 'Athlete Spotlight',
         builder: (context) => AthleteSpotlightScreen(entry: entry!),
       ),
     );
@@ -244,6 +245,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Event Hub',
       variant: AppBackgroundVariant.command,
       hueShift: 0.33,
       onRefresh: _restorePreferences,

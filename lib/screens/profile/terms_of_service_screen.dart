@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../localization/app_strings.dart';
 import 'help_center_screen.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class TermsOfServiceScreen extends StatelessWidget {
   const TermsOfServiceScreen({super.key});
@@ -110,8 +111,9 @@ class TermsOfServiceScreen extends StatelessWidget {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(name: '/help_center_screen'),
+              cyraPageRoute<void>(
+                routeName: '/help_center_screen',
+                title: 'Help Center',
                 builder: (_) => const HelpCenterScreen(),
               ),
             );

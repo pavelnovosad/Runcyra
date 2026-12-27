@@ -141,6 +141,9 @@ class CyraRouteTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final trimmed = CyraRouteTitleObserver._stripBrandSuffix(title);
     if (title.trim().isEmpty) return child;
+    if (context.findAncestorWidgetOfExactType<CyraRouteTitle>() != null) {
+      return child;
+    }
     return Title(
       title: CyraRouteTitleObserver.formatBrandLabel(trimmed),
       color: AppTheme.shellText,

@@ -1131,10 +1131,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          settings: const RouteSettings(
-                            name: '/privacy_policy_screen',
-                          ),
+                        cyraPageRoute(
+                          routeName: '/privacy_policy_screen',
+                          title: 'Privacy Policy',
                           builder: (_) => const PrivacyPolicyScreen(),
                         ),
                       );
@@ -1157,10 +1156,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          settings: const RouteSettings(
-                            name: '/terms_of_service_screen',
-                          ),
+                        cyraPageRoute(
+                          routeName: '/terms_of_service_screen',
+                          title: 'Terms Of Service',
                           builder: (_) => const TermsOfServiceScreen(),
                         ),
                       );

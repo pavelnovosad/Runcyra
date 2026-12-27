@@ -14,6 +14,7 @@ import 'training_plan_screen.dart';
 import '../map/map_screen.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class TrainingShell extends StatefulWidget {
   final int refreshRevision;
@@ -58,6 +59,13 @@ class _TrainingShellState extends State<TrainingShell> {
     }
   }
 
+  void _syncSubTabTitle() {
+    if (!mounted) return;
+    CyraRouteTitleObserver.instance.setActiveTabTitle(
+      'Training — ${_tabs[_currentIndex].tr(context)}',
+    );
+  }
+
   void _handleDebugPreviewNav() {
     if (!kDebugMode || !mounted) return;
     final req = debugPreviewNavNotifier.value;
@@ -67,6 +75,7 @@ class _TrainingShellState extends State<TrainingShell> {
       _loadedScreens[sub] = true;
       _currentIndex = sub;
     });
+    _syncSubTabTitle();
   }
 
   @override
@@ -128,6 +137,7 @@ class _TrainingShellState extends State<TrainingShell> {
           setState(() {
             _currentIndex = 0;
           });
+          _syncSubTabTitle();
         }
       },
       child: CallbackShortcuts(
@@ -221,6 +231,7 @@ class _TrainingShellState extends State<TrainingShell> {
                                         _loadedScreens[i] = true;
                                         _currentIndex = i;
                                       });
+                                      _syncSubTabTitle();
                                     }
 
                                     return Expanded(

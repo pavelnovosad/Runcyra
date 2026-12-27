@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/semantic_heading.dart';
 import 'help_center_screen.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
@@ -111,8 +112,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute<void>(
-                settings: const RouteSettings(name: '/help_center_screen'),
+              cyraPageRoute<void>(
+                routeName: '/help_center_screen',
+                title: 'Help Center',
                 builder: (_) => const HelpCenterScreen(),
               ),
             );

@@ -23,6 +23,7 @@ import '../services/performance/graphics_quality_service.dart';
 import '../widgets/cyra/cyra_focusable_tap.dart';
 import '../widgets/game/stadium_guide_dialog.dart';
 import '../theme/app_motion.dart';
+import '../widgets/cyra/cyra_route_title.dart';
 
 class UnityWorldScreen extends StatefulWidget {
   const UnityWorldScreen({
@@ -822,8 +823,9 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
 
   Future<void> _openTalentTree() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/talent_tree_screen'),
+      cyraPageRoute(
+        routeName: '/talent_tree_screen',
+        title: 'Talent Tree',
         builder: (context) => TalentTreeScreen(athlete: _currentAthlete),
       ),
     );

@@ -514,8 +514,9 @@ class _AddEditTrainingSessionScreenState
 
   Future<void> _recordRouteLive() async {
     final session = await Navigator.of(context).push<TrainingSession?>(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/activity_recording_screen'),
+      cyraPageRoute(
+        routeName: '/activity_recording_screen',
+        title: 'Activity Recording',
         builder: (context) =>
             const ActivityRecordingScreen(returnSessionOnly: true),
       ),

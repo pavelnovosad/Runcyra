@@ -9,6 +9,7 @@ import '../../services/live/live_spectator_service.dart';
 import '../social/athlete_qr_sheet.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../theme/app_motion.dart';
+import '../cyra/cyra_route_title.dart';
 
 /// Top horizontal bar displayed in the Training tab showing active runners.
 ///
@@ -222,10 +223,9 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
                   onTap: () {
                     HapticService.selection();
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        settings: const RouteSettings(
-                          name: '/live_spectator_screen',
-                        ),
+                      cyraPageRoute(
+                        routeName: '/live_spectator_screen',
+                        title: 'Live Spectator',
                         builder: (_) => LiveSpectatorScreen(runner: runner),
                       ),
                     );

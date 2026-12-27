@@ -424,10 +424,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             onPressed: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(
-                                  settings: const RouteSettings(
-                                    name: '/settings_screen',
-                                  ),
+                                cyraPageRoute(
+                                  routeName: '/settings_screen',
+                                  title: 'Settings',
                                   builder: (context) => const SettingsScreen(),
                                 ),
                               );
@@ -1173,8 +1172,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/wellness_detail_screen'),
+      cyraPageRoute(
+        routeName: '/wellness_detail_screen',
+        title: 'Wellness Detail',
         builder: (context) => WellnessDetailScreen(
           snapshot: snapshot,
           sources: _wellnessSources,
@@ -1190,8 +1190,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (profile == null) return;
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/recovery_center_screen'),
+      cyraPageRoute(
+        routeName: '/recovery_center_screen',
+        title: 'Recovery Center',
         builder: (context) => RecoveryCenterScreen(profile: profile),
       ),
     );
@@ -1200,8 +1201,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _openTrainingPlanner() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/training_plan_screen'),
+      cyraPageRoute(
+        routeName: '/training_plan_screen',
+        title: 'Training Plan',
         builder: (context) => const TrainingPlanScreen(),
       ),
     );
@@ -1210,8 +1212,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _openSettings() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/settings_screen'),
+      cyraPageRoute(
+        routeName: '/settings_screen',
+        title: 'Settings',
         builder: (context) => const SettingsScreen(),
       ),
     );
@@ -1226,8 +1229,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/equipment_shop_screen'),
+      cyraPageRoute(
+        routeName: '/equipment_shop_screen',
+        title: 'Equipment Shop',
         builder: (context) => EquipmentShopScreen(
           initialCoins: 0,
           initialPrestige: athlete.prestige,
@@ -1240,8 +1244,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _openHealthConnections() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/device_signal_command_screen'),
+      cyraPageRoute(
+        routeName: '/device_signal_command_screen',
+        title: 'Device Signal Command',
         builder: (context) =>
             DeviceSignalCommandScreen(onUpdated: _loadProfile),
       ),
@@ -1309,8 +1314,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showEditAthleteContextDialog() async {
     final updated = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/user_context_screen'),
+      cyraPageRoute(
+        routeName: '/user_context_screen',
+        title: 'User Context',
         builder: (context) => const UserContextScreen(),
       ),
     );

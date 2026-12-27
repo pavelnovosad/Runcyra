@@ -30,6 +30,7 @@ class ShareableAthleteCardsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Athlete Cards',
       variant: AppBackgroundVariant.social,
       hueShift: 0.25,
       body: CustomScrollView(
@@ -134,10 +135,9 @@ class _Hero extends StatelessWidget {
                   HapticService.selection();
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      settings: const RouteSettings(
-                        name: '/athlete_holographic_trophy_screen',
-                      ),
+                    cyraPageRoute(
+                      routeName: '/athlete_holographic_trophy_screen',
+                      title: 'Athlete Holographic Trophy',
                       builder: (_) => AthleteHolographicTrophyScreen(
                         athleteName: athleteName,
                       ),

@@ -76,6 +76,7 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
   Widget build(BuildContext context) {
     final d = widget.data;
     return CyraScaffold(
+      routeTitle: 'Meet Lobby',
       variant: AppBackgroundVariant.race,
       hueShift: 0.12,
       bottomNavigationBar: _buildBottomBar(context, d),

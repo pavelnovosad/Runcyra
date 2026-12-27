@@ -612,8 +612,9 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         uri.host == 'quick-start') {
       void pushRecording() {
         _navigatorKey.currentState?.push(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/activity_recording_screen'),
+          cyraPageRoute<void>(
+            routeName: '/activity_recording_screen',
+            title: 'Activity Recording',
             builder: (_) => const ActivityRecordingScreen(),
           ),
         );
@@ -1044,71 +1045,78 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
 
     return ValueListenableBuilder<Locale>(
       valueListenable: AppLocaleController.instance,
-      builder: (context, locale, _) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        navigatorKey: _navigatorKey,
-        onGenerateTitle: (_) => 'Runcyra',
-        locale: locale,
-        supportedLocales: AppLocaleController.supportedLocales,
-        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        localeResolutionCallback: (deviceLocale, _) {
-          return locale;
-        },
-        theme: AppTheme.getTheme(),
-        scrollBehavior: const CyraScrollBehavior(),
-        onGenerateRoute: AppRoutes.generate,
-        navigatorObservers: <NavigatorObserver>[
-          CyraRouteTitleObserver.instance,
-        ],
-        home: ErrorBoundary(screenName: 'MainShell', child: const MainShell()),
-        builder: (context, child) {
-          return _wrapReduceMotionMediaQuery(
-            context,
-            Focus(
-              canRequestFocus: false,
-              onKeyEvent: (_, _) {
-                if (!_isPrivacyShieldActive) {
-                  AppSecurityService.instance.recordActivityThrottled();
-                }
-                return KeyEventResult.ignored;
-              },
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (event) {
-                  if (AppSecurityService.instance.isTouchObscured(event)) {
-                    debugPrint(
-                      '🚨 [SECURITY] Obscured pointer event detected. Discarding potential tapjacking overlay.',
-                    );
-                    return;
-                  }
+      builder: (context, locale, _) => ValueListenableBuilder<String>(
+        valueListenable: CyraRouteTitleObserver.instance.activeTitle,
+        builder: (context, activeTitle, _) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          navigatorKey: _navigatorKey,
+          onGenerateTitle: (_) =>
+              CyraRouteTitleObserver.formatBrandLabel(activeTitle),
+          locale: locale,
+          supportedLocales: AppLocaleController.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          localeResolutionCallback: (deviceLocale, _) {
+            return locale;
+          },
+          theme: AppTheme.getTheme(),
+          scrollBehavior: const CyraScrollBehavior(),
+          onGenerateRoute: AppRoutes.generate,
+          navigatorObservers: <NavigatorObserver>[
+            CyraRouteTitleObserver.instance,
+          ],
+          home: ErrorBoundary(
+            screenName: 'MainShell',
+            child: const MainShell(),
+          ),
+          builder: (context, child) {
+            return _wrapReduceMotionMediaQuery(
+              context,
+              Focus(
+                canRequestFocus: false,
+                onKeyEvent: (_, _) {
                   if (!_isPrivacyShieldActive) {
                     AppSecurityService.instance.recordActivityThrottled();
                   }
+                  return KeyEventResult.ignored;
                 },
-                child: Stack(
-                  children: [
-                    if (child != null)
-                      ExcludeFocus(
-                        excluding: _isPrivacyShieldActive,
-                        child: child,
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (event) {
+                    if (AppSecurityService.instance.isTouchObscured(event)) {
+                      debugPrint(
+                        '🚨 [SECURITY] Obscured pointer event detected. Discarding potential tapjacking overlay.',
+                      );
+                      return;
+                    }
+                    if (!_isPrivacyShieldActive) {
+                      AppSecurityService.instance.recordActivityThrottled();
+                    }
+                  },
+                  child: Stack(
+                    children: [
+                      if (child != null)
+                        ExcludeFocus(
+                          excluding: _isPrivacyShieldActive,
+                          child: child,
+                        ),
+                      _PrivacyShieldOverlay(
+                        active: _isPrivacyShieldActive,
+                        errorMessage: _privacyShieldError,
+                        onUnlock: () =>
+                            unawaited(_checkSessionExpirationAndUnlock()),
+                        onSignOut: () => unawaited(_signOutFromPrivacyShield()),
                       ),
-                    _PrivacyShieldOverlay(
-                      active: _isPrivacyShieldActive,
-                      errorMessage: _privacyShieldError,
-                      onUnlock: () =>
-                          unawaited(_checkSessionExpirationAndUnlock()),
-                      onSignOut: () => unawaited(_signOutFromPrivacyShield()),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

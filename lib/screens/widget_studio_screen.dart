@@ -95,6 +95,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     }
 
     return CyraScaffold(
+      routeTitle: 'Widget Studio',
       variant: AppBackgroundVariant.command,
       onRefresh: _load,
       body: CustomScrollView(

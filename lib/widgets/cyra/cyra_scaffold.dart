@@ -19,6 +19,7 @@ class CyraScaffold extends StatelessWidget {
     required this.variant,
     required this.body,
     this.title,
+    this.routeTitle,
     this.titleWidget,
     this.actions,
     this.leading,
@@ -39,6 +40,7 @@ class CyraScaffold extends StatelessWidget {
   final AppBackgroundVariant variant;
   final Widget body;
   final String? title;
+  final String? routeTitle;
   final Widget? titleWidget;
   final List<Widget>? actions;
   final Widget? leading;
@@ -110,10 +112,11 @@ class CyraScaffold extends StatelessWidget {
         ),
       ),
     );
-    final resolvedTitle = title?.trim();
+    final resolvedTitle = (routeTitle ?? title)?.trim();
     if (resolvedTitle != null &&
         resolvedTitle.isNotEmpty &&
-        !CyraMainLandmarkScope.hasAncestorMain(context)) {
+        !CyraMainLandmarkScope.hasAncestorMain(context) &&
+        context.findAncestorWidgetOfExactType<CyraRouteTitle>() == null) {
       return CyraRouteTitle(
         title: resolvedTitle,
         scopesRoute: false,

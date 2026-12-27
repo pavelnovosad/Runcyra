@@ -686,8 +686,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   Future<void> _openCustomFood() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/custom_food_screen'),
+      cyraPageRoute(
+        routeName: '/custom_food_screen',
+        title: 'Custom Food',
         builder: (_) => CustomFoodScreen(category: widget.category),
       ),
     );
@@ -697,8 +698,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   Future<void> _openRecipeBuilder() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/barcode_scanner_screen'),
+      cyraPageRoute(
+        routeName: '/barcode_scanner_screen',
+        title: 'Barcode Scanner',
         builder: (_) => widget.category == NutritionCategory.meal
             ? RecipeHubScreen(selectedDate: widget.selectedDate)
             : RecipeBuilderScreen(category: widget.category),
@@ -710,8 +712,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   Future<void> _openScanner() async {
     final food = await Navigator.push<Food?>(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/barcode_scanner_screen'),
+      cyraPageRoute(
+        routeName: '/barcode_scanner_screen',
+        title: 'Barcode Scanner',
         builder: (_) => BarcodeScannerScreen(category: widget.category),
       ),
     );
@@ -745,6 +748,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     final accent = widget.category.gradient.first;
 
     return CyraScaffold(
+      routeTitle: 'Add Food',
       variant: AppBackgroundVariant.nutrition,
       extendBodyBehindAppBar: false,
       titleWidget: Semantics(

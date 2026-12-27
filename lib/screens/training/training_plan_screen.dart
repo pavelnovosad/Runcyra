@@ -3384,10 +3384,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       Navigator.pop(context); // Dismiss loading dialog
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          settings: const RouteSettings(
-                            name: '/mapy_route_planner_screen',
-                          ),
+                        cyraPageRoute(
+                          routeName: '/mapy_route_planner_screen',
+                          title: 'Mapy Route Planner',
                           builder: (context) =>
                               MapyRoutePlannerScreen(profile: profile),
                         ),
@@ -3427,8 +3426,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        settings: const RouteSettings(name: '/map_screen'),
+                      cyraPageRoute(
+                        routeName: '/map_screen',
+                        title: 'Map',
                         builder: (context) => const MapScreen(),
                       ),
                     );
@@ -4446,8 +4446,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final intervalPreset = IntervalWorkoutPreset.fromCoachWorkout(workout);
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/activity_recording_screen'),
+      cyraPageRoute(
+        routeName: '/activity_recording_screen',
+        title: 'Activity Recording',
         builder: (_) => ActivityRecordingScreen(
           initialActivityType: activityType,
           initialTargetPace: targetPace,

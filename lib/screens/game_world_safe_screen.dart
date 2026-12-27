@@ -110,8 +110,9 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
   Future<void> _openArenaRace() async {
     HapticService.selection();
     final outcome = await Navigator.of(context).push<RaceSimulationOutcome>(
-      MaterialPageRoute<RaceSimulationOutcome>(
-        settings: const RouteSettings(name: '/race_simulator_screen'),
+      cyraPageRoute<RaceSimulationOutcome>(
+        routeName: '/race_simulator_screen',
+        title: 'Race Simulator',
         builder: (context) => RaceSimulatorScreen(
           plan: RaceSimulationPlan(
             athlete: _athlete,
@@ -149,8 +150,9 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
   Future<void> _openPhysioClinic() async {
     HapticService.selection();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/physio_rehab_screen'),
+      cyraPageRoute<void>(
+        routeName: '/physio_rehab_screen',
+        title: 'Physio Rehab',
         builder: (context) => PhysioRehabScreen(
           athlete: _athlete,
           onAthleteUpdated: (updated) {
@@ -167,8 +169,9 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
   Future<void> _openRhythmTunnel() async {
     HapticService.selection();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/rhythm_runner_screen'),
+      cyraPageRoute<void>(
+        routeName: '/rhythm_runner_screen',
+        title: 'Rhythm Runner',
         builder: (context) => RhythmRunnerScreen(
           athlete: _athlete,
           onAthleteUpdated: (updated) {
@@ -185,8 +188,9 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
   Future<void> _openHrvStudio() async {
     HapticService.selection();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/hrv_breathing_screen'),
+      cyraPageRoute<void>(
+        routeName: '/hrv_breathing_screen',
+        title: 'HRV Breathing',
         builder: (context) => HrvBreathingScreen(
           onSessionCompleted: (hrvIndex, _) {
             if (!mounted) return;
@@ -246,8 +250,9 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
   Future<void> _openTalentLab() async {
     HapticService.selection();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/talent_tree_screen'),
+      cyraPageRoute<void>(
+        routeName: '/talent_tree_screen',
+        title: 'Talent Tree',
         builder: (context) => TalentTreeScreen(
           athlete: _athlete,
           onAthleteSaved: (updated) {
@@ -264,8 +269,9 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
   Future<void> _openEquipmentShop() async {
     HapticService.selection();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/equipment_shop_screen'),
+      cyraPageRoute<void>(
+        routeName: '/equipment_shop_screen',
+        title: 'Equipment Shop',
         builder: (context) => EquipmentShopScreen(
           initialCoins: 15000 + _athlete.prestige * 250,
           initialPrestige: _athlete.prestige,
@@ -790,8 +796,9 @@ class _ZoneTile extends StatelessWidget {
         () {
           HapticService.selection();
           Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(name: '/achievements_screen'),
+            cyraPageRoute<void>(
+              routeName: '/achievements_screen',
+              title: 'Achievements',
               builder: (context) => AchievementsScreen(
                 data: AchievementsData.fromGameState(
                   wins: athlete.wins,
@@ -810,8 +817,9 @@ class _ZoneTile extends StatelessWidget {
         () {
           HapticService.selection();
           Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(name: '/recipe_hub_screen'),
+            cyraPageRoute<void>(
+              routeName: '/recipe_hub_screen',
+              title: 'Recipe Hub',
               builder: (context) =>
                   RecipeHubScreen(selectedDate: DateTime.now()),
             ),
@@ -824,8 +832,9 @@ class _ZoneTile extends StatelessWidget {
         () {
           HapticService.selection();
           Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(name: '/currency_vault_screen'),
+            cyraPageRoute<void>(
+              routeName: '/currency_vault_screen',
+              title: 'Currency Vault',
               builder: (context) => const CurrencyVaultScreen(),
             ),
           );
@@ -837,8 +846,9 @@ class _ZoneTile extends StatelessWidget {
         () {
           HapticService.selection();
           Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(name: '/guild_fortress_screen'),
+            cyraPageRoute<void>(
+              routeName: '/guild_fortress_screen',
+              title: 'Guild Fortress',
               builder: (context) => const GuildFortressScreen(),
             ),
           );

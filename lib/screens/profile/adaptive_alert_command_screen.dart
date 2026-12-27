@@ -8,6 +8,7 @@ import '../../models/user_profile.dart';
 import '../../services/alerts/adaptive_alert_service.dart';
 import 'adaptive_alert_routing_command_screen.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class AdaptiveAlertCommandScreen extends StatefulWidget {
   const AdaptiveAlertCommandScreen({super.key, required this.profile});
@@ -131,10 +132,9 @@ class _AdaptiveAlertCommandScreenState
   void _openRouting() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/adaptive_alert_routing_command_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/adaptive_alert_routing_command_screen',
+        title: 'Adaptive Alert Routing Command',
         builder: (context) =>
             AdaptiveAlertRoutingCommandScreen(profile: widget.profile),
       ),

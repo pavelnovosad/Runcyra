@@ -31,6 +31,7 @@ import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/common/accessible_map_scope.dart';
 import '../../widgets/common/map_directional_pan_overlay.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 enum _MapBaseStyle { outdoor, satellite, terrain }
 
@@ -670,8 +671,9 @@ class _MapScreenState extends State<MapScreen> {
       onPrimaryAction: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/activity_recording_screen'),
+          cyraPageRoute(
+            routeName: '/activity_recording_screen',
+            title: 'Activity Recording',
             builder: (_) => const ActivityRecordingScreen(),
           ),
         ).then((_) => _loadRoutes());
@@ -679,8 +681,9 @@ class _MapScreenState extends State<MapScreen> {
       onPlanRoute: (_) {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/mapy_route_planner_screen'),
+          cyraPageRoute(
+            routeName: '/mapy_route_planner_screen',
+            title: 'Mapy Route Planner',
             builder: (_) => const MapyRoutePlannerScreen(),
           ),
         );
@@ -737,8 +740,9 @@ class _MapScreenState extends State<MapScreen> {
       onStartRun: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/activity_recording_screen'),
+          cyraPageRoute(
+            routeName: '/activity_recording_screen',
+            title: 'Activity Recording',
             builder: (_) => const ActivityRecordingScreen(),
           ),
         ).then((_) => _loadRoutes());
@@ -1846,10 +1850,9 @@ class _MapScreenState extends State<MapScreen> {
                               HapticService.selection();
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(
-                                  settings: const RouteSettings(
-                                    name: '/mapy_route_planner_screen',
-                                  ),
+                                cyraPageRoute(
+                                  routeName: '/mapy_route_planner_screen',
+                                  title: 'Mapy Route Planner',
                                   builder: (_) =>
                                       const MapyRoutePlannerScreen(),
                                 ),
@@ -1904,10 +1907,9 @@ class _MapScreenState extends State<MapScreen> {
                               HapticService.selection();
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(
-                                  settings: const RouteSettings(
-                                    name: '/activity_recording_screen',
-                                  ),
+                                cyraPageRoute(
+                                  routeName: '/activity_recording_screen',
+                                  title: 'Activity Recording',
                                   builder: (_) =>
                                       const ActivityRecordingScreen(),
                                 ),

@@ -756,8 +756,9 @@ class _TrainingSessionDetailScreenState
 
     if (picked == null || !mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/workout_comparison_screen'),
+      cyraPageRoute<void>(
+        routeName: '/workout_comparison_screen',
+        title: 'Workout Comparison',
         builder: (_) => WorkoutComparisonScreen(
           sessionA: widget.session,
           initialSessionB: picked,
@@ -1392,6 +1393,7 @@ class _TrainingSessionDetailScreenState
   @override
   Widget build(BuildContext context) {
     return CyraScaffold(
+      routeTitle: 'Workout Detail',
       variant: AppBackgroundVariant.training,
       hueShift: 0.88,
       body: CustomScrollView(
@@ -2811,10 +2813,9 @@ class _TrainingSessionDetailScreenState
   Future<void> _openEditSession() async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(
-          name: '/add_edit_training_session_screen',
-        ),
+      cyraPageRoute(
+        routeName: '/add_edit_training_session_screen',
+        title: 'Add Edit Training Session',
         builder: (context) =>
             AddEditTrainingSessionScreen(session: widget.session),
       ),
@@ -2827,10 +2828,9 @@ class _TrainingSessionDetailScreenState
     if (refreshed != null) {
       await Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          settings: const RouteSettings(
-            name: '/training_session_detail_screen',
-          ),
+        cyraPageRoute(
+          routeName: '/training_session_detail_screen',
+          title: 'Training Session Detail',
           builder: (context) => TrainingSessionDetailScreen(session: refreshed),
         ),
       );
@@ -2854,8 +2854,9 @@ class _TrainingSessionDetailScreenState
     if (story == null) return;
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/post_session_story_screen'),
+      cyraPageRoute(
+        routeName: '/post_session_story_screen',
+        title: 'Post Session Story',
         builder: (context) => PostSessionStoryScreen(
           label: story.label,
           headline: story.meaningHeadline,
@@ -2885,8 +2886,9 @@ class _TrainingSessionDetailScreenState
   void _openTrainingPlanner() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/training_plan_screen'),
+      cyraPageRoute(
+        routeName: '/training_plan_screen',
+        title: 'Training Plan',
         builder: (context) => const TrainingPlanScreen(),
       ),
     );
@@ -2895,8 +2897,9 @@ class _TrainingSessionDetailScreenState
   void _openNutritionLog() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/nutrition_screen'),
+      cyraPageRoute(
+        routeName: '/nutrition_screen',
+        title: 'Nutrition',
         builder: (context) => const NutritionScreen(),
       ),
     );
@@ -2920,8 +2923,9 @@ class _TrainingSessionDetailScreenState
     if (!mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/streak_meaning_screen'),
+      cyraPageRoute(
+        routeName: '/streak_meaning_screen',
+        title: 'Streak Meaning',
         builder: (context) => StreakMeaningScreen(
           snapshot: snapshot,
           onOpenTraining: () {
@@ -2940,8 +2944,9 @@ class _TrainingSessionDetailScreenState
             Navigator.of(context).pop();
             Navigator.push(
               context,
-              MaterialPageRoute(
-                settings: const RouteSettings(name: '/recovery_center_screen'),
+              cyraPageRoute(
+                routeName: '/recovery_center_screen',
+                title: 'Recovery Center',
                 builder: (context) => RecoveryCenterScreen(profile: profile),
               ),
             );
@@ -2954,8 +2959,9 @@ class _TrainingSessionDetailScreenState
   void _openMapConquest() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/map_screen'),
+      cyraPageRoute(
+        routeName: '/map_screen',
+        title: 'Map',
         builder: (context) => const MapScreen(),
       ),
     );

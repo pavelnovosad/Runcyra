@@ -45,6 +45,7 @@ class MeetRadarScreen extends StatelessWidget {
               .first;
 
     return CyraScaffold(
+      routeTitle: 'Meet Radar',
       variant: AppBackgroundVariant.race,
       hueShift: 0.5,
       body: CustomScrollView(

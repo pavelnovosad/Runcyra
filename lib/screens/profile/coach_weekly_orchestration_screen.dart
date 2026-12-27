@@ -8,6 +8,7 @@ import '../../models/user_profile.dart';
 import '../../services/coach/coach_weekly_orchestration_service.dart';
 import '../../localization/app_strings.dart';
 import 'client_plan_export_screen.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 
 class CoachWeeklyOrchestrationScreen extends StatefulWidget {
   const CoachWeeklyOrchestrationScreen({super.key, required this.profile});
@@ -493,8 +494,9 @@ class _CoachWeeklyOrchestrationScreenState
   void _openPlanExport() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/client_plan_export_screen'),
+      cyraPageRoute(
+        routeName: '/client_plan_export_screen',
+        title: 'Client Plan Export',
         builder: (context) => ClientPlanExportScreen(profile: widget.profile),
       ),
     );
