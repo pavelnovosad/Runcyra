@@ -682,58 +682,63 @@ class _ActivityCard extends StatelessWidget {
               child: Row(
                 children: [
                   // Kudos Button with Spring Physics
-                  TactileSpringCard(
-                    onTap: () {
-                      HapticService.selection();
-                      FeedService.instance.toggleKudos(
-                        activity.id,
-                        currentUserId,
-                      );
-                    },
-                    borderRadius: 12,
-                    glowColor: _feedAccent,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isLiked
-                            ? _feedAccent.withValues(alpha: 0.12)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isLiked
-                              ? _feedAccent.withValues(alpha: 0.32)
-                              : Colors.transparent,
+                  Semantics(
+                    toggled: isLiked,
+                    child: TactileSpringCard(
+                      onTap: () {
+                        HapticService.selection();
+                        FeedService.instance.toggleKudos(
+                          activity.id,
+                          currentUserId,
+                        );
+                      },
+                      borderRadius: 12,
+                      glowColor: _feedAccent,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isLiked
-                                ? Icons.thumb_up_rounded
-                                : Icons.thumb_up_outlined,
-                            size: 18,
-                            color: isLiked ? _feedAccent : AppTheme.shellMuted,
+                        decoration: BoxDecoration(
+                          color: isLiked
+                              ? _feedAccent.withValues(alpha: 0.12)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isLiked
+                                ? _feedAccent.withValues(alpha: 0.32)
+                                : Colors.transparent,
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '{n} Kudos|{n} Kudos|{n} Kudos'.trPlural(
-                              activity.kudosCount,
-                            ),
-                            style: TextStyle(
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isLiked
+                                  ? Icons.thumb_up_rounded
+                                  : Icons.thumb_up_outlined,
+                              size: 18,
                               color: isLiked
                                   ? _feedAccent
                                   : AppTheme.shellMuted,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Text(
+                              '{n} Kudos|{n} Kudos|{n} Kudos'.trPlural(
+                                activity.kudosCount,
+                              ),
+                              style: TextStyle(
+                                color: isLiked
+                                    ? _feedAccent
+                                    : AppTheme.shellMuted,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -6400,32 +6400,40 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              _stepperButton(
-                Icons.remove,
-                'Decrease {label}'.trWith({'label': title.tr()}),
-                value > min ? () => onChanged(value - 1) : null,
-              ),
-              Expanded(
-                child: Center(
-                  child: Text(
-                    '$value',
-                    style: const TextStyle(
-                      color: Color(0xFF07111E),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+          AccessibleStepperScope(
+            label: title,
+            valueText: '$value',
+            decreasedValueText: value > min ? '${value - 1}' : null,
+            increasedValueText: value < max ? '${value + 1}' : null,
+            onDecrease: value > min ? () => onChanged(value - 1) : null,
+            onIncrease: value < max ? () => onChanged(value + 1) : null,
+            child: Row(
+              children: [
+                _stepperButton(
+                  Icons.remove,
+                  'Decrease {label}'.trWith({'label': title.tr()}),
+                  value > min ? () => onChanged(value - 1) : null,
+                ),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      '$value',
+                      style: const TextStyle(
+                        color: Color(0xFF07111E),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              _stepperButton(
-                Icons.add,
-                'Increase {label}'.trWith({'label': title.tr()}),
-                value < max ? () => onChanged(value + 1) : null,
-              ),
-            ],
+                _stepperButton(
+                  Icons.add,
+                  'Increase {label}'.trWith({'label': title.tr()}),
+                  value < max ? () => onChanged(value + 1) : null,
+                ),
+              ],
+            ),
           ),
         ],
       ),

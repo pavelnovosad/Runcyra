@@ -1407,27 +1407,31 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Stack(
-            children: [
-              Container(
-                height: 4,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              FractionallySizedBox(
-                widthFactor: metric.progress.clamp(0.0, 1.0),
-                child: Container(
+          Semantics(
+            label: metric.label,
+            value: '${(metric.progress.clamp(0.0, 1.0) * 100).round()}%',
+            child: Stack(
+              children: [
+                Container(
                   height: 4,
+                  width: double.infinity,
                   decoration: BoxDecoration(
-                    color: palette.accent,
+                    color: Colors.white.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-              ),
-            ],
+                FractionallySizedBox(
+                  widthFactor: metric.progress.clamp(0.0, 1.0),
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: palette.accent,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           Text(

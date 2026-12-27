@@ -1312,49 +1312,55 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                       ),
                       onPressed: () => _quickLogFood(food),
                     ),
-                    IconButton(
-                      tooltip: 'Favourite'.tr(),
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
+                    Semantics(
+                      toggled: isFavorite,
+                      child: IconButton(
+                        tooltip: 'Favourite'.tr(),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        icon: Icon(
+                          isFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: isFavorite
+                              ? const Color(0xFFEF4444)
+                              : AppTheme.shellMuted,
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          HapticService.light();
+                          _toggleFavorite(food);
+                        },
                       ),
-                      icon: Icon(
-                        isFavorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: isFavorite
-                            ? const Color(0xFFEF4444)
-                            : AppTheme.shellMuted,
-                        size: 18,
-                      ),
-                      onPressed: () {
-                        HapticService.light();
-                        _toggleFavorite(food);
-                      },
                     ),
-                    IconButton(
-                      tooltip: 'Bookmark'.tr(),
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
+                    Semantics(
+                      toggled: isInLibrary,
+                      child: IconButton(
+                        tooltip: 'Bookmark'.tr(),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        icon: Icon(
+                          isInLibrary
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          color: isInLibrary
+                              ? const Color(0xFFF59E0B)
+                              : AppTheme.shellMuted,
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          HapticService.light();
+                          _toggleLibrary(food);
+                        },
                       ),
-                      icon: Icon(
-                        isInLibrary
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                        color: isInLibrary
-                            ? const Color(0xFFF59E0B)
-                            : AppTheme.shellMuted,
-                        size: 18,
-                      ),
-                      onPressed: () {
-                        HapticService.light();
-                        _toggleLibrary(food);
-                      },
                     ),
                   ],
                 ),

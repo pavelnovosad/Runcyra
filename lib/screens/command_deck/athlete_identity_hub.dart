@@ -437,28 +437,32 @@ class _MinimalMetricTileState extends State<_MinimalMetricTile> {
               ),
               const SizedBox(height: 10),
               // High-precision progress track
-              Stack(
-                children: [
-                  Container(
-                    height: 4,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE5E5EA),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: pct,
-                    child: Container(
+              Semantics(
+                label: metric.label.tr(),
+                value: '${(pct.clamp(0.0, 1.0) * 100).round()}%',
+                child: Stack(
+                  children: [
+                    Container(
                       height: 4,
+                      width: double.infinity,
                       decoration: BoxDecoration(
-                        color: barColor,
+                        color: const Color(0xFFE5E5EA),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                  ),
-                ],
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: pct,
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: barColor,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

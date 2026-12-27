@@ -1766,12 +1766,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                           title: 'SÉRIE',
                           value: '$sets',
                           unit: 'sérií',
-                          onDecrement: () {
-                            if (sets > 1) {
-                              setModalState(() => sets--);
-                              HapticFeedback.selectionClick();
-                            }
-                          },
+                          onDecrement: sets > 1
+                              ? () {
+                                  setModalState(() => sets--);
+                                  HapticFeedback.selectionClick();
+                                }
+                              : null,
                           onIncrement: () {
                             setModalState(() => sets++);
                             HapticFeedback.selectionClick();
@@ -1784,13 +1784,13 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                           title: isIso ? 'VÝDRŽ (S)' : 'OPAKOVÁNÍ',
                           value: '$reps',
                           unit: isIso ? 'sek.' : 'opak.',
-                          onDecrement: () {
-                            final step = isIso ? 5 : 1;
-                            if (reps > step) {
-                              setModalState(() => reps -= step);
-                              HapticFeedback.selectionClick();
-                            }
-                          },
+                          onDecrement: reps > (isIso ? 5 : 1)
+                              ? () {
+                                  final step = isIso ? 5 : 1;
+                                  setModalState(() => reps -= step);
+                                  HapticFeedback.selectionClick();
+                                }
+                              : null,
                           onIncrement: () {
                             final step = isIso ? 5 : 1;
                             setModalState(() => reps += step);
@@ -1812,15 +1812,16 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                           : 1),
                               ),
                           unit: weight <= 0 ? 'vlastní' : _weightUnit(),
-                          onDecrement: () {
-                            if (weight >= 2.5) {
-                              setModalState(() => weight -= 2.5);
-                              HapticFeedback.selectionClick();
-                            } else if (weight > 0) {
-                              setModalState(() => weight = 0.0);
-                              HapticFeedback.selectionClick();
-                            }
-                          },
+                          onDecrement: weight > 0
+                              ? () {
+                                  if (weight >= 2.5) {
+                                    setModalState(() => weight -= 2.5);
+                                  } else {
+                                    setModalState(() => weight = 0.0);
+                                  }
+                                  HapticFeedback.selectionClick();
+                                }
+                              : null,
                           onIncrement: () {
                             setModalState(() => weight += 2.5);
                             HapticFeedback.selectionClick();

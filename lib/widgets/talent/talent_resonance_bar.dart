@@ -154,7 +154,8 @@ class _ResonanceSegment extends StatelessWidget {
       child: CyraFocusableTap(
         useMaterialInk: true,
         expand: true,
-        semanticLabel: resonance.title,
+        semanticLabel:
+            '${resonance.title}, ${(fill.clamp(0.0, 1.0) * 100).round()}%${achieved ? ', achieved' : ''}',
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Column(

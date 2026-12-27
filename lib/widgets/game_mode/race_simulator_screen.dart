@@ -21,6 +21,7 @@ import '../../services/ads/rewarded_ad_service.dart';
 import '../../services/monetization/monetization_service.dart';
 import '../effects/particle_explosion_painter.dart';
 import '../common/single_pointer_orbit_controls.dart';
+import '../cyra/accessible_in_tree_overlay_scope.dart';
 import '../../services/haptic_service.dart';
 
 const Color _rsNavy = Color(0xFF071428);
@@ -3153,19 +3154,25 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                           Positioned(
                             top: 8,
                             right: 8,
-                            child: SinglePointerOrbitControls(
-                              visualSize: 28,
-                              minTargetSize: 44,
-                              onRotateLeft: () =>
-                                  _updateCameraOrbit(const Offset(-24, 0)),
-                              onRotateRight: () =>
-                                  _updateCameraOrbit(const Offset(24, 0)),
-                              onTiltUp: () =>
-                                  _updateCameraOrbit(const Offset(0, -20)),
-                              onTiltDown: () =>
-                                  _updateCameraOrbit(const Offset(0, 20)),
-                              onZoomIn: () => _updateCameraZoom(1.15),
-                              onZoomOut: () => _updateCameraZoom(1 / 1.15),
+                            child: InertBackgroundScope(
+                              inert:
+                                  _startStage == _RaceStartStage.traveling ||
+                                  (!_running && !_finished) ||
+                                  (_finished && _outcome != null),
+                              child: SinglePointerOrbitControls(
+                                visualSize: 28,
+                                minTargetSize: 44,
+                                onRotateLeft: () =>
+                                    _updateCameraOrbit(const Offset(-24, 0)),
+                                onRotateRight: () =>
+                                    _updateCameraOrbit(const Offset(24, 0)),
+                                onTiltUp: () =>
+                                    _updateCameraOrbit(const Offset(0, -20)),
+                                onTiltDown: () =>
+                                    _updateCameraOrbit(const Offset(0, 20)),
+                                onZoomIn: () => _updateCameraZoom(1.15),
+                                onZoomOut: () => _updateCameraZoom(1 / 1.15),
+                              ),
                             ),
                           ),
                         Positioned.fill(
@@ -3285,6 +3292,8 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                             child: _startStage == _RaceStartStage.traveling
                                 ? _buildArenaOverlay(
                                     key: const ValueKey<String>('traveling'),
+                                    semanticLabel: 'Traveling to start'.tr(),
+                                    onDismiss: null,
                                     child: Container(
                                       alignment: Alignment.center,
                                       color: Colors.black.withValues(
@@ -3356,6 +3365,8 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                                 : !_running && !_finished
                                 ? _buildArenaOverlay(
                                     key: const ValueKey<String>('start'),
+                                    semanticLabel: _selectedEvent,
+                                    onDismiss: null,
                                     child: Container(
                                       alignment: Alignment.center,
                                       color: Colors.black.withValues(
@@ -3369,6 +3380,8 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                                     key: ValueKey<String>(
                                       'result-${_outcome!.placement}-${_outcome!.result.performance}',
                                     ),
+                                    semanticLabel: 'Race result'.tr(),
+                                    onDismiss: _acceptResult,
                                     child: Container(
                                       color: Colors.black.withValues(
                                         alpha: 0.42,
@@ -3456,8 +3469,21 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
     );
   }
 
-  Widget _buildArenaOverlay({required Key key, required Widget child}) {
-    return ClipRect(key: key, child: child);
+  Widget _buildArenaOverlay({
+    required Key key,
+    required String semanticLabel,
+    required VoidCallback? onDismiss,
+    required Widget child,
+  }) {
+    return ClipRect(
+      key: key,
+      child: AccessibleInTreeOverlayScope(
+        semanticLabel: semanticLabel,
+        isModal: true,
+        onDismiss: onDismiss,
+        child: child,
+      ),
+    );
   }
 
   Widget _buildCueChip() {

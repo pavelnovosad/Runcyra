@@ -755,6 +755,8 @@ class AppStrings {
       'More information': 'Více informací',
       'Notifications': 'Oznámení',
       'Sound on': 'Zapnout zvuk',
+      'Play voice message': 'Přehrát hlasovou zprávu',
+      'Stop voice playback': 'Zastavit přehrávání hlasu',
       'Pause': 'Pozastavit',
       'Bluetooth': 'Bluetooth',
       'Enter fullscreen': 'Na celou obrazovku',
@@ -1777,6 +1779,9 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'Tréninková zátěž je vysoká (>75%). Riziko zranění je zvýšené. Zvaž regenerační trénink.',
       'Traveling to start': 'Přesun na start',
+      'Race result': 'Výsledek závodu',
+      'Career update': 'Novinka v kariéře',
+      'Exporting bio-aura': 'Exportuji bio-auru',
       'Trend': 'Trend',
       'Try again': 'Zkusit znovu',
       'Try changing the region, source, or turning off the "official only" filter.':
@@ -7840,6 +7845,8 @@ class AppStrings {
       'More information': 'Mehr Informationen',
       'Notifications': 'Benachrichtigungen',
       'Sound on': 'Ton an',
+      'Play voice message': 'Sprachnachricht abspielen',
+      'Stop voice playback': 'Sprachwiedergabe stoppen',
       'Pause': 'Pause',
       'Bluetooth': 'Bluetooth',
       'Enter fullscreen': 'Vollbild',
@@ -8868,6 +8875,9 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'Trainingsbelastung ist hoch (>75%). Verletzungsrisiko erhöht. Erwäge eine Recovery-Einheit.',
       'Traveling to start': 'Unterwegs zum Start',
+      'Race result': 'Rennergebnis',
+      'Career update': 'Karriere-Update',
+      'Exporting bio-aura': 'Bio-Aura wird exportiert',
       'Trend': 'Trend',
       'Try again': 'Erneut versuchen',
       'Try changing the region, source, or turning off the "official only" filter.':
@@ -15149,6 +15159,8 @@ class AppStrings {
       'More information': 'Más información',
       'Notifications': 'Notificaciones',
       'Sound on': 'Activar sonido',
+      'Play voice message': 'Reproducir mensaje de voz',
+      'Stop voice playback': 'Detener reproducción de voz',
       'Pause': 'Pausa',
       'Bluetooth': 'Bluetooth',
       'Enter fullscreen': 'Pantalla completa',
@@ -16185,6 +16197,9 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'La carga de entrenamiento es alta (>75%). Riesgo de lesión elevado. Considera una sesión de recuperación.',
       'Traveling to start': 'En camino a la salida',
+      'Race result': 'Resultado de la carrera',
+      'Career update': 'Actualización de carrera',
+      'Exporting bio-aura': 'Exportando bio-aura',
       'Trend': 'Tendencia',
       'Try again': 'Inténtalo de nuevo',
       'Try changing the region, source, or turning off the "official only" filter.':

@@ -1153,25 +1153,30 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                               ),
                               const SizedBox(width: 8),
                             ],
-                            IconButton(
-                              tooltip: 'Sound on'.tr(),
-                              key: Key('voice_playback_btn_${msg.id}'),
-                              icon: Icon(
-                                isPlaying
-                                    ? Icons.volume_up_rounded
-                                    : Icons.volume_mute_rounded,
-                                color: _textMuted,
-                                size: 16,
+                            Semantics(
+                              toggled: isPlaying,
+                              child: IconButton(
+                                tooltip: isPlaying
+                                    ? 'Stop voice playback'.tr()
+                                    : 'Play voice message'.tr(),
+                                key: Key('voice_playback_btn_${msg.id}'),
+                                icon: Icon(
+                                  isPlaying
+                                      ? Icons.volume_up_rounded
+                                      : Icons.volume_mute_rounded,
+                                  color: _textMuted,
+                                  size: 16,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                onPressed: () {
+                                  HapticService.selection();
+                                  _togglePlayback(msg.id);
+                                },
                               ),
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 32,
-                                minHeight: 32,
-                              ),
-                              onPressed: () {
-                                HapticService.selection();
-                                _togglePlayback(msg.id);
-                              },
                             ),
                           ],
                         ),

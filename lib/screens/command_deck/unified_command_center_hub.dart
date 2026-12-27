@@ -821,20 +821,23 @@ class _HubModuleCardState extends State<_HubModuleCard> {
                 ),
               ),
             ),
-            IconButton(
-              icon: Icon(
-                isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                color: isPinned ? card.accent : const Color(0xFF8E8E93),
-                size: 16,
+            Semantics(
+              toggled: isPinned,
+              child: IconButton(
+                icon: Icon(
+                  isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                  color: isPinned ? card.accent : const Color(0xFF8E8E93),
+                  size: 16,
+                ),
+                onPressed: () {
+                  HapticService.selection();
+                  widget.onTogglePin();
+                },
+                tooltip:
+                    '${isPinned ? 'Unpin'.tr(context) : 'Pin'.tr(context)} ${card.title.tr(context)}',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                padding: EdgeInsets.zero,
               ),
-              onPressed: () {
-                HapticService.selection();
-                widget.onTogglePin();
-              },
-              tooltip:
-                  '${isPinned ? 'Unpin'.tr(context) : 'Pin'.tr(context)} ${card.title.tr(context)}',
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              padding: EdgeInsets.zero,
             ),
           ],
         ),

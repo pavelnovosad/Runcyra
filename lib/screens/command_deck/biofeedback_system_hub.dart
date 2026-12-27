@@ -222,28 +222,32 @@ class _BiofeedbackMetricCardState extends State<_BiofeedbackMetricCard> {
               ),
               const SizedBox(height: 12),
               // High-precision Progress Track
-              Stack(
-                children: [
-                  Container(
-                    height: 4,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE5E5EA),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: progress,
-                    child: Container(
+              Semantics(
+                label: metric.label.tr(context),
+                value: '${(progress.clamp(0.0, 1.0) * 100).round()}%',
+                child: Stack(
+                  children: [
+                    Container(
                       height: 4,
+                      width: double.infinity,
                       decoration: BoxDecoration(
-                        color: metric.accent,
+                        color: const Color(0xFFE5E5EA),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                  ),
-                ],
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: progress,
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: metric.accent,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

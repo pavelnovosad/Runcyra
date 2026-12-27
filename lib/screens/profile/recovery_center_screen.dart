@@ -481,19 +481,23 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2.5),
-            child: Container(
-              height: 5,
-              width: double.infinity,
-              color: Colors.white.withValues(alpha: 0.06),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: (score / 100.0).clamp(0.0, 1.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: accent,
-                    borderRadius: BorderRadius.circular(2.5),
+          Semantics(
+            label: 'DENNÍ PŘIPRAVENOST',
+            value: '${score.clamp(0, 100).round()}%',
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2.5),
+              child: Container(
+                height: 5,
+                width: double.infinity,
+                color: Colors.white.withValues(alpha: 0.06),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: (score / 100.0).clamp(0.0, 1.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: accent,
+                      borderRadius: BorderRadius.circular(2.5),
+                    ),
                   ),
                 ),
               ),
@@ -658,19 +662,23 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: Container(
-              height: 4,
-              width: double.infinity,
-              color: Colors.white.withValues(alpha: 0.06),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: progress.clamp(0.0, 1.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: accent,
-                    borderRadius: BorderRadius.circular(2),
+          Semantics(
+            label: title,
+            value: '${(progress.clamp(0.0, 1.0) * 100).round()}%',
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: Container(
+                height: 4,
+                width: double.infinity,
+                color: Colors.white.withValues(alpha: 0.06),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: progress.clamp(0.0, 1.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: accent,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
               ),

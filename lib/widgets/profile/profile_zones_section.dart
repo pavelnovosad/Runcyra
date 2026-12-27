@@ -8,6 +8,8 @@ import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
 import '../../models/zone_data.dart';
 import '../../models/training_session.dart';
+import '../../services/accessibility_announcer.dart';
+import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/zone_calculation_service.dart';
 import '../../services/training/vo2max_estimation_service.dart';
@@ -1447,62 +1449,101 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     String? label,
   }) {
     final resolvedLabel = label ?? 'Pace'.tr(context);
-    return Row(
-      children: [
-        IconButton(
-          tooltip: 'Decrease {label}'.trWith({'label': resolvedLabel}),
-          icon: const Icon(Icons.remove, size: 18),
-          onPressed: () {
-            if (paceSeconds > 60) {
-              onUpdate(paceSeconds - 5);
+    final canDecrease = paceSeconds > 60;
+    final canIncrease = paceSeconds < 600;
+    return AccessibleStepperScope(
+      label: resolvedLabel,
+      valueText: _formatPace(paceSeconds),
+      decreasedValueText: canDecrease ? _formatPace(paceSeconds - 5) : null,
+      increasedValueText: canIncrease ? _formatPace(paceSeconds + 5) : null,
+      announceOnChange: false,
+      onDecrease: canDecrease
+          ? () {
+              final next = paceSeconds - 5;
+              onUpdate(next);
+              AccessibilityAnnouncer.announce(
+                context,
+                '$resolvedLabel: ${_formatPace(next)}',
+              );
             }
-          },
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-        ),
-        Expanded(
-          child: TextField(
-            controller: TextEditingController(text: _formatPace(paceSeconds)),
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            decoration: InputDecoration(
-              labelText: resolvedLabel,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 8,
+          : null,
+      onIncrease: canIncrease
+          ? () {
+              final next = paceSeconds + 5;
+              onUpdate(next);
+              AccessibilityAnnouncer.announce(
+                context,
+                '$resolvedLabel: ${_formatPace(next)}',
+              );
+            }
+          : null,
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Decrease {label}'.trWith({'label': resolvedLabel}),
+            icon: const Icon(Icons.remove, size: 18),
+            onPressed: canDecrease
+                ? () {
+                    final next = paceSeconds - 5;
+                    onUpdate(next);
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      '$resolvedLabel: ${_formatPace(next)}',
+                    );
+                  }
+                : null,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          ),
+          Expanded(
+            child: TextField(
+              controller: TextEditingController(text: _formatPace(paceSeconds)),
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              decoration: InputDecoration(
+                labelText: resolvedLabel,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
               ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(6),
-              ),
-            ),
-            onChanged: (value) {
-              final parts = value.split(':'.tr());
-              if (parts.length == 2) {
-                final mins = int.tryParse(parts[0]);
-                final secs = int.tryParse(parts[1]);
-                if (mins != null && secs != null) {
-                  final totalSecs = mins * 60 + secs;
-                  if (totalSecs >= 60 && totalSecs <= 600) {
-                    onUpdate(totalSecs.toDouble());
+              onChanged: (value) {
+                final parts = value.split(':'.tr());
+                if (parts.length == 2) {
+                  final mins = int.tryParse(parts[0]);
+                  final secs = int.tryParse(parts[1]);
+                  if (mins != null && secs != null) {
+                    final totalSecs = mins * 60 + secs;
+                    if (totalSecs >= 60 && totalSecs <= 600) {
+                      onUpdate(totalSecs.toDouble());
+                    }
                   }
                 }
-              }
-            },
+              },
+            ),
           ),
-        ),
-        IconButton(
-          tooltip: 'Increase {label}'.trWith({'label': resolvedLabel}),
-          icon: const Icon(Icons.add, size: 18),
-          onPressed: () {
-            if (paceSeconds < 600) {
-              onUpdate(paceSeconds + 5);
-            }
-          },
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-        ),
-      ],
+          IconButton(
+            tooltip: 'Increase {label}'.trWith({'label': resolvedLabel}),
+            icon: const Icon(Icons.add, size: 18),
+            onPressed: canIncrease
+                ? () {
+                    final next = paceSeconds + 5;
+                    onUpdate(next);
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      '$resolvedLabel: ${_formatPace(next)}',
+                    );
+                  }
+                : null,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1762,54 +1803,88 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   }
 
   Widget _buildZoneValueEdit(String label, int value, Function(int) onUpdate) {
+    final resolvedLabel = label.tr(context);
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label.tr(context),
-            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Decrease {label}'.trWith({
-                  'label': label.tr(context),
-                }),
-                onPressed: () => onUpdate(value - 5),
-                icon: const Icon(Icons.remove, size: 18),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              ),
-              Expanded(
-                child: TextField(
-                  controller: TextEditingController(text: '$value'),
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  decoration: InputDecoration(
-                    labelText: label.tr(context),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.all(8),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
+      child: AccessibleStepperScope(
+        label: resolvedLabel,
+        valueText: '$value',
+        decreasedValueText: '${value - 5}',
+        increasedValueText: '${value + 5}',
+        announceOnChange: false,
+        onDecrease: () {
+          final next = value - 5;
+          onUpdate(next);
+          AccessibilityAnnouncer.announce(context, '$resolvedLabel: $next');
+        },
+        onIncrease: () {
+          final next = value + 5;
+          onUpdate(next);
+          AccessibilityAnnouncer.announce(context, '$resolvedLabel: $next');
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              resolvedLabel,
+              style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Decrease {label}'.trWith({'label': resolvedLabel}),
+                  onPressed: () {
+                    final next = value - 5;
+                    onUpdate(next);
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      '$resolvedLabel: $next',
+                    );
+                  },
+                  icon: const Icon(Icons.remove, size: 18),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
                   ),
-                  onChanged: (v) => onUpdate(int.tryParse(v) ?? value),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Increase {label}'.trWith({
-                  'label': label.tr(context),
-                }),
-                onPressed: () => onUpdate(value + 5),
-                icon: const Icon(Icons.add, size: 18),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              ),
-            ],
-          ),
-        ],
+                Expanded(
+                  child: TextField(
+                    controller: TextEditingController(text: '$value'),
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    decoration: InputDecoration(
+                      labelText: resolvedLabel,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.all(8),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    onChanged: (v) => onUpdate(int.tryParse(v) ?? value),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Increase {label}'.trWith({'label': resolvedLabel}),
+                  onPressed: () {
+                    final next = value + 5;
+                    onUpdate(next);
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      '$resolvedLabel: $next',
+                    );
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

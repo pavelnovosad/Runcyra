@@ -1006,34 +1006,38 @@ class ZoneVisualizer extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: Stack(
-                      children: [
-                        Container(
-                          height: 14,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            color: const Color(0xFFE5E5EA),
-                          ),
-                        ),
-                        FractionallySizedBox(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: fillWidth,
-                          child: Container(
+                  child: Semantics(
+                    label: dist.name,
+                    value: '${(fillWidth.clamp(0.0, 1.0) * 100).round()}%',
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: Stack(
+                        children: [
+                          Container(
                             height: 14,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(999),
-                              gradient: LinearGradient(
-                                colors: [
-                                  dist.color.withValues(alpha: 0.72),
-                                  dist.color,
-                                ],
+                              color: const Color(0xFFE5E5EA),
+                            ),
+                          ),
+                          FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: fillWidth,
+                            child: Container(
+                              height: 14,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                gradient: LinearGradient(
+                                  colors: [
+                                    dist.color.withValues(alpha: 0.72),
+                                    dist.color,
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1066,27 +1070,29 @@ class ZoneVisualizer extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Stack(
-              children: [
-                Container(
-                  height: 6,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    color: dist.color.withValues(alpha: 0.10),
-                  ),
-                ),
-                FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: fillWidth,
-                  child: Container(
+            ExcludeSemantics(
+              child: Stack(
+                children: [
+                  Container(
                     height: 6,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      color: dist.color.withValues(alpha: 0.95),
+                      color: dist.color.withValues(alpha: 0.10),
                     ),
                   ),
-                ),
-              ],
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: fillWidth,
+                    child: Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        color: dist.color.withValues(alpha: 0.95),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

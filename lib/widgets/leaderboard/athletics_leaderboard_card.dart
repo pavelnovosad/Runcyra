@@ -198,6 +198,7 @@ class AthleticsLeaderboardEntryCard extends StatelessWidget {
                     ? Icons.emoji_events_rounded
                     : Icons.emoji_events_outlined,
                 label: 'Fantasy pick'.tr(),
+                toggled: isFantasyPicked,
                 color: AppTheme.goldAccent,
               ),
               const SizedBox(height: 8),
@@ -207,6 +208,7 @@ class AthleticsLeaderboardEntryCard extends StatelessWidget {
                     ? Icons.favorite_rounded
                     : Icons.favorite_border_rounded,
                 label: 'Favourite'.tr(),
+                toggled: isFollowed,
                 color: AppTheme.danger,
               ),
             ],
@@ -222,6 +224,7 @@ class _LeaderboardIconAction extends StatelessWidget {
     required this.onTap,
     required this.icon,
     required this.label,
+    required this.toggled,
     required this.color,
   });
 
@@ -231,6 +234,7 @@ class _LeaderboardIconAction extends StatelessWidget {
   // Both actions render the same circle with a different icon, so the name a
   // screen reader announces has to come from the caller.
   final String label;
+  final bool toggled;
   final Color color;
 
   @override
@@ -238,6 +242,7 @@ class _LeaderboardIconAction extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      toggled: toggled,
       label: label,
       child: InkWell(
         onTap: () {

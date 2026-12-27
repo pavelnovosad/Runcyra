@@ -375,72 +375,80 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
           ],
         ),
         const SizedBox(height: 7),
-        LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final double total = constraints.maxWidth;
-            final double base =
-                (widget.currentValue / 99).clamp(0.0, 1.0) * total;
-            final double bonus = applied
-                ? 0
-                : math.min(total - base, step / 99 * total);
-            return SizedBox(
-              height: 8,
-              child: AnimatedBuilder(
-                animation: widget.ambient,
-                builder: (BuildContext context, Widget? _) {
-                  final double pulse =
-                      0.5 + 0.5 * math.sin(widget.ambient.value * 2 * math.pi);
-                  return Stack(
-                    children: <Widget>[
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 520),
-                        curve: Curves.easeOutCubic,
-                        width: base,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: <Color>[
-                              statColor.withValues(alpha: 0.65),
-                              statColor,
-                            ],
+        Semantics(
+          label: TalentStatPalette.label(node.statKey),
+          value:
+              '${widget.currentValue} / 99${!applied && step > 0 ? ', +$step' : ''}',
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double total = constraints.maxWidth;
+              final double base =
+                  (widget.currentValue / 99).clamp(0.0, 1.0) * total;
+              final double bonus = applied
+                  ? 0
+                  : math.min(total - base, step / 99 * total);
+              return SizedBox(
+                height: 8,
+                child: AnimatedBuilder(
+                  animation: widget.ambient,
+                  builder: (BuildContext context, Widget? _) {
+                    final double pulse =
+                        0.5 +
+                        0.5 * math.sin(widget.ambient.value * 2 * math.pi);
+                    return Stack(
+                      children: <Widget>[
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(4),
                           ),
-                          borderRadius: BorderRadius.circular(4),
                         ),
-                      ),
-                      if (bonus > 0)
-                        Positioned(
-                          left: base,
-                          child: Container(
-                            width: bonus,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: p.spark.withValues(
-                                alpha: 0.35 + 0.45 * pulse,
-                              ),
-                              borderRadius: BorderRadius.horizontal(
-                                right: const Radius.circular(4),
-                                left: Radius.circular(base < 1 ? 4 : 0),
-                              ),
-                              boxShadow: <BoxShadow>[
-                                BoxShadow(
-                                  color: p.glow.withValues(alpha: 0.4 * pulse),
-                                  blurRadius: 8,
-                                ),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 520),
+                          curve: Curves.easeOutCubic,
+                          width: base,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: <Color>[
+                                statColor.withValues(alpha: 0.65),
+                                statColor,
                               ],
                             ),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
-                    ],
-                  );
-                },
-              ),
-            );
-          },
+                        if (bonus > 0)
+                          Positioned(
+                            left: base,
+                            child: Container(
+                              width: bonus,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: p.spark.withValues(
+                                  alpha: 0.35 + 0.45 * pulse,
+                                ),
+                                borderRadius: BorderRadius.horizontal(
+                                  right: const Radius.circular(4),
+                                  left: Radius.circular(base < 1 ? 4 : 0),
+                                ),
+                                boxShadow: <BoxShadow>[
+                                  BoxShadow(
+                                    color: p.glow.withValues(
+                                      alpha: 0.4 * pulse,
+                                    ),
+                                    blurRadius: 8,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              );
+            },
+          ),
         ),
       ],
     );

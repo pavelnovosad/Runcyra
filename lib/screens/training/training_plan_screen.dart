@@ -18,6 +18,7 @@ import '../../services/training/live_interval_controller.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../map/map_screen.dart';
 import '../map/mapy_route_planner_screen.dart';

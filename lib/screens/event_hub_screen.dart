@@ -934,22 +934,25 @@ class _EventHubScreenState extends State<EventHubScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    IconButton(
-                      tooltip: 'Notifications'.tr(),
-                      onPressed: meet.isCompleted(now)
-                          ? null
-                          : () {
-                              HapticService.selection();
-                              _toggleMeetAlert(meet.id);
-                            },
-                      icon: Icon(
-                        hasAlert
-                            ? Icons.notifications_active_rounded
-                            : Icons.notifications_none_rounded,
-                        color: hasAlert
-                            ? AppTheme.goldAccent
-                            : AppTheme.shellMuted,
-                        size: 22,
+                    Semantics(
+                      toggled: hasAlert,
+                      child: IconButton(
+                        tooltip: 'Notifications'.tr(),
+                        onPressed: meet.isCompleted(now)
+                            ? null
+                            : () {
+                                HapticService.selection();
+                                _toggleMeetAlert(meet.id);
+                              },
+                        icon: Icon(
+                          hasAlert
+                              ? Icons.notifications_active_rounded
+                              : Icons.notifications_none_rounded,
+                          color: hasAlert
+                              ? AppTheme.goldAccent
+                              : AppTheme.shellMuted,
+                          size: 22,
+                        ),
                       ),
                     ),
                   ],

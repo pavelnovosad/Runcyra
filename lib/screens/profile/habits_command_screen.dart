@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../models/habit_models.dart';
 import '../../services/habits/habit_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class HabitsCommandScreen extends StatefulWidget {
@@ -482,20 +483,51 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                           '${(progress.weeklyConsistency * 100).round()}% week',
                     ),
                     const Spacer(),
-                    IconButton.filledTonal(
-                      tooltip: 'Decrease'.tr(),
-                      onPressed: () => _updateHabitProgress(progress, -1),
-                      icon: const Icon(Icons.remove_rounded),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      tooltip: 'Increase'.tr(),
-                      style: IconButton.styleFrom(
-                        backgroundColor: _accentBlue,
-                        foregroundColor: Colors.white,
+                    AccessibleStepperScope(
+                      label: progress.habit.name,
+                      valueText:
+                          '${progress.completedToday}/${progress.target}',
+                      decreasedValueText: progress.completedToday > 0
+                          ? '${progress.completedToday - 1}/${progress.target}'
+                          : null,
+                      increasedValueText:
+                          progress.completedToday < progress.target
+                          ? '${progress.completedToday + 1}/${progress.target}'
+                          : null,
+                      onDecrease: progress.completedToday > 0
+                          ? () => _updateHabitProgress(progress, -1)
+                          : null,
+                      onIncrease: progress.completedToday < progress.target
+                          ? () => _updateHabitProgress(progress, 1)
+                          : null,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton.filledTonal(
+                            tooltip: 'Decrease {label}'.trWith({
+                              'label': progress.habit.name,
+                            }),
+                            onPressed: progress.completedToday > 0
+                                ? () => _updateHabitProgress(progress, -1)
+                                : null,
+                            icon: const Icon(Icons.remove_rounded),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            tooltip: 'Increase {label}'.trWith({
+                              'label': progress.habit.name,
+                            }),
+                            style: IconButton.styleFrom(
+                              backgroundColor: _accentBlue,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: progress.completedToday < progress.target
+                                ? () => _updateHabitProgress(progress, 1)
+                                : null,
+                            icon: const Icon(Icons.add_rounded),
+                          ),
+                        ],
                       ),
-                      onPressed: () => _updateHabitProgress(progress, 1),
-                      icon: const Icon(Icons.add_rounded),
                     ),
                   ],
                 ),

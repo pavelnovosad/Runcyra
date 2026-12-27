@@ -16,6 +16,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../services/training/gym_workout_service.dart';
 import '../../widgets/common/accessible_chart_scope.dart';
+import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
@@ -1194,16 +1195,19 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                 onPressed: () =>
                     _openPlateCalculator(ex.topSet?.weight ?? 60.0),
               ),
-              IconButton(
-                tooltip: 'Superset',
-                icon: Icon(
-                  Icons.link_rounded,
-                  color: ex.supersetGroupId != null
-                      ? const Color(0xFFBF5AF2)
-                      : const Color(0xFF8E8E93),
-                  size: 20,
+              Semantics(
+                toggled: ex.supersetGroupId != null,
+                child: IconButton(
+                  tooltip: 'Superset',
+                  icon: Icon(
+                    Icons.link_rounded,
+                    color: ex.supersetGroupId != null
+                        ? const Color(0xFFBF5AF2)
+                        : const Color(0xFF8E8E93),
+                    size: 20,
+                  ),
+                  onPressed: () => _toggleSuperset(exIdx),
                 ),
-                onPressed: () => _toggleSuperset(exIdx),
               ),
               IconButton(
                 tooltip: 'Odebrat cvik',
@@ -1365,80 +1369,167 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   ),
                   Expanded(
                     flex: 2,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _MiniStepButton(
-                          icon: Icons.remove,
-                          semanticLabel: 'Decrease {label}'.trWith({
-                            'label': 'Weight'.tr(),
-                          }),
-                          onTap: () => _updateSetField(
-                            exIdx,
-                            setIdx,
-                            weight: s.weight - 2.5,
+                    child: Builder(
+                      builder: (context) {
+                        final canDecWeight = s.weight > 0.0;
+                        final canIncWeight = s.weight < 500.0;
+                        final weightLabel = s.weight % 1 == 0
+                            ? s.weight.toStringAsFixed(0)
+                            : s.weight.toStringAsFixed(1);
+                        return AccessibleStepperScope(
+                          label: 'Weight'.tr(),
+                          valueText: weightLabel,
+                          decreasedValueText: canDecWeight
+                              ? (s.weight - 2.5)
+                                    .clamp(0.0, 500.0)
+                                    .toStringAsFixed(
+                                      (s.weight - 2.5) % 1 == 0 ? 0 : 1,
+                                    )
+                              : null,
+                          increasedValueText: canIncWeight
+                              ? (s.weight + 2.5)
+                                    .clamp(0.0, 500.0)
+                                    .toStringAsFixed(
+                                      (s.weight + 2.5) % 1 == 0 ? 0 : 1,
+                                    )
+                              : null,
+                          onDecrease: canDecWeight
+                              ? () => _updateSetField(
+                                  exIdx,
+                                  setIdx,
+                                  weight: s.weight - 2.5,
+                                )
+                              : null,
+                          onIncrease: canIncWeight
+                              ? () => _updateSetField(
+                                  exIdx,
+                                  setIdx,
+                                  weight: s.weight + 2.5,
+                                )
+                              : null,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _MiniStepButton(
+                                icon: Icons.remove,
+                                semanticLabel: 'Decrease {label}'.trWith({
+                                  'label': 'Weight'.tr(),
+                                }),
+                                onTap: canDecWeight
+                                    ? () => _updateSetField(
+                                        exIdx,
+                                        setIdx,
+                                        weight: s.weight - 2.5,
+                                      )
+                                    : null,
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: Text(
+                                  weightLabel,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              _MiniStepButton(
+                                icon: Icons.add,
+                                semanticLabel: 'Increase {label}'.trWith({
+                                  'label': 'Weight'.tr(),
+                                }),
+                                onTap: canIncWeight
+                                    ? () => _updateSetField(
+                                        exIdx,
+                                        setIdx,
+                                        weight: s.weight + 2.5,
+                                      )
+                                    : null,
+                              ),
+                            ],
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            s.weight % 1 == 0
-                                ? s.weight.toStringAsFixed(0)
-                                : s.weight.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                        _MiniStepButton(
-                          icon: Icons.add,
-                          semanticLabel: 'Increase {label}'.trWith({
-                            'label': 'Weight'.tr(),
-                          }),
-                          onTap: () => _updateSetField(
-                            exIdx,
-                            setIdx,
-                            weight: s.weight + 2.5,
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                   Expanded(
                     flex: 2,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _MiniStepButton(
-                          icon: Icons.remove,
-                          semanticLabel: 'Decrease {label}'.trWith({
-                            'label': 'Reps'.tr(),
-                          }),
-                          onTap: () =>
-                              _updateSetField(exIdx, setIdx, reps: s.reps - 1),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            '${s.reps}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
+                    child: Builder(
+                      builder: (context) {
+                        final canDecReps = s.reps > 0;
+                        final canIncReps = s.reps < 200;
+                        return AccessibleStepperScope(
+                          label: 'Reps'.tr(),
+                          valueText: '${s.reps}',
+                          decreasedValueText: canDecReps
+                              ? '${s.reps - 1}'
+                              : null,
+                          increasedValueText: canIncReps
+                              ? '${s.reps + 1}'
+                              : null,
+                          onDecrease: canDecReps
+                              ? () => _updateSetField(
+                                  exIdx,
+                                  setIdx,
+                                  reps: s.reps - 1,
+                                )
+                              : null,
+                          onIncrease: canIncReps
+                              ? () => _updateSetField(
+                                  exIdx,
+                                  setIdx,
+                                  reps: s.reps + 1,
+                                )
+                              : null,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _MiniStepButton(
+                                icon: Icons.remove,
+                                semanticLabel: 'Decrease {label}'.trWith({
+                                  'label': 'Reps'.tr(),
+                                }),
+                                onTap: canDecReps
+                                    ? () => _updateSetField(
+                                        exIdx,
+                                        setIdx,
+                                        reps: s.reps - 1,
+                                      )
+                                    : null,
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: Text(
+                                  '${s.reps}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              _MiniStepButton(
+                                icon: Icons.add,
+                                semanticLabel: 'Increase {label}'.trWith({
+                                  'label': 'Reps'.tr(),
+                                }),
+                                onTap: canIncReps
+                                    ? () => _updateSetField(
+                                        exIdx,
+                                        setIdx,
+                                        reps: s.reps + 1,
+                                      )
+                                    : null,
+                              ),
+                            ],
                           ),
-                        ),
-                        _MiniStepButton(
-                          icon: Icons.add,
-                          semanticLabel: 'Increase {label}'.trWith({
-                            'label': 'Reps'.tr(),
-                          }),
-                          onTap: () =>
-                              _updateSetField(exIdx, setIdx, reps: s.reps + 1),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                   SizedBox(
@@ -1473,25 +1564,28 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   ),
                   SizedBox(
                     width: 36,
-                    child: IconButton(
-                      tooltip: s.isCompleted
-                          ? 'Mark set incomplete'
-                          : 'Mark set complete',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
+                    child: Semantics(
+                      toggled: s.isCompleted,
+                      child: IconButton(
+                        tooltip: s.isCompleted
+                            ? 'Mark set incomplete'
+                            : 'Mark set complete',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 36,
+                          minHeight: 36,
+                        ),
+                        icon: Icon(
+                          s.isCompleted
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          color: s.isCompleted
+                              ? const Color(0xFF30D158)
+                              : const Color(0xFF8E8E93),
+                          size: 24,
+                        ),
+                        onPressed: () => _toggleSetCompletion(exIdx, setIdx),
                       ),
-                      icon: Icon(
-                        s.isCompleted
-                            ? Icons.check_circle_rounded
-                            : Icons.radio_button_unchecked_rounded,
-                        color: s.isCompleted
-                            ? const Color(0xFF30D158)
-                            : const Color(0xFF8E8E93),
-                        size: 24,
-                      ),
-                      onPressed: () => _toggleSetCompletion(exIdx, setIdx),
                     ),
                   ),
                 ],
@@ -1555,7 +1649,7 @@ class _KpiTile extends StatelessWidget {
 class _MiniStepButton extends StatelessWidget {
   final IconData icon;
   final String semanticLabel;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _MiniStepButton({
     required this.icon,
@@ -1565,8 +1659,10 @@ class _MiniStepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return Semantics(
       button: true,
+      enabled: enabled,
       label: semanticLabel,
       child: InkWell(
         onTap: onTap,
@@ -1576,10 +1672,14 @@ class _MiniStepButton extends StatelessWidget {
           height: 28,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
+            color: Colors.white.withValues(alpha: enabled ? 0.06 : 0.03),
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Icon(icon, size: 13, color: Colors.white70),
+          child: Icon(
+            icon,
+            size: 13,
+            color: Colors.white70.withValues(alpha: enabled ? 0.7 : 0.3),
+          ),
         ),
       ),
     );

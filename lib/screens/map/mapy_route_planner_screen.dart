@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import '../../widgets/cyra/accessible_in_tree_overlay_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
@@ -2949,164 +2950,171 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
   // ── Interactive Tap Callout (Change Destination vs Add Stop) ─────────────
 
+  void _dismissInteractiveTapCallout() {
+    HapticService.selection();
+    setState(() => _interactiveTappedPoint = null);
+  }
+
   Widget _buildInteractiveTapCallout() {
     return Positioned(
       bottom: _getSheetHeight() + 10,
       left: 16,
       right: 16,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33000000),
-              blurRadius: 16,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.place_rounded,
-                  color: Color(0xFF0066FF),
-                  size: 18,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    _interactiveTappedName,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Close'.tr(context),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 36,
-                  ),
-                  icon: const Icon(
-                    Icons.close_rounded,
+      child: AccessibleInTreeOverlayScope(
+        semanticLabel: _interactiveTappedName,
+        isModal: false,
+        onDismiss: _dismissInteractiveTapCallout,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 16,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.place_rounded,
+                    color: Color(0xFF0066FF),
                     size: 18,
-                    color: Colors.black45,
                   ),
-                  onPressed: () {
-                    HapticService.selection();
-                    setState(() => _interactiveTappedPoint = null);
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                // Change Destination
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      HapticService.selection();
-                      final pt = _interactiveTappedPoint!;
-                      final name = _interactiveTappedName;
-                      setState(() => _interactiveTappedPoint = null);
-
-                      final stops = List<PlannerStop>.from(
-                        _currentRoute!.stops,
-                      );
-                      if (stops.isNotEmpty) {
-                        stops[stops.length - 1] = stops.last.copyWith(
-                          point: pt,
-                          placeName: name,
-                        );
-                        _recalculateRoute(newStops: stops);
-                      }
-                    },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFE53935),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(Icons.flag_rounded, size: 16),
-                    label: Text(
-                      'Change destination'.tr(context),
-                      style: TextStyle(
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _interactiveTappedName,
+                      style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
+                        fontSize: 13.5,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                // Add Stop
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      HapticService.selection();
-                      final pt = _interactiveTappedPoint!;
-                      final name = _interactiveTappedName;
-                      setState(() => _interactiveTappedPoint = null);
+                  IconButton(
+                    tooltip: 'Close'.tr(context),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: Colors.black45,
+                    ),
+                    onPressed: _dismissInteractiveTapCallout,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  // Change Destination
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        HapticService.selection();
+                        final pt = _interactiveTappedPoint!;
+                        final name = _interactiveTappedName;
+                        setState(() => _interactiveTappedPoint = null);
 
-                      final stops = List<PlannerStop>.from(
-                        _currentRoute!.stops,
-                      );
-                      final int insertIdx = stops.length > 1
-                          ? stops.length - 1
-                          : stops.length;
-                      stops.insert(
-                        insertIdx,
-                        PlannerStop(
-                          id: 'stop_${DateTime.now().millisecondsSinceEpoch}',
-                          title: 'Bod ${stops.length}',
-                          placeName: name,
-                          point: pt,
-                          orderIndex: insertIdx,
+                        final stops = List<PlannerStop>.from(
+                          _currentRoute!.stops,
+                        );
+                        if (stops.isNotEmpty) {
+                          stops[stops.length - 1] = stops.last.copyWith(
+                            point: pt,
+                            placeName: name,
+                          );
+                          _recalculateRoute(newStops: stops);
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFE53935),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      );
-                      for (int i = 0; i < stops.length; i++) {
-                        stops[i] = stops[i].copyWith(
-                          title: i == 0
-                              ? 'Start'
-                              : (i == stops.length - 1
-                                    ? 'Destination'.tr()
-                                    : 'Point {num}'.trWith({'num': i + 1})),
-                          orderIndex: i,
-                        );
-                      }
-                      _recalculateRoute(newStops: stops);
-                    },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF00A300),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
                       ),
-                    ),
-                    icon: const Icon(Icons.add_rounded, size: 16),
-                    label: Text(
-                      'Add stop'.tr(context),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
+                      icon: const Icon(Icons.flag_rounded, size: 16),
+                      label: Text(
+                        'Change destination'.tr(context),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 8),
+                  // Add Stop
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        HapticService.selection();
+                        final pt = _interactiveTappedPoint!;
+                        final name = _interactiveTappedName;
+                        setState(() => _interactiveTappedPoint = null);
+
+                        final stops = List<PlannerStop>.from(
+                          _currentRoute!.stops,
+                        );
+                        final int insertIdx = stops.length > 1
+                            ? stops.length - 1
+                            : stops.length;
+                        stops.insert(
+                          insertIdx,
+                          PlannerStop(
+                            id: 'stop_${DateTime.now().millisecondsSinceEpoch}',
+                            title: 'Bod ${stops.length}',
+                            placeName: name,
+                            point: pt,
+                            orderIndex: insertIdx,
+                          ),
+                        );
+                        for (int i = 0; i < stops.length; i++) {
+                          stops[i] = stops[i].copyWith(
+                            title: i == 0
+                                ? 'Start'
+                                : (i == stops.length - 1
+                                      ? 'Destination'.tr()
+                                      : 'Point {num}'.trWith({'num': i + 1})),
+                            orderIndex: i,
+                          );
+                        }
+                        _recalculateRoute(newStops: stops);
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF00A300),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.add_rounded, size: 16),
+                      label: Text(
+                        'Add stop'.tr(context),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

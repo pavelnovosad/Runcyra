@@ -479,29 +479,32 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           child: Stack(
             children: [
               // Main scroll content
-              CustomScrollView(
-                physics: AppMotion.bouncingScroll,
-                slivers: [
-                  _buildHeader(),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverList(
-                      delegate: SliverChildListDelegate([
-                        const SizedBox(height: 12),
-                        _buildSeasonCard(),
-                        const SizedBox(height: 12),
-                        _buildStatsPanel(),
-                        const SizedBox(height: 12),
-                        _buildQuickActions(),
-                        const SizedBox(height: 12),
-                        _buildNavGrid(),
-                        const SizedBox(height: 12),
-                        _buildChallengesStrip(),
-                        const SizedBox(height: 24),
-                      ]),
+              InertBackgroundScope(
+                inert: _showResultCard && _lastResult != null,
+                child: CustomScrollView(
+                  physics: AppMotion.bouncingScroll,
+                  slivers: [
+                    _buildHeader(),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          const SizedBox(height: 12),
+                          _buildSeasonCard(),
+                          const SizedBox(height: 12),
+                          _buildStatsPanel(),
+                          const SizedBox(height: 12),
+                          _buildQuickActions(),
+                          const SizedBox(height: 12),
+                          _buildNavGrid(),
+                          const SizedBox(height: 12),
+                          _buildChallengesStrip(),
+                          const SizedBox(height: 24),
+                        ]),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
 
               // Post-race result card overlay
@@ -1118,118 +1121,127 @@ class _CareerHubScreenState extends State<CareerHubScreen>
   );
 
   // ── Result overlay ─────────────────────────────────────────────────────────
+  void _dismissResultOverlay() {
+    if (AppMotion.reduced(context)) {
+      setState(() => _showResultCard = false);
+    } else {
+      _resultCardCtrl.reverse().then((_) {
+        if (mounted) setState(() => _showResultCard = false);
+      });
+    }
+  }
+
   Widget _buildResultOverlay() {
     final r = _lastResult!;
-    return CyraFocusableTap(
-      onTap: () {
-        if (AppMotion.reduced(context)) {
-          setState(() => _showResultCard = false);
-        } else {
-          _resultCardCtrl.reverse().then(
-            (_) => setState(() => _showResultCard = false),
-          );
-        }
-      },
-      child: Container(
-        color: Colors.black.withValues(alpha: 0.7),
-        alignment: Alignment.center,
-        child: FadeTransition(
-          opacity: _resultCardAnim,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.3),
-              end: Offset.zero,
-            ).animate(_resultCardAnim),
-            child: Container(
-              margin: const EdgeInsets.all(24),
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: _panel,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: r.isWR
-                      ? _gold
-                      : r.isPB
-                      ? _cyan
-                      : Colors.white.withValues(alpha: 0.1),
-                  width: r.isWR || r.isPB ? 2 : 1,
+    return AccessibleInTreeOverlayScope(
+      semanticLabel: 'Race result'.tr(),
+      isModal: true,
+      onDismiss: _dismissResultOverlay,
+      child: CyraFocusableTap(
+        onTap: _dismissResultOverlay,
+        child: Container(
+          color: Colors.black.withValues(alpha: 0.7),
+          alignment: Alignment.center,
+          child: FadeTransition(
+            opacity: _resultCardAnim,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.3),
+                end: Offset.zero,
+              ).animate(_resultCardAnim),
+              child: Container(
+                margin: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: _panel,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: r.isWR
+                        ? _gold
+                        : r.isPB
+                        ? _cyan
+                        : Colors.white.withValues(alpha: 0.1),
+                    width: r.isWR || r.isPB ? 2 : 1,
+                  ),
                 ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Badge
-                  if (r.isWR || r.isPB)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: (r.isWR ? _gold : _cyan).withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        r.isWR
-                            ? '🌍 WORLD RECORD'.tr()
-                            : '⚡ PERSONAL BEST'.tr(),
-                        style: TextStyle(
-                          color: r.isWR ? _gold : _cyan,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Badge
+                    if (r.isWR || r.isPB)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: (r.isWR ? _gold : _cyan).withValues(
+                            alpha: 0.2,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          r.isWR
+                              ? '🌍 WORLD RECORD'.tr()
+                              : '⚡ PERSONAL BEST'.tr(),
+                          style: TextStyle(
+                            color: r.isWR ? _gold : _cyan,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                    ),
-                  const SizedBox(height: 16),
-                  Text(
-                    r.event.toUpperCase(),
-                    style: TextStyle(
-                      color: _muted,
-                      fontSize: 12,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _formatTime(r.finishTime, r.event),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 48,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'monospace',
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _ResultPill(
-                        label: _ordinal(r.place),
-                        color: _placeColor(r.place),
-                      ),
-                      const SizedBox(width: 8),
-                      _ResultPill(
-                        label: 'RT {time}s'.trWith({
-                          'time': r.reactionTime.toStringAsFixed(3),
-                        }),
+                    const SizedBox(height: 16),
+                    Text(
+                      r.event.toUpperCase(),
+                      style: TextStyle(
                         color: _muted,
+                        fontSize: 12,
+                        letterSpacing: 2,
                       ),
-                      const SizedBox(width: 8),
-                      _ResultPill(
-                        label: '+{points} pts'.trWith({
-                          'points': '${r.rankingPoints}',
-                        }),
-                        color: _cyan,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _formatTime(r.finishTime, r.event),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 48,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'monospace',
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Tap anywhere to dismiss'.tr(),
-                    style: TextStyle(color: _muted, fontSize: 12),
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _ResultPill(
+                          label: _ordinal(r.place),
+                          color: _placeColor(r.place),
+                        ),
+                        const SizedBox(width: 8),
+                        _ResultPill(
+                          label: 'RT {time}s'.trWith({
+                            'time': r.reactionTime.toStringAsFixed(3),
+                          }),
+                          color: _muted,
+                        ),
+                        const SizedBox(width: 8),
+                        _ResultPill(
+                          label: '+{points} pts'.trWith({
+                            'points': '${r.rankingPoints}',
+                          }),
+                          color: _cyan,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Tap anywhere to dismiss'.tr(),
+                      style: TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1271,140 +1283,145 @@ class _CareerHubScreenState extends State<CareerHubScreen>
       left: 16,
       right: 16,
       bottom: 24,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 1.4),
-          end: Offset.zero,
-        ).animate(_narrativeAnim),
-        child: FadeTransition(
-          opacity: _narrativeAnim,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            decoration: BoxDecoration(
-              color: _panel,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: accent.withValues(alpha: 0.55),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.18),
-                  blurRadius: 24,
-                  spreadRadius: 2,
-                  offset: const Offset(0, 4),
+      child: AccessibleInTreeOverlayScope(
+        semanticLabel: headline.isNotEmpty ? headline : 'Career update'.tr(),
+        isModal: false,
+        onDismiss: dismiss,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 1.4),
+            end: Offset.zero,
+          ).animate(_narrativeAnim),
+          child: FadeTransition(
+            opacity: _narrativeAnim,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+              decoration: BoxDecoration(
+                color: _panel,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: accent.withValues(alpha: 0.55),
+                  width: 1.5,
                 ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // ── Header row ───────────────────────────────────────────────
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.14),
-                        shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: 0.18),
+                    blurRadius: 24,
+                    spreadRadius: 2,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // ── Header row ───────────────────────────────────────────────
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _narrativeIcon(type),
+                          color: accent,
+                          size: 19,
+                        ),
                       ),
-                      child: Icon(
-                        _narrativeIcon(type),
-                        color: accent,
-                        size: 19,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          headline,
-                          style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            height: 1.2,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            headline,
+                            style: TextStyle(
+                              color: accent,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              height: 1.2,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    Semantics(
-                      container: true,
-                      button: true,
-                      label: 'Close'.tr(),
-                      excludeSemantics: true,
-                      onTap: dismiss,
-                      child: CyraFocusableTap(
+                      Semantics(
+                        container: true,
+                        button: true,
+                        label: 'Close'.tr(),
+                        excludeSemantics: true,
                         onTap: dismiss,
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 8, top: 2),
-                          child: Icon(
-                            Icons.close_rounded,
-                            color: _muted,
-                            size: 20,
+                        child: CyraFocusableTap(
+                          onTap: dismiss,
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 8, top: 2),
+                            child: Icon(
+                              Icons.close_rounded,
+                              color: _muted,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  // ── Body ─────────────────────────────────────────────────────
+                  if (body.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 44),
+                      child: Text(
+                        body,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.72),
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                  // ── CTA button ───────────────────────────────────────────────
+                  if (ctaLabel.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 44),
+                      child: CyraFocusableTap(
+                        onTap: () {
+                          dismiss();
+                          if (ctaZone.isNotEmpty) {
+                            Navigator.of(context).pushNamed('/game/$ctaZone');
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: accent.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Text(
+                            ctaLabel,
+                            style: TextStyle(
+                              color: accent,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ],
-                ),
-                // ── Body ─────────────────────────────────────────────────────
-                if (body.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 44),
-                    child: Text(
-                      body,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.72),
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
                 ],
-                // ── CTA button ───────────────────────────────────────────────
-                if (ctaLabel.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 44),
-                    child: CyraFocusableTap(
-                      onTap: () {
-                        dismiss();
-                        if (ctaZone.isNotEmpty) {
-                          Navigator.of(context).pushNamed('/game/$ctaZone');
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.45),
-                          ),
-                        ),
-                        child: Text(
-                          ctaLabel,
-                          style: TextStyle(
-                            color: accent,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),

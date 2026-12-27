@@ -54,104 +54,109 @@ class SpaceHeroOrb extends StatelessWidget {
     final clampedScore = score.clamp(0, 100);
     final progress = clampedScore / 100.0;
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: progress),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, _) {
-        return SizedBox(
-          width: size,
-          height: size,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Clean background disc
-              Container(
-                width: size * 0.92,
-                height: size * 0.92,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF1C1C1E),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    width: 0.5,
+    return Semantics(
+      label: label.isNotEmpty ? label : 'Score',
+      value: '${clampedScore.round()} out of 100',
+      excludeSemantics: true,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: progress),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, _) {
+          return SizedBox(
+            width: size,
+            height: size,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Clean background disc
+                Container(
+                  width: size * 0.92,
+                  height: size * 0.92,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF1C1C1E),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      width: 0.5,
+                    ),
                   ),
                 ),
-              ),
 
-              // Circular progress ring
-              ExcludeSemantics(
-                child: CustomPaint(
-                  size: Size(size, size),
-                  painter: _CleanRingPainter(
-                    progress: value,
-                    accent: accent,
-                    strokeWidth: size > 100 ? 7.0 : 5.5,
+                // Circular progress ring
+                ExcludeSemantics(
+                  child: CustomPaint(
+                    size: Size(size, size),
+                    painter: _CleanRingPainter(
+                      progress: value,
+                      accent: accent,
+                      strokeWidth: size > 100 ? 7.0 : 5.5,
+                    ),
                   ),
                 ),
-              ),
 
-              // Center content: clean score and label
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '${(value * 100).round()}',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: size > 100 ? 26 : 21,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                // Center content: clean score and label
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '${(value * 100).round()}',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: size > 100 ? 26 : 21,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
-                        ),
-                        Text(
-                          '/100',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.38),
-                            fontSize: size > 100 ? 11 : 9.5,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                          Text(
+                            '/100',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.38),
+                              fontSize: size > 100 ? 11 : 9.5,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (label.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: size * 0.72),
+                          child: Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.65),
+                              fontSize: size > 100 ? 10 : 8.5,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.2,
+                            ),
                           ),
                         ),
                       ],
-                    ),
-                    if (label.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: size * 0.72),
-                        child: Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.65),
-                            fontSize: size > 100 ? 10 : 8.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

@@ -207,40 +207,45 @@ class _IndexRail extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: SizedBox(
-            height: 6,
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints constraints) {
-                final double total = constraints.maxWidth;
-                return Stack(
-                  children: <Widget>[
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                    if (gain > 0)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 420),
-                        width: ((value + gain) / 100).clamp(0.0, 1.0) * total,
+          child: Semantics(
+            label: label,
+            value:
+                '${value.round()} / 100${gain > 0 ? ', +${gain.round()}' : ''}',
+            child: SizedBox(
+              height: 6,
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final double total = constraints.maxWidth;
+                  return Stack(
+                    children: <Widget>[
+                      Container(
                         decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.35),
+                          color: Colors.white.withValues(alpha: 0.05),
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 420),
-                      curve: Curves.easeOutCubic,
-                      width: (value / 100).clamp(0.0, 1.0) * total,
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(3),
+                      if (gain > 0)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 420),
+                          width: ((value + gain) / 100).clamp(0.0, 1.0) * total,
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutCubic,
+                        width: (value / 100).clamp(0.0, 1.0) * total,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

@@ -239,25 +239,29 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                     const SizedBox(height: 12),
 
                     // Wear Progress Bar
-                    Container(
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: const Color(0xFF76767A),
-                          width: 1.0,
+                    Semantics(
+                      label: 'Shoe wear',
+                      value: '${(wearRatio.clamp(0.0, 1.0) * 100).round()}%',
+                      child: Container(
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE5E5EA),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: const Color(0xFF76767A),
+                            width: 1.0,
+                          ),
                         ),
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FractionallySizedBox(
-                          widthFactor: wearRatio,
-                          child: Container(
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: statusColor,
-                              borderRadius: BorderRadius.circular(3),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: wearRatio,
+                            child: Container(
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: statusColor,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
                             ),
                           ),
                         ),

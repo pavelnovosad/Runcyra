@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../widgets/common/accessible_visual_encoding.dart';
 import 'package:flutter/services.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
@@ -5654,91 +5655,109 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     required String title,
     required String value,
     required String unit,
-    required VoidCallback onDecrement,
-    required VoidCallback onIncrement,
+    required VoidCallback? onDecrement,
+    required VoidCallback? onIncrement,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
-      ),
-      child: Column(
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: AppTheme.shellMuted,
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
+    return AccessibleStepperScope(
+      label: title,
+      valueText: '$value $unit'.trim(),
+      onDecrease: onDecrement,
+      onIncrease: onIncrement,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+              ),
             ),
-          ),
-          Text(
-            unit,
-            style: const TextStyle(color: AppTheme.shellMuted, fontSize: 9),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Semantics(
-                button: true,
-                label: 'Snížit hodnotu',
-                excludeSemantics: true,
-                onTap: onDecrement,
-                child: CyraFocusableTap(
+            Text(
+              unit,
+              style: const TextStyle(color: AppTheme.shellMuted, fontSize: 9),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Semantics(
+                  button: true,
+                  enabled: onDecrement != null,
+                  label: 'Decrease {label}'.trWith({'label': title}),
+                  excludeSemantics: true,
                   onTap: onDecrement,
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: AppTheme.shellSurfaceAlt,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.remove_rounded,
-                      color: AppTheme.shellText,
-                      size: 14,
+                  child: CyraFocusableTap(
+                    exposeDisabledSemantics: true,
+                    onTap: onDecrement,
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: AppTheme.shellSurfaceAlt.withValues(
+                          alpha: onDecrement != null ? 1.0 : 0.5,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.remove_rounded,
+                        color: AppTheme.shellText.withValues(
+                          alpha: onDecrement != null ? 1.0 : 0.35,
+                        ),
+                        size: 14,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Semantics(
-                button: true,
-                label: 'Zvýšit hodnotu',
-                excludeSemantics: true,
-                onTap: onIncrement,
-                child: CyraFocusableTap(
+                const SizedBox(width: 8),
+                Semantics(
+                  button: true,
+                  enabled: onIncrement != null,
+                  label: 'Increase {label}'.trWith({'label': title}),
+                  excludeSemantics: true,
                   onTap: onIncrement,
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: AppTheme.blueAccent,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.add_rounded,
-                      color: Colors.white,
-                      size: 14,
+                  child: CyraFocusableTap(
+                    exposeDisabledSemantics: true,
+                    onTap: onIncrement,
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: AppTheme.blueAccent.withValues(
+                          alpha: onIncrement != null ? 1.0 : 0.4,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.add_rounded,
+                        color: Colors.white.withValues(
+                          alpha: onIncrement != null ? 1.0 : 0.5,
+                        ),
+                        size: 14,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

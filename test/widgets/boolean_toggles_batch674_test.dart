@@ -1,12 +1,15 @@
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:athletics_app/models/top_list_entry.dart';
 import 'package:athletics_app/widgets/cyra/cyra_input.dart';
+import 'package:athletics_app/widgets/leaderboard/athletics_leaderboard_card.dart';
 import 'package:athletics_app/widgets/talent/talent_side_console.dart';
 import 'package:athletics_app/widgets/talent/talent_tree_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 SemanticsNode? _findToggledNode(SemanticsNode node) {
   if (node.getSemanticsData().flagsCollection.isToggled != Tristate.none) {
@@ -172,6 +175,128 @@ void main() {
         ).readAsStringSync(),
         isNot(contains('inMutuallyExclusiveGroup: true')),
       );
+
+      // Batch 683 (11 remaining sites)
+      final addFoodSrc = File(
+        'lib/screens/nutrition/add_food_screen.dart',
+      ).readAsStringSync();
+      expect(addFoodSrc, contains('toggled: isFavorite'));
+      expect(addFoodSrc, contains('toggled: isInLibrary'));
+
+      final liveGymSrc = File(
+        'lib/screens/training/live_gym_workout_screen.dart',
+      ).readAsStringSync();
+      expect(liveGymSrc, contains('toggled: ex.supersetGroupId != null'));
+      expect(liveGymSrc, contains('toggled: s.isCompleted'));
+
+      final aiCoachSrc = File(
+        'lib/screens/training/ai_coach_chat_screen.dart',
+      ).readAsStringSync();
+      expect(aiCoachSrc, contains('toggled: isPlaying'));
+      expect(aiCoachSrc, isNot(contains("tooltip: 'Sound on'.tr()")));
+
+      expect(
+        File(
+          'lib/screens/command_deck/unified_command_center_hub.dart',
+        ).readAsStringSync(),
+        contains('toggled: isPinned'),
+      );
+      expect(
+        File('lib/screens/event_hub_screen.dart').readAsStringSync(),
+        contains('toggled: hasAlert'),
+      );
+      final qrSrc = File(
+        'lib/screens/social/athlete_qr_scanner_screen.dart',
+      ).readAsStringSync();
+      expect(qrSrc, contains('toggled: isTorchOn'));
+      expect(qrSrc, contains('toggled: toggled'));
+      expect(
+        File('lib/screens/social/feed_screen.dart').readAsStringSync(),
+        contains('toggled: isLiked'),
+      );
+      final lbSrc = File(
+        'lib/widgets/leaderboard/athletics_leaderboard_card.dart',
+      ).readAsStringSync();
+      expect(lbSrc, contains('toggled: isFantasyPicked'));
+      expect(lbSrc, contains('toggled: isFollowed'));
+      expect(lbSrc, contains('toggled: toggled'));
+    },
+  );
+
+  testWidgets(
+    'AthleticsLeaderboardEntryCard toggles flip isToggled semantics',
+    (tester) async {
+      await initializeDateFormatting('en');
+      final handle = tester.ensureSemantics();
+      final entry = TopListEntry(
+        rank: 1,
+        mark: '9.85',
+        athleteName: 'Test Runner',
+        athleteId: 'test-1',
+        countryCode: 'CZE',
+        venue: 'Prague',
+        date: DateTime(2026, 6, 1),
+        discipline: '100m',
+        ageCategory: 'Senior',
+        environment: 'Outdoor',
+        year: '2026',
+      );
+      var fantasy = false;
+      var followed = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => AthleticsLeaderboardEntryCard(
+                entry: entry,
+                isFollowed: followed,
+                isFantasyPicked: fantasy,
+                onOpenAthlete: () {},
+                onToggleFantasy: () => setState(() => fantasy = !fantasy),
+                onToggleFollow: () => setState(() => followed = !followed),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final fantasyBefore = tester.getSemantics(
+        find.bySemanticsLabel('Fantasy pick'),
+      );
+      final followBefore = tester.getSemantics(
+        find.bySemanticsLabel('Favourite'),
+      );
+      expect(
+        fantasyBefore.getSemanticsData().flagsCollection.isToggled,
+        Tristate.isFalse,
+      );
+      expect(
+        followBefore.getSemanticsData().flagsCollection.isToggled,
+        Tristate.isFalse,
+      );
+
+      await tester.tap(find.bySemanticsLabel('Fantasy pick'));
+      await tester.tap(find.bySemanticsLabel('Favourite'));
+      await tester.pump();
+
+      final fantasyAfter = tester.getSemantics(
+        find.bySemanticsLabel('Fantasy pick'),
+      );
+      final followAfter = tester.getSemantics(
+        find.bySemanticsLabel('Favourite'),
+      );
+      expect(
+        fantasyAfter.getSemanticsData().flagsCollection.isToggled,
+        Tristate.isTrue,
+      );
+      expect(
+        followAfter.getSemanticsData().flagsCollection.isToggled,
+        Tristate.isTrue,
+      );
+
+      handle.dispose();
     },
   );
 }

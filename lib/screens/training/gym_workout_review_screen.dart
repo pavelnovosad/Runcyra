@@ -8,6 +8,7 @@ import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Interactive review and edit screen for scanned gym workouts.
@@ -717,94 +718,166 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                           // Weight Stepper
                           Expanded(
                             flex: 5,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.shellBackground,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Semantics(
-                                    button: true,
-                                    label:
-                                        UnitPreferencesService
-                                            .instance
-                                            .isImperial
-                                        ? 'Snížit váhu o 5 lb'
-                                        : 'Snížit váhu o 2,5 kg',
-                                    excludeSemantics: true,
-                                    onTap: () =>
-                                        _updateSetWeight(exIndex, setIdx, -2.5),
-                                    child: CyraFocusableTap(
-                                      onTap: () => _updateSetWeight(
-                                        exIndex,
-                                        setIdx,
-                                        -2.5,
-                                      ),
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(4),
-                                        child: Icon(
-                                          Icons.remove,
-                                          size: 16,
-                                          color: AppTheme.cyanAccent,
-                                        ),
-                                      ),
+                            child: Builder(
+                              builder: (context) {
+                                final canDecreaseWeight = setItem.weight > 0.0;
+                                final canIncreaseWeight =
+                                    setItem.weight < 500.0;
+                                final weightDecimals =
+                                    UnitPreferencesService.instance.isImperial
+                                    ? 1
+                                    : (setItem.weight % 1 == 0 ? 0 : 1);
+                                final weightText = UnitPreferencesService
+                                    .instance
+                                    .formatWeight(
+                                      setItem.weight,
+                                      decimals: weightDecimals,
+                                    );
+                                return AccessibleStepperScope(
+                                  label: 'Weight'.tr(),
+                                  valueText: weightText,
+                                  decreasedValueText: canDecreaseWeight
+                                      ? UnitPreferencesService.instance
+                                            .formatWeight(
+                                              (setItem.weight - 2.5).clamp(
+                                                0.0,
+                                                500.0,
+                                              ),
+                                              decimals: weightDecimals,
+                                            )
+                                      : null,
+                                  increasedValueText: canIncreaseWeight
+                                      ? UnitPreferencesService.instance
+                                            .formatWeight(
+                                              (setItem.weight + 2.5).clamp(
+                                                0.0,
+                                                500.0,
+                                              ),
+                                              decimals: weightDecimals,
+                                            )
+                                      : null,
+                                  onDecrease: canDecreaseWeight
+                                      ? () => _updateSetWeight(
+                                          exIndex,
+                                          setIdx,
+                                          -2.5,
+                                        )
+                                      : null,
+                                  onIncrease: canIncreaseWeight
+                                      ? () => _updateSetWeight(
+                                          exIndex,
+                                          setIdx,
+                                          2.5,
+                                        )
+                                      : null,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 4,
                                     ),
-                                  ),
-                                  Text(
-                                    UnitPreferencesService.instance
-                                        .formatWeight(
-                                          setItem.weight,
-                                          decimals:
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.shellBackground,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Semantics(
+                                          button: true,
+                                          enabled: canDecreaseWeight,
+                                          label:
                                               UnitPreferencesService
                                                   .instance
                                                   .isImperial
-                                              ? 1
-                                              : (setItem.weight % 1 == 0
-                                                    ? 0
-                                                    : 1),
+                                              ? 'Snížit váhu o 5 lb'
+                                              : 'Snížit váhu o 2,5 kg',
+                                          excludeSemantics: true,
+                                          onTap: canDecreaseWeight
+                                              ? () => _updateSetWeight(
+                                                  exIndex,
+                                                  setIdx,
+                                                  -2.5,
+                                                )
+                                              : null,
+                                          child: CyraFocusableTap(
+                                            exposeDisabledSemantics: true,
+                                            onTap: canDecreaseWeight
+                                                ? () => _updateSetWeight(
+                                                    exIndex,
+                                                    setIdx,
+                                                    -2.5,
+                                                  )
+                                                : null,
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(4),
+                                              child: Icon(
+                                                Icons.remove,
+                                                size: 16,
+                                                color: canDecreaseWeight
+                                                    ? AppTheme.cyanAccent
+                                                    : AppTheme.cyanAccent
+                                                          .withValues(
+                                                            alpha: 0.35,
+                                                          ),
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                    style: const TextStyle(
-                                      color: AppTheme.shellText,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
+                                        Text(
+                                          weightText,
+                                          style: const TextStyle(
+                                            color: AppTheme.shellText,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Semantics(
+                                          button: true,
+                                          enabled: canIncreaseWeight,
+                                          label:
+                                              UnitPreferencesService
+                                                  .instance
+                                                  .isImperial
+                                              ? 'Zvýšit váhu o 5 lb'
+                                              : 'Zvýšit váhu o 2,5 kg',
+                                          excludeSemantics: true,
+                                          onTap: canIncreaseWeight
+                                              ? () => _updateSetWeight(
+                                                  exIndex,
+                                                  setIdx,
+                                                  2.5,
+                                                )
+                                              : null,
+                                          child: CyraFocusableTap(
+                                            exposeDisabledSemantics: true,
+                                            onTap: canIncreaseWeight
+                                                ? () => _updateSetWeight(
+                                                    exIndex,
+                                                    setIdx,
+                                                    2.5,
+                                                  )
+                                                : null,
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(4),
+                                              child: Icon(
+                                                Icons.add,
+                                                size: 16,
+                                                color: canIncreaseWeight
+                                                    ? AppTheme.cyanAccent
+                                                    : AppTheme.cyanAccent
+                                                          .withValues(
+                                                            alpha: 0.35,
+                                                          ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  Semantics(
-                                    button: true,
-                                    label:
-                                        UnitPreferencesService
-                                            .instance
-                                            .isImperial
-                                        ? 'Zvýšit váhu o 5 lb'
-                                        : 'Zvýšit váhu o 2,5 kg',
-                                    excludeSemantics: true,
-                                    onTap: () =>
-                                        _updateSetWeight(exIndex, setIdx, 2.5),
-                                    child: CyraFocusableTap(
-                                      onTap: () => _updateSetWeight(
-                                        exIndex,
-                                        setIdx,
-                                        2.5,
-                                      ),
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(4),
-                                        child: Icon(
-                                          Icons.add,
-                                          size: 16,
-                                          color: AppTheme.cyanAccent,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -812,67 +885,124 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                           // Reps Stepper
                           Expanded(
                             flex: 4,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.shellBackground,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Semantics(
-                                    button: true,
-                                    label: 'Snížit počet opakování',
-                                    excludeSemantics: true,
-                                    onTap: () =>
-                                        _updateSetReps(exIndex, setIdx, -1),
-                                    child: CyraFocusableTap(
-                                      onTap: () =>
-                                          _updateSetReps(exIndex, setIdx, -1),
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(4),
-                                        child: Icon(
-                                          Icons.remove,
-                                          size: 16,
-                                          color: AppTheme.orangeAccent,
+                            child: Builder(
+                              builder: (context) {
+                                final canDecreaseReps = setItem.reps > 1;
+                                final canIncreaseReps = setItem.reps < 100;
+                                return AccessibleStepperScope(
+                                  label: 'Reps'.tr(),
+                                  valueText: '${setItem.reps} rep',
+                                  decreasedValueText: canDecreaseReps
+                                      ? '${setItem.reps - 1} rep'
+                                      : null,
+                                  increasedValueText: canIncreaseReps
+                                      ? '${setItem.reps + 1} rep'
+                                      : null,
+                                  onDecrease: canDecreaseReps
+                                      ? () =>
+                                            _updateSetReps(exIndex, setIdx, -1)
+                                      : null,
+                                  onIncrease: canIncreaseReps
+                                      ? () => _updateSetReps(exIndex, setIdx, 1)
+                                      : null,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.shellBackground,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Semantics(
+                                          button: true,
+                                          enabled: canDecreaseReps,
+                                          label: 'Snížit počet opakování',
+                                          excludeSemantics: true,
+                                          onTap: canDecreaseReps
+                                              ? () => _updateSetReps(
+                                                  exIndex,
+                                                  setIdx,
+                                                  -1,
+                                                )
+                                              : null,
+                                          child: CyraFocusableTap(
+                                            exposeDisabledSemantics: true,
+                                            onTap: canDecreaseReps
+                                                ? () => _updateSetReps(
+                                                    exIndex,
+                                                    setIdx,
+                                                    -1,
+                                                  )
+                                                : null,
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(4),
+                                              child: Icon(
+                                                Icons.remove,
+                                                size: 16,
+                                                color: canDecreaseReps
+                                                    ? AppTheme.orangeAccent
+                                                    : AppTheme.orangeAccent
+                                                          .withValues(
+                                                            alpha: 0.35,
+                                                          ),
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    '${setItem.reps} rep',
-                                    style: const TextStyle(
-                                      color: AppTheme.shellText,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Semantics(
-                                    button: true,
-                                    label: 'Zvýšit počet opakování',
-                                    excludeSemantics: true,
-                                    onTap: () =>
-                                        _updateSetReps(exIndex, setIdx, 1),
-                                    child: CyraFocusableTap(
-                                      onTap: () =>
-                                          _updateSetReps(exIndex, setIdx, 1),
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(4),
-                                        child: Icon(
-                                          Icons.add,
-                                          size: 16,
-                                          color: AppTheme.orangeAccent,
+                                        Text(
+                                          '${setItem.reps} rep',
+                                          style: const TextStyle(
+                                            color: AppTheme.shellText,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                         ),
-                                      ),
+                                        Semantics(
+                                          button: true,
+                                          enabled: canIncreaseReps,
+                                          label: 'Zvýšit počet opakování',
+                                          excludeSemantics: true,
+                                          onTap: canIncreaseReps
+                                              ? () => _updateSetReps(
+                                                  exIndex,
+                                                  setIdx,
+                                                  1,
+                                                )
+                                              : null,
+                                          child: CyraFocusableTap(
+                                            exposeDisabledSemantics: true,
+                                            onTap: canIncreaseReps
+                                                ? () => _updateSetReps(
+                                                    exIndex,
+                                                    setIdx,
+                                                    1,
+                                                  )
+                                                : null,
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(4),
+                                              child: Icon(
+                                                Icons.add,
+                                                size: 16,
+                                                color: canIncreaseReps
+                                                    ? AppTheme.orangeAccent
+                                                    : AppTheme.orangeAccent
+                                                          .withValues(
+                                                            alpha: 0.35,
+                                                          ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
                           ),
 

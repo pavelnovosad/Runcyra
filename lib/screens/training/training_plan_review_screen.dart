@@ -13,6 +13,7 @@ import '../../services/training/export/watch_export_bridge.dart';
 import '../../services/training/parsers/training_plan_parser.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Review, edit, and confirmation screen for scanned coach plans.
@@ -320,67 +321,125 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.shellBackground,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppTheme.shellBorder,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Decrease distance'.tr(context),
-                                      icon: const Icon(
-                                        Icons.remove,
-                                        size: 18,
-                                        color: AppTheme.shellMuted,
-                                      ),
-                                      onPressed: () {
+                              AccessibleStepperScope(
+                                label:
+                                    UnitPreferencesService.instance.isImperial
+                                    ? 'Distance (mi)'.tr()
+                                    : 'Distance (km)'.tr(),
+                                valueText: UnitPreferencesService.instance
+                                    .formatDistance(distanceKm, decimals: 1),
+                                decreasedValueText: distanceKm > 0.0
+                                    ? UnitPreferencesService.instance
+                                          .formatDistance(
+                                            (distanceKm - 1.0).clamp(
+                                              0.0,
+                                              100.0,
+                                            ),
+                                            decimals: 1,
+                                          )
+                                    : null,
+                                increasedValueText: distanceKm < 100.0
+                                    ? UnitPreferencesService.instance
+                                          .formatDistance(
+                                            (distanceKm + 1.0).clamp(
+                                              0.0,
+                                              100.0,
+                                            ),
+                                            decimals: 1,
+                                          )
+                                    : null,
+                                onDecrease: distanceKm > 0.0
+                                    ? () {
                                         setModalState(() {
                                           distanceKm = (distanceKm - 1.0).clamp(
                                             0.0,
                                             100.0,
                                           );
                                         });
-                                      },
-                                    ),
-                                    Text(
-                                      UnitPreferencesService.instance
-                                          .formatDistance(
-                                            distanceKm,
-                                            decimals: 1,
-                                          ),
-                                      style: const TextStyle(
-                                        color: AppTheme.cyanAccent,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Increase distance'.tr(context),
-                                      icon: const Icon(
-                                        Icons.add,
-                                        size: 18,
-                                        color: AppTheme.shellMuted,
-                                      ),
-                                      onPressed: () {
+                                      }
+                                    : null,
+                                onIncrease: distanceKm < 100.0
+                                    ? () {
                                         setModalState(() {
                                           distanceKm = (distanceKm + 1.0).clamp(
                                             0.0,
                                             100.0,
                                           );
                                         });
-                                      },
+                                      }
+                                    : null,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.shellBackground,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: AppTheme.shellBorder,
                                     ),
-                                  ],
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Decrease distance'.tr(
+                                          context,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.remove,
+                                          size: 18,
+                                          color: AppTheme.shellMuted,
+                                        ),
+                                        onPressed: distanceKm > 0.0
+                                            ? () {
+                                                setModalState(() {
+                                                  distanceKm =
+                                                      (distanceKm - 1.0).clamp(
+                                                        0.0,
+                                                        100.0,
+                                                      );
+                                                });
+                                              }
+                                            : null,
+                                      ),
+                                      Text(
+                                        UnitPreferencesService.instance
+                                            .formatDistance(
+                                              distanceKm,
+                                              decimals: 1,
+                                            ),
+                                        style: const TextStyle(
+                                          color: AppTheme.cyanAccent,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Increase distance'.tr(
+                                          context,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.add,
+                                          size: 18,
+                                          color: AppTheme.shellMuted,
+                                        ),
+                                        onPressed: distanceKm < 100.0
+                                            ? () {
+                                                setModalState(() {
+                                                  distanceKm =
+                                                      (distanceKm + 1.0).clamp(
+                                                        0.0,
+                                                        100.0,
+                                                      );
+                                                });
+                                              }
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -400,30 +459,17 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.shellBackground,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppTheme.shellBorder,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Decrease duration'.tr(context),
-                                      icon: const Icon(
-                                        Icons.remove,
-                                        size: 18,
-                                        color: AppTheme.shellMuted,
-                                      ),
-                                      onPressed: () {
+                              AccessibleStepperScope(
+                                label: 'Time (min)'.tr(context),
+                                valueText: '$durationMinutes min',
+                                decreasedValueText: durationMinutes > 0
+                                    ? '${(durationMinutes - 5).clamp(0, 360)} min'
+                                    : null,
+                                increasedValueText: durationMinutes < 360
+                                    ? '${(durationMinutes + 5).clamp(0, 360)} min'
+                                    : null,
+                                onDecrease: durationMinutes > 0
+                                    ? () {
                                         setModalState(() {
                                           durationMinutes =
                                               (durationMinutes - 5).clamp(
@@ -431,24 +477,10 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                                 360,
                                               );
                                         });
-                                      },
-                                    ),
-                                    Text(
-                                      '$durationMinutes min',
-                                      style: const TextStyle(
-                                        color: AppTheme.blueAccent,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Increase duration'.tr(context),
-                                      icon: const Icon(
-                                        Icons.add,
-                                        size: 18,
-                                        color: AppTheme.shellMuted,
-                                      ),
-                                      onPressed: () {
+                                      }
+                                    : null,
+                                onIncrease: durationMinutes < 360
+                                    ? () {
                                         setModalState(() {
                                           durationMinutes =
                                               (durationMinutes + 5).clamp(
@@ -456,9 +488,72 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                                 360,
                                               );
                                         });
-                                      },
+                                      }
+                                    : null,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.shellBackground,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: AppTheme.shellBorder,
                                     ),
-                                  ],
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Decrease duration'.tr(
+                                          context,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.remove,
+                                          size: 18,
+                                          color: AppTheme.shellMuted,
+                                        ),
+                                        onPressed: durationMinutes > 0
+                                            ? () {
+                                                setModalState(() {
+                                                  durationMinutes =
+                                                      (durationMinutes - 5)
+                                                          .clamp(0, 360);
+                                                });
+                                              }
+                                            : null,
+                                      ),
+                                      Text(
+                                        '$durationMinutes min',
+                                        style: const TextStyle(
+                                          color: AppTheme.blueAccent,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Increase duration'.tr(
+                                          context,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.add,
+                                          size: 18,
+                                          color: AppTheme.shellMuted,
+                                        ),
+                                        onPressed: durationMinutes < 360
+                                            ? () {
+                                                setModalState(() {
+                                                  durationMinutes =
+                                                      (durationMinutes + 5)
+                                                          .clamp(0, 360);
+                                                });
+                                              }
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],

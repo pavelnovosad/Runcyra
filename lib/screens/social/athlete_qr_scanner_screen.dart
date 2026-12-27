@@ -311,6 +311,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                           ? const Color(0xFFFFD60A)
                           : Colors.white,
                       semanticLabel: 'Toggle flashlight'.tr(context),
+                      toggled: isTorchOn,
                       onTap: () => _scannerController.toggleTorch(),
                     );
                   },
@@ -362,10 +363,12 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
     required IconData icon,
     Color iconColor = Colors.white,
     String? semanticLabel,
+    bool? toggled,
     required VoidCallback onTap,
   }) {
     return CyraFocusableTap(
       semanticLabel: semanticLabel,
+      toggled: toggled,
       onTap: () {
         HapticService.selection();
         onTap();

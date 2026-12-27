@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../screens/training/activity_recording_screen.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../common/accessible_stepper_scope.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 
@@ -303,6 +304,8 @@ class _PaceAndSplitCalculatorModalState
               _buildTimeUnitStepper(
                 label: 'HOD',
                 value: _hours,
+                min: 0,
+                max: 23,
                 onChanged: (v) => setState(() => _hours = v.clamp(0, 23)),
               ),
               const Text(
@@ -316,6 +319,8 @@ class _PaceAndSplitCalculatorModalState
               _buildTimeUnitStepper(
                 label: 'MIN',
                 value: _minutes,
+                min: 0,
+                max: 59,
                 onChanged: (v) => setState(() => _minutes = v.clamp(0, 59)),
               ),
               const Text(
@@ -329,6 +334,8 @@ class _PaceAndSplitCalculatorModalState
               _buildTimeUnitStepper(
                 label: 'SEC',
                 value: _seconds,
+                min: 0,
+                max: 59,
                 onChanged: (v) => setState(() => _seconds = v.clamp(0, 59)),
               ),
             ],
@@ -341,75 +348,102 @@ class _PaceAndSplitCalculatorModalState
   Widget _buildTimeUnitStepper({
     required String label,
     required int value,
+    required int min,
+    required int max,
     required ValueChanged<int> onChanged,
   }) {
-    return Column(
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildStepperButton(
-              icon: Icons.remove,
-              semanticLabel: '${'Decrease'.tr(context)} $label',
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                onChanged(value - 1);
-              },
-            ),
-            const SizedBox(width: 8),
-            Container(
-              width: 48,
-              alignment: Alignment.center,
-              child: Text(
-                value.toString().padLeft(2, '0'),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
+    final canDecrease = value > min;
+    final canIncrease = value < max;
+    final formatted = value.toString().padLeft(2, '0');
+    return AccessibleStepperScope(
+      label: label,
+      valueText: formatted,
+      decreasedValueText: canDecrease
+          ? (value - 1).toString().padLeft(2, '0')
+          : null,
+      increasedValueText: canIncrease
+          ? (value + 1).toString().padLeft(2, '0')
+          : null,
+      onDecrease: canDecrease ? () => onChanged(value - 1) : null,
+      onIncrease: canIncrease ? () => onChanged(value + 1) : null,
+      child: Column(
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildStepperButton(
+                icon: Icons.remove,
+                semanticLabel: '${'Decrease'.tr(context)} $label',
+                onPressed: canDecrease
+                    ? () {
+                        HapticFeedback.lightImpact();
+                        onChanged(value - 1);
+                      }
+                    : null,
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 48,
+                alignment: Alignment.center,
+                child: Text(
+                  formatted,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            _buildStepperButton(
-              icon: Icons.add,
-              semanticLabel: '${'Increase'.tr(context)} $label',
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                onChanged(value + 1);
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            color: _textSecondary,
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
+              const SizedBox(width: 8),
+              _buildStepperButton(
+                icon: Icons.add,
+                semanticLabel: '${'Increase'.tr(context)} $label',
+                onPressed: canIncrease
+                    ? () {
+                        HapticFeedback.lightImpact();
+                        onChanged(value + 1);
+                      }
+                    : null,
+              ),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: _textSecondary,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildStepperButton({
     required IconData icon,
     required String semanticLabel,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   }) {
+    final enabled = onPressed != null;
     return CyraFocusableTap(
+      exposeDisabledSemantics: true,
       semanticLabel: semanticLabel,
       onTap: onPressed,
       child: Container(
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
+          color: Colors.white.withValues(alpha: enabled ? 0.08 : 0.04),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, color: Colors.white, size: 16),
+        child: Icon(
+          icon,
+          color: Colors.white.withValues(alpha: enabled ? 1.0 : 0.35),
+          size: 16,
+        ),
       ),
     );
   }
