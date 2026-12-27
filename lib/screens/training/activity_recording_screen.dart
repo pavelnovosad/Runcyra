@@ -56,9 +56,6 @@ import '../../services/live/live_service.dart';
 import '../../services/sensors/ble_heart_rate_service.dart';
 import '../../services/privacy/privacy_geofence_service.dart';
 import 'tactical_race_pacing_screen.dart';
-import 'biomechanics_lab_screen.dart';
-import 'aero_wind_radar_screen.dart';
-import 'track_oval_tactics_screen.dart';
 import 'training_session_detail_screen.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/native/watch_connectivity_service.dart';
@@ -1928,81 +1925,6 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           name: '/tactical_race_pacing_screen',
                         ),
                         builder: (_) => const TacticalRacePacingScreen(),
-                      ),
-                    );
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.air_rounded,
-                    color: Color(0xFFD97706),
-                  ),
-                  title: Text(
-                    'Wind aero radar'.tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 16,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        settings: const RouteSettings(
-                          name: '/aero_wind_radar_screen',
-                        ),
-                        builder: (_) => const AeroWindRadarScreen(),
-                      ),
-                    );
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.directions_run_rounded,
-                    color: Color(0xFFAF52DE),
-                  ),
-                  title: Text(
-                    'Running dynamics lab'.tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 16,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        settings: const RouteSettings(
-                          name: '/biomechanics_lab_screen',
-                        ),
-                        builder: (_) => const BiomechanicsLabScreen(),
-                      ),
-                    );
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.stadium_rounded,
-                    color: Color(0xFF007AFF),
-                  ),
-                  title: Text(
-                    'Track 400m tactics'.tr(ctx),
-                    style: const TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 16,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        settings: const RouteSettings(
-                          name: '/track_oval_tactics_screen',
-                        ),
-                        builder: (_) => const TrackOvalTacticsScreen(),
                       ),
                     );
                   },

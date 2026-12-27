@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../models/user_profile.dart';
@@ -14,6 +13,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/common/accessible_adaptive_slider.dart';
+import '../../widgets/common/accessible_spatial_picker_scope.dart';
 
 class ZoneCalibrationScreen extends StatefulWidget {
   final UserProfile? profile;
@@ -1619,105 +1619,77 @@ class _ZoneTachometer extends StatefulWidget {
 }
 
 class _ZoneTachometerState extends State<_ZoneTachometer> {
-  bool _tachometerFocused = false;
-
   @override
   Widget build(BuildContext context) {
     const double size = 200.0;
-    return FocusableActionDetector(
-      onShowFocusHighlight: (focused) {
-        if (_tachometerFocused != focused && mounted) {
-          setState(() => _tachometerFocused = focused);
-        }
-      },
-      shortcuts: const <ShortcutActivator, Intent>{
-        SingleActivator(LogicalKeyboardKey.arrowLeft): DirectionalFocusIntent(
-          TraversalDirection.left,
-        ),
-        SingleActivator(LogicalKeyboardKey.arrowRight): DirectionalFocusIntent(
-          TraversalDirection.right,
-        ),
-        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-      },
-      actions: <Type, Action<Intent>>{
-        DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(
-          onInvoke: (intent) {
-            final step = intent.direction == TraversalDirection.right ? 1 : -1;
-            HapticService.selection();
-            widget.onZoneSelected(
-              (widget.selectedZoneIndex + step).clamp(0, 4),
-            );
-            return null;
-          },
-        ),
-        ActivateIntent: CallbackAction<ActivateIntent>(
-          onInvoke: (_) {
-            HapticService.selection();
-            widget.onZoneSelected((widget.selectedZoneIndex + 1) % 5);
-            return null;
-          },
-        ),
-      },
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: _tachometerFocused
-              ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
-              : null,
-        ),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (details) {
-            final renderBox = context.findRenderObject() as RenderBox?;
-            if (renderBox != null) {
-              final localPos = details.localPosition;
-              final w = renderBox.size.width;
-              final h = renderBox.size.height;
-              final center = Offset(w / 2, h / 2);
-              final dx = localPos.dx - center.dx;
-              final dy = localPos.dy - center.dy;
-              double angle = math.atan2(dy, dx);
-              double degrees = angle * 180 / math.pi;
-              if (degrees < 0) {
-                degrees += 360;
-              }
-              double normalized = degrees - 150;
-              if (normalized < 0) {
-                normalized += 360;
-              }
-              if (normalized <= 240) {
-                int tappedIndex = (normalized / 48).floor();
-                if (tappedIndex >= 0 && tappedIndex < 5) {
-                  HapticService.selection();
-                  widget.onZoneSelected(tappedIndex);
-                }
-              }
-            }
-          },
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(end: widget.selectedZoneIndex.toDouble()),
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
-            builder: (context, animatedZoneIndex, child) {
-              return RepaintBoundary(
-                child: Semantics(
-                  image: true,
-                  label:
-                      'Training zone tachometer chart: ${widget.metric} zone ${widget.selectedZoneIndex + 1}',
-                  child: CustomPaint(
-                    size: const Size(size, size),
-                    painter: _ZoneTachometerPainter(
-                      config: widget.config,
-                      metric: widget.metric,
-                      animatedZoneIndex: animatedZoneIndex,
-                    ),
-                  ),
-                ),
-              );
+    const zoneBounds = <Rect>[
+      Rect.fromLTRB(0.05, 0.50, 0.25, 0.85),
+      Rect.fromLTRB(0.10, 0.15, 0.35, 0.50),
+      Rect.fromLTRB(0.35, 0.05, 0.65, 0.35),
+      Rect.fromLTRB(0.65, 0.15, 0.90, 0.50),
+      Rect.fromLTRB(0.75, 0.50, 0.95, 0.85),
+    ];
+    return AccessibleSpatialPickerScope(
+      label: 'Training zone tachometer: ${widget.metric}',
+      borderRadius: 14,
+      targets: [
+        for (int i = 0; i < 5; i++)
+          AccessibleSpatialTarget(
+            id: 'zone_${i + 1}',
+            label: 'Zone ${i + 1}',
+            selected: widget.selectedZoneIndex == i,
+            bounds: zoneBounds[i],
+            onSelect: () {
+              HapticService.selection();
+              widget.onZoneSelected(i);
             },
           ),
+      ],
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (details) {
+          final renderBox = context.findRenderObject() as RenderBox?;
+          if (renderBox != null) {
+            final localPos = details.localPosition;
+            final w = renderBox.size.width;
+            final h = renderBox.size.height;
+            final center = Offset(w / 2, h / 2);
+            final dx = localPos.dx - center.dx;
+            final dy = localPos.dy - center.dy;
+            double angle = math.atan2(dy, dx);
+            double degrees = angle * 180 / math.pi;
+            if (degrees < 0) {
+              degrees += 360;
+            }
+            double normalized = degrees - 150;
+            if (normalized < 0) {
+              normalized += 360;
+            }
+            if (normalized <= 240) {
+              int tappedIndex = (normalized / 48).floor();
+              if (tappedIndex >= 0 && tappedIndex < 5) {
+                HapticService.selection();
+                widget.onZoneSelected(tappedIndex);
+              }
+            }
+          }
+        },
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: widget.selectedZoneIndex.toDouble()),
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          builder: (context, animatedZoneIndex, child) {
+            return RepaintBoundary(
+              child: CustomPaint(
+                size: const Size(size, size),
+                painter: _ZoneTachometerPainter(
+                  config: widget.config,
+                  metric: widget.metric,
+                  animatedZoneIndex: animatedZoneIndex,
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

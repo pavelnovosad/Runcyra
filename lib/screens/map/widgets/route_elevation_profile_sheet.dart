@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../models/map/route_planning_models.dart';
 import '../../../services/haptic_service.dart';
 import '../../../services/preferences/unit_preferences_service.dart';
+import '../../../widgets/common/accessible_chart_scope.dart';
 
 /// Sheet displaying Mapy.cz Elevation Profile, Terrain Slopes, and Surface breakdown.
 /// Faithful replica of Mapy.com (IMG_8085.PNG & IMG_8086.PNG).
@@ -34,7 +34,6 @@ class _RouteElevationProfileSheetState
         point: null,
       ));
   bool _showHelpCard = true;
-  bool _chartFocused = false;
 
   void _onUnitsChanged() {
     if (mounted) setState(() {});
@@ -390,60 +389,53 @@ class _RouteElevationProfileSheetState
         final double width = constraints.maxWidth;
         const double height = 180.0;
 
-        return FocusableActionDetector(
-          onShowFocusHighlight: (focused) {
-            if (_chartFocused != focused && mounted) {
-              setState(() => _chartFocused = focused);
-            }
+        final points = route.elevationProfile;
+        return AccessibleChartScope(
+          label:
+              'Elevation profile, ${UnitPreferencesService.instance.formatDistance(route.totalDistanceKm, decimals: 1)}, '
+              'ascent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalAscentM)}, '
+              'descent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalDescentM)}, '
+              'peak ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.maxAltitudeM)}',
+          itemCount: points.length,
+          borderRadius: 16,
+          valueBuilder: (index) {
+            final pt = points[index];
+            return '${UnitPreferencesService.instance.formatDistance(pt.distanceKm, decimals: 1)}, '
+                '${UnitPreferencesService.instance.formatElevation(pt.elevationMeters)}, '
+                '${pt.slopePercent.toStringAsFixed(1)}%';
           },
-          shortcuts: const <ShortcutActivator, Intent>{
-            SingleActivator(LogicalKeyboardKey.arrowLeft):
-                DirectionalFocusIntent(TraversalDirection.left),
-            SingleActivator(LogicalKeyboardKey.arrowRight):
-                DirectionalFocusIntent(TraversalDirection.right),
+          onIndexChanged: (index) {
+            if (points.isEmpty) return;
+            final frac = points.length <= 1 ? 0.5 : index / (points.length - 1);
+            _handleScrub(Offset(frac * width, 0), width, route);
           },
-          actions: <Type, Action<Intent>>{
-            DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(
-              onInvoke: (intent) {
-                final cur = _scrubNotifier.value.fraction ?? 0.5;
-                final step = intent.direction == TraversalDirection.right
-                    ? 0.05
-                    : -0.05;
-                final next = (cur + step).clamp(0.0, 1.0);
-                _handleScrub(Offset(next * width, 0), width, route);
-                return null;
-              },
-            ),
+          onClear: () {
+            _scrubNotifier.value = (fraction: null, point: null);
+            widget.onScrubPointChanged(null);
+            _endScrub();
           },
-          child: Semantics(
-            label: 'Elevation profile scrubber. Use left and right arrow keys.',
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
+          child: GestureDetector(
+            onHorizontalDragStart: (details) =>
+                _handleScrub(details.localPosition, width, route),
+            onHorizontalDragUpdate: (details) =>
+                _handleScrub(details.localPosition, width, route),
+            onHorizontalDragEnd: (_) => _endScrub(),
+            onTapUp: (details) =>
+                _handleScrub(details.localPosition, width, route),
+            child: Container(
+              width: width,
+              height: height,
               decoration: BoxDecoration(
+                color: const Color(0xFFFAFAFC),
                 borderRadius: BorderRadius.circular(16),
-                border: _chartFocused
-                    ? Border.all(color: const Color(0xFF0055CC), width: 2.5)
-                    : null,
+                border: Border.all(color: Colors.grey.shade200),
               ),
-              child: GestureDetector(
-                onHorizontalDragStart: (details) =>
-                    _handleScrub(details.localPosition, width, route),
-                onHorizontalDragUpdate: (details) =>
-                    _handleScrub(details.localPosition, width, route),
-                onHorizontalDragEnd: (_) => _endScrub(),
-                onTapUp: (details) =>
-                    _handleScrub(details.localPosition, width, route),
-                child: Container(
-                  width: width,
-                  height: height,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFAFAFC),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: ValueListenableBuilder<({double? fraction, RouteElevationPoint? point})>(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child:
+                    ValueListenableBuilder<
+                      ({double? fraction, RouteElevationPoint? point})
+                    >(
                       valueListenable: _scrubNotifier,
                       builder: (context, scrub, _) {
                         final scrubFraction = scrub.fraction;
@@ -451,22 +443,14 @@ class _RouteElevationProfileSheetState
                         return Stack(
                           children: [
                             RepaintBoundary(
-                              child: Semantics(
-                                image: true,
-                                label:
-                                    'Elevation profile, ${UnitPreferencesService.instance.formatDistance(route.totalDistanceKm, decimals: 1)}, '
-                                    'ascent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalAscentM)}, '
-                                    'descent ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.totalDescentM)}, '
-                                    'peak ${UnitPreferencesService.instance.formatElevation(route.elevationExtremes.maxAltitudeM)}',
-                                child: CustomPaint(
-                                  size: Size(width, height),
-                                  painter: _ElevationProfilePainter(
-                                    route: route,
-                                    scrubFraction: scrubFraction,
-                                    isImperial: UnitPreferencesService
-                                        .instance
-                                        .isImperial,
-                                  ),
+                              child: CustomPaint(
+                                size: Size(width, height),
+                                painter: _ElevationProfilePainter(
+                                  route: route,
+                                  scrubFraction: scrubFraction,
+                                  isImperial: UnitPreferencesService
+                                      .instance
+                                      .isImperial,
                                 ),
                               ),
                             ),
@@ -525,8 +509,6 @@ class _RouteElevationProfileSheetState
                         );
                       },
                     ),
-                  ),
-                ),
               ),
             ),
           ),

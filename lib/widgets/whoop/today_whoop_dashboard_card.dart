@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
 import '../../screens/profile/device_signal_command_screen.dart';
-import '../../screens/wellness/vo2_max_estimator_screen.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../services/wellness/whoop_biometrics_engine_service.dart';
 import '../cyra/juice_metrics.dart';
@@ -718,76 +717,50 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
         ? _getVo2Classification(estimatedVo2Max)
         : null;
 
-    return InkWell(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/vo2_max_estimator_screen'),
-            builder: (_) => const Vo2MaxEstimatorScreen(),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'VO2 Max',
-                    style: TextStyle(
-                      color: Color(0xFF111111),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    hasMeasuredVo2
-                        ? classification!.percentileText
-                        : (isBaseline
-                              ? 'Spočítá se po prvním GPS běhu'
-                              : 'Odhad v laboratoři VO2 Max (simulace)'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF6C6C70),
-                      fontSize: 12,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  hasMeasuredVo2 ? estimatedVo2Max.toStringAsFixed(1) : '—',
-                  style: const TextStyle(
+                const Text(
+                  'VO2 Max',
+                  style: TextStyle(
                     color: Color(0xFF111111),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
                   ),
                 ),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: Color(0xFFAEAEB2),
-                  size: 18,
+                const SizedBox(height: 2),
+                Text(
+                  hasMeasuredVo2
+                      ? classification!.percentileText
+                      : 'Spočítá se po prvním GPS běhu',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 12,
+                    height: 1.3,
+                  ),
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            hasMeasuredVo2 ? estimatedVo2Max.toStringAsFixed(1) : '—',
+            style: const TextStyle(
+              color: Color(0xFF111111),
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       ),
     );
   }

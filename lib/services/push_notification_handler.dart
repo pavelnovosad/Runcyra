@@ -92,8 +92,6 @@ class PushNotificationHandler {
     AppRoutes.dailyChallenges,
     AppRoutes.achievements,
     AppRoutes.meetLobby,
-    AppRoutes.lab,
-    AppRoutes.special3DEffects,
     AppRoutes.gymAnatomy,
   };
 

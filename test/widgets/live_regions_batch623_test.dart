@@ -42,7 +42,6 @@ void main() {
         'lib/screens/command_deck_screen.dart',
         'lib/widgets/game_mode/shop/shop_navigation.dart',
         'lib/screens/wellness/gym_anatomy/gym_strength_section_part.dart',
-        'lib/screens/training/aero_wind_radar_screen.dart',
         'lib/widgets/training/best_efforts_medal_grid.dart',
         'lib/screens/game_mode/training_screen.dart',
       ];

@@ -160,7 +160,6 @@ void main() {
       for (final vp in const <String>[
         'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
         'lib/screens/wellness/gym_anatomy_academy_part.dart',
-        'lib/screens/wellness/muscle_oxygen_simulator_screen.dart',
         'lib/widgets/game_mode/race_simulator_screen.dart',
       ]) {
         expect(

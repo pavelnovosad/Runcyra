@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/race_pacing_fuel_models.dart';
@@ -9,10 +8,8 @@ import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/training/race_pacing_strategizer_service.dart';
+import '../../widgets/common/accessible_chart_scope.dart';
 import '../training/activity_recording_screen.dart';
-import 'aero_wind_radar_screen.dart';
-import 'biomechanics_lab_screen.dart';
-import 'track_oval_tactics_screen.dart';
 import '../nutrition/race_fueling_strategy_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
@@ -51,7 +48,6 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
   RacePacingStrategyType _strategy = RacePacingStrategyType.negativeSplit;
   late int _targetMinutes;
   int? _inspectedKm; // Selected km on scrubber
-  bool _profileFocused = false;
 
   final ValueNotifier<int> _targetTick = ValueNotifier<int>(0);
   final ValueNotifier<int> _scrubTick = ValueNotifier<int>(0);
@@ -237,54 +233,6 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                     targetDuration: Duration(minutes: _targetMinutes),
                     raceName: _selectedPreset.name,
                   ),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Větrný Aero Radar',
-            icon: const Icon(Icons.air_rounded, color: _accentSky),
-            onPressed: () {
-              HapticService.selection();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(
-                    name: '/aero_wind_radar_screen',
-                  ),
-                  builder: (_) =>
-                      AeroWindRadarScreen(initialPreset: _selectedPreset),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Dráhový 400m Taktik',
-            icon: const Icon(Icons.stadium_rounded, color: _accentGreen),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(
-                    name: '/track_oval_tactics_screen',
-                  ),
-                  builder: (_) => const TrackOvalTacticsScreen(),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Laboratoř Běžecké Dynamiky',
-            icon: const Icon(Icons.directions_run_rounded, color: _brandOrange),
-            onPressed: () {
-              HapticService.selection();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  settings: const RouteSettings(
-                    name: '/biomechanics_lab_screen',
-                  ),
-                  builder: (_) => const BiomechanicsLabScreen(),
                 ),
               );
             },
@@ -684,98 +632,76 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
           ),
           const SizedBox(height: 14),
           // Custom Drawn Elevation Chart
-          FocusableActionDetector(
-            onShowFocusHighlight: (focused) {
-              if (_profileFocused != focused && mounted) {
-                setState(() => _profileFocused = focused);
+          AccessibleChartScope(
+            label: 'Race elevation profile',
+            itemCount: plan.splits.length,
+            activeIndex: _inspectedKm != null
+                ? (_inspectedKm! - 1).clamp(0, plan.splits.length - 1)
+                : null,
+            stepSize: 1,
+            borderRadius: 12,
+            valueBuilder: (index) {
+              final split = plan.splits[index];
+              return 'km ${index + 1}, ${split.formattedPace}';
+            },
+            onIndexChanged: (index) {
+              final next = (index + 1).clamp(1, plan.splits.length);
+              if (_inspectedKm != next) {
+                HapticService.selection();
+                _inspectedKm = next;
+                _scrubTick.value++;
               }
             },
-            shortcuts: const <ShortcutActivator, Intent>{
-              SingleActivator(LogicalKeyboardKey.arrowLeft):
-                  DirectionalFocusIntent(TraversalDirection.left),
-              SingleActivator(LogicalKeyboardKey.arrowRight):
-                  DirectionalFocusIntent(TraversalDirection.right),
+            onClear: () {
+              if (_inspectedKm != null) {
+                _inspectedKm = null;
+                _scrubTick.value++;
+              }
             },
-            actions: <Type, Action<Intent>>{
-              DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(
-                onInvoke: (intent) {
-                  final cur = _inspectedKm ?? 1;
-                  final next =
-                      (cur +
-                              (intent.direction == TraversalDirection.right
-                                  ? 1
-                                  : -1))
-                          .clamp(1, plan.splits.length);
-                  if (_inspectedKm != next) {
-                    HapticService.selection();
-                    _inspectedKm = next;
-                    _scrubTick.value++;
-                  }
-                  return null;
-                },
-              ),
-            },
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: _profileFocused
-                    ? Border.all(color: const Color(0xFF4DA3FF), width: 2.5)
-                    : null,
-              ),
-              child: GestureDetector(
-                onHorizontalDragUpdate: (details) {
-                  final box = context.findRenderObject() as RenderBox?;
-                  if (box == null) return;
-                  final width = box.size.width - 68;
-                  final fraction = (details.localPosition.dx / width).clamp(
-                    0.0,
-                    1.0,
-                  );
-                  final km = (fraction * _selectedPreset.distanceKm)
-                      .round()
-                      .clamp(1, plan.splits.length);
-                  if (_inspectedKm != km) {
-                    HapticService.selection();
-                    _inspectedKm = km;
-                    _scrubTick.value++;
-                  }
-                },
-                onTapUp: (details) {
-                  final box = context.findRenderObject() as RenderBox?;
-                  if (box == null) return;
-                  final width = box.size.width - 68;
-                  final fraction = (details.localPosition.dx / width).clamp(
-                    0.0,
-                    1.0,
-                  );
-                  final km = (fraction * _selectedPreset.distanceKm)
-                      .round()
-                      .clamp(1, plan.splits.length);
+            child: GestureDetector(
+              onHorizontalDragUpdate: (details) {
+                final box = context.findRenderObject() as RenderBox?;
+                if (box == null) return;
+                final width = box.size.width - 68;
+                final fraction = (details.localPosition.dx / width).clamp(
+                  0.0,
+                  1.0,
+                );
+                final km = (fraction * _selectedPreset.distanceKm)
+                    .round()
+                    .clamp(1, plan.splits.length);
+                if (_inspectedKm != km) {
                   HapticService.selection();
                   _inspectedKm = km;
                   _scrubTick.value++;
-                },
-                child: SizedBox(
-                  height: 110,
-                  width: double.infinity,
-                  child: RepaintBoundary(
-                    child: Semantics(
-                      image: true,
-                      label: _inspectedKm != null
-                          ? 'Race elevation profile, km $_inspectedKm selected'
-                          : 'Race elevation profile',
-                      child: ExcludeSemantics(
-                        child: CustomPaint(
-                          painter: _RaceElevationProfilePainter(
-                            elevationPoints: profile,
-                            selectedIndex: _inspectedKm != null
-                                ? _inspectedKm! - 1
-                                : null,
-                            lineColor: _brandOrange,
-                          ),
-                        ),
-                      ),
+                }
+              },
+              onTapUp: (details) {
+                final box = context.findRenderObject() as RenderBox?;
+                if (box == null) return;
+                final width = box.size.width - 68;
+                final fraction = (details.localPosition.dx / width).clamp(
+                  0.0,
+                  1.0,
+                );
+                final km = (fraction * _selectedPreset.distanceKm)
+                    .round()
+                    .clamp(1, plan.splits.length);
+                HapticService.selection();
+                _inspectedKm = km;
+                _scrubTick.value++;
+              },
+              child: SizedBox(
+                height: 110,
+                width: double.infinity,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _RaceElevationProfilePainter(
+                      elevationPoints: profile,
+                      selectedIndex: _inspectedKm != null
+                          ? _inspectedKm! - 1
+                          : null,
+                      lineColor: _brandOrange,
                     ),
                   ),
                 ),

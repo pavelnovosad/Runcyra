@@ -10,7 +10,6 @@ import '../../services/nutrition/smart_hydration_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
-import 'glucose_command_center_screen.dart';
 
 class NutritionCommandCenterScreen extends StatefulWidget {
   const NutritionCommandCenterScreen({super.key, required this.onOpenLog});
@@ -230,45 +229,6 @@ class _NutritionCommandCenterScreenState
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13.5,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  HapticService.selection();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      settings: const RouteSettings(
-                        name: '/glucose_command_center_screen',
-                      ),
-                      builder: (_) => const GlucoseCommandCenterScreen(),
-                    ),
-                  );
-                },
-                icon: const Icon(
-                  Icons.monitor_heart_rounded,
-                  size: 18,
-                  color: Color(0xFF38BDF8),
-                ),
-                label: Text(
-                  'Glykémie',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
-                  backgroundColor: const Color(
-                    0xFF131722,
-                  ).withValues(alpha: 0.85),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
               ),

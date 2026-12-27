@@ -82,13 +82,8 @@ void main() {
     () {
       const files = <String>[
         'lib/widgets/wellness/wellness_dashboard_section.dart',
-        'lib/widgets/analytics/threshold_curve_chart.dart',
-        'lib/screens/wellness/digital_wellness_screen.dart',
-        'lib/screens/wellness/muscle_oxygen_simulator_screen.dart',
         'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
-        'lib/screens/wellness/circadian_optimizer_screen.dart',
         'lib/screens/training/race_predictor_screen.dart',
-        'lib/screens/training/aero_wind_radar_screen.dart',
       ];
       for (final path in files) {
         final src = File(path).readAsStringSync();

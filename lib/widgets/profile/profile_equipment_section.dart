@@ -9,8 +9,6 @@ import '../../models/equipment_intelligence_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
-import '../../screens/wellness/virtual_gear_analyzer_screen.dart';
-import '../../screens/wellness/shoe_insole_telemetry_screen.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 /// Overhauled, high-performance, and visually stunning Equipment & Shoes section.
@@ -450,62 +448,6 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   'Přidat výbavu',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-              ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      settings: const RouteSettings(
-                        name: '/virtual_gear_analyzer_screen',
-                      ),
-                      builder: (context) => const VirtualGearAnalyzerScreen(),
-                    ),
-                  );
-                },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF007AFF),
-                  side: BorderSide(
-                    color: const Color(0xFF007AFF).withValues(alpha: 0.35),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                icon: const Icon(Icons.analytics_outlined, size: 18),
-                label: const Text('Virtuální analyzátor'),
-              ),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      settings: const RouteSettings(
-                        name: '/shoe_insole_telemetry_screen',
-                      ),
-                      builder: (context) => const ShoeInsoleTelemetryScreen(),
-                    ),
-                  );
-                },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFAF52DE),
-                  side: BorderSide(
-                    color: const Color(0xFFAF52DE).withValues(alpha: 0.35),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                icon: const Icon(Icons.shutter_speed_rounded, size: 18),
-                label: const Text('Došlap & stélka'),
               ),
               IconButton.outlined(
                 tooltip: 'Zásady střídání obuvi',

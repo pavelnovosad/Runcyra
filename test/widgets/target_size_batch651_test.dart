@@ -47,14 +47,6 @@ void main() {
       expect(pb, contains('minimumSize: const Size(24, 24)'));
       expect(pb, isNot(contains('minimumSize: Size.zero')));
 
-      final aero = File(
-        'lib/screens/training/aero_wind_radar_screen.dart',
-      ).readAsStringSync();
-      expect(
-        aero,
-        contains('CyraFocusableTap(\n                onTap: _toggleTour'),
-      );
-
       final ramp = File(
         'lib/widgets/analytics/metabolic_ramp_test_modal.dart',
       ).readAsStringSync();

@@ -10,8 +10,6 @@ import 'package:flutter/material.dart';
 import '../services/preferences/unit_preferences_service.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:share_plus/share_plus.dart';
-import '../utils/safe_url_launcher.dart';
 
 import '../models/command_deck_models.dart';
 import '../widgets/cyra/cyra.dart';
@@ -44,7 +42,6 @@ import '../services/training/training_service.dart';
 import '../services/game_mode_service.dart';
 import '../services/game_leaderboard_service.dart';
 import '../services/challenges/challenge_hub_service.dart';
-import '../services/news_service.dart';
 import '../services/share/shareable_athlete_card_service.dart';
 import '../services/social/social_engagement_service.dart';
 import '../services/streak_meaning_service.dart';
@@ -72,8 +69,6 @@ import 'game_mode/talent_tree_screen.dart';
 import 'game_mode/training_screen.dart';
 import 'meet_radar_screen.dart';
 import 'map/map_screen.dart';
-import 'news/news_screen.dart';
-import 'news/news_watchlist_screen.dart';
 import 'nutrition/add_food_screen.dart';
 import 'nutrition/barcode_scanner_screen.dart';
 import 'nutrition/custom_food_screen.dart';
@@ -93,7 +88,6 @@ import 'training/training_plan_screen.dart';
 import 'training/training_session_detail_screen.dart';
 import 'training/zone_calibration_screen.dart';
 import 'profile/challenge_control_center_screen.dart';
-import 'profile/community_command_center_screen.dart';
 import 'profile/client_plan_export_screen.dart';
 import 'profile/coach_weekly_orchestration_screen.dart';
 import 'profile/cycle_command_center_screen.dart';
@@ -171,7 +165,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   final GameModeService _gameModeService = GameModeService();
   final GameLeaderboardService _leaderboardService = GameLeaderboardService();
   final ChallengeHubService _challengeHubService = ChallengeHubService();
-  final NewsService _newsService = NewsService();
   final ActivityStorytellingService _activityStorytellingService =
       const ActivityStorytellingService();
   final HabitService _habitService = HabitService();
@@ -1276,12 +1269,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         break;
       case 'socialFeed':
         _openSocialFeed();
-        break;
-      case 'newsroom':
-        _openNewsroom();
-        break;
-      case 'newsWatchlist':
-        _openNewsWatchlist();
         break;
       case 'conquestMap':
         _openMapConquest();
@@ -2403,20 +2390,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   }
 
   void _openCommunity() {
-    final profile = _profile;
-    if (profile == null) {
-      return;
-    }
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/community_command_center_screen'),
-        builder: (context) => CommunityCommandCenterScreen(
-          profile: profile,
-          onOpenReviewInbox: _openReviewInbox,
-        ),
-      ),
-    );
+    _openSocialHub();
   }
 
   void _openReviewInbox() {
@@ -2609,41 +2583,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     );
   }
 
-  void _openNewsroom() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/news_screen'),
-        builder: (context) => const NewsScreen(),
-      ),
-    );
-  }
-
-  Future<void> _openNewsWatchlist() async {
-    final prefs = await _getPrefs();
-    final savedLinks = Set<String>.from(
-      prefs.getStringList(_savedArticlesKey) ?? <String>[],
-    );
-    final articles = await _newsService.fetchAllNews();
-    final savedArticles = articles
-        .where((article) => savedLinks.contains(article.link.trim()))
-        .toList(growable: false);
-    if (!mounted) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/news_watchlist_screen'),
-        builder: (context) => NewsWatchlistScreen(
-          savedArticles: savedArticles,
-          onOpenArticle: _openNewsArticle,
-          onToggleSaved: _toggleSavedNewsArticle,
-          onShareArticle: _shareNewsArticle,
-          regionLabel: _newsRegionLabel,
-        ),
-      ),
-    );
-  }
-
   Future<void> _openPostSessionStory() async {
     if (_sessions.isEmpty) {
       _openTrainingPlan();
@@ -2735,57 +2674,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _openNewsArticle(String url) async {
-    await SafeUrlLauncher.launch(url);
-  }
-
-  Future<void> _toggleSavedNewsArticle(NewsArticle article) async {
-    final prefs = await _getPrefs();
-    final updated = Set<String>.from(
-      prefs.getStringList(_savedArticlesKey) ?? <String>[],
-    );
-    final key = article.link.trim();
-    final wasSaved = updated.remove(key);
-    if (!wasSaved) {
-      updated.add(key);
-    }
-    await prefs.setStringList(_savedArticlesKey, updated.toList()..sort());
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          wasSaved ? 'Removed from saved stories' : 'Saved to your watchlist',
-        ),
-      ),
-    );
-  }
-
-  Future<void> _shareNewsArticle(NewsArticle article) async {
-    await SharePlus.instance.share(
-      ShareParams(
-        text: '${article.title}\n${article.link}',
-        subject: article.title,
-      ),
-    );
-  }
-
-  String _newsRegionLabel(NewsRegion? region) {
-    switch (region) {
-      case NewsRegion.world:
-        return 'World';
-      case NewsRegion.europe:
-        return 'Europe';
-      case NewsRegion.americas:
-        return 'Americas';
-      case NewsRegion.africa:
-        return 'Africa';
-      case NewsRegion.asiaPacific:
-        return 'Asia Pacific';
-      case null:
-        return '--';
-    }
   }
 
   void _openMapConquest() {

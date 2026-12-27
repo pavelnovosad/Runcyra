@@ -88,7 +88,7 @@ void main() {
         }
       }
     }
-    expect(total, greaterThanOrEqualTo(13));
+    expect(total, greaterThanOrEqualTo(12));
     expect(
       offenders,
       isEmpty,

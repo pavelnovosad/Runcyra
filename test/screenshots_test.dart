@@ -11,7 +11,6 @@ import 'package:athletics_app/models/user_profile.dart';
 import 'package:athletics_app/screens/game_mode/equipment_shop_screen.dart';
 import 'package:athletics_app/screens/game_mode/talent_tree_screen.dart';
 import 'package:athletics_app/screens/profile/settings_screen.dart';
-import 'package:athletics_app/screens/wellness/biochemical_lab_screen.dart';
 import 'package:athletics_app/screens/widget_studio_screen.dart';
 
 import 'package:athletics_app/widgets/game_mode/shop/shop_cards.dart';
@@ -71,23 +70,6 @@ void main() {
       settle: (WidgetTester t) async {
         await t.pump();
         await t.pump(const Duration(milliseconds: 1400));
-      },
-    );
-  }, skip: !ScreenshotHarness.enabled);
-
-  testWidgets('biochemical lab', (WidgetTester tester) async {
-    await ScreenshotHarness.capture(
-      tester,
-      name: 'biochemical_lab_phone',
-      child: const MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: BiochemicalLabScreen(),
-      ),
-      settle: (WidgetTester t) async {
-        await t.pump();
-        // The lab waits out its athlete-load fallback before it renders.
-        await t.pump(const Duration(seconds: 5));
-        await t.pump(const Duration(milliseconds: 700));
       },
     );
   }, skip: !ScreenshotHarness.enabled);

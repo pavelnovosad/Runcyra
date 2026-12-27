@@ -5,7 +5,6 @@ import 'package:athletics_app/screens/profile/analytics_dashboard_screen.dart';
 import 'package:athletics_app/screens/profile/system_health_screen.dart';
 import 'package:athletics_app/screens/training/chronic_load_screen.dart';
 import 'package:athletics_app/screens/training/zone_calibration_screen.dart';
-import 'package:athletics_app/screens/wellness/sweat_sodium_screen.dart';
 import 'package:athletics_app/widgets/app_cinematic_background.dart';
 import 'package:athletics_app/widgets/cyra/cyra.dart';
 import 'package:flutter/material.dart';
@@ -138,30 +137,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       _expectValidTableSemantics(tester, minDataRows: 2, expectedColumns: 3);
-    } finally {
-      handle.dispose();
-    }
-  });
-
-  testWidgets('SweatSodiumScreen adaptation table exposes table semantics', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    try {
-      tester.view.physicalSize = const Size(1200, 4000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(_wrap(const SweatSodiumScreen()));
-      await tester.pump(const Duration(milliseconds: 100));
-
-      final tile = find.byType(ExpansionTile);
-      await tester.ensureVisible(tile.first);
-      await tester.tap(tile.first);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-
-      _expectValidTableSemantics(tester, minDataRows: 3, expectedColumns: 3);
     } finally {
       handle.dispose();
     }

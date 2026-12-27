@@ -8,7 +8,6 @@ import '../models/social_engagement_models.dart';
 import '../models/team_challenge.dart';
 import '../../services/haptic_service.dart';
 import 'social/feed_screen.dart';
-import 'social/team_roster_screen.dart';
 import 'social/relay_race_screen.dart';
 import 'social/combined_events_screen.dart';
 import '../widgets/today/interactive_team_challenge_card.dart';
@@ -116,20 +115,6 @@ class SocialHubScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                     ],
                     _ClubCard(club: social.club, battle: social.weeklyBattle),
-                    const SizedBox(height: 12),
-                    _TeamRosterCard(
-                      onTap: () {
-                        HapticService.selection();
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            settings: const RouteSettings(
-                              name: '/team_roster_screen',
-                            ),
-                            builder: (context) => const TeamRosterScreen(),
-                          ),
-                        );
-                      },
-                    ),
                     const SizedBox(height: 12),
                     _RelayRaceCard(
                       onTap: () {
@@ -280,7 +265,6 @@ const Color _inkPrimary = Color(0xFF1C1C1E);
 const Color _inkSecondary = Color(0xFF6C6C70);
 const Color _accentBlue = Color(0xFF007AFF);
 const Color _trackOrange = Color(0xFFFF5E3A);
-const Color _accentGreen = Color(0xFF248A3D);
 const Color _accentAmber = Color(0xFFD97706);
 
 class _Hero extends StatelessWidget {
@@ -882,44 +866,6 @@ TextStyle _bodyStyle({double alpha = 1.0, double size = 13.5}) {
     fontSize: size,
     height: 1.45,
   );
-}
-
-class _TeamRosterCard extends StatelessWidget {
-  const _TeamRosterCard({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Panel(
-      title: 'Týmový Roster & Živé Pulsy',
-      badge: 'SQUAD LIVE',
-      accent: _accentGreen,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Sledujte aktivitu svých týmových kolegů v reálném čase. Posílejte jim animované Kudos a sledujte jejich živé biometrické pulsy během běhu!',
-            style: TextStyle(color: _inkSecondary, fontSize: 13, height: 1.45),
-          ),
-          const SizedBox(height: 14),
-          ElevatedButton.icon(
-            onPressed: onTap,
-            icon: const Icon(Icons.people_alt_rounded),
-            label: const Text('OTEVŘÍT SQUAD ROSTER'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _accentGreen,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _RelayRaceCard extends StatelessWidget {

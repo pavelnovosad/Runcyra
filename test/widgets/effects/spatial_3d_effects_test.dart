@@ -2,7 +2,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:athletics_app/widgets/effects/effects.dart';
-import 'package:athletics_app/screens/wellness/special_3d_effects_showcase_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -328,55 +327,6 @@ void main() {
       expect(find.text('SPEED TUNNEL'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 150));
-    });
-  });
-
-  group('Special3DEffectsShowcaseScreen Tests', () {
-    testWidgets('renders showcase screen and switches tabs', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: Special3DEffectsShowcaseScreen()),
-      );
-
-      expect(find.text('3D SPATIAL STUDIO'), findsOneWidget);
-      expect(find.text('3D Engine'), findsOneWidget);
-
-      // Switch to 3D Runner Rig tab
-      await tester.ensureVisible(find.text('3D Runner Rig'));
-      await tester.tap(find.text('3D Runner Rig'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(Spatial3DRunnerRig), findsOneWidget);
-
-      // Switch to 3D Podium tab
-      await tester.ensureVisible(find.text('3D Podium'));
-      await tester.tap(find.text('3D Podium'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(Spatial3DPodium), findsOneWidget);
-
-      // Switch to 3D Tilt Cards tab
-      await tester.ensureVisible(find.text('3D Tilt Cards'));
-      await tester.tap(find.text('3D Tilt Cards'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(Spatial3DTiltCard), findsOneWidget);
-      expect(find.byType(Spatial3DAudioOrb), findsOneWidget);
-
-      // Switch to 3D Coverflow tab
-      await tester.ensureVisible(find.text('3D Coverflow'));
-      await tester.tap(find.text('3D Coverflow'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(Spatial3DCoverflow), findsOneWidget);
-
-      // Switch to 3D Hologram tab
-      await tester.ensureVisible(find.text('3D Hologram'));
-      await tester.tap(find.text('3D Hologram'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(Hologram3DBeam), findsOneWidget);
-
-      // Switch to 3D Portal & Flips tab
-      await tester.ensureVisible(find.text('3D Portal & Flips'));
-      await tester.tap(find.text('3D Portal & Flips'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(Matrix3DPortal), findsOneWidget);
-      expect(find.byType(FlipCard3D), findsOneWidget);
     });
   });
 }

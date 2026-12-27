@@ -26,14 +26,12 @@ import '../widgets/profile/profile_equipment_section.dart';
 import '../widgets/profile/profile_zones_section.dart';
 import 'profile/device_signal_command_screen.dart';
 import 'profile/recovery_center_screen.dart';
-import 'profile/sensor_unlock_hub_screen.dart';
 import 'profile/settings_screen.dart';
 import 'profile/user_context_screen.dart';
 import 'profile/wellness_detail_screen.dart';
 import '../widgets/social/athlete_qr_sheet.dart';
 import '../widgets/social/athlete_connections_sheet.dart';
 import '../services/social/athlete_connection_service.dart';
-import 'wellness/scientific_labs_screen.dart';
 import 'game_mode/equipment_shop_screen.dart';
 import 'training/training_plan_screen.dart';
 import '../services/training/zone_auto_calibration_service.dart';
@@ -411,31 +409,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 );
                               },
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.sensors_rounded, size: 20),
-                              color: AppTheme.shellText,
-                              style: IconButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                side: BorderSide(
-                                  color: Colors.black.withValues(alpha: 0.06),
-                                ),
-                                shape: const CircleBorder(),
-                              ),
-                              tooltip: 'Telemetry & Data Unlock'.tr(context),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    settings: const RouteSettings(
-                                      name: '/sensor_unlock_hub_screen',
-                                    ),
-                                    builder: (context) => SensorUnlockHubScreen(
-                                      profile: _profile!,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
                           ],
                           IconButton(
                             icon: const Icon(Icons.settings_rounded, size: 20),
@@ -772,41 +745,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               glyph: IconlyGlyph.calendar,
               title: 'Training Plan'.tr(context),
               onTap: _openTrainingPlanner,
-            ),
-            const Divider(
-              height: 1,
-              thickness: 0.5,
-              indent: 52,
-              color: Color(0xFFE5E5EA),
-            ),
-            _buildSettingsRow(
-              glyph: IconlyGlyph.flask,
-              title: 'Diagnostics & Tests'.tr(context),
-              onTap: _openScientificLabs,
-            ),
-            const Divider(
-              height: 1,
-              thickness: 0.5,
-              indent: 52,
-              color: Color(0xFFE5E5EA),
-            ),
-            _buildSettingsRow(
-              glyph: IconlyGlyph.sliders,
-              title: 'Sensors & Telemetry'.tr(context),
-              onTap: () {
-                if (_profile != null) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      settings: const RouteSettings(
-                        name: '/sensor_unlock_hub_screen',
-                      ),
-                      builder: (context) =>
-                          SensorUnlockHubScreen(profile: _profile!),
-                    ),
-                  );
-                }
-              },
             ),
             const Divider(
               height: 1,
@@ -1275,16 +1213,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       MaterialPageRoute(
         settings: const RouteSettings(name: '/settings_screen'),
         builder: (context) => const SettingsScreen(),
-      ),
-    );
-  }
-
-  void _openScientificLabs() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/scientific_labs_screen'),
-        builder: (context) => const ScientificLabsScreen(),
       ),
     );
   }

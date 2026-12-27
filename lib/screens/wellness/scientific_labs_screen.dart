@@ -19,22 +19,9 @@ import '../game_mode/talent_tree_screen.dart';
 import '../../theme/app_theme.dart';
 
 // Individual wellness screen imports
-import 'altitude_acclimatization_screen.dart';
-import 'cgm_glucose_screen.dart';
-import 'circadian_optimizer_screen.dart';
-import 'cognitive_reflex_screen.dart';
-import 'cryo_thermal_recovery_screen.dart';
-import 'digital_wellness_screen.dart';
 import 'gym_anatomy_atlas_screen.dart';
 import 'hrv_breathing_screen.dart';
 import 'hrv_trend_analysis_screen.dart';
-import 'hydration_optimizer_screen.dart';
-import 'leg_stiffness_optimizer_screen.dart';
-import 'metabolic_zones_screen.dart';
-import 'sensor_fusion_screen.dart';
-import 'stroop_test_screen.dart';
-import 'sweat_sodium_screen.dart';
-import 'vo2_max_estimator_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class LabModule {
@@ -223,15 +210,6 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
   List<LabModule> _getModules(BuildContext context) {
     return [
       LabModule(
-        title: 'Altitude Acclimatization',
-        description:
-            'Evaluate oxygen saturation and adaptation to higher altitudes.',
-        icon: Icons.terrain_rounded,
-        accent: const Color(0xFFF59E0B),
-        category: 'physiological',
-        builder: (context) => const AltitudeAcclimatizationScreen(),
-      ),
-      LabModule(
         title: 'Talent RPG Tree',
         description:
             'Unlock unique physiological, metabolic, and mental passive/active traits.',
@@ -239,50 +217,6 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
         accent: const Color(0xFFFFB703),
         category: 'neuro',
         builder: (context) => const TalentTreeScreenLoader(),
-      ),
-      LabModule(
-        title: 'CGM Glucose Dashboard',
-        description:
-            'Continuous Glucose Monitor data, stability scoring, and metabolic response.',
-        icon: Icons.sensors_rounded,
-        accent: const Color(0xFF14B8A6),
-        category: 'biometrics',
-        builder: (context) => const CgmGlucoseScreen(),
-      ),
-      LabModule(
-        title: 'Circadian Optimizer',
-        description:
-            'Optimize sleep-wake cycles based on natural light and biometrics.',
-        icon: Icons.wb_sunny_rounded,
-        accent: const Color(0xFFEAB308),
-        category: 'neuro',
-        builder: (context) => const CircadianOptimizerScreen(),
-      ),
-      LabModule(
-        title: 'Cognitive Reflex Test',
-        description: 'Measure response times and visual processing speed.',
-        icon: Icons.bolt_rounded,
-        accent: const Color(0xFFFFB100),
-        category: 'neuro',
-        builder: (context) => const CognitiveReflexScreen(),
-      ),
-      LabModule(
-        title: 'Cryo & Thermal Recovery',
-        description:
-            'Simulate recovery speed after cold plunges or sauna exposure.',
-        icon: Icons.ac_unit_rounded,
-        accent: const Color(0xFF0EA5E9),
-        category: 'physiological',
-        builder: (context) => const CryoThermalRecoveryScreen(),
-      ),
-      LabModule(
-        title: 'Digital Wellness',
-        description:
-            'Analyze blue-light exposure, screen time, and nervous system strain.',
-        icon: Icons.phonelink_setup_rounded,
-        accent: const Color(0xFF14B8A6),
-        category: 'neuro',
-        builder: (context) => const DigitalWellnessScreen(),
       ),
       LabModule(
         title: 'Gym Anatomy Atlas',
@@ -310,82 +244,6 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
         accent: const Color(0xFFF43F5E),
         category: 'neuro',
         builder: (context) => const HrvTrendAnalysisScreen(),
-      ),
-      LabModule(
-        title: 'Hydration Optimizer',
-        description:
-            'Real-time monitoring of fluid loss and electrolyte balance.',
-        icon: Icons.opacity_rounded,
-        accent: const Color(0xFF3B82F6),
-        category: 'biometrics',
-        builder: (context) => const HydrationOptimizerScreen(),
-      ),
-      LabModule(
-        title: 'Leg Stiffness Optimizer',
-        description:
-            'Calculate reactive strength index and leg spring stiffness.',
-        icon: Icons.vertical_align_bottom_rounded,
-        accent: const Color(0xFFEF4444),
-        category: 'gear',
-        builder: (context) => const LegStiffnessOptimizerScreen(),
-      ),
-      LabModule(
-        title: 'Metabolic Zones Analyzer',
-        description:
-            'Delineate Zone 2 and Zone 5 boundaries to optimize fat oxidation.',
-        icon: Icons.query_stats_rounded,
-        accent: const Color(0xFF10B981),
-        category: 'physiological',
-        builder: (context) => const MetabolicZonesScreen(),
-      ),
-      LabModule(
-        title: 'Sensor Fusion Engine',
-        description:
-            'Unify telemetry feeds from continuous sensors into a single bio-signal.',
-        icon: Icons.leak_add_rounded,
-        accent: const Color(0xFF3B82F6),
-        category: 'biometrics',
-        builder: (context) => const SensorFusionScreen(),
-      ),
-      LabModule(
-        title: 'Stroop Test',
-        description:
-            'Interactive cognitive conflict resolution test under stress.',
-        icon: Icons.g_translate_rounded,
-        accent: const Color(0xFFEF4444),
-        category: 'neuro',
-        builder: (context) => StroopTestScreen(
-          onTestComplete: (score) {
-            Navigator.pop(context);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Test complete! Score: {score}'.trWith({
-                    'score': score,
-                  }, context),
-                ),
-                backgroundColor: const Color(0xFF00E0FF),
-              ),
-            );
-          },
-        ),
-      ),
-      LabModule(
-        title: 'Sweat Sodium Lab',
-        description: 'Model fluid osmolarity and target sodium replenishment.',
-        icon: Icons.opacity_rounded,
-        accent: const Color(0xFFEAB308),
-        category: 'physiological',
-        builder: (context) => const SweatSodiumScreen(),
-      ),
-      LabModule(
-        title: 'VO2 Max Estimator',
-        description:
-            'Estimate maximum volume of oxygen consumed during intense activity.',
-        icon: Icons.speed_rounded,
-        accent: const Color(0xFF00E0FF),
-        category: 'physiological',
-        builder: (context) => const Vo2MaxEstimatorScreen(),
       ),
     ];
   }
@@ -808,23 +666,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                   (label: 'TRÉNINKY', value: '${_sessions.length}'),
                   (label: 'Z2 STROP', value: z2Text),
                 ],
-                actions: [
-                  (
-                    title: 'VO2 Max Odhadce',
-                    icon: Icons.speed_rounded,
-                    builder: (ctx) => const Vo2MaxEstimatorScreen(),
-                  ),
-                  (
-                    title: 'Metabolické Zóny',
-                    icon: Icons.query_stats_rounded,
-                    builder: (ctx) => const MetabolicZonesScreen(),
-                  ),
-                  (
-                    title: 'Aklimatizace na výšku',
-                    icon: Icons.terrain_rounded,
-                    builder: (ctx) => const AltitudeAcclimatizationScreen(),
-                  ),
-                ],
+                actions: const [],
               ),
 
               // Pillar 2: Regenerace & Autonomní NS
@@ -850,11 +692,6 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                     icon: Icons.insights_rounded,
                     builder: (ctx) => const HrvTrendAnalysisScreen(),
                   ),
-                  (
-                    title: 'Cirkadiánní Rytmus',
-                    icon: Icons.bedtime_rounded,
-                    builder: (ctx) => const CircadianOptimizerScreen(),
-                  ),
                 ],
               ),
 
@@ -870,28 +707,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                   (label: 'ZTRÁTA POTU', value: '—'),
                   (label: 'GLYKÉMIE', value: '—'),
                 ],
-                actions: [
-                  (
-                    title: 'Potní Sodíkový Test',
-                    icon: Icons.water_drop_rounded,
-                    builder: (ctx) => const SweatSodiumScreen(),
-                  ),
-                  (
-                    title: 'Optimalizátor Hydratace',
-                    icon: Icons.opacity_rounded,
-                    builder: (ctx) => const HydrationOptimizerScreen(),
-                  ),
-                  (
-                    title: 'CGM Glukóza',
-                    icon: Icons.sensors_rounded,
-                    builder: (ctx) => const CgmGlucoseScreen(),
-                  ),
-                  (
-                    title: 'Kryo & Termo Regenerace',
-                    icon: Icons.ac_unit_rounded,
-                    builder: (ctx) => const CryoThermalRecoveryScreen(),
-                  ),
-                ],
+                actions: const [],
               ),
 
               // Pillar 4: Biomechanika & Svalová dynamika
@@ -914,19 +730,9 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                 ],
                 actions: [
                   (
-                    title: 'Tuhost nohou (Kleg)',
-                    icon: Icons.fitness_center_rounded,
-                    builder: (ctx) => const LegStiffnessOptimizerScreen(),
-                  ),
-                  (
                     title: 'Atlas svalů a posilovny',
                     icon: Icons.accessibility_new_rounded,
                     builder: (ctx) => const GymAnatomyAtlasScreen(),
-                  ),
-                  (
-                    title: 'Senzory a telemetrie',
-                    icon: Icons.leak_add_rounded,
-                    builder: (ctx) => const SensorFusionScreen(),
                   ),
                 ],
               ),

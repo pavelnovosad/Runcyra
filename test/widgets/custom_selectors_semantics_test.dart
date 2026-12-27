@@ -67,7 +67,6 @@ void main() {
       const alreadyWrappedOuter = <String>{
         'lib/screens/training/training_shell.dart',
         'lib/widgets/game_mode/shop/shop_navigation.dart',
-        'lib/widgets/lab/gene_card.dart',
         'lib/widgets/cyra/cyra_focusable_tap.dart',
       };
 

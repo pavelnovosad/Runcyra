@@ -8,7 +8,6 @@ import 'package:athletics_app/screens/profile/help_center_screen.dart';
 import 'package:athletics_app/screens/profile/privacy_policy_screen.dart';
 import 'package:athletics_app/screens/profile/terms_of_service_screen.dart';
 import 'package:athletics_app/screens/social/relay_race_screen.dart';
-import 'package:athletics_app/screens/social/team_roster_screen.dart';
 import 'package:athletics_app/screens/social_hub_screen.dart';
 import 'package:athletics_app/screens/training/workout_comparison_screen.dart';
 import 'package:athletics_app/services/habits/habit_service.dart';
@@ -294,44 +293,6 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-
-  testWidgets('TeamRosterScreen renders cleanly on Clean Apple UI canvas', (
-    tester,
-  ) async {
-    final members = [
-      RosterMember(
-        id: 'm1',
-        name: 'Pavel Novosad',
-        avatar: '🏃',
-        level: 14,
-        role: 'Captain',
-        isRunningLive: false,
-        currentHeartRate: 0,
-        lastActivityTitle: 'Tempo 10K · Stromovka',
-        kudosReceived: 12,
-      ),
-    ];
-    final messages = [
-      ChatMessage(
-        senderName: 'Pavel Novosad',
-        senderRole: 'Captain',
-        senderAvatar: '🏃',
-        messageText: 'Dnes večer dráha v 18:00.',
-        timestamp: DateTime(2026, 4, 10, 14, 0),
-      ),
-    ];
-
-    await tester.pumpWidget(
-      wrapPhoneViewport(
-        TeamRosterScreen(initialMembers: members, initialMessages: messages),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(scaffold.backgroundColor, appleGroupedBg);
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets('RelayRaceScreen renders cleanly on Clean Apple UI canvas', (
     tester,

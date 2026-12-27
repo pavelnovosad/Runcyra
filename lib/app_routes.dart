@@ -10,8 +10,6 @@ import 'screens/game_mode/sponsor_screen.dart';
 import 'screens/game_mode/daily_challenges_screen.dart';
 import 'screens/game_mode/achievements_screen.dart';
 import 'screens/game_mode/meet_lobby_screen.dart';
-import 'screens/wellness/biochemical_lab_screen.dart';
-import 'screens/wellness/special_3d_effects_showcase_screen.dart';
 import 'screens/wellness/gym_anatomy_atlas_screen.dart';
 import 'screens/onboarding/apple_runner_onboarding_screen.dart';
 
@@ -39,8 +37,6 @@ abstract class AppRoutes {
   static const String dailyChallenges = '/game/challenges';
   static const String achievements = '/game/achievements';
   static const String meetLobby = '/game/meet';
-  static const String lab = '/game/lab';
-  static const String special3DEffects = '/wellness/3d-effects';
   static const String gymAnatomy = '/training/anatomy';
   static const String onboarding = '/onboarding';
 
@@ -160,17 +156,6 @@ abstract class AppRoutes {
             : MeetLobbyData.fromBridge(raw);
         return _slide(MeetLobbyScreen(data: data), settings: settings);
 
-      // ── Biochemical lab ───────────────────────────────────────────────────
-      case lab:
-        return _slide(const BiochemicalLabScreen(), settings: settings);
-
-      // ── Special 3D Effects Studio ──────────────────────────────────────────
-      case special3DEffects:
-        return _slide(
-          const Special3DEffectsShowcaseScreen(),
-          settings: settings,
-        );
-
       // ── Gym & Muscle Anatomy ───────────────────────────────────────────────
       case gymAnatomy:
         return _slide(const GymAnatomyAtlasScreen(), settings: settings);
@@ -228,10 +213,6 @@ abstract class AppRoutes {
         return 'Runcyra — Achievements';
       case meetLobby:
         return 'Runcyra — Meet Lobby';
-      case lab:
-        return 'Runcyra — Biochemical Lab';
-      case special3DEffects:
-        return 'Runcyra — 3D Effects Studio';
       case gymAnatomy:
         return 'Runcyra — Gym & Anatomy';
       case onboarding:

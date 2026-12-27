@@ -12,7 +12,6 @@ import 'package:athletics_app/models/user_profile.dart';
 import 'package:athletics_app/services/aws/aws_backup_service.dart';
 import 'package:athletics_app/services/crash_reporting_service.dart';
 import 'package:athletics_app/services/habits/habit_service.dart';
-import 'package:athletics_app/services/map/ai_shoewise_route_planner_service.dart';
 import 'package:athletics_app/services/map/mapy_route_planner_service.dart';
 import 'package:athletics_app/services/map/territory_capture_service.dart';
 import 'package:athletics_app/services/map_service.dart';
@@ -209,188 +208,134 @@ void main() {
     );
   });
 
-  group('Third-party GPS privacy geofences & coordinate quantization (9b986e5a)', () {
-    test(
-      'ElevationDemService strips points inside PrivacyZone and rounds remaining to 3 decimals',
-      () async {
-        await PrivacyGeofenceService.instance.saveZone(
-          PrivacyZone.createDefault(
-            id: 'home-dem',
-            latitude: 50.0800,
-            longitude: 14.4200,
-            radiusMeters: 200.0,
-          ),
-        );
-
-        const service = ElevationDemService();
-        int calls = 0;
-        String? sentLat;
-        String? sentLon;
-        final client = MockClient((request) async {
-          calls++;
-          sentLat = request.url.queryParameters['latitude'];
-          sentLon = request.url.queryParameters['longitude'];
-          return http.Response(
-            jsonEncode(<String, dynamic>{
-              'elevation': <double>[220.0, 240.0],
-            }),
-            200,
+  group(
+    'Third-party GPS privacy geofences & coordinate quantization (9b986e5a)',
+    () {
+      test(
+        'ElevationDemService strips points inside PrivacyZone and rounds remaining to 3 decimals',
+        () async {
+          await PrivacyGeofenceService.instance.saveZone(
+            PrivacyZone.createDefault(
+              id: 'home-dem',
+              latitude: 50.0800,
+              longitude: 14.4200,
+              radiusMeters: 200.0,
+            ),
           );
-        });
 
-        final allPrivate = await service.fetchCorrectedElevation(<LatLng>[
-          LatLng(latitude: 50.08005, longitude: 14.42005),
-          LatLng(latitude: 50.08010, longitude: 14.42010),
-        ], client: client);
-        expect(allPrivate, isNotNull);
-        expect(calls, 0);
-
-        final mixed = await service.fetchCorrectedElevation(<LatLng>[
-          LatLng(latitude: 50.08005, longitude: 14.42005),
-          LatLng(latitude: 50.111234, longitude: 14.511987),
-          LatLng(latitude: 50.122345, longitude: 14.522678),
-        ], client: client);
-        expect(mixed, isNotNull);
-        expect(calls, 1);
-        expect(sentLat, '50.111,50.122');
-        expect(sentLon, '14.512,14.523');
-      },
-    );
-
-    test(
-      'MapyRoutePlannerService suppresses reverseGeocode & elevation calls inside PrivacyZone and rounds outside coords to 3 decimals',
-      () async {
-        await PrivacyGeofenceService.instance.saveZone(
-          PrivacyZone.createDefault(
-            id: 'home-mapy',
-            latitude: 50.0800,
-            longitude: 14.4200,
-            radiusMeters: 200.0,
-          ),
-        );
-
-        int calls = 0;
-        Uri? lastUri;
-        final client = MockClient((request) async {
-          calls++;
-          lastUri = request.url;
-          if (request.url.path == '/v1/rgeocode') {
+          const service = ElevationDemService();
+          int calls = 0;
+          String? sentLat;
+          String? sentLon;
+          final client = MockClient((request) async {
+            calls++;
+            sentLat = request.url.queryParameters['latitude'];
+            sentLon = request.url.queryParameters['longitude'];
             return http.Response(
               jsonEncode(<String, dynamic>{
-                'items': <Map<String, String>>[
-                  <String, String>{
-                    'name': 'Divoká Šárka',
-                    'location': 'Praha 6',
-                  },
+                'elevation': <double>[220.0, 240.0],
+              }),
+              200,
+            );
+          });
+
+          final allPrivate = await service.fetchCorrectedElevation(<LatLng>[
+            LatLng(latitude: 50.08005, longitude: 14.42005),
+            LatLng(latitude: 50.08010, longitude: 14.42010),
+          ], client: client);
+          expect(allPrivate, isNotNull);
+          expect(calls, 0);
+
+          final mixed = await service.fetchCorrectedElevation(<LatLng>[
+            LatLng(latitude: 50.08005, longitude: 14.42005),
+            LatLng(latitude: 50.111234, longitude: 14.511987),
+            LatLng(latitude: 50.122345, longitude: 14.522678),
+          ], client: client);
+          expect(mixed, isNotNull);
+          expect(calls, 1);
+          expect(sentLat, '50.111,50.122');
+          expect(sentLon, '14.512,14.523');
+        },
+      );
+
+      test(
+        'MapyRoutePlannerService suppresses reverseGeocode & elevation calls inside PrivacyZone and rounds outside coords to 3 decimals',
+        () async {
+          await PrivacyGeofenceService.instance.saveZone(
+            PrivacyZone.createDefault(
+              id: 'home-mapy',
+              latitude: 50.0800,
+              longitude: 14.4200,
+              radiusMeters: 200.0,
+            ),
+          );
+
+          int calls = 0;
+          Uri? lastUri;
+          final client = MockClient((request) async {
+            calls++;
+            lastUri = request.url;
+            if (request.url.path == '/v1/rgeocode') {
+              return http.Response(
+                jsonEncode(<String, dynamic>{
+                  'items': <Map<String, String>>[
+                    <String, String>{
+                      'name': 'Divoká Šárka',
+                      'location': 'Praha 6',
+                    },
+                  ],
+                }),
+                200,
+                headers: const <String, String>{
+                  'content-type': 'application/json; charset=utf-8',
+                },
+              );
+            }
+            return http.Response(
+              jsonEncode(<String, dynamic>{
+                'items': <Map<String, num>>[
+                  <String, num>{'elevation': 255},
                 ],
               }),
               200,
-              headers: const <String, String>{
-                'content-type': 'application/json; charset=utf-8',
-              },
             );
-          }
-          return http.Response(
-            jsonEncode(<String, dynamic>{
-              'items': <Map<String, num>>[
-                <String, num>{'elevation': 255},
-              ],
-            }),
-            200,
+          });
+
+          final planner = MapyRoutePlannerService(client: client);
+          final insideLabel = await planner.reverseGeocode(
+            const ll.LatLng(50.08005, 14.42005),
+            apiKey: 'test-mapy-key',
           );
-        });
+          expect(insideLabel, 'Zóna soukromí');
+          expect(calls, 0);
 
-        final planner = MapyRoutePlannerService(client: client);
-        final insideLabel = await planner.reverseGeocode(
-          const ll.LatLng(50.08005, 14.42005),
-          apiKey: 'test-mapy-key',
-        );
-        expect(insideLabel, 'Zóna soukromí');
-        expect(calls, 0);
+          final outsideLabel = await planner.reverseGeocode(
+            const ll.LatLng(50.111234, 14.511987),
+            apiKey: 'test-mapy-key',
+          );
+          expect(outsideLabel, contains('Divoká Šárka'));
+          expect(calls, 1);
+          expect(lastUri!.queryParameters['lat'], '50.111');
+          expect(lastUri!.queryParameters['lon'], '14.512');
 
-        final outsideLabel = await planner.reverseGeocode(
-          const ll.LatLng(50.111234, 14.511987),
-          apiKey: 'test-mapy-key',
-        );
-        expect(outsideLabel, contains('Divoká Šárka'));
-        expect(calls, 1);
-        expect(lastUri!.queryParameters['lat'], '50.111');
-        expect(lastUri!.queryParameters['lon'], '14.512');
+          final insideEle = await planner.fetchMapyElevations(const <ll.LatLng>[
+            ll.LatLng(50.08005, 14.42005),
+          ], apiKey: 'test-mapy-key');
+          expect(insideEle, isNull);
+          expect(calls, 1);
 
-        final insideEle = await planner.fetchMapyElevations(const <ll.LatLng>[
-          ll.LatLng(50.08005, 14.42005),
-        ], apiKey: 'test-mapy-key');
-        expect(insideEle, isNull);
-        expect(calls, 1);
-
-        final outsideEle = await planner.fetchMapyElevations(const <ll.LatLng>[
-          ll.LatLng(50.08005, 14.42005),
-          ll.LatLng(50.133456, 14.533789),
-        ], apiKey: 'test-mapy-key');
-        expect(outsideEle, hasLength(1));
-        expect(calls, 2);
-        expect(lastUri!.queryParameters['positions'], '14.534,50.133');
-      },
-    );
-
-    test(
-      'AiShoewiseRoutePlannerService skips PrivacyZone points and quantizes base coordinate to 2 decimals',
-      () async {
-        await PrivacyGeofenceService.instance.saveZone(
-          PrivacyZone.createDefault(
-            id: 'home-shoe',
-            latitude: 50.0800,
-            longitude: 14.4200,
-            radiusMeters: 200.0,
-          ),
-        );
-
-        final shoe = EquipmentItem(
-          id: 'shoe-1',
-          name: 'Pegasus',
-          category: EquipmentCategory.runningShoes,
-          addedAt: DateTime(2026, 1, 1),
-        );
-        final sessions = <TrainingSession>[
-          TrainingSession(
-            id: 'sess-priv-1',
-            dateTime: DateTime(2026, 12, 10),
-            distance: 8.0,
-            duration: const Duration(minutes: 40),
-            heartRateZone: 2,
-            paceZone: 2,
-            perceivedExertion: 5,
-            route: <LatLng>[
-              LatLng(
-                latitude: 50.08005,
-                longitude: 14.42005,
-              ), // Inside PrivacyZone
-              LatLng(
-                latitude: 50.14491,
-                longitude: 14.52491,
-              ), // Outside -> rounds to 50.14, 14.52
+          final outsideEle = await planner.fetchMapyElevations(
+            const <ll.LatLng>[
+              ll.LatLng(50.08005, 14.42005),
+              ll.LatLng(50.133456, 14.533789),
             ],
-          ),
-        ];
-
-        final route = await AiShoewiseRoutePlannerService.instance.planRoute(
-          selectedShoe: shoe,
-          allEquipment: <EquipmentItem>[shoe],
-          sessions: sessions,
-          targetDistanceKm: 6.0,
-        );
-
-        expect(route.coordinates, isNotEmpty);
-        // Center of loop (~average of points) is quantized to 50.14, 14.52, not 50.08 home
-        final avgLat =
-            route.coordinates.map((c) => c.latitude).reduce((a, b) => a + b) /
-            route.coordinates.length;
-        final avgLng =
-            route.coordinates.map((c) => c.longitude).reduce((a, b) => a + b) /
-            route.coordinates.length;
-        expect(avgLat, closeTo(50.14, 0.005));
-        expect(avgLng, closeTo(14.52, 0.005));
-      },
-    );
-  });
+            apiKey: 'test-mapy-key',
+          );
+          expect(outsideEle, hasLength(1));
+          expect(calls, 2);
+          expect(lastUri!.queryParameters['positions'], '14.534,50.133');
+        },
+      );
+    },
+  );
 }

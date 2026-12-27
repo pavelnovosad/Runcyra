@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:athletics_app/services/analytics/ventilatory_threshold_engine_service.dart';
 import 'package:athletics_app/widgets/analytics/metabolic_threshold_card.dart';
-import 'package:athletics_app/widgets/analytics/threshold_curve_chart.dart';
 import 'package:athletics_app/widgets/analytics/live_fueling_widget.dart';
 
 void main() {
@@ -56,37 +55,6 @@ void main() {
         expect(find.text(testProfile.recommendation), findsOneWidget);
       },
     );
-
-    testWidgets('2. ThresholdCurveChart renders and handles touch scrubbing', (
-      tester,
-    ) async {
-      MetabolicDataPoint? scrubbedPoint;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ThresholdCurveChart(
-              profile: testProfile,
-              height: 300,
-              onScrubUpdate: (pt) {
-                scrubbedPoint = pt;
-              },
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byType(ThresholdCurveChart), findsOneWidget);
-      expect(find.text('Ventilace VE'), findsOneWidget);
-      expect(find.text('Srdeční tep'), findsOneWidget);
-
-      // Simulate dragging/scrubbing across chart
-      final chartFinder = find.byType(CustomPaint).first;
-      await tester.drag(chartFinder, const Offset(60, 0));
-      await tester.pumpAndSettle();
-
-      expect(scrubbedPoint != null, true);
-    });
 
     testWidgets(
       '3. LiveFuelingWidget displays dual-color substrate percentages and rates',

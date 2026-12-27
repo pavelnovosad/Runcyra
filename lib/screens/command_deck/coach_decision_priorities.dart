@@ -453,12 +453,6 @@ class _CoachDecisionPrioritiesState extends State<CoachDecisionPriorities> {
             label: 'Sociální feed',
             icon: Icons.dynamic_feed_rounded,
           ),
-          (route: 'newsroom', label: 'Newsroom', icon: Icons.article_rounded),
-          (
-            route: 'newsWatchlist',
-            label: 'Watchlist zpráv',
-            icon: Icons.bookmarks_rounded,
-          ),
           (route: 'conquestMap', label: 'Mapa dobytí', icon: Icons.map_rounded),
           (
             route: 'creatorMode',

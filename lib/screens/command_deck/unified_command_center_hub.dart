@@ -7,8 +7,8 @@ import '../../services/haptic_service.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Professional Minimalist Unified Command Center Hub.
-/// Maps and organizes all 114+ diagnostic modules and controllers
-/// into 6 clean, structured Apple-style hubs with category filtering.
+/// Organizes active v1 diagnostic modules and controllers
+/// into clean, structured Apple-style hubs with category filtering.
 class UnifiedCommandCenterHub extends StatefulWidget {
   final List<AppScreenItem> allCards;
   final List<String> pinnedCardIds;
@@ -47,15 +47,81 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
     }
   }
 
-  static const List<({String label, int count, Color color})> _categoryTabs = [
-    (label: 'Všechny moduly', count: 114, color: Color(0xFF1C1C1E)),
-    (label: 'Trénink & Výkon', count: 13, color: Color(0xFFFF9F0A)),
-    (label: 'Výživa & Metabolismus', count: 10, color: Color(0xFF30D158)),
-    (label: 'Zdraví & Labs', count: 13, color: Color(0xFF0A84FF)),
-    (label: 'Hra & Kariéra', count: 17, color: Color(0xFFFFD60A)),
-    (label: 'Komunita & Zprávy', count: 8, color: Color(0xFF5856D6)),
-    (label: 'Autopilot OS', count: 53, color: Color(0xFF30B0C7)),
-  ];
+  List<({String label, int count, Color color})> get _categoryTabs {
+    final total = widget.allCards.length;
+    return [
+      (label: 'Všechny moduly', count: total, color: const Color(0xFF1C1C1E)),
+      (
+        label: 'Trénink & Výkon',
+        count: _countIn(const [
+          '_openTrainingPlan',
+          '_openRecordActivity',
+          '_openManualLog',
+          '_openTrainingCalendar',
+          '_openZoneCalibration',
+          '_openChronicLoad',
+          '_openCardioDrift',
+          '_openSupercompensationTaper',
+          '_openRacePredictor',
+          '_openMapyRoutePlanner',
+        ]),
+        color: const Color(0xFFFF9F0A),
+      ),
+      (
+        label: 'Výživa & Metabolismus',
+        count: _countIn(const [
+          '_openNutritionAutopilot',
+          '_openFoodLog',
+          '_openRecipeHub',
+          '_openCustomFood',
+          '_openRecipeBuilder',
+          '_openBarcodeScanner',
+          '_openNutritionRecommendation',
+          '_openNutritionTips',
+        ]),
+        color: const Color(0xFF30D158),
+      ),
+      (
+        label: 'Zdraví & Wellness',
+        count: _countIn(const [
+          '_openWellnessDetail',
+          '_openGymAnatomyAtlas',
+          '_openSignals',
+        ]),
+        color: const Color(0xFF0A84FF),
+      ),
+      (
+        label: 'Hra & Kariéra',
+        count: _countIn(const [
+          '_openGameWorld',
+          '_openCareerHub',
+          '_openGameShop',
+          '_openSponsorScreen',
+          '_openSeasonCalendar',
+          '_openP2PWagerDuels',
+          '_openEkgGuildRaid',
+          '_openAiShadowDuel',
+          '_openGuildFortress',
+          '_openChallenges',
+          '_openTalentTree',
+          '_openGameTraining',
+          '_openPhysioRehab',
+          '_openRhythmRunner',
+          '_openGameStats',
+          '_openAchievementsScreen',
+        ]),
+        color: const Color(0xFFFFD60A),
+      ),
+      (
+        label: 'Sdílení',
+        count: _countIn(const ['_openWeeklyAuraShare']),
+        color: const Color(0xFF5856D6),
+      ),
+    ];
+  }
+
+  int _countIn(List<String> ids) =>
+      ids.where((id) => _cardMap.containsKey(id)).length;
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +399,7 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
             index: 3,
             title: 'Hra, Kariéra & Virtuální svět',
             subtitle: '3D kampus, kariéra, P2P duely, cechovní raidy, výzvy',
-            itemCount: 17,
+            itemCount: 16,
             icon: Icons.sports_esports_rounded,
             accent: const Color(0xFFFFD60A),
             builder: (context) => Column(
@@ -348,7 +414,6 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
                 _buildSubGroup('P2P Duely & Cechovní aréna', [
                   _buildHubCardById('_openP2PWagerDuels'),
                   _buildHubCardById('_openEkgGuildRaid'),
-                  _buildHubCardById('_openArDistrictConquest'),
                   _buildHubCardById('_openAiShadowDuel'),
                   _buildHubCardById('_openGuildFortress'),
                 ]),

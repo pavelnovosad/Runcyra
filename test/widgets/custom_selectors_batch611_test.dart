@@ -107,11 +107,6 @@ void main() {
           'checked: isSelected',
           'inMutuallyExclusiveGroup: true',
         ],
-        'lib/screens/map/shoewise_route_planner_screen.dart': [
-          'SemanticsRole.radioGroup',
-          'checked: isSelected',
-          'inMutuallyExclusiveGroup: true',
-        ],
         'lib/screens/training/training_plan_screen.dart': [
           'SemanticsRole.tabBar',
           'SemanticsRole.tab',

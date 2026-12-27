@@ -11,7 +11,6 @@ void main() {
       'lib/screens/profile/challenge_control_center_screen.dart',
       'lib/screens/profile/client_plan_export_screen.dart',
       'lib/screens/profile/coach_weekly_orchestration_screen.dart',
-      'lib/screens/profile/community_command_center_screen.dart',
       'lib/screens/profile/cycle_command_center_screen.dart',
       'lib/screens/profile/day_planner_command_screen.dart',
       'lib/screens/profile/device_signal_command_screen.dart',

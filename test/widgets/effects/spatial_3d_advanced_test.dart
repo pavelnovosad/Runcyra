@@ -8,7 +8,6 @@ import 'package:athletics_app/screens/game_mode/meet_lobby_screen.dart';
 import 'package:athletics_app/screens/game_mode/shoe_lab_screen.dart';
 import 'package:athletics_app/screens/game_mode/training_screen.dart';
 import 'package:athletics_app/screens/training/cardio_drift_screen.dart';
-import 'package:athletics_app/screens/wellness/special_3d_effects_showcase_screen.dart';
 import 'package:athletics_app/widgets/effects/effects.dart';
 import 'package:athletics_app/widgets/rankings/race_result_dialog.dart';
 import 'package:athletics_app/widgets/today/today_activity_card.dart';
@@ -263,126 +262,6 @@ void main() {
 
       expect(find.byType(Spatial3DExplodedShoe), findsOneWidget);
     });
-  });
-
-  group('Special3DEffectsShowcaseScreen New Tabs Tests', () {
-    testWidgets(
-      'navigates to 3D Foot Strike, Trophy Room, and Elevation tabs',
-      (tester) async {
-        tester.view.physicalSize = const Size(1200, 1000);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
-
-        await tester.pumpWidget(
-          const MaterialApp(home: Special3DEffectsShowcaseScreen()),
-        );
-
-        // 1. Switch to 3D Foot Strike tab
-        final footStrikeTab = find.text('3D Foot Strike');
-        await tester.ensureVisible(footStrikeTab);
-        await tester.tap(footStrikeTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DFootStrikeMap), findsOneWidget);
-
-        // 2. Switch to 3D Trophy Room tab
-        final trophyTab = find.text('3D Trophy Room');
-        await tester.ensureVisible(trophyTab);
-        await tester.tap(trophyTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DTrophyShowcase), findsOneWidget);
-
-        // 3. Switch to 3D Elevation tab
-        final elevTab = find.text('3D Elevation');
-        await tester.ensureVisible(elevTab);
-        await tester.tap(elevTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DElevationRibbon), findsOneWidget);
-
-        // 4. Switch to 3D Muscle Anatomy tab
-        final muscleTab = find.text('3D Muscle Anatomy');
-        await tester.ensureVisible(muscleTab);
-        await tester.tap(muscleTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DMuscleAnatomy), findsOneWidget);
-
-        // 5. Switch to 3D Slipstream tab
-        final slipstreamTab = find.text('3D Slipstream');
-        await tester.ensureVisible(slipstreamTab);
-        await tester.tap(slipstreamTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DSlipstreamTunnel), findsOneWidget);
-
-        // 6. Switch to 3D Start Blocks tab
-        final blocksTab = find.text('3D Start Blocks');
-        await tester.ensureVisible(blocksTab);
-        await tester.tap(blocksTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DStartBlockRig), findsOneWidget);
-
-        // 7. Switch to 3D Stadium Track tab
-        final trackTab = find.text('3D Stadium Track');
-        await tester.ensureVisible(trackTab);
-        await tester.tap(trackTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DStadiumTrack), findsOneWidget);
-
-        // 8. Switch to 3D Cardio Matrix tab
-        final cardioTab = find.text('3D Cardio Matrix');
-        await tester.ensureVisible(cardioTab);
-        await tester.tap(cardioTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DCardioMatrix), findsOneWidget);
-
-        // 9. Switch to 3D Exploded Shoe tab
-        final shoeTab = find.text('3D Exploded Shoe');
-        await tester.ensureVisible(shoeTab);
-        await tester.tap(shoeTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DExplodedShoe), findsOneWidget);
-
-        // 10. Switch to 3D Jump Arc tab
-        final jumpTab = find.text('3D Jump Arc');
-        await tester.ensureVisible(jumpTab);
-        await tester.tap(jumpTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DJumpTrajectory), findsOneWidget);
-
-        // 11. Switch to 3D Implement Aero tab
-        final aeroTab = find.text('3D Implement Aero');
-        await tester.ensureVisible(aeroTab);
-        await tester.tap(aeroTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DJavelinAero), findsOneWidget);
-
-        // 12. Switch to 3D Hurdle Trajectory tab
-        final hurdleTab = find.text('3D Hurdle Trajectory');
-        await tester.ensureVisible(hurdleTab);
-        await tester.tap(hurdleTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DHurdleKinematics), findsOneWidget);
-
-        // 13. Switch to 3D Relay Handover tab
-        final relayTab = find.text('3D Relay Handover');
-        await tester.ensureVisible(relayTab);
-        await tester.tap(relayTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DRelayExchange), findsOneWidget);
-
-        // 14. Switch to 3D Pole Vault Dynamics tab
-        final pvTab = find.text('3D Pole Vault Dynamics');
-        await tester.ensureVisible(pvTab);
-        await tester.tap(pvTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DPoleVaultMechanics), findsOneWidget);
-
-        // 15. Switch to 3D Discus Vortex tab
-        final discusTab = find.text('3D Discus Vortex');
-        await tester.ensureVisible(discusTab);
-        await tester.tap(discusTab);
-        await tester.pump(const Duration(milliseconds: 150));
-        expect(find.byType(Spatial3DDiscusThrowVortex), findsOneWidget);
-      },
-    );
   });
 
   group('Spatial3DMuscleAnatomy Tests', () {

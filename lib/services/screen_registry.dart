@@ -4,8 +4,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/challenge_hub_models.dart';
 import '../models/game_leaderboard.dart';
 import '../models/game_mode_athlete.dart';
@@ -30,9 +28,6 @@ import '../screens/game_mode/stats_screen.dart';
 import '../screens/game_mode/talent_tree_screen.dart';
 import '../screens/game_mode/training_screen.dart';
 import '../screens/map/mapy_route_planner_screen.dart';
-import '../screens/map/shoewise_route_planner_screen.dart';
-import '../screens/news/news_screen.dart';
-import '../screens/news/news_watchlist_screen.dart';
 import '../screens/nutrition/add_food_screen.dart';
 import '../screens/nutrition/barcode_scanner_screen.dart';
 import '../screens/nutrition/custom_food_screen.dart';
@@ -42,57 +37,27 @@ import '../screens/nutrition/nutrition_tips_screen.dart';
 import '../screens/nutrition/recipe_builder_screen.dart';
 import '../screens/nutrition/recipe_hub_screen.dart';
 import '../screens/nutrition/recommendation_screen.dart';
-import '../screens/profile/adaptive_alert_command_screen.dart';
-import '../screens/profile/adaptive_alert_routing_command_screen.dart';
-import '../screens/profile/adaptive_setup_command_screen.dart';
 import '../screens/profile/challenge_control_center_screen.dart';
-import '../screens/profile/client_plan_export_screen.dart';
-import '../screens/profile/coach_weekly_orchestration_screen.dart';
-import '../screens/profile/community_command_center_screen.dart';
-import '../screens/profile/day_planner_command_screen.dart';
 import '../screens/profile/device_signal_command_screen.dart';
-import '../screens/profile/health_records_vault_screen.dart';
-import '../screens/profile/plan_acknowledgment_command_screen.dart';
-import '../screens/profile/protocol_command_center_screen.dart';
-import '../screens/profile/resource_vault_command_screen.dart';
 import '../screens/profile/review_inbox_command_screen.dart';
-import '../screens/profile/sleep_command_center_screen.dart';
-import '../screens/profile/weekly_autopilot_command_screen.dart';
-import '../screens/profile/weekly_operating_system_screen.dart';
 import '../screens/profile/wellness_detail_screen.dart';
-import '../screens/social/activity_story_overlay_screen.dart';
-import '../screens/social/combined_events_screen.dart';
-import '../screens/social/feed_screen.dart';
-import '../screens/social/relay_race_screen.dart';
 import '../screens/social/weekly_aura_share_screen.dart';
 import '../screens/social_hub_screen.dart';
 import '../screens/training/activity_recording_screen.dart';
 import '../screens/training/add_edit_training_session_screen.dart';
-import '../screens/training/ai_autopilot_screen.dart';
 import '../screens/training/cardio_drift_screen.dart';
 import '../screens/training/chronic_load_screen.dart';
-import '../screens/training/interactive_pacing_screen.dart';
 import '../screens/training/race_predictor_screen.dart';
 import '../screens/training/supercompensation_taper_screen.dart';
 import '../screens/training/training_calendar_screen.dart';
 import '../screens/training/training_plan_screen.dart';
 import '../screens/training/zone_calibration_screen.dart';
 import '../screens/unity_world_screen.dart';
-import '../screens/wellness/altitude_acclimatization_screen.dart';
-import '../screens/wellness/cgm_glucose_screen.dart';
 import '../screens/wellness/gym_anatomy_atlas_screen.dart';
-import '../screens/wellness/hrv_trend_analysis_screen.dart';
-import '../screens/wellness/hydration_optimizer_screen.dart';
-import '../screens/wellness/lactate_cortisol_screen.dart';
-import '../screens/wellness/metabolic_zones_screen.dart';
-import '../screens/wellness/muscle_oxygen_simulator_screen.dart';
-import '../screens/wellness/scientific_labs_screen.dart';
-import '../screens/wellness/sweat_sodium_screen.dart';
 import '../screens/widget_studio_screen.dart';
 import '../services/challenges/challenge_hub_service.dart';
 import '../services/game_leaderboard_service.dart';
 import '../services/game_mode_service.dart';
-import '../services/news_service.dart';
 import '../services/setup/athlete_identity_service.dart';
 import '../services/social/social_engagement_service.dart';
 import '../services/streak_service.dart';
@@ -100,7 +65,6 @@ import '../services/training/training_service.dart';
 import '../services/training/vo2max_estimation_service.dart';
 import '../services/wellness/wellness_functional_age_service.dart';
 import '../services/wellness/wellness_service.dart';
-import '../utils/safe_url_launcher.dart';
 
 class AppScreenItem {
   final String title;
@@ -177,15 +141,6 @@ List<AppScreenItem> getAppScreens() => [
     onTapName: '_openZoneCalibration',
   ),
   AppScreenItem(
-    title: 'AI Autopilot zátěže',
-    subtitle: 'Nastavení autopilotu a doporučení',
-    icon: Icons.psychology_rounded,
-    accent: const Color(0xFFFFB300),
-    builder: (context, _) => const AiAutopilotScreen(),
-    searchTags: ['decision', 'revalidace', 'autopilot', 'rozhodnutí'],
-    onTapName: '_openAiAutopilot',
-  ),
-  AppScreenItem(
     title: 'Chronická zátěž & TSB',
     subtitle: 'Kondice, únava a tréninkový stres',
     icon: Icons.insights_rounded,
@@ -220,33 +175,6 @@ List<AppScreenItem> getAppScreens() => [
     builder: (context, _) => const RacePredictorScreen(),
     searchTags: [],
     onTapName: '_openRacePredictor',
-  ),
-  AppScreenItem(
-    title: 'Výšková aklimatizace',
-    subtitle: 'Simulátor EPO stimulace a hypoxie',
-    icon: Icons.terrain_rounded,
-    accent: const Color(0xFF00C8FF),
-    builder: (context, _) => const AltitudeAcclimatizationScreen(),
-    searchTags: [],
-    onTapName: '_openAltitudeAcclimatization',
-  ),
-  AppScreenItem(
-    title: 'Výškový pacing (GAP)',
-    subtitle: 'Simulátor tempa podle sklonu kopce',
-    icon: Icons.trending_up_rounded,
-    accent: const Color(0xFF00C8FF),
-    builder: (context, _) => const InteractivePacingScreen(),
-    searchTags: [],
-    onTapName: '_openInteractivePacing',
-  ),
-  AppScreenItem(
-    title: 'Plánovač tras Shoewise',
-    subtitle: 'AI plánování tras na základě obuvi',
-    icon: Icons.map_rounded,
-    accent: const Color(0xFF00C8FF),
-    builder: (context, profile) => ShoewiseRoutePlannerLoader(profile: profile),
-    searchTags: ['plán', 'plan', 'training', 'trénink'],
-    onTapName: '_openShoewiseRoutePlanner',
   ),
   AppScreenItem(
     title: 'Plánování trasy (Mapy.cz)',
@@ -363,32 +291,6 @@ List<AppScreenItem> getAppScreens() => [
     onTapName: '_openBarcodeScanner',
   ),
   AppScreenItem(
-    title: 'Monitoring glukózy (CGM)',
-    subtitle: 'Sledování hladiny glukózy a glykogenu',
-    icon: Icons.sensors_rounded,
-    accent: const Color(0xFFFF3D00),
-    builder: (context, _) => const CgmGlucoseScreen(),
-    searchTags: [
-      'jídlo',
-      'kalorie',
-      'makra',
-      'cgm',
-      'výživa',
-      'nutrition',
-      'glukóza',
-    ],
-    onTapName: '_openCgmGlucose',
-  ),
-  AppScreenItem(
-    title: 'Optimalizace hydratace',
-    subtitle: 'Ztráta tekutin a doplňování sodíku',
-    icon: Icons.opacity_rounded,
-    accent: const Color(0xFFFF3D00),
-    builder: (context, _) => const HydrationOptimizerScreen(),
-    searchTags: [],
-    onTapName: '_openHydrationOptimizer',
-  ),
-  AppScreenItem(
     title: 'Doporučení příjmu',
     subtitle: 'AI doporučená denní makra a kalorie',
     icon: Icons.analytics_rounded,
@@ -415,33 +317,6 @@ List<AppScreenItem> getAppScreens() => [
     onTapName: '_openNutritionTips',
   ),
   AppScreenItem(
-    title: 'Scientific Labs Hub',
-    subtitle: 'Všech 53 pokročilých biologických simulací',
-    icon: Icons.science_rounded,
-    accent: const Color(0xFF00E0FF),
-    builder: (context, _) => const ScientificLabsScreen(),
-    searchTags: [],
-    onTapName: '_openScientificLabs',
-  ),
-  AppScreenItem(
-    title: 'Spánkový autopilot',
-    subtitle: 'Cirkadiánní křivka a spánkové nastavení',
-    icon: Icons.nights_stay_rounded,
-    accent: const Color(0xFFBD00FF),
-    builder: (context, _) => const SleepCommandCenterScreen(),
-    searchTags: ['decision', 'revalidace', 'autopilot', 'rozhodnutí'],
-    onTapName: '_openSleep',
-  ),
-  AppScreenItem(
-    title: 'Spánkový HRV Spektrogram',
-    subtitle: 'Analýza spektrální balance LF/HF a RMSSD',
-    icon: Icons.graphic_eq_rounded,
-    accent: const Color(0xFFBD00FF),
-    builder: (context, _) => const HrvTrendAnalysisScreen(),
-    searchTags: [],
-    onTapName: '_openHrvTrendAnalysis',
-  ),
-  AppScreenItem(
     title: 'Wellness přehled',
     subtitle: 'Stav těla, únava, kognitivní testy',
     icon: Icons.health_and_safety_rounded,
@@ -466,66 +341,6 @@ List<AppScreenItem> getAppScreens() => [
       'atp',
     ],
     onTapName: '_openGymAnatomyAtlas',
-  ),
-  AppScreenItem(
-    title: 'Monitor laktátu & stresu',
-    subtitle: 'Analýza laktátu a kortizolu ze slin',
-    icon: Icons.bloodtype_rounded,
-    accent: const Color(0xFF00FF66),
-    builder: (context, _) => const LactateCortisolScreen(),
-    searchTags: [
-      'simulace',
-      'stres',
-      'sodium',
-      'svaly',
-      'labs',
-      'biometrika',
-      'atp',
-    ],
-    onTapName: '_openLactateCortisol',
-  ),
-  AppScreenItem(
-    title: 'Svalová oxygenace & SmO2',
-    subtitle: 'Simulace svalového kyslíku a saturace',
-    icon: Icons.query_stats_rounded,
-    accent: const Color(0xFF00FF66),
-    builder: (context, _) => const MuscleOxygenSimulatorScreen(),
-    searchTags: [
-      'simulace',
-      'stres',
-      'sodium',
-      'svaly',
-      'labs',
-      'biometrika',
-      'atp',
-    ],
-    onTapName: '_openMuscleOxygenSimulator',
-  ),
-  AppScreenItem(
-    title: 'Metabolické zóny',
-    subtitle: 'Prahové zóny tuky/cukry a aerobní vazba',
-    icon: Icons.donut_large_rounded,
-    accent: const Color(0xFF00FF66),
-    builder: (context, _) => const MetabolicZonesScreen(),
-    searchTags: [],
-    onTapName: '_openMetabolicZones',
-  ),
-  AppScreenItem(
-    title: 'Úbytek sodíku',
-    subtitle: 'Ztráta sodíku a osmolalita tekutin v horku',
-    icon: Icons.waves_rounded,
-    accent: const Color(0xFF00FF66),
-    builder: (context, _) => const SweatSodiumScreen(),
-    searchTags: [
-      'simulace',
-      'stres',
-      'sodium',
-      'svaly',
-      'labs',
-      'biometrika',
-      'atp',
-    ],
-    onTapName: '_openSweatSodium',
   ),
   AppScreenItem(
     title: '3D Kampus',
@@ -686,40 +501,6 @@ List<AppScreenItem> getAppScreens() => [
     onTapName: '_openAchievementsScreen',
   ),
   AppScreenItem(
-    title: 'Sociální feed',
-    subtitle: 'Příspěvky a aktivity přátel z komunity',
-    icon: Icons.rss_feed_rounded,
-    accent: const Color(0xFFBD00FF),
-    builder: (context, _) => const FeedScreen(currentUserId: 'me'),
-    searchTags: ['social', 'komunita', 'přátelé', 'aura'],
-    onTapName: '_openSocialFeed',
-  ),
-  AppScreenItem(
-    title: 'Komunitní centrum',
-    subtitle: 'Správa přátel a klanové zprávy',
-    icon: Icons.forum_rounded,
-    accent: const Color(0xFFBD00FF),
-    builder: (context, profile) => CommunityCommandCenterScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-      onOpenReviewInbox: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: '/review_inbox_command_screen'),
-            builder: (context) => ReviewInboxCommandScreen(
-              profile:
-                  profile ??
-                  UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-            ),
-          ),
-        );
-      },
-    ),
-    searchTags: ['social', 'komunita', 'přátelé', 'aura'],
-    onTapName: '_openCommunity',
-  ),
-  AppScreenItem(
     title: 'Týdenní Bio-Aura',
     subtitle: 'Wrapped vizualizace a sdílení aury',
     icon: Icons.star_rounded,
@@ -727,67 +508,6 @@ List<AppScreenItem> getAppScreens() => [
     builder: (context, _) => const WeeklyAuraShareScreen(),
     searchTags: ['social', 'komunita', 'přátelé', 'aura'],
     onTapName: '_openWeeklyAuraShare',
-  ),
-  AppScreenItem(
-    title: 'Story Creator',
-    subtitle: 'Export běžeckých fotokaret pro Instagram',
-    icon: Icons.photo_album_rounded,
-    accent: const Color(0xFFBD00FF),
-    builder: (context, _) => const ActivityStoryOverlayScreen(),
-    searchTags: [],
-    onTapName: '_openActivityStoryOverlay',
-  ),
-  AppScreenItem(
-    title: 'Sociální rozcestník',
-    subtitle: 'Cechovní žebříčky a výzvy',
-    icon: Icons.groups_rounded,
-    accent: const Color(0xFFBD00FF),
-    builder: (context, profile) => SocialHubScreenLoader(profile: profile),
-    searchTags: ['social', 'komunita', 'přátelé', 'aura'],
-    onTapName: '_openSocialHub',
-  ),
-  AppScreenItem(
-    title: 'Štafeta 4x100m',
-    subtitle: 'Minihra s předáváním kolíku',
-    icon: Icons.groups_rounded,
-    accent: const Color(0xFFBD00FF),
-    builder: (context, _) => const RelayRaceScreen(),
-    searchTags: ['social', 'štafeta', 'závod', 'relay', 'race'],
-    onTapName: '_openRelayRace',
-  ),
-  AppScreenItem(
-    title: 'Víceboje (Desetiboj / Sedmiboj)',
-    subtitle: 'Vícebojařské soutěže v deseti či sedmi disciplínách',
-    icon: Icons.emoji_events_rounded,
-    accent: const Color(0xFFFF9E00),
-    builder: (context, _) => const CombinedEventsScreenLoader(),
-    searchTags: [
-      'social',
-      'víceboj',
-      'desetiboj',
-      'sedmiboj',
-      'decathlon',
-      'heptathlon',
-    ],
-    onTapName: '_openCombinedEvents',
-  ),
-  AppScreenItem(
-    title: 'Newsroom',
-    subtitle: 'Nejnovější články z atletického světa',
-    icon: Icons.newspaper_rounded,
-    accent: const Color(0xFF00C8FF),
-    builder: (context, _) => const NewsScreen(),
-    searchTags: [],
-    onTapName: '_openNewsroom',
-  ),
-  AppScreenItem(
-    title: 'Watchlist zpráv',
-    subtitle: 'Uložené články pro pozdější přečtení',
-    icon: Icons.bookmark_rounded,
-    accent: const Color(0xFF00C8FF),
-    builder: (context, _) => const NewsWatchlistScreenLoader(),
-    searchTags: [],
-    onTapName: '_openNewsWatchlist',
   ),
   AppScreenItem(
     title: 'Device Signals',
@@ -798,215 +518,11 @@ List<AppScreenItem> getAppScreens() => [
     searchTags: [],
     onTapName: '_openSignals',
   ),
-  AppScreenItem(
-    title: 'Health Records Vault',
-    subtitle: 'Laboratorní testy a krevní obrazy',
-    icon: Icons.folder_shared_rounded,
-    accent: const Color(0xFFFF2A85),
-    builder: (context, profile) => HealthRecordsVaultScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openHealthRecords',
-  ),
-  AppScreenItem(
-    title: 'Protocols OS',
-    subtitle: 'AI definované operační protokoly',
-    icon: Icons.integration_instructions_rounded,
-    accent: const Color(0xFFFF5E00),
-    builder: (context, profile) => ProtocolCommandCenterScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openProtocols',
-  ),
-  AppScreenItem(
-    title: 'Weekly Operating System',
-    subtitle: 'Celotýdenní analýza a makro plány',
-    icon: Icons.settings_system_daydream_rounded,
-    accent: const Color(0xFF5AC8FA),
-    builder: (context, profile) => WeeklyOperatingSystemScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openWeeklyOs',
-  ),
-  AppScreenItem(
-    title: 'Weekly Autopilot',
-    subtitle: 'Týdenní automatické plánování fází',
-    icon: Icons.autorenew_rounded,
-    accent: const Color(0xFF5AC8FA),
-    builder: (context, profile) => WeeklyAutopilotCommandScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: ['decision', 'revalidace', 'autopilot', 'rozhodnutí'],
-    onTapName: '_openWeeklyAutopilot',
-  ),
-  AppScreenItem(
-    title: 'Day Planner',
-    subtitle: 'Denní plán aktivit a timing jídla',
-    icon: Icons.today_rounded,
-    accent: const Color(0xFF5AC8FA),
-    builder: (context, profile) => DayPlannerCommandScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: ['plán', 'plan', 'training', 'trénink'],
-    onTapName: '_openDayPlanner',
-  ),
-  AppScreenItem(
-    title: 'Client Plan Export',
-    subtitle: 'Generování reportů pro trenéra',
-    icon: Icons.file_upload_rounded,
-    accent: const Color(0xFF5AC8FA),
-    builder: (context, profile) => ClientPlanExportScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: ['plán', 'plan', 'training', 'trénink'],
-    onTapName: '_openClientPlanExport',
-  ),
-  AppScreenItem(
-    title: 'Coach Week',
-    subtitle: 'Orchestrace zpětné vazby za uplynulý týden',
-    icon: Icons.manage_accounts_rounded,
-    accent: const Color(0xFF5AC8FA),
-    builder: (context, profile) => CoachWeeklyOrchestrationScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openCoachWeek',
-  ),
-  AppScreenItem(
-    title: 'Review Inbox',
-    subtitle: 'Schvalování sporných rozhodnutí',
-    icon: Icons.move_to_inbox_rounded,
-    accent: const Color(0xFFFFB300),
-    builder: (context, profile) => ReviewInboxCommandScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openReviewInbox',
-  ),
-  AppScreenItem(
-    title: 'Plan Loop Confirmation',
-    subtitle: 'Schválení a uzavření změn plánu',
-    icon: Icons.loop_rounded,
-    accent: const Color(0xFF00FF99),
-    builder: (context, profile) => PlanAcknowledgmentCommandScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: ['plán', 'plan', 'training', 'trénink'],
-    onTapName: '_openPlanLoop',
-  ),
-  AppScreenItem(
-    title: 'Alert Routing',
-    subtitle: 'Nastavení kanálů pro alarmy',
-    icon: Icons.forward_to_inbox_rounded,
-    accent: const Color(0xFF00FF99),
-    builder: (context, profile) => AdaptiveAlertRoutingCommandScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openAlertRouting',
-  ),
-  AppScreenItem(
-    title: 'Adaptive Alerts',
-    subtitle: 'Správa výstrah CNS a spánkových deficitů',
-    icon: Icons.notification_important_rounded,
-    accent: const Color(0xFF00FF99),
-    builder: (context, profile) => AdaptiveAlertCommandScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openAdaptiveAlerts',
-  ),
-  AppScreenItem(
-    title: 'Setup Command',
-    subtitle: 'Základní kalibrace adaptivního systému',
-    icon: Icons.tune_rounded,
-    accent: const Color(0xFF00FF99),
-    builder: (context, profile) => AdaptiveSetupCommandScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openSetup',
-  ),
-  AppScreenItem(
-    title: 'Resource Vault',
-    subtitle: 'Knihovna výukových materiálů a rad',
-    icon: Icons.library_books_rounded,
-    accent: const Color(0xFF00FF99),
-    builder: (context, profile) => ResourceVaultCommandScreen(
-      profile:
-          profile ?? UserProfile(name: 'Athlete', createdAt: DateTime.now()),
-    ),
-    searchTags: [],
-    onTapName: '_openResources',
-  ),
 ];
 
 // ==========================================
 // ASYNCHRONOUS WRAPPER LOADERS FOR COMPLEX SCREENS
 // ==========================================
-
-class ShoewiseRoutePlannerLoader extends StatefulWidget {
-  final UserProfile? profile;
-  const ShoewiseRoutePlannerLoader({super.key, this.profile});
-
-  @override
-  State<ShoewiseRoutePlannerLoader> createState() =>
-      _ShoewiseRoutePlannerLoaderState();
-}
-
-class _ShoewiseRoutePlannerLoaderState
-    extends State<ShoewiseRoutePlannerLoader> {
-  bool _loading = true;
-  late UserProfile _profile;
-  List<TrainingSession> _sessions = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    _profile = widget.profile ?? await UserProfileService().getProfile();
-    _sessions = await TrainingService().getAllTrainingSessions();
-    if (mounted) {
-      setState(() {
-        _loading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) {
-      return Scaffold(
-        backgroundColor: const Color(0xFFF2F2F7),
-        body: Center(
-          child: Semantics(
-            liveRegion: true,
-            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
-          ),
-        ),
-      );
-    }
-    return ShoewiseRoutePlannerScreen(profile: _profile, sessions: _sessions);
-  }
-}
 
 class WellnessDetailLoader extends StatefulWidget {
   final UserProfile? profile;
@@ -1839,24 +1355,8 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            settings: const RouteSettings(
-              name: '/community_command_center_screen',
-            ),
-            builder: (context) => CommunityCommandCenterScreen(
-              profile: _profile,
-              onOpenReviewInbox: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    settings: const RouteSettings(
-                      name: '/review_inbox_command_screen',
-                    ),
-                    builder: (context) =>
-                        ReviewInboxCommandScreen(profile: _profile),
-                  ),
-                );
-              },
-            ),
+            settings: const RouteSettings(name: '/review_inbox_command_screen'),
+            builder: (context) => ReviewInboxCommandScreen(profile: _profile),
           ),
         );
       },
@@ -1881,112 +1381,6 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
           ),
         );
       },
-    );
-  }
-}
-
-class NewsWatchlistScreenLoader extends StatefulWidget {
-  const NewsWatchlistScreenLoader({super.key});
-
-  @override
-  State<NewsWatchlistScreenLoader> createState() =>
-      _NewsWatchlistScreenLoaderState();
-}
-
-class _NewsWatchlistScreenLoaderState extends State<NewsWatchlistScreenLoader> {
-  bool _loading = true;
-  List<NewsArticle> _savedArticles = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedLinks = Set<String>.from(
-      prefs.getStringList('news_saved_articles_v1') ?? <String>[],
-    );
-    final articles = await NewsService().fetchAllNews();
-    final saved = articles
-        .where((article) => savedLinks.contains(article.link.trim()))
-        .toList(growable: false);
-
-    if (mounted) {
-      setState(() {
-        _savedArticles = saved;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _openNewsArticle(String url) async {
-    await SafeUrlLauncher.launch(url);
-  }
-
-  Future<void> _toggleSavedNewsArticle(NewsArticle article) async {
-    final prefs = await SharedPreferences.getInstance();
-    final updated = Set<String>.from(
-      prefs.getStringList('news_saved_articles_v1') ?? <String>[],
-    );
-    final key = article.link.trim();
-    final wasSaved = updated.remove(key);
-    if (!wasSaved) {
-      updated.add(key);
-    }
-    await prefs.setStringList(
-      'news_saved_articles_v1',
-      updated.toList()..sort(),
-    );
-    _load(); // refresh list
-  }
-
-  Future<void> _shareNewsArticle(NewsArticle article) async {
-    await SharePlus.instance.share(
-      ShareParams(
-        text: '${article.title}\n${article.link}',
-        subject: article.title,
-      ),
-    );
-  }
-
-  String _newsRegionLabel(NewsRegion? region) {
-    switch (region) {
-      case NewsRegion.world:
-        return 'World';
-      case NewsRegion.europe:
-        return 'Europe';
-      case NewsRegion.americas:
-        return 'Americas';
-      case NewsRegion.africa:
-        return 'Africa';
-      case NewsRegion.asiaPacific:
-        return 'Asia Pacific';
-      case null:
-        return 'All regions';
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) {
-      return Scaffold(
-        backgroundColor: const Color(0xFFF2F2F7),
-        body: Center(
-          child: Semantics(
-            liveRegion: true,
-            child: CircularProgressIndicator(semanticsLabel: 'Loading screen'),
-          ),
-        ),
-      );
-    }
-    return NewsWatchlistScreen(
-      savedArticles: _savedArticles,
-      onOpenArticle: _openNewsArticle,
-      onToggleSaved: _toggleSavedNewsArticle,
-      onShareArticle: _shareNewsArticle,
-      regionLabel: _newsRegionLabel,
     );
   }
 }

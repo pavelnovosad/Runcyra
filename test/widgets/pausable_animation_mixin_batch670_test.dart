@@ -128,7 +128,6 @@ void main() {
       'lib/widgets/effects/matrix_3d_portal.dart',
       'lib/widgets/training/gps_route_recording_card.dart',
       'lib/widgets/social/cinematic_reel_story_modal.dart',
-      'lib/screens/wellness/cognitive_reflex_screen.dart',
     ]) {
       final src = File(path).readAsStringSync();
       expect(
