@@ -736,23 +736,37 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           icon: const Icon(Icons.close_rounded, color: Colors.white),
           onPressed: () => Navigator.of(context).pop(false),
         ),
-        title: Semantics(
-          label: 'Název tréninku',
-          textField: true,
-          child: TextField(
-            controller: _titleController,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
+        title: Row(
+          children: [
+            Semantics(
+              header: true,
+              headingLevel: 1,
+              label: _titleController.text.trim().isEmpty
+                  ? 'Live Workout'.tr(context)
+                  : _titleController.text.trim(),
+              child: const SizedBox(width: 1, height: 1),
             ),
-            decoration: const InputDecoration(
-              hintText: 'Název tréninku',
-              hintStyle: TextStyle(color: Colors.white54),
-              border: InputBorder.none,
-              isDense: true,
+            Expanded(
+              child: Semantics(
+                label: 'Název tréninku',
+                textField: true,
+                child: TextField(
+                  controller: _titleController,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'Název tréninku',
+                    hintStyle: TextStyle(color: Colors.white54),
+                    border: InputBorder.none,
+                    isDense: true,
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
         actions: [
           Padding(

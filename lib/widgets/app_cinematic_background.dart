@@ -159,7 +159,11 @@ class AppSectionScaffold extends StatelessWidget {
         floatingActionButton: floatingActionButton,
       ),
     );
-    final rawTitle = title is Text ? (title as Text).data?.trim() : null;
+    final String? rawTitle = switch (title) {
+      final Text t => t.data?.trim(),
+      final Semantics s when s.child is Text => (s.child! as Text).data?.trim(),
+      _ => null,
+    };
     if (rawTitle != null &&
         rawTitle.isNotEmpty &&
         !CyraMainLandmarkScope.hasAncestorMain(context)) {

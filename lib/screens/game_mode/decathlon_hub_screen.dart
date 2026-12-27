@@ -351,14 +351,18 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
-        title: Text(
-          _selectedType == CombinedEventType.decathlon
-              ? 'CHAMPIONSHIP DECATHLON'.tr()
-              : 'CHAMPIONSHIP HEPTATHLON'.tr(),
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.1,
-            fontSize: 16,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            _selectedType == CombinedEventType.decathlon
+                ? 'CHAMPIONSHIP DECATHLON'.tr()
+                : 'CHAMPIONSHIP HEPTATHLON'.tr(),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.1,
+              fontSize: 16,
+            ),
           ),
         ),
         actions: [

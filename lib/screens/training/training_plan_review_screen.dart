@@ -827,14 +827,18 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
-                    child: Text(
-                      _plan.title,
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                    child: Semantics(
+                      header: true,
+                      headingLevel: 1,
+                      child: Text(
+                        _plan.title,
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 4),

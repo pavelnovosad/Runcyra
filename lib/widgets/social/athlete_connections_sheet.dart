@@ -2,6 +2,7 @@ import 'dart:async';
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../models/social/athlete_connection_models.dart';
 import '../../services/haptic_service.dart';
@@ -113,11 +114,16 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                         color: Colors.white.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Row(
-                        children: [
-                          _buildTabItem(0, 'Sleduji'),
-                          _buildTabItem(1, 'Sledující'),
-                        ],
+                      child: Semantics(
+                        role: SemanticsRole.tabBar,
+                        container: true,
+                        explicitChildNodes: true,
+                        child: Row(
+                          children: [
+                            _buildTabItem(0, 'Sleduji'),
+                            _buildTabItem(1, 'Sledující'),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -292,6 +298,7 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
       child: CyraFocusableTap(
         selected: selected,
         inMutuallyExclusiveGroup: true,
+        semanticRole: SemanticsRole.tab,
         onTap: () {
           HapticService.selection();
           setState(() => _selectedTab = index);
@@ -304,27 +311,14 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
             borderRadius: BorderRadius.circular(9),
           ),
           alignment: Alignment.center,
-          child: selected
-              ? Semantics(
-                  header: true,
-                  headingLevel: 3,
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                )
-              : Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+          child: Text(
+            title,
+            style: TextStyle(
+              color: selected ? Colors.white : Colors.white54,
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
         ),
       ),
     );

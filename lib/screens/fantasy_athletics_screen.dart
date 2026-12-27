@@ -194,7 +194,7 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
         const Spacer(),
         Semantics(
           header: true,
-          headingLevel: 2,
+          headingLevel: 1,
           child: Text(
             'Fantasy Athletics'.tr(),
             style: const TextStyle(

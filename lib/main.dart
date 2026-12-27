@@ -44,6 +44,7 @@ import 'services/privacy/privacy_consent_service.dart';
 import 'services/training/training_service.dart';
 import 'widgets/common/error_boundary.dart';
 import 'widgets/cyra/cyra_focusable_tap.dart';
+import 'widgets/cyra/cyra_route_title.dart';
 import 'services/native/metrickit_telemetry_service.dart';
 
 void main() {
@@ -1063,6 +1064,9 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         theme: AppTheme.getTheme(),
         scrollBehavior: const CyraScrollBehavior(),
         onGenerateRoute: AppRoutes.generate,
+        navigatorObservers: <NavigatorObserver>[
+          CyraRouteTitleObserver.instance,
+        ],
         home: ErrorBoundary(screenName: 'MainShell', child: const MainShell()),
         builder: (context, child) {
           return _wrapReduceMotionMediaQuery(

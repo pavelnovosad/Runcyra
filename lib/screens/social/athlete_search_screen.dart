@@ -63,6 +63,12 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            Semantics(
+              header: true,
+              headingLevel: 1,
+              label: 'Search athletes'.tr(context),
+              child: const SizedBox(width: 1, height: 1),
+            ),
             // Top Bar with Search & Scanner action
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),

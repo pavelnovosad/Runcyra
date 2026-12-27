@@ -262,13 +262,13 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
             ],
 
             // Main Bento Row: Strain Gauge on Left, Biometrics Breakdown on Right
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Left: Whoop Strain Dial (0 - 21.0 scale)
-                SizedBox(
-                  width: 108,
-                  height: 108,
+            Builder(
+              builder: (context) {
+                final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                final dialSize = 108.0 * textScale.clamp(1.0, 1.45);
+                final dial = SizedBox(
+                  width: dialSize,
+                  height: dialSize,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
@@ -277,7 +277,7 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
                         label:
                             'Strain dial: ${strain.toStringAsFixed(1)} of 21, target ${targetMin.toStringAsFixed(1)} to ${targetMax.toStringAsFixed(1)}',
                         child: CustomPaint(
-                          size: const Size(108, 108),
+                          size: Size(dialSize, dialSize),
                           painter: _WhoopStrainDialPainter(
                             strain: strain,
                             targetMin: targetMin,
@@ -285,117 +285,132 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          DimmedFractionMetric.fromNumber(
-                            strain,
-                            fractionDigits: 1,
-                            fontSize: 26,
-                            dimmedScale: 0.72,
-                          ),
-                          const Text(
-                            'STRAIN',
-                            style: TextStyle(
-                              color: Color(0xFF52525B),
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 18),
-
-                // Right: Target Bracket & Key Physiological Telemetry
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Target strain range pill
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Row(
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const IconlyIcon(
-                              glyph: IconlyGlyph.compass,
-                              style: IconlyStyle.light,
-                              size: 13,
-                              color: Color(0xFF0284C7),
+                            DimmedFractionMetric.fromNumber(
+                              strain,
+                              fractionDigits: 1,
+                              fontSize: 26,
+                              dimmedScale: 0.72,
                             ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                'Target strain: {min} - {max}'.trWith({
-                                  'min': targetMin.toStringAsFixed(1),
-                                  'max': targetMax.toStringAsFixed(1),
-                                }, context),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFF1C1C1E),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
+                            const Text(
+                              'STRAIN',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Color(0xFF52525B),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 10),
-
-                      // Biometric Telemetry Grid
-                      _buildBiometricRow(
-                        label: 'HRV (rMSSD)',
-                        value: '${bio.todayHrv.toStringAsFixed(0)} ms',
-                        subtext: 'baseline {value}'.trWith({
-                          'value': bio.baselineHrvMean.toStringAsFixed(0),
-                        }, context),
-                        isPositive: bio.todayHrv >= bio.baselineHrvMean,
-                      ),
-                      const SizedBox(height: 6),
-                      _buildBiometricRow(
-                        label: 'Resting HR'.tr(context),
-                        value: '${bio.todayRhr.toStringAsFixed(0)} bpm',
-                        subtext: 'baseline {value}'.trWith({
-                          'value': bio.baselineRhrMean.toStringAsFixed(0),
-                        }, context),
-                        isPositive: bio.todayRhr <= bio.baselineRhrMean,
-                      ),
-                      const SizedBox(height: 6),
-                      _buildBiometricRow(
-                        label: 'Sleep'.tr(context),
-                        value:
-                            '${(bio.sleepNeedMinutes / 60).toStringAsFixed(1)} h',
-                        subtext: bio.sleepDebtMinutes > 0
-                            ? 'debt +{min}m'.trWith({
-                                'min': '${bio.sleepDebtMinutes}',
-                              }, context)
-                            : 'recovered'.tr(context),
-                        isPositive: bio.sleepDebtMinutes <= 15,
-                      ),
                     ],
                   ),
-                ),
-              ],
+                );
+                final telemetry = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Target strain range pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const IconlyIcon(
+                            glyph: IconlyGlyph.compass,
+                            style: IconlyStyle.light,
+                            size: 13,
+                            color: Color(0xFF0284C7),
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'Target strain: {min} - {max}'.trWith({
+                                'min': targetMin.toStringAsFixed(1),
+                                'max': targetMax.toStringAsFixed(1),
+                              }, context),
+                              maxLines: textScale > 1.3 ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Biometric Telemetry Grid
+                    _buildBiometricRow(
+                      label: 'HRV (rMSSD)',
+                      value: '${bio.todayHrv.toStringAsFixed(0)} ms',
+                      subtext: 'baseline {value}'.trWith({
+                        'value': bio.baselineHrvMean.toStringAsFixed(0),
+                      }, context),
+                      isPositive: bio.todayHrv >= bio.baselineHrvMean,
+                    ),
+                    const SizedBox(height: 6),
+                    _buildBiometricRow(
+                      label: 'Resting HR'.tr(context),
+                      value: '${bio.todayRhr.toStringAsFixed(0)} bpm',
+                      subtext: 'baseline {value}'.trWith({
+                        'value': bio.baselineRhrMean.toStringAsFixed(0),
+                      }, context),
+                      isPositive: bio.todayRhr <= bio.baselineRhrMean,
+                    ),
+                    const SizedBox(height: 6),
+                    _buildBiometricRow(
+                      label: 'Sleep'.tr(context),
+                      value:
+                          '${(bio.sleepNeedMinutes / 60).toStringAsFixed(1)} h',
+                      subtext: bio.sleepDebtMinutes > 0
+                          ? 'debt +{min}m'.trWith({
+                              'min': '${bio.sleepDebtMinutes}',
+                            }, context)
+                          : 'recovered'.tr(context),
+                      isPositive: bio.sleepDebtMinutes <= 15,
+                    ),
+                  ],
+                );
+                if (textScale > 1.3) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(child: dial),
+                      const SizedBox(height: 14),
+                      telemetry,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    dial,
+                    const SizedBox(width: 18),
+                    Expanded(child: telemetry),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -409,58 +424,62 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
     required String subtext,
     required bool isPositive,
   }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final valueGroup = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
+        Text(
+          value,
+          style: const TextStyle(
+            color: Color(0xFF1C1C1E),
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            fontFeatures: [ui.FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(width: 6),
         Flexible(
-          child: Text(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+            decoration: BoxDecoration(
+              color: isPositive
+                  ? const Color(0xFF30D158).withValues(alpha: 0.14)
+                  : const Color(0xFFFF9F0A).withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              subtext,
+              style: TextStyle(
+                color: isPositive
+                    ? const Color(0xFF15803D)
+                    : const Color(0xFFB45309),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Color(0xFF52525B),
               fontSize: 11.5,
               fontWeight: FontWeight.w500,
             ),
           ),
-        ),
-        const SizedBox(width: 6),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              value,
-              style: const TextStyle(
-                color: Color(0xFF1C1C1E),
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                fontFeatures: [ui.FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: isPositive
-                    ? const Color(0xFF30D158).withValues(alpha: 0.14)
-                    : const Color(0xFFFF9F0A).withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                subtext,
-                style: TextStyle(
-                  color: isPositive
-                      ? const Color(0xFF15803D)
-                      : const Color(0xFFB45309),
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
+          valueGroup,
+        ],
+      ),
     );
   }
 }

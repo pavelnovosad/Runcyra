@@ -65,11 +65,37 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
   static const Color _textWhite = Color(0xFFFFFFFF);
   static const Color _textMuted = Color(0xFF8E8E93);
 
-  void _upgradeSelected() {
+  Future<void> _upgradeSelected() async {
     final building = _buildings[_selectedBuilding]!;
     final int cost = building['cost'] as int;
 
     if (_userStaminaPoints >= cost) {
+      final int nextLevel = (building['level'] as int) + 1;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Upgrade structure?'.tr(dialogContext)),
+          content: Text(
+            'Upgrade {name} to Level {level} for {cost} stamina points?'
+                .trWith({
+                  'name': (building['name'] as String).tr(dialogContext),
+                  'level': nextLevel,
+                  'cost': cost,
+                }, dialogContext),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text('Cancel'.tr(dialogContext)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text('Upgrade'.tr(dialogContext)),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
       HapticService.success();
       setState(() {
         _userStaminaPoints -= cost;

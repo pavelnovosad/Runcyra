@@ -352,17 +352,58 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
   }
 
   // ── Respec ────────────────────────────────────────────────────────────────
-  void _refundRank(TalentNode node) {
-    final RefundVerdict verdict = _state.refundRank(node);
-    if (!verdict.allowed) {
+  Future<void> _refundRank(TalentNode node) async {
+    final RefundVerdict preview = TalentRespec.verdict(
+      node: node,
+      allNodes: _state.nodesById.values,
+      coins: _state.coins,
+    );
+    if (!preview.allowed) {
       showTalentToast(
         context,
-        verdict.blockedBy ?? 'This rank cannot be refunded now.'.tr(),
+        preview.blockedBy ?? 'This rank cannot be refunded now.'.tr(),
         icon: Icons.undo_rounded,
         color: const Color(0xFFF87171),
       );
       return;
     }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Refund talent rank?'.tr(dialogContext)),
+        content: Text(
+          'Refund {points} from "{name}" for {coins}?'.trWith({
+            'points': '{n} point|{n} points|{n} points'.trPlural(
+              preview.refundedPoints,
+              dialogContext,
+            ),
+            'name': node.title,
+            'coins': '{n} coin|{n} coins|{n} coins'.trPlural(
+              preview.coinCost,
+              dialogContext,
+            ),
+          }, dialogContext),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('Cancel'.tr(dialogContext)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFB91C1C),
+            ),
+            child: Text('Refund'.tr(dialogContext)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final RefundVerdict verdict = _state.refundRank(node);
+    if (!verdict.allowed) return;
 
     setState(() {});
     HapticService.medium();
@@ -434,8 +475,39 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
     );
   }
 
-  void _applyPreset(TalentBuildPreset preset) {
+  Future<void> _applyPreset(TalentBuildPreset preset) async {
     final BuildSwitchPlan plan = _state.planFor(preset);
+    if (plan.coinCost > 0 || _state.totalRanks > 0) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Load talent preset?'.tr(dialogContext)),
+          content: Text(
+            plan.coinCost > 0
+                ? 'Load "{name}" for {cost} coins? Current build ranks will be replaced.'
+                      .trWith({
+                        'name': preset.name,
+                        'cost': plan.coinCost,
+                      }, dialogContext)
+                : 'Load "{name}" and replace your current build ranks?'.trWith({
+                    'name': preset.name,
+                  }, dialogContext),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text('Cancel'.tr(dialogContext)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text('Load'.tr(dialogContext)),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
     if (!_state.applyPreset(preset)) return;
 
     setState(() => _selected = null);

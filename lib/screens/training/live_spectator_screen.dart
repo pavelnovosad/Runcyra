@@ -546,7 +546,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
                       children: [
                         Semantics(
                           header: true,
-                          headingLevel: 2,
+                          headingLevel: 1,
                           child: Text(
                             widget.runner.userName,
                             maxLines: 1,

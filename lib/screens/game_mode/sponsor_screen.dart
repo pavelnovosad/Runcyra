@@ -378,7 +378,29 @@ class _SponsorCard extends StatelessWidget {
     return card;
   }
 
-  void _sign(BuildContext context) {
+  Future<void> _sign(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Sign sponsor contract?'.tr(dialogContext)),
+        content: Text(
+          'Commit to "{name}" under the listed contract terms?'.trWith({
+            'name': deal.name,
+          }, dialogContext),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('Cancel'.tr(dialogContext)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text('Sign contract'.tr(dialogContext)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
     HapticService.success();
     UnityBridge.instance.send('sign_sponsor', {'contractId': deal.id});
     Navigator.of(context).pop({'action': 'signed', 'contractId': deal.id});

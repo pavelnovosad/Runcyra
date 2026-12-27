@@ -254,7 +254,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
               const SizedBox(height: 16),
               Semantics(
                 header: true,
-                headingLevel: 2,
+                headingLevel: 1,
                 child: Text(
                   'Performance Lab'.tr(),
                   style: const TextStyle(

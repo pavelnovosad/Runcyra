@@ -161,7 +161,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
               const SizedBox(height: 12),
               Semantics(
                 header: true,
-                headingLevel: 2,
+                headingLevel: 1,
                 child: Text(
                   'Device Signal Command'.tr(),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(

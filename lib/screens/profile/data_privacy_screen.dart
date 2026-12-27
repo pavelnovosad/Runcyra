@@ -456,9 +456,13 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       appBar: AppBar(
         backgroundColor: scaffoldBg,
         elevation: 0,
-        title: Text(
-          'Privacy & Data'.tr(context),
-          style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.bold),
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'Privacy & Data'.tr(context),
+            style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.bold),
+          ),
         ),
         leading: IconButton(
           tooltip: 'Back'.tr(context),

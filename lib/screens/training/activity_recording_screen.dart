@@ -574,6 +574,30 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   Future<void> _discardPendingCheckpoint() async {
     HapticFeedback.selectionClick();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Discard recovery checkpoint?'.tr(dialogContext)),
+        content: Text(
+          'This permanently deletes the interrupted workout checkpoint and cannot be undone.'
+              .tr(dialogContext),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('Cancel'.tr(dialogContext)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFB91C1C),
+            ),
+            child: Text('Discard'.tr(dialogContext)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     await const RecordingCheckpointStore().clear();
     if (mounted) {
       setState(() => _pendingCheckpoint = null);
@@ -2100,15 +2124,19 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       ),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text(
-                          _localizedActivityTitle(_selectedType),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF1C1C1E),
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.4,
+                        child: Semantics(
+                          header: true,
+                          headingLevel: 1,
+                          child: Text(
+                            _localizedActivityTitle(_selectedType),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.4,
+                            ),
                           ),
                         ),
                       ),

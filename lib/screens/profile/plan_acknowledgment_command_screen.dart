@@ -102,7 +102,7 @@ class _PlanAcknowledgmentCommandScreenState
         const Spacer(),
         Semantics(
           header: true,
-          headingLevel: 2,
+          headingLevel: 1,
           child: Text(
             'Plan Commitment'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(

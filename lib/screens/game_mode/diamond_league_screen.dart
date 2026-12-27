@@ -544,11 +544,15 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
-        title: Text(
-          'DIAMOND LEAGUE CIRCUIT'.tr(),
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text(
+            'DIAMOND LEAGUE CIRCUIT'.tr(),
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+            ),
           ),
         ),
         backgroundColor: AppTheme.shellBackground,

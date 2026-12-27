@@ -1086,28 +1086,29 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
             ),
           ),
           alignment: Alignment.center,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconlyIcon(
-                  glyph: glyph,
-                  style: isSelected ? IconlyStyle.bulk : IconlyStyle.light,
-                  size: 14,
-                  color: tint,
-                ),
-                const SizedBox(width: 5),
-                Text(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconlyIcon(
+                glyph: glyph,
+                style: isSelected ? IconlyStyle.bulk : IconlyStyle.light,
+                size: 14,
+                color: tint,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
                   title,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: tint,
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1560,7 +1561,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          height: 40,
+          constraints: const BoxConstraints(minHeight: 40),
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             color: const Color(0xFF131315),
@@ -1588,6 +1589,11 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     curve: Curves.easeOutCubic,
+                    constraints: const BoxConstraints(minHeight: 34),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 6,
+                    ),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: selected
@@ -1597,6 +1603,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                     ),
                     child: Text(
                       tabs[i],
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: selected
                             ? Colors.white
@@ -2331,17 +2338,15 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          m.label,
-                          style: TextStyle(
-                            color: _todayIntensityMode == m.id
-                                ? m.accent
-                                : AppTheme.shellText,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      child: Text(
+                        m.label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _todayIntensityMode == m.id
+                              ? m.accent
+                              : AppTheme.shellText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -2835,7 +2840,8 @@ class _HeroWorkoutCard extends StatelessWidget {
             onTap: onStart,
             child: Container(
               width: double.infinity,
-              height: 48,
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: const Color(0xFFFF5E3A),
                 borderRadius: BorderRadius.circular(13),
@@ -2849,13 +2855,16 @@ class _HeroWorkoutCard extends StatelessWidget {
                     size: 22,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Start workout'.tr(context),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
+                  Flexible(
+                    child: Text(
+                      'Start workout'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
                     ),
                   ),
                 ],
@@ -2987,7 +2996,11 @@ class _HeroWorkoutCard extends StatelessWidget {
                 child: _TouchScale(
                   onTap: onStart,
                   child: Container(
-                    height: 48,
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF34C759),
                       borderRadius: BorderRadius.circular(12),
@@ -3010,13 +3023,16 @@ class _HeroWorkoutCard extends StatelessWidget {
                           size: 20,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          'Start free run'.tr(context),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
+                        Flexible(
+                          child: Text(
+                            'Start free run'.tr(context),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
                           ),
                         ),
                       ],
@@ -3029,7 +3045,11 @@ class _HeroWorkoutCard extends StatelessWidget {
                 child: _TouchScale(
                   onTap: onOpenPlan,
                   child: Container(
-                    height: 48,
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF2F2F7),
                       borderRadius: BorderRadius.circular(14),
@@ -3047,13 +3067,16 @@ class _HeroWorkoutCard extends StatelessWidget {
                           size: 18,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          'Training Plan'.tr(context),
-                          style: const TextStyle(
-                            color: Color(0xFF1C1C1E),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.2,
+                        Flexible(
+                          child: Text(
+                            'Training Plan'.tr(context),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                            ),
                           ),
                         ),
                       ],
@@ -3896,7 +3919,11 @@ class _RecentActivityCard extends StatelessWidget {
                 child: _TouchScale(
                   onTap: onStartWorkout,
                   child: Container(
-                    height: 44,
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFF5E3A),
                       borderRadius: BorderRadius.circular(12),
@@ -3910,13 +3937,16 @@ class _RecentActivityCard extends StatelessWidget {
                           size: 20,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          'Start GPS run'.tr(context),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
+                        Flexible(
+                          child: Text(
+                            'Start GPS run'.tr(context),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
                           ),
                         ),
                       ],
@@ -3939,7 +3969,11 @@ class _RecentActivityCard extends StatelessWidget {
                     ).then((_) => onRefresh?.call());
                   },
                   child: Container(
-                    height: 44,
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF2F2F7),
                       borderRadius: BorderRadius.circular(12),
@@ -3951,6 +3985,7 @@ class _RecentActivityCard extends StatelessWidget {
                     child: Center(
                       child: Text(
                         'Log workout manually'.tr(context),
+                        textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Color(0xFF1C1C1E),
                           fontSize: 14,
@@ -4027,7 +4062,8 @@ class _TodayPrimaryActionBar extends StatelessWidget {
           child: _TouchScale(
             onTap: onStartRun,
             child: Container(
-              height: 48,
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: AppTheme.trackOrange,
                 borderRadius: BorderRadius.circular(14),
@@ -4037,13 +4073,16 @@ class _TodayPrimaryActionBar extends StatelessWidget {
                 children: [
                   const Icon(Icons.bolt_rounded, color: Colors.white, size: 19),
                   const SizedBox(width: 6),
-                  Text(
-                    'Start Run'.tr(context),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
+                  Flexible(
+                    child: Text(
+                      'Start Run'.tr(context),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
                     ),
                   ),
                 ],

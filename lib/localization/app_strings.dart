@@ -2112,6 +2112,8 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Zvol správný tah až ve chvíli, kdy si to načasování zaslouží.',
       'Clear': 'Vymazat',
+      'Live Workout': 'Živý trénink',
+      'Search athletes': 'Hledat atlety',
       'Close': 'Zavřít',
       'Co-Runner (3D)': 'Spoluběžec (3D)',
       'Coach': 'Trenér',
@@ -5868,6 +5870,34 @@ class AppStrings {
       'Ghost duel comparison map': 'Mapa porovnání s duchem',
       'Map layers': 'Vrstvy mapy',
       'Align north': 'Srovnat na sever',
+      'Discard recovery checkpoint?': 'Zahodit záložní bod tréninku?',
+      'This permanently deletes the interrupted workout checkpoint and cannot be undone.':
+          'Tímto trvale smažeš přerušený záznam tréninku a akci nelze vrátit zpět.',
+      'Confirm training purchase?': 'Potvrdit nákup tréninku?',
+      'Start "{name}" for {cost} coins?': 'Spustit "{name}" za {cost} mincí?',
+      'Sign sponsor contract?': 'Podepsat sponzorskou smlouvu?',
+      'Commit to "{name}" under the listed contract terms?':
+          'Zavázat se k "{name}" podle uvedených podmínek smlouvy?',
+      'Sign contract': 'Podepsat smlouvu',
+      'Upgrade structure?': 'Vylepšit budovu?',
+      'Upgrade {name} to Level {level} for {cost} stamina points?':
+          'Vylepšit {name} na úroveň {level} za {cost} bodů výdrže?',
+      'Delete set?': 'Smazat sérii?',
+      'Remove set #{number} from {exercise}?':
+          'Odstranit sérii č. {number} z cviku {exercise}?',
+      'Refund talent rank?': 'Vrátit úroveň talentu?',
+      'Refund {points} from "{name}" for {coins}?':
+          'Vrátit {points} z "{name}" za {coins}?',
+      'Refund': 'Vrátit',
+      'Load talent preset?': 'Načíst předvolbu talentů?',
+      'Load "{name}" for {cost} coins? Current build ranks will be replaced.':
+          'Načíst "{name}" za {cost} mincí? Současné body talentů budou nahrazeny.',
+      'Load "{name}" and replace your current build ranks?':
+          'Načíst "{name}" a nahradit současné rozložení talentů?',
+      'Remove route stop?': 'Odstranit zastávku z trasy?',
+      'Remove "{name}" from this itinerary?':
+          'Odstranit "{name}" z tohoto itineráře?',
+      'Delete stop': 'Smazat zastávku',
     },
     'de': <String, String>{
       'Quick add': 'Schnell hinzufügen',
@@ -7595,6 +7625,8 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Wähle den richtigen Zug erst, wenn das Timing es verdient hat.',
       'Clear': 'Löschen',
+      'Live Workout': 'Live-Training',
+      'Search athletes': 'Athleten suchen',
       'Close': 'Schließen',
       'Co-Runner (3D)': 'Mitläufer (3D)',
       'Coach': 'Coach',
@@ -11725,6 +11757,34 @@ class AppStrings {
       'Ghost duel comparison map': 'Geist-Duell-Vergleichskarte',
       'Map layers': 'Kartenebenen',
       'Align north': 'Nach Norden ausrichten',
+      'Discard recovery checkpoint?': 'Wiederherstellungspunkt verwerfen?',
+      'This permanently deletes the interrupted workout checkpoint and cannot be undone.':
+          'Dadurch wird der unterbrochene Trainingsstand dauerhaft gelöscht.',
+      'Confirm training purchase?': 'Trainingskauf bestätigen?',
+      'Start "{name}" for {cost} coins?': '"{name}" für {cost} Münzen starten?',
+      'Sign sponsor contract?': 'Sponsorvertrag unterzeichnen?',
+      'Commit to "{name}" under the listed contract terms?':
+          '"{name}" zu den aufgeführten Vertragsbedingungen abschließen?',
+      'Sign contract': 'Vertrag unterzeichnen',
+      'Upgrade structure?': 'Gebäude aufwerten?',
+      'Upgrade {name} to Level {level} for {cost} stamina points?':
+          '{name} für {cost} Ausdauerpunkte auf Stufe {level} aufwerten?',
+      'Delete set?': 'Satz löschen?',
+      'Remove set #{number} from {exercise}?':
+          'Satz Nr. {number} aus {exercise} entfernen?',
+      'Refund talent rank?': 'Talentrang erstatten?',
+      'Refund {points} from "{name}" for {coins}?':
+          '{points} aus "{name}" für {coins} erstatten?',
+      'Refund': 'Erstatten',
+      'Load talent preset?': 'Talentvorlage laden?',
+      'Load "{name}" for {cost} coins? Current build ranks will be replaced.':
+          '"{name}" für {cost} Münzen laden? Aktuelle Talentränge werden ersetzt.',
+      'Load "{name}" and replace your current build ranks?':
+          '"{name}" laden und aktuelle Talentränge ersetzen?',
+      'Remove route stop?': 'Routenstopp entfernen?',
+      'Remove "{name}" from this itinerary?':
+          '"{name}" aus dieser Route entfernen?',
+      'Delete stop': 'Stopp löschen',
     },
     'es': <String, String>{
       'Quick add': 'Añadir rápido',
@@ -13304,6 +13364,8 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Elige el movimiento correcto solo cuando el momento se lo haya ganado.',
       'Clear': 'Borrar',
+      'Live Workout': 'Entrenamiento en vivo',
+      'Search athletes': 'Buscar atletas',
       'Co-Runner (3D)': 'Compañero de carrera (3D)',
       'Coach': 'Entrenador',
       'Coach Ops Command': 'Centro de mando del entrenador',
@@ -17612,6 +17674,35 @@ class AppStrings {
       'Ghost duel comparison map': 'Mapa comparativo del duelo fantasma',
       'Map layers': 'Capas del mapa',
       'Align north': 'Orientar al norte',
+      'Discard recovery checkpoint?': '¿Descartar punto de recuperación?',
+      'This permanently deletes the interrupted workout checkpoint and cannot be undone.':
+          'Esto elimina permanentemente el punto guardado del entrenamiento interrumpido.',
+      'Confirm training purchase?': '¿Confirmar compra de entrenamiento?',
+      'Start "{name}" for {cost} coins?':
+          '¿Iniciar "{name}" por {cost} monedas?',
+      'Sign sponsor contract?': '¿Firmar contrato de patrocinio?',
+      'Commit to "{name}" under the listed contract terms?':
+          '¿Comprometerse con "{name}" bajo los términos indicados?',
+      'Sign contract': 'Firmar contrato',
+      'Upgrade structure?': '¿Mejorar estructura?',
+      'Upgrade {name} to Level {level} for {cost} stamina points?':
+          '¿Mejorar {name} al nivel {level} por {cost} puntos de resistencia?',
+      'Delete set?': '¿Eliminar serie?',
+      'Remove set #{number} from {exercise}?':
+          '¿Eliminar la serie #{number} de {exercise}?',
+      'Refund talent rank?': '¿Reembolsar rango de talento?',
+      'Refund {points} from "{name}" for {coins}?':
+          '¿Reembolsar {points} de "{name}" por {coins}?',
+      'Refund': 'Reembolsar',
+      'Load talent preset?': '¿Cargar preajuste de talentos?',
+      'Load "{name}" for {cost} coins? Current build ranks will be replaced.':
+          '¿Cargar "{name}" por {cost} monedas? Los rangos actuales se reemplazarán.',
+      'Load "{name}" and replace your current build ranks?':
+          '¿Cargar "{name}" y reemplazar tus rangos actuales?',
+      'Remove route stop?': '¿Eliminar parada de la ruta?',
+      'Remove "{name}" from this itinerary?':
+          '¿Eliminar "{name}" de este itinerario?',
+      'Delete stop': 'Eliminar parada',
     },
   };
 

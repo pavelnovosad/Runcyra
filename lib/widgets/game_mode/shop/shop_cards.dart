@@ -276,6 +276,8 @@ class _ShopItemCardState extends State<ShopItemCard> {
 
     return Semantics(
       button: true,
+      selected: widget.selected,
+      inMutuallyExclusiveGroup: true,
       label: _semanticsLabel(),
       // Bez vyloučení potomků by čtečka přečetla nejdřív souvislý popis
       // a pak ještě jednou všechny útržky textu z karty.

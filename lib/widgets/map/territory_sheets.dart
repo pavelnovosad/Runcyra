@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import '../cyra/modal_semantics_scope.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:latlong2/latlong.dart' as ll;
 
 import '../../models/map/territory_models.dart';
@@ -264,49 +265,59 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
         borderRadius: BorderRadius.circular(13),
         border: Border.all(color: AppTheme.shellBorder),
       ),
-      child: Row(
-        children: List.generate(labels.length, (i) {
-          final selected = _selectedTab == i;
-          return Expanded(
-            child: CyraFocusableTap(
-              selected: selected,
-              inMutuallyExclusiveGroup: true,
-              onTap: () {
-                HapticService.selection();
-                setState(() => _selectedTab = i);
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: selected ? AppTheme.shellSurface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(9),
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Center(
-                  child: Text(
-                    labels[i],
-                    style: TextStyle(
-                      color: selected
-                          ? AppTheme.shellText
-                          : AppTheme.shellMuted,
-                      fontSize: 12.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+      child: Semantics(
+        role: SemanticsRole.tabBar,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: List.generate(labels.length, (i) {
+            final selected = _selectedTab == i;
+            return Expanded(
+              child: CyraFocusableTap(
+                selected: selected,
+                inMutuallyExclusiveGroup: true,
+                semanticRole: SemanticsRole.tab,
+                onTap: () {
+                  HapticService.selection();
+                  setState(() => _selectedTab = i);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? AppTheme.shellSurface
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                    boxShadow: selected
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Center(
+                    child: Text(
+                      labels[i],
+                      style: TextStyle(
+                        color: selected
+                            ? AppTheme.shellText
+                            : AppTheme.shellMuted,
+                        fontSize: 12.5,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
+        ),
       ),
     );
   }

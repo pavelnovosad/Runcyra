@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
@@ -668,7 +669,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           const SizedBox(height: 10),
           Semantics(
             header: true,
-            headingLevel: 2,
+            headingLevel: 1,
             child: Text(
               'Select Story'.tr(),
               style: const TextStyle(
@@ -680,133 +681,147 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: ListView.builder(
-              itemCount: _stories.length,
-              itemBuilder: (context, idx) {
-                final story = _stories[idx];
-                final isSelected = _selectedStory.id == story.id;
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: ListView.builder(
+                itemCount: _stories.length,
+                itemBuilder: (context, idx) {
+                  final story = _stories[idx];
+                  final isSelected = _selectedStory.id == story.id;
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: InkWell(
-                    onTap: _isPlaying
-                        ? null
-                        : () {
-                            HapticService.selection();
-                            setState(() {
-                              _selectedStory = story;
-                              _secondsRemaining = story.durationMinutes * 60;
-                              _secondsNotifier.value = _secondsRemaining;
-                            });
-                          },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppTheme.shellSurface,
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Semantics(
+                      checked: isSelected,
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      enabled: !_isPlaying,
+                      child: InkWell(
+                        onTap: _isPlaying
+                            ? null
+                            : () {
+                                HapticService.selection();
+                                setState(() {
+                                  _selectedStory = story;
+                                  _secondsRemaining =
+                                      story.durationMinutes * 60;
+                                  _secondsNotifier.value = _secondsRemaining;
+                                });
+                              },
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFF007AFF)
-                              : AppTheme.shellBorder,
-                          width: isSelected ? 1.5 : 0.9,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                story.title.tr(),
-                                style: const TextStyle(
-                                  color: AppTheme.shellText,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.shellBackground,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  story.difficulty.tr(),
-                                  style: TextStyle(
-                                    color: story.difficulty == 'Hard'
-                                        ? const Color(0xFFEF4444)
-                                        : (story.difficulty == 'Medium'
-                                              ? const Color(0xFFF59E0B)
-                                              : const Color(0xFF10B981)),
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            story.description.tr(),
-                            style: const TextStyle(
-                              color: AppTheme.shellMuted,
-                              fontSize: 11,
-                              height: 1.35,
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppTheme.shellSurface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF007AFF)
+                                  : AppTheme.shellBorder,
+                              width: isSelected ? 1.5 : 0.9,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                Icons.directions_run_rounded,
-                                size: 13,
-                                color: AppTheme.shellMuted,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    story.title.tr(),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.shellBackground,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      story.difficulty.tr(),
+                                      style: TextStyle(
+                                        color: story.difficulty == 'Hard'
+                                            ? const Color(0xFFEF4444)
+                                            : (story.difficulty == 'Medium'
+                                                  ? const Color(0xFFF59E0B)
+                                                  : const Color(0xFF10B981)),
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(height: 6),
                               Text(
-                                '${story.targetBpm} BPM',
+                                story.description.tr(),
                                 style: const TextStyle(
                                   color: AppTheme.shellMuted,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
+                                  fontSize: 11,
+                                  height: 1.35,
                                 ),
                               ),
-                              const SizedBox(width: 14),
-                              const Icon(
-                                Icons.timer_rounded,
-                                size: 13,
-                                color: AppTheme.shellMuted,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '{duration} min'.trWith({
-                                  'duration': story.durationMinutes.toString(),
-                                }),
-                                style: const TextStyle(
-                                  color: AppTheme.shellMuted,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.directions_run_rounded,
+                                    size: 13,
+                                    color: AppTheme.shellMuted,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${story.targetBpm} BPM',
+                                    style: const TextStyle(
+                                      color: AppTheme.shellMuted,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  const Icon(
+                                    Icons.timer_rounded,
+                                    size: 13,
+                                    color: AppTheme.shellMuted,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '{duration} min'.trWith({
+                                      'duration': story.durationMinutes
+                                          .toString(),
+                                    }),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellMuted,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 12),

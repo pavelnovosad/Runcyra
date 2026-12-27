@@ -149,13 +149,17 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
           background: const Color(0xFF09111D),
         ),
       ),
-      title: Text(
-        'CHALLENGES'.tr(),
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.2,
-          fontSize: 15,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          'CHALLENGES'.tr(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+            fontSize: 15,
+          ),
         ),
       ),
       bottom: TabBar(

@@ -508,7 +508,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text('Scan Food Barcode'.tr()),
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: Text('Scan Food Barcode'.tr()),
+        ),
         actions: [
           IconButton(
             tooltip: _torchEnabled

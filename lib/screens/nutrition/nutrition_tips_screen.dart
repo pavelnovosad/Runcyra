@@ -45,14 +45,18 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
           foregroundColor: _inkPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          title: Text(
-            'Performance Nutrition Guide'.tr(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-              color: _inkPrimary,
+          title: Semantics(
+            header: true,
+            headingLevel: 1,
+            child: Text(
+              'Performance Nutrition Guide'.tr(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
+                color: _inkPrimary,
+              ),
             ),
           ),
           actions: [

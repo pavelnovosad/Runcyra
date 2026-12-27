@@ -101,7 +101,7 @@ class _AdaptiveAlertCommandScreenState
         const Spacer(),
         Semantics(
           header: true,
-          headingLevel: 2,
+          headingLevel: 1,
           child: Text(
             'Adaptive Alerts'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(

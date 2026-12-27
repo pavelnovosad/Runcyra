@@ -498,7 +498,7 @@ class _LegStiffnessOptimizerScreenState
                   ),
                   Semantics(
                     header: true,
-                    headingLevel: 2,
+                    headingLevel: 1,
                     child: Text(
                       'STRIDE RECOIL & STIFFNESS'.tr(),
                       style: TextStyle(

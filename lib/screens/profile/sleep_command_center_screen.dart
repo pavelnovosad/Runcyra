@@ -126,7 +126,7 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
               const SizedBox(height: 12),
               Semantics(
                 header: true,
-                headingLevel: 2,
+                headingLevel: 1,
                 child: Text(
                   'Sleep & Circadian Rhythm'.tr(),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(

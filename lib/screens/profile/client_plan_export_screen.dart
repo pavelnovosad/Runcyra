@@ -101,7 +101,7 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
         const Spacer(),
         Semantics(
           header: true,
-          headingLevel: 2,
+          headingLevel: 1,
           child: Text(
             'Plan Export'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(

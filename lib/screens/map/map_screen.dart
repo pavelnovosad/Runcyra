@@ -1451,8 +1451,11 @@ class _MapScreenState extends State<MapScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _buildGlassSurface(
-                      height: 46,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      constraints: const BoxConstraints(minHeight: 46),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       borderRadius: BorderRadius.circular(14),
                       child: Row(
                         children: [
@@ -1508,7 +1511,7 @@ class _MapScreenState extends State<MapScreen> {
                             )
                           else if (_searchController.text.isNotEmpty)
                             IconButton(
-                              tooltip: 'Vymazat',
+                              tooltip: 'Clear'.tr(context),
                               onPressed: () {
                                 _searchController.clear();
                                 _onSearchChanged('');
@@ -1612,49 +1615,50 @@ class _MapScreenState extends State<MapScreen> {
                     if (_searchResults.isNotEmpty)
                       _buildGlassSurface(
                         margin: const EdgeInsets.only(top: 6),
-                        constraints: const BoxConstraints(maxHeight: 220),
+                        constraints: const BoxConstraints(maxHeight: 260),
                         borderRadius: BorderRadius.circular(14),
-                        child: SizedBox(
-                          height: math.min(220.0, _searchResults.length * 56.0),
-                          child: ListView.separated(
-                            padding: EdgeInsets.zero,
-                            itemCount: _searchResults.length,
-                            separatorBuilder: (_, _) =>
-                                Divider(color: _chromeDivider, height: 1),
-                            itemBuilder: (context, index) {
-                              final place = _searchResults[index];
-                              return ListTile(
-                                dense: true,
-                                leading: const Icon(
-                                  Icons.place_outlined,
-                                  color: AppTheme.blueAccent,
-                                  size: 18,
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          itemCount: _searchResults.length,
+                          separatorBuilder: (_, _) =>
+                              Divider(color: _chromeDivider, height: 1),
+                          itemBuilder: (context, index) {
+                            final place = _searchResults[index];
+                            final largeText =
+                                MediaQuery.textScalerOf(context).scale(1.0) >
+                                1.3;
+                            return ListTile(
+                              dense: !largeText,
+                              leading: const Icon(
+                                Icons.place_outlined,
+                                color: AppTheme.blueAccent,
+                                size: 18,
+                              ),
+                              title: Text(
+                                place.name,
+                                maxLines: largeText ? 2 : 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: _chromeText,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                title: Text(
-                                  place.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: _chromeText,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                subtitle: place.subtitle.isEmpty
-                                    ? null
-                                    : Text(
-                                        place.subtitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: _chromeMuted,
-                                          fontSize: 11.5,
-                                        ),
+                              ),
+                              subtitle: place.subtitle.isEmpty
+                                  ? null
+                                  : Text(
+                                      place.subtitle,
+                                      maxLines: largeText ? 2 : 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: _chromeMuted,
+                                        fontSize: 11.5,
                                       ),
-                                onTap: () => _selectPlace(place),
-                              );
-                            },
-                          ),
+                                    ),
+                              onTap: () => _selectPlace(place),
+                            );
+                          },
                         ),
                       ),
                   ],
@@ -1816,7 +1820,11 @@ class _MapScreenState extends State<MapScreen> {
                               );
                             },
                             child: Container(
-                              height: 46,
+                              constraints: const BoxConstraints(minHeight: 46),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
                               decoration: BoxDecoration(
                                 color: _isDarkMap
                                     ? Colors.white.withValues(alpha: 0.10)
@@ -1828,32 +1836,27 @@ class _MapScreenState extends State<MapScreen> {
                                       : AppTheme.shellBorder,
                                 ),
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.route_outlined,
-                                        color: _chromeText,
-                                        size: 17,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Route Planner'.tr(context),
-                                        style: TextStyle(
-                                          color: _chromeText,
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.route_outlined,
+                                    color: _chromeText,
+                                    size: 17,
                                   ),
-                                ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'Route Planner'.tr(context),
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: _chromeText,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -1875,37 +1878,36 @@ class _MapScreenState extends State<MapScreen> {
                               ).then((_) => _loadRoutes());
                             },
                             child: Container(
-                              height: 46,
+                              constraints: const BoxConstraints(minHeight: 46),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFF5E3A),
                                 borderRadius: BorderRadius.circular(13),
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.bolt_rounded,
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        'Start Run'.tr(context),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.bolt_rounded,
+                                    color: Colors.white,
+                                    size: 18,
                                   ),
-                                ),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      'Start Run'.tr(context),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),

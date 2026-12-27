@@ -124,7 +124,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
               const SizedBox(height: 12),
               Semantics(
                 header: true,
-                headingLevel: 2,
+                headingLevel: 1,
                 child: Text(
                   'Cycle Command Center'.tr(),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(

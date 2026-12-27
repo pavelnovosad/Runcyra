@@ -151,7 +151,7 @@ class _Special3DEffectsShowcaseScreenState
               children: [
                 Semantics(
                   header: true,
-                  headingLevel: 2,
+                  headingLevel: 1,
                   child: Text(
                     '3D SPATIAL STUDIO'.tr(),
                     style: const TextStyle(

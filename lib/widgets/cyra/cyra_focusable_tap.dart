@@ -125,11 +125,17 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
       return body;
     }
 
+    final isNamedRole =
+        widget.semanticRole != null &&
+        widget.semanticRole != SemanticsRole.none;
+    final isRadioItem = widget.inMutuallyExclusiveGroup && !isNamedRole;
+
     return Semantics(
       role: widget.semanticRole ?? SemanticsRole.none,
-      button: true,
+      button: !isNamedRole && !isRadioItem,
       enabled: true,
       selected: widget.selected,
+      checked: isRadioItem ? widget.selected : null,
       expanded: widget.expanded,
       inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
       label: widget.semanticLabel,

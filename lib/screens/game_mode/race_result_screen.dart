@@ -210,13 +210,17 @@ class _RaceResultScreenState extends State<RaceResultScreen>
       backgroundColor: _panel,
       foregroundColor: _text,
       elevation: 0,
-      title: Text(
-        r.eventName.toUpperCase(),
-        style: const TextStyle(
-          color: _cyan,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.5,
-          fontSize: 15,
+      title: Semantics(
+        header: true,
+        headingLevel: 1,
+        child: Text(
+          r.eventName.toUpperCase(),
+          style: const TextStyle(
+            color: _cyan,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.5,
+            fontSize: 15,
+          ),
         ),
       ),
       actions: [

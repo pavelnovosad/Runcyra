@@ -229,12 +229,16 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Porovnání tréninků',
-          style: TextStyle(
-            color: _inkPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
+        title: Semantics(
+          header: true,
+          headingLevel: 1,
+          child: const Text(
+            'Porovnání tréninků',
+            style: TextStyle(
+              color: _inkPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         actions: [

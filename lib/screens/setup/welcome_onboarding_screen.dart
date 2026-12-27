@@ -126,7 +126,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
           children: [
             Semantics(
               header: true,
-              headingLevel: 2,
+              headingLevel: 1,
               child: Text(
                 'Welcome to RUNCYRA'.tr(),
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(

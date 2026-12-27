@@ -267,7 +267,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
             child: IgnorePointer(
               child: Semantics(
                 header: true,
-                headingLevel: 2,
+                headingLevel: 1,
                 label: 'Runcyra 3D Stadium',
                 child: const SizedBox(width: 1, height: 1),
               ),

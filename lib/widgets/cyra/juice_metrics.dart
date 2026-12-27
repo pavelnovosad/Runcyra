@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/app_motion.dart';
@@ -440,82 +441,93 @@ class MicroSlatBarChart extends StatelessWidget {
     final count = math.min(values.length, labels.length);
     if (count == 0) return const SizedBox.shrink();
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: List<Widget>.generate(count, (i) {
-        final v = values[i];
-        final isToday = highlightIndex == i;
-        final isSelected = selectedIndex == i;
-        final ratio = maxValue > 0 ? (v / maxValue).clamp(0.0, 1.0) : 0.0;
-        final labelColor = isSelected
-            ? selectedColor
-            : (isToday ? highlightColor : const Color(0xFF8E8E93));
+    return Semantics(
+      role: SemanticsRole.radioGroup,
+      container: true,
+      explicitChildNodes: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: List<Widget>.generate(count, (i) {
+          final v = values[i];
+          final isToday = highlightIndex == i;
+          final isSelected = selectedIndex == i;
+          final ratio = maxValue > 0 ? (v / maxValue).clamp(0.0, 1.0) : 0.0;
+          final labelColor = isSelected
+              ? selectedColor
+              : (isToday ? highlightColor : const Color(0xFF8E8E93));
 
-        return Expanded(
-          child: CyraFocusableTap(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onSelectIndex(i);
-            },
-            behavior: HitTestBehavior.opaque,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                SizedBox(
-                  height: barHeight,
-                  width: 24,
-                  child: Semantics(
-                    image: true,
-                    label: '${(ratio * 100).round()}% bar',
-                    child: ExcludeSemantics(
-                      child: CustomPaint(
-                        painter: _MicroSlatColumnPainter(
-                          ratio: ratio,
-                          hasValue: v > 0,
-                          maxSlats: maxSlats,
-                          activeColor: isToday
-                              ? highlightColor
-                              : (v > 0
-                                    ? filledColor
-                                    : const Color(
-                                        0xFF1C1C1E,
-                                      ).withValues(alpha: 0.14)),
-                          emptyTrackColor: isSelected
-                              ? const Color(0xFF1C1C1E).withValues(alpha: 0.10)
-                              : const Color(0xFF1C1C1E).withValues(alpha: 0.05),
+          return Expanded(
+            child: CyraFocusableTap(
+              selected: isSelected,
+              inMutuallyExclusiveGroup: true,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onSelectIndex(i);
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  SizedBox(
+                    height: barHeight,
+                    width: 24,
+                    child: Semantics(
+                      image: true,
+                      label: '${(ratio * 100).round()}% bar',
+                      child: ExcludeSemantics(
+                        child: CustomPaint(
+                          painter: _MicroSlatColumnPainter(
+                            ratio: ratio,
+                            hasValue: v > 0,
+                            maxSlats: maxSlats,
+                            activeColor: isToday
+                                ? highlightColor
+                                : (v > 0
+                                      ? filledColor
+                                      : const Color(
+                                          0xFF1C1C1E,
+                                        ).withValues(alpha: 0.14)),
+                            emptyTrackColor: isSelected
+                                ? const Color(
+                                    0xFF1C1C1E,
+                                  ).withValues(alpha: 0.10)
+                                : const Color(
+                                    0xFF1C1C1E,
+                                  ).withValues(alpha: 0.05),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  labels[i],
-                  style: TextStyle(
-                    color: labelColor,
-                    fontSize: 11.5,
-                    fontWeight: isSelected || isToday
-                        ? FontWeight.w700
-                        : FontWeight.w500,
+                  const SizedBox(height: 8),
+                  Text(
+                    labels[i],
+                    style: TextStyle(
+                      color: labelColor,
+                      fontSize: 11.5,
+                      fontWeight: isSelected || isToday
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Container(
-                  width: 4,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isSelected
-                        ? (isToday ? highlightColor : selectedColor)
-                        : Colors.transparent,
+                  const SizedBox(height: 3),
+                  Container(
+                    width: 4,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isSelected
+                          ? (isToday ? highlightColor : selectedColor)
+                          : Colors.transparent,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      }),
+          );
+        }),
+      ),
     );
   }
 }

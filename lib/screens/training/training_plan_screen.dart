@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../localization/app_locale_controller.dart';
@@ -1003,53 +1004,63 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           bottom: BorderSide(color: Color(0xFFE5E5EA), width: 0.5),
         ),
       ),
-      child: Row(
-        children: List.generate(tabs.length, (index) {
-          final isSelected = _currentTab == index;
-          return Expanded(
-            child: CyraFocusableTap(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticService.selection();
-                setState(() {
-                  _currentTab = index;
-                });
-                if (index == 2 &&
-                    !_computedCoachStackGroups.contains(
-                      _selectedCoachStackIndex,
-                    )) {
-                  _scheduleSecondaryCoachModelsComputation();
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 11),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
+      child: Semantics(
+        role: SemanticsRole.tabBar,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: List.generate(tabs.length, (index) {
+            final isSelected = _currentTab == index;
+            return Expanded(
+              child: CyraFocusableTap(
+                selected: isSelected,
+                inMutuallyExclusiveGroup: true,
+                semanticRole: SemanticsRole.tab,
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticService.selection();
+                  setState(() {
+                    _currentTab = index;
+                  });
+                  if (index == 2 &&
+                      !_computedCoachStackGroups.contains(
+                        _selectedCoachStackIndex,
+                      )) {
+                    _scheduleSecondaryCoachModelsComputation();
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isSelected
+                            ? const Color(0xFF111111)
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    tabs[index],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
                       color: isSelected
                           ? const Color(0xFF111111)
-                          : Colors.transparent,
-                      width: 2,
+                          : const Color(0xFF8E8E93),
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      fontSize: 14,
                     ),
                   ),
                 ),
-                child: Text(
-                  tabs[index],
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isSelected
-                        ? const Color(0xFF111111)
-                        : const Color(0xFF8E8E93),
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 14,
-                  ),
-                ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
+        ),
       ),
     );
   }

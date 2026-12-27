@@ -104,7 +104,7 @@ class _DayPlannerCommandScreenState extends State<DayPlannerCommandScreen> {
         const Spacer(),
         Semantics(
           header: true,
-          headingLevel: 2,
+          headingLevel: 1,
           child: Text(
             'Day Planner'.tr(),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(

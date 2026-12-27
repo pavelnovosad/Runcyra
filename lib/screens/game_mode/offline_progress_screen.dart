@@ -199,7 +199,7 @@ class _OfflineProgressScreenState extends State<OfflineProgressScreen>
             const SizedBox(height: 2),
             Semantics(
               header: true,
-              headingLevel: 2,
+              headingLevel: 1,
               child: Text(
                 'Here\'s what happened'.tr(),
                 style: const TextStyle(

@@ -1446,7 +1446,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
               children: [
                 Semantics(
                   header: true,
-                  headingLevel: 2,
+                  headingLevel: 1,
                   child: const Text(
                     'Command Deck',
                     style: TextStyle(

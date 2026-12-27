@@ -290,13 +290,17 @@ class _TrainingScreenState extends State<TrainingScreen> {
     foregroundColor: AppTheme.shellText,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
-    title: Text(
-      'TRAINING'.tr(),
-      style: const TextStyle(
-        color: AppTheme.shellText,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.5,
-        fontSize: 15,
+    title: Semantics(
+      header: true,
+      headingLevel: 1,
+      child: Text(
+        'TRAINING'.tr(),
+        style: const TextStyle(
+          color: AppTheme.shellText,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.5,
+          fontSize: 15,
+        ),
       ),
     ),
     actions: [
@@ -880,7 +884,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
     );
   }
 
-  void _startTraining(_TrainingSession s) {
+  Future<void> _startTraining(_TrainingSession s) async {
     final reasons = _getBlockReasons(s);
     if (reasons.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -891,6 +895,31 @@ class _TrainingScreenState extends State<TrainingScreen> {
         ),
       );
       return;
+    }
+    if (s.coinCost > 0) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Confirm training purchase?'.tr(dialogContext)),
+          content: Text(
+            'Start "{name}" for {cost} coins?'.trWith({
+              'name': s.name,
+              'cost': s.coinCost,
+            }, dialogContext),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text('Cancel'.tr(dialogContext)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text('Confirm'.tr(dialogContext)),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
     }
     HapticService.medium();
     UnityBridge.instance.send('start_training', {'trainingType': s.id});

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -415,7 +416,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             child: IgnorePointer(
               child: Semantics(
                 header: true,
-                headingLevel: 2,
+                headingLevel: 1,
                 label: 'Route planner'.tr(context),
                 child: const SizedBox(width: 1, height: 1),
               ),
@@ -2163,44 +2164,50 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 color: const Color(0xFFF2F2F7),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: RouteTransportMode.values.map((mode) {
-                  final isSelected = _selectedTransportMode == mode;
-                  return Tooltip(
-                    message: mode.label,
-                    child: Semantics(
-                      button: true,
-                      selected: isSelected,
-                      label: mode.label,
-                      child: InkWell(
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _selectedTransportMode = mode);
-                        },
-                        borderRadius: BorderRadius.circular(16),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFF00A300)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(
-                            mode.icon,
-                            size: 20,
-                            color: isSelected ? Colors.white : Colors.black87,
+              child: Semantics(
+                role: SemanticsRole.radioGroup,
+                container: true,
+                explicitChildNodes: true,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: RouteTransportMode.values.map((mode) {
+                    final isSelected = _selectedTransportMode == mode;
+                    return Tooltip(
+                      message: mode.label,
+                      child: Semantics(
+                        checked: isSelected,
+                        selected: isSelected,
+                        inMutuallyExclusiveGroup: true,
+                        label: mode.label,
+                        child: InkWell(
+                          onTap: () {
+                            HapticService.selection();
+                            setState(() => _selectedTransportMode = mode);
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFF00A300)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Icon(
+                              mode.icon,
+                              size: 20,
+                              color: isSelected ? Colors.white : Colors.black87,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
             const SizedBox(height: 10),

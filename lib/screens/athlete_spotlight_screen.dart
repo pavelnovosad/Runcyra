@@ -348,13 +348,17 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    Text(
-                      entry.athleteName,
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        height: 1.05,
+                    Semantics(
+                      header: true,
+                      headingLevel: 1,
+                      child: Text(
+                        entry.athleteName,
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          height: 1.05,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),

@@ -357,7 +357,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
             Expanded(
               child: Semantics(
                 header: true,
-                headingLevel: 2,
+                headingLevel: 1,
                 child: const Text(
                   'TÝMOVÝ SQUAD ROSTER',
                   textAlign: TextAlign.center,

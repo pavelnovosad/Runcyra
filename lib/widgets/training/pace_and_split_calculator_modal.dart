@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../screens/training/activity_recording_screen.dart';
@@ -203,65 +204,74 @@ class _PaceAndSplitCalculatorModalState
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: presets.map((p) {
-          final dist = p['dist'] as double;
-          final isSelected = (_distanceKm - dist).abs() < 0.05;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: CyraFocusableTap(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _distanceKm = dist;
-                  // Set default realistic goal if changing distance
-                  if (dist == 5.0) {
-                    _hours = 0;
-                    _minutes = 24;
-                    _seconds = 30;
-                  } else if (dist == 10.0) {
-                    _hours = 0;
-                    _minutes = 49;
-                    _seconds = 59;
-                  } else if (dist > 20 && dist < 30) {
-                    _hours = 1;
-                    _minutes = 45;
-                    _seconds = 0;
-                  } else if (dist > 40) {
-                    _hours = 3;
-                    _minutes = 45;
-                    _seconds = 0;
-                  }
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected ? _brandOrange : const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isSelected
-                        ? _brandOrange
-                        : Colors.white.withValues(alpha: 0.08),
-                    width: 0.8,
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: presets.map((p) {
+            final dist = p['dist'] as double;
+            final isSelected = (_distanceKm - dist).abs() < 0.05;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: CyraFocusableTap(
+                selected: isSelected,
+                inMutuallyExclusiveGroup: true,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _distanceKm = dist;
+                    // Set default realistic goal if changing distance
+                    if (dist == 5.0) {
+                      _hours = 0;
+                      _minutes = 24;
+                      _seconds = 30;
+                    } else if (dist == 10.0) {
+                      _hours = 0;
+                      _minutes = 49;
+                      _seconds = 59;
+                    } else if (dist > 20 && dist < 30) {
+                      _hours = 1;
+                      _minutes = 45;
+                      _seconds = 0;
+                    } else if (dist > 40) {
+                      _hours = 3;
+                      _minutes = 45;
+                      _seconds = 0;
+                    }
+                  });
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
                   ),
-                ),
-                child: Text(
-                  p['label'] as String,
-                  style: TextStyle(
-                    color: isSelected ? Colors.white : _textSecondary,
-                    fontSize: 12.5,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  decoration: BoxDecoration(
+                    color: isSelected ? _brandOrange : const Color(0xFF1C1C1E),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected
+                          ? _brandOrange
+                          : Colors.white.withValues(alpha: 0.08),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Text(
+                    p['label'] as String,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : _textSecondary,
+                      fontSize: 12.5,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }

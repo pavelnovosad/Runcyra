@@ -403,7 +403,7 @@ class _AppleRunnerOnboardingScreenState
           const SizedBox(height: 12),
           Semantics(
             header: true,
-            headingLevel: 2,
+            headingLevel: 1,
             excludeSemantics: true,
             label:
                 '${'Running telemetry'.tr(context)} ${'of the next generation'.tr(context)}',

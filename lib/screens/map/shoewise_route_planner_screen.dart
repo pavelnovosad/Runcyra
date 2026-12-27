@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/equipment_intelligence_models.dart';
@@ -193,7 +194,7 @@ class _ShoewiseRoutePlannerScreenState
           children: [
             Semantics(
               header: true,
-              headingLevel: 2,
+              headingLevel: 1,
               child: Text(
                 'AI Shoewise Route Planner'.tr(),
                 style: const TextStyle(
@@ -970,37 +971,44 @@ class _ShoewiseRoutePlannerScreenState
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: [
-                _buildDistancePresetChip(
-                  5.0,
-                  UnitPreferencesService.instance.isImperial
-                      ? '3.1 mi'
-                      : '5 km',
-                ),
-                _buildDistancePresetChip(
-                  8.0,
-                  UnitPreferencesService.instance.isImperial ? '5 mi' : '8 km',
-                ),
-                _buildDistancePresetChip(
-                  10.0,
-                  UnitPreferencesService.instance.isImperial
-                      ? '6.2 mi'
-                      : '10 km',
-                ),
-                _buildDistancePresetChip(
-                  15.0,
-                  UnitPreferencesService.instance.isImperial
-                      ? '9.3 mi'
-                      : '15 km',
-                ),
-                _buildDistancePresetChip(
-                  21.1,
-                  UnitPreferencesService.instance.isImperial
-                      ? '13.1 mi'
-                      : '21.1 km',
-                ),
-              ],
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: [
+                  _buildDistancePresetChip(
+                    5.0,
+                    UnitPreferencesService.instance.isImperial
+                        ? '3.1 mi'
+                        : '5 km',
+                  ),
+                  _buildDistancePresetChip(
+                    8.0,
+                    UnitPreferencesService.instance.isImperial
+                        ? '5 mi'
+                        : '8 km',
+                  ),
+                  _buildDistancePresetChip(
+                    10.0,
+                    UnitPreferencesService.instance.isImperial
+                        ? '6.2 mi'
+                        : '10 km',
+                  ),
+                  _buildDistancePresetChip(
+                    15.0,
+                    UnitPreferencesService.instance.isImperial
+                        ? '9.3 mi'
+                        : '15 km',
+                  ),
+                  _buildDistancePresetChip(
+                    21.1,
+                    UnitPreferencesService.instance.isImperial
+                        ? '13.1 mi'
+                        : '21.1 km',
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -1080,41 +1088,46 @@ class _ShoewiseRoutePlannerScreenState
     final isSelected = (_targetDistance - distance).abs() < 0.2;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        onTap: () {
-          HapticService.selection();
-          setState(() {
-            _targetDistance = distance;
-            if (_currentWeather != null && _selectedShoe != null) {
-              _gearPlan = WeatherGearAdvisorService.instance.buildPlan(
-                weather: _currentWeather!,
-                shoe: _selectedShoe!,
-                targetDistanceKm: distance,
-              );
-            }
-          });
-          _generateRoute();
-        },
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected ? _appleBlue : _cardSurface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected
-                  ? _appleBlue
-                  : Colors.white.withValues(alpha: 0.08),
-              width: 0.5,
+      child: Semantics(
+        checked: isSelected,
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
+        child: InkWell(
+          onTap: () {
+            HapticService.selection();
+            setState(() {
+              _targetDistance = distance;
+              if (_currentWeather != null && _selectedShoe != null) {
+                _gearPlan = WeatherGearAdvisorService.instance.buildPlan(
+                  weather: _currentWeather!,
+                  shoe: _selectedShoe!,
+                  targetDistanceKm: distance,
+                );
+              }
+            });
+            _generateRoute();
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected ? _appleBlue : _cardSurface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isSelected
+                    ? _appleBlue
+                    : Colors.white.withValues(alpha: 0.08),
+                width: 0.5,
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: isSelected ? Colors.white : _textMuted,
-              fontSize: 11.5,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              fontFeatures: const [ui.FontFeature.tabularFigures()],
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : _textMuted,
+                fontSize: 11.5,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),

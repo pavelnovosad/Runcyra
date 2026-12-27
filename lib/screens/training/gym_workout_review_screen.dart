@@ -76,14 +76,41 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
     });
   }
 
-  void _removeSet(int exerciseIndex, int setIndex) {
-    HapticService.light();
+  Future<void> _removeSet(int exerciseIndex, int setIndex) async {
     final ex = _exercises[exerciseIndex];
     if (ex.sets.length <= 1) {
       _removeExercise(exerciseIndex);
       return;
     }
 
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Delete set?'.tr(dialogContext)),
+        content: Text(
+          'Remove set #{number} from {exercise}?'.trWith({
+            'number': setIndex + 1,
+            'exercise': ex.name,
+          }, dialogContext),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('Cancel'.tr(dialogContext)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFB91C1C),
+            ),
+            child: Text('Delete'.tr(dialogContext)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    HapticService.light();
     final newSets = List<WorkoutSet>.from(ex.sets)..removeAt(setIndex);
     // Renumber remaining sets
     final renumbered = <WorkoutSet>[];
@@ -238,12 +265,16 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _title,
-              style: const TextStyle(
-                color: AppTheme.shellText,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+            Semantics(
+              header: true,
+              headingLevel: 1,
+              child: Text(
+                _title,
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const Text(

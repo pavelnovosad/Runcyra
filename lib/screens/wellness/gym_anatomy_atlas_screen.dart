@@ -3,6 +3,7 @@ import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../widgets/common/accessible_visual_encoding.dart';
 import 'package:flutter/services.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';

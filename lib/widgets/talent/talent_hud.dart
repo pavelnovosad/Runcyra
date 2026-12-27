@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import 'talent_tree_layout.dart';
 import 'talent_tree_theme.dart';
@@ -101,15 +102,19 @@ class TalentHud extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(
-                        archetype,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.2,
+                      Semantics(
+                        header: true,
+                        headingLevel: 1,
+                        child: Text(
+                          archetype,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.2,
+                          ),
                         ),
                       ),
                       Text(
@@ -613,17 +618,22 @@ class TalentBranchSwitcher extends StatelessWidget {
                     ),
                   ),
                 ),
-                Row(
-                  children: <Widget>[
-                    for (int i = 0; i < constellations.length; i++)
-                      Expanded(
-                        child: _BranchTab(
-                          constellation: constellations[i],
-                          selected: i == selectedIndex,
-                          onTap: () => onSelect(i),
+                Semantics(
+                  role: SemanticsRole.tabBar,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    children: <Widget>[
+                      for (int i = 0; i < constellations.length; i++)
+                        Expanded(
+                          child: _BranchTab(
+                            constellation: constellations[i],
+                            selected: i == selectedIndex,
+                            onTap: () => onSelect(i),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -648,78 +658,83 @@ class _BranchTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TalentPalette p = constellation.palette;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          SizedBox(
-            width: 30,
-            height: 30,
-            child: Stack(
-              alignment: Alignment.center,
-              children: <Widget>[
-                RepaintBoundary(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(end: constellation.completion),
-                    duration: const Duration(milliseconds: 620),
-                    curve: Curves.easeOutCubic,
-                    builder: (BuildContext context, double v, Widget? _) =>
-                        Semantics(
-                          image: true,
-                          label:
-                              '${(constellation.completion * 100).round()}% complete',
-                          child: ExcludeSemantics(
-                            child: CustomPaint(
-                              size: const Size(30, 30),
-                              painter: _CompletionRingPainter(
-                                value: v,
-                                color: p.core,
-                                dim: !selected,
+    return Semantics(
+      role: SemanticsRole.tab,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            SizedBox(
+              width: 30,
+              height: 30,
+              child: Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  RepaintBoundary(
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(end: constellation.completion),
+                      duration: const Duration(milliseconds: 620),
+                      curve: Curves.easeOutCubic,
+                      builder: (BuildContext context, double v, Widget? _) =>
+                          Semantics(
+                            image: true,
+                            label:
+                                '${(constellation.completion * 100).round()}% complete',
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                size: const Size(30, 30),
+                                painter: _CompletionRingPainter(
+                                  value: v,
+                                  color: p.core,
+                                  dim: !selected,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                    ),
                   ),
-                ),
-                Text(p.sigil, style: const TextStyle(fontSize: 12)),
-              ],
+                  Text(p.sigil, style: const TextStyle(fontSize: 12)),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  p.shortLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: selected
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.55),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.4,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    p.shortLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected
+                          ? Colors.white
+                          : Colors.white.withValues(alpha: 0.55),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.4,
+                    ),
                   ),
-                ),
-                Text(
-                  '${constellation.unlockedCount}/${constellation.total}',
-                  style: TextStyle(
-                    color: selected
-                        ? p.spark
-                        : Colors.white.withValues(alpha: 0.35),
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
+                  Text(
+                    '${constellation.unlockedCount}/${constellation.total}',
+                    style: TextStyle(
+                      color: selected
+                          ? p.spark
+                          : Colors.white.withValues(alpha: 0.35),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

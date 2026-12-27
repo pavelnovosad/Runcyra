@@ -288,7 +288,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                 ),
                 Semantics(
                   header: true,
-                  headingLevel: 2,
+                  headingLevel: 1,
                   child: Text(
                     'Skenovat kód atleta',
                     style: const TextStyle(

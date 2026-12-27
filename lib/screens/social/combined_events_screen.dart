@@ -408,7 +408,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
             const SizedBox(width: 8),
             Semantics(
               header: true,
-              headingLevel: 2,
+              headingLevel: 1,
               child: Text(
                 'Combined Events'.tr(context).toUpperCase(),
                 style: const TextStyle(

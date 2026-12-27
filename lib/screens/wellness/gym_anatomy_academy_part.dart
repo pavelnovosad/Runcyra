@@ -578,104 +578,119 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
           const SizedBox(height: 12),
 
           // Options List
-          ...List.generate(options.length, (optIdx) {
-            final optText = options[optIdx] as String;
-            final isSelected = _quizSelectedOption == optIdx;
-            final isCorrect = optIdx == correctIdx;
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Column(
+              children: List.generate(options.length, (optIdx) {
+                final optText = options[optIdx] as String;
+                final isSelected = _quizSelectedOption == optIdx;
+                final isCorrect = optIdx == correctIdx;
 
-            Color btnBg = Colors.white.withValues(alpha: 0.02);
-            Color btnBorder = Colors.white10;
-            Color textColor = _textWhite;
+                Color btnBg = Colors.white.withValues(alpha: 0.02);
+                Color btnBorder = Colors.white10;
+                Color textColor = _textWhite;
 
-            if (_quizAnswerSubmitted) {
-              if (isCorrect) {
-                btnBg = const Color(0xFF39FF14).withValues(alpha: 0.2);
-                btnBorder = const Color(0xFF39FF14);
-                textColor = const Color(0xFF39FF14);
-              } else if (isSelected && !isCorrect) {
-                btnBg = const Color(0xFFFF2A85).withValues(alpha: 0.2);
-                btnBorder = const Color(0xFFFF2A85);
-                textColor = const Color(0xFFFF2A85);
-              }
-            } else if (isSelected) {
-              btnBg = const Color(0xFF5AC8FA).withValues(alpha: 0.15);
-              btnBorder = const Color(0xFF5AC8FA);
-              textColor = const Color(0xFF5AC8FA);
-            }
+                if (_quizAnswerSubmitted) {
+                  if (isCorrect) {
+                    btnBg = const Color(0xFF39FF14).withValues(alpha: 0.2);
+                    btnBorder = const Color(0xFF39FF14);
+                    textColor = const Color(0xFF39FF14);
+                  } else if (isSelected && !isCorrect) {
+                    btnBg = const Color(0xFFFF2A85).withValues(alpha: 0.2);
+                    btnBorder = const Color(0xFFFF2A85);
+                    textColor = const Color(0xFFFF2A85);
+                  }
+                } else if (isSelected) {
+                  btnBg = const Color(0xFF5AC8FA).withValues(alpha: 0.15);
+                  btnBorder = const Color(0xFF5AC8FA);
+                  textColor = const Color(0xFF5AC8FA);
+                }
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: InkWell(
-                onTap: _quizAnswerSubmitted
-                    ? null
-                    : () {
-                        _setAtlasState(() {
-                          _quizSelectedOption = optIdx;
-                          _quizAnswerSubmitted = true;
-                          if (optIdx == correctIdx) {
-                            _quizScore++;
-                          }
-                          // Highlight tested muscle on 3D canvas
-                          _selectedMuscleKey =
-                              question['targetMuscle'] as String;
-                        });
-                      },
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: btnBg,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: btnBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 20,
-                        height: 20,
-                        alignment: Alignment.center,
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Semantics(
+                    checked: isSelected,
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
+                    enabled: !_quizAnswerSubmitted,
+                    child: InkWell(
+                      onTap: _quizAnswerSubmitted
+                          ? null
+                          : () {
+                              _setAtlasState(() {
+                                _quizSelectedOption = optIdx;
+                                _quizAnswerSubmitted = true;
+                                if (optIdx == correctIdx) {
+                                  _quizScore++;
+                                }
+                                // Highlight tested muscle on 3D canvas
+                                _selectedMuscleKey =
+                                    question['targetMuscle'] as String;
+                              });
+                            },
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: btnBorder.withValues(alpha: 0.2),
+                          color: btnBg,
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: btnBorder),
                         ),
-                        child: Text(
-                          String.fromCharCode(65 + optIdx),
-                          style: TextStyle(
-                            color: textColor,
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 20,
+                              height: 20,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: btnBorder.withValues(alpha: 0.2),
+                                border: Border.all(color: btnBorder),
+                              ),
+                              child: Text(
+                                String.fromCharCode(65 + optIdx),
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                optText,
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (_quizAnswerSubmitted && isCorrect)
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                color: Color(0xFF39FF14),
+                                size: 14,
+                              ),
+                            if (_quizAnswerSubmitted &&
+                                isSelected &&
+                                !isCorrect)
+                              const Icon(
+                                Icons.cancel_rounded,
+                                color: Color(0xFFFF2A85),
+                                size: 14,
+                              ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          optText,
-                          style: TextStyle(
-                            color: textColor,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (_quizAnswerSubmitted && isCorrect)
-                        const Icon(
-                          Icons.check_circle_rounded,
-                          color: Color(0xFF39FF14),
-                          size: 14,
-                        ),
-                      if (_quizAnswerSubmitted && isSelected && !isCorrect)
-                        const Icon(
-                          Icons.cancel_rounded,
-                          color: Color(0xFFFF2A85),
-                          size: 14,
-                        ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            );
-          }),
+                );
+              }),
+            ),
+          ),
 
           // Explanation & Next Button
           if (_quizAnswerSubmitted) ...[

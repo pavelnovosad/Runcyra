@@ -747,7 +747,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                                 children: [
                                   Semantics(
                                     header: true,
-                                    headingLevel: 2,
+                                    headingLevel: 1,
                                     child: Text(
                                       _getPeriodTitle(),
                                       style: const TextStyle(

@@ -170,7 +170,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
           const SizedBox(height: 18),
           Semantics(
             header: true,
-            headingLevel: 2,
+            headingLevel: 1,
             child: Text(
               'Habits & Check-ins Command'.tr(),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../localization/app_strings.dart';
 import '../../../widgets/cyra/modal_semantics_scope.dart';
 
 import '../../../models/map/route_planning_models.dart';
@@ -396,13 +397,54 @@ class RouteItinerarySheet extends StatelessWidget {
                                 size: 20,
                                 color: Colors.black38,
                               ),
-                              onPressed: () {
+                              onPressed: () async {
                                 HapticService.selection();
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (dialogContext) => AlertDialog(
+                                    title: Text(
+                                      'Remove route stop?'.tr(dialogContext),
+                                    ),
+                                    content: Text(
+                                      'Remove "{name}" from this itinerary?'
+                                          .trWith({
+                                            'name':
+                                                stops[index]
+                                                    .placeName
+                                                    .isNotEmpty
+                                                ? stops[index].placeName
+                                                : stops[index].title,
+                                          }, dialogContext),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.of(
+                                          dialogContext,
+                                        ).pop(false),
+                                        child: Text('Cancel'.tr(dialogContext)),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.of(
+                                          dialogContext,
+                                        ).pop(true),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: const Color(
+                                            0xFFB91C1C,
+                                          ),
+                                        ),
+                                        child: Text('Remove'.tr(dialogContext)),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed != true || !context.mounted) {
+                                  return;
+                                }
                                 final updated = List<PlannerStop>.from(stops)
                                   ..removeAt(index);
                                 onStopsChanged(updated);
                               },
-                              tooltip: 'Smazat zastávku',
+                              tooltip: 'Delete stop'.tr(context),
                             ),
                         ],
                       ),
@@ -936,7 +978,7 @@ class RouteItinerarySheet extends StatelessWidget {
     ];
 
     return SizedBox(
-      height: 64,
+      height: 76,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -958,7 +1000,7 @@ class RouteItinerarySheet extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: 130,
+                constraints: const BoxConstraints(minWidth: 130),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -978,8 +1020,10 @@ class RouteItinerarySheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           v['time']!,
