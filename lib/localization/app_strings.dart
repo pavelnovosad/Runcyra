@@ -2112,6 +2112,172 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Zvol správný tah až ve chvíli, kdy si to načasování zaslouží.',
       'Clear': 'Vymazat',
+      'Racing shoe with a stiff carbon plate and responsive PEBA foam. Maximizes energy return and shortens ground contact.':
+          'Závodní obuv s karbonovým plátem a PEBA pěnou pro návratnost energie.',
+      'Push-off stiffness +25%, Oxygen savings ~4%':
+          'Tuhost odrazu +25 %, úspora kyslíku ~4 %',
+      'Classic cushioned daily trainer. Protects joints from impact while absorbing some elastic recoil.':
+          'Klasická tréninková bota s vysokým tlumením pro ochranu kloubů.',
+      'Impact absorption, Slower mechanical response':
+          'Absorpce nárazů, pomalejší mechanická odezva',
+      'Minimal cushioning. Forces calf and plantar muscles into active pre-tension and builds tendon resilience.':
+          'Minimální tlumení posiluje lýtkové svaly a odolnost šlach.',
+      'Active muscle pre-tension, Higher calf demand':
+          'Aktivní předpětí svalů, vyšší nároky na lýtka',
+      'Synthetic Track': 'Tartanová dráha',
+      'Athletic track surface with optimal elasticity that returns push-off energy.':
+          'Atletický povrch s optimální pružností a návratností energie.',
+      'Fast stable support, High reactivity':
+          'Rychlá stabilní opora, vysoká reaktivita',
+      'Non-elastic surface. All damping and propulsion fall on the muscle-tendon system and footwear.':
+          'Nepružný povrch. Veškeré tlumení leží na šlachách a obuvi.',
+      'Peak joint impact load': 'Maximální nárazové zatížení kloubů',
+      'Forest Trail': 'Lesní cesta / Trail',
+      'Soft soil and pine needles naturally absorb impact. Ideal for volume training.':
+          'Měkký povrch přirozeně tlumí nárazy pro objemový trénink.',
+      'Lower muscle stress, Slower rebound':
+          'Nižší svalový stres, pomalejší odraz',
+      'Deep Sand': 'Hluboký písek',
+      'Extreme dissipation of kinetic energy. Muscles work maximally while tendon recoil is absorbed.':
+          'Vysoký rozptyl energie nutí svaly k maximální práci.',
+      'Intense muscle activation, Zero recoil':
+          'Intenzivní svalová aktivace, nulový recoil',
+      'Ankle Bounding': 'Kotníkové poskoky',
+      'Short reactive hops with minimal knee bend. Push-off comes from the ankle and calf.':
+          'Krátké reaktivní poskoky vedené z kotníku a lýtka.',
+      'Achilles tendon stiffness, calf pre-tension':
+          'Tuhost Achillovy šlachy, předpětí lýtka',
+      'Moderate': 'Střední',
+      'Minimizes GCT and raises leg stiffness':
+          'Zkracuje kontakt se zemí a zvyšuje tuhost odrazu',
+      'Depth Jumps': 'Hloubkové výskoky',
+      'Step off a 30-45 cm box and rebound immediately upward with minimal ground contact time.':
+          'Seskok z bedny 30–45 cm s okamžitým výskokem.',
+      'Type II fiber recruitment, neuromuscular coordination':
+          'Nábor vláken typu II, neuromuskulární koordinace',
+      'Maximizes Reactive Strength Index (RSI) and stiffness':
+          'Maximalizuje index reaktivní síly (RSI)',
+      'Soleus Holds': 'Izometrie na lýtko (Soleus)',
+      'Bent-knee calf raise under load held isometrically for 30-45 seconds.':
+          'Výpon s pokrčeným kolenem držený 30–45 sekund.',
+      'Soleus strength and arch stability':
+          'Síla svalu soleus a stabilita klenby',
+      'Strengthens foot push-off base and supports Achilles health':
+          'Zpevňuje odraz a chrání Achillovu šlachu',
+      'PLYOMETRIC SESSION LOGGED': 'ODRAZOVÝ TRÉNINK ZAPSÁN',
+      'You completed and logged the drill:':
+          'Úspěšně jste dokončili a zapsali cvičení:',
+      'SPRING MODEL': 'PRUŽINOVÝ MODEL',
+      'MUSCLE ACTIVITY': 'AKTIVITA SVALŮ',
+      'BIOMECHANICAL METRICS': 'BIOMECHANICKÉ METRIKY',
+      'SAVINGS: {watts} W': 'ÚSPORA: {watts} W',
+      'Muscle spring stiffness': 'Tuhost svalové pružiny',
+      'ELASTIC ENERGY': 'ELASTICKÁ ENERGIE',
+      'Stored recoil': 'Akumulovaný odraz',
+      'REACTIVE INDEX (RSI)': 'REAKTIVNÍ INDEX (RSI)',
+      'Flight-to-contact ratio': 'Poměr letu a kontaktu',
+      'IMPACT FORCE': 'SÍLA DOPADU',
+      'Peak reaction force': 'Maximální reakční síla',
+      'Shortening ground contact time (GCT) and keeping high cadence raises leg stiffness, saving metabolic cost via tendon recoil.':
+          'Kratší kontakt se zemí a vyšší kadence šetří energii díky pružnosti šlach.',
+      'RUNNING FOOTWEAR:': 'VOLBA BĚŽECKÉ OBUVI:',
+      'Running footwear': 'Volba běžecké obuvi',
+      'MECHANICAL EFFECT: {summary}': 'FYZIKÁLNÍ ÚČINEK: {summary}',
+      'TRAINING SURFACE:': 'VOLBA TRÉNINKOVÉHO POVRCHU:',
+      'Training surface': 'Volba tréninkového povrchu',
+      'REBOUND RESPONSE: {summary}': 'ODRAZOVÁ ODEZVA: {summary}',
+      'BIOMECHANICAL PARAMETER TUNING': 'BIOMECHANICKÉ LADĚNÍ PARAMETRŮ',
+      'STEP CADENCE': 'KADENCE KROKŮ',
+      'RUNNER WEIGHT': 'HMOTNOST BĚŽCE',
+      'PLYOMETRIC STIFFNESS DRILLS': 'PLYOMETRICKÉ ZPEVŇOVACÍ DRILLY',
+      'Log a completed drill to support leg stiffness and earn RPG XP.':
+          'Zapsáním cvičení podpoříte odraz a získáte RPG XP.',
+      'BENEFIT: {benefit}': 'PŘÍNOS: {benefit}',
+      'LOG DRILL & EARN +150 XP': 'ZAPSAT DRILL A ZÍSKAT +150 XP',
+      'Muscle Oxygen Telemetry': 'Svalová kyslíková telemetrie',
+      'Real-time optical reading of muscle oxygen saturation (SmO2) and hemoglobin (tHb) with synchronized 3D audio pacing cues.':
+          'Optické čtení svalové saturace (SmO2) a hemoglobinu (tHb) s audio navigací.',
+      'PHYSIOLOGY DECK': 'FYZIOLOGICKÝ DECK',
+      'SmO2 Left': 'SmO2 levý',
+      'SmO2 Right': 'SmO2 pravý',
+      'DUAL MUSCLE OSCILLOSCOPE (SmO2 LEFT vs RIGHT %)':
+          'DUÁLNÍ OSCILOSKOP (SmO2 LEVÝ vs PRAVÝ %)',
+      'Left Quad': 'Levý kvadriceps',
+      'Right Quad': 'Pravý kvadriceps',
+      'MUSCLE METABOLIC STATE': 'METABOLICKÝ STAV SVALŮ',
+      'Y (Step height)': 'Y (Výška kroku)',
+      'Z (Distance)': 'Z (Vzdálenost)',
+      'SPATIAL AUDIO NAVIGATION (TTS)': 'PROSTOROVÁ AUDIO NAVIGACE (TTS)',
+      'START SPRINT': 'ZAHÁJIT SPRINT',
+      'LEFT QUADRICEPS': 'LEVÝ KVADRICEPS',
+      'RIGHT QUADRICEPS': 'PRAVÝ KVADRICEPS',
+      'Muscle asymmetry (96):': 'Svalová asymetrie (96):',
+      '{pct}% {status}': '{pct} % {status}',
+      'HIGH': 'VYSOKÁ',
+      'Risk of myofibril microtears detected due to muscle hypoxia. Lower sprint intensity.':
+          'Riziko mikrotrhlin myofibril kvůli svalové hypoxii. Snižte intenzitu.',
+      'SmO2 INTENSITY COACH (98)': 'SmO2 INTENZIVNÍ TRENÉR (98)',
+      'Interval active. Hold until planned finish while monitoring deoxygenation.':
+          'Interval běží. Trenér sleduje úroveň deoxigenace.',
+      'Muscles fully re-oxygenated (>70% both quads). Ready for the next explosive interval.':
+          'Svaly jsou plně nasyceny (>70 %). Můžete začít další interval.',
+      'Wait. Oxygenation is still recovering (L: {left}% / R: {right}%). Wait for 70% before starting the next rep.':
+          'Počkejte. Svaly se ještě nasycují (L: {left} % / P: {right} %). Vyčkejte na 70 %.',
+      'Recovery rate: +{rate}%/min': 'Rychlost zotavení: +{rate} %/min',
+      'VASCULAR VASODILATION DYNAMICS (93 & 95)':
+          'CÉVNÍ VAZODILATAČNÍ DYNAMIKA (93 & 95)',
+      'O2 DELIVERY LAG (95)': 'ZPOŽDĚNÍ DODÁVKY O2 (95)',
+      'Cross-correlation (SmO2 vs HR) shows how quickly blood flow responds to cardiac demand. Lower lag indicates strong capillarization.':
+          'Křížová korelace ukazuje rychlost reakce prokrvení na tepovou frekvenci.',
+      'LOCAL FATIGUE DIAGNOSTICS (99 & 97)':
+          'DIAGNOSTIKA LOKÁLNÍ ÚNAVY (99 & 97)',
+      'CARDIOVASCULAR LIMIT': 'KARDIOVASKULÁRNÍ LIMIT',
+      '{pct}% load': '{pct} % zátěže',
+      'LOCAL MUSCLE LIMIT': 'LOKÁLNÍ SVALOVÝ LIMIT',
+      'MUSCLE ANAEROBIC BREAKPOINT (97): Muscle shifted anaerobic and lactate accumulation is spiking.':
+          'SVALOVÝ ANAEROBNÍ ZLOM (97): Laktát prudce stoupá.',
+      'GUILD OXYGEN OVERDRIVE (100)': 'CECHOVNÍ KYSLÍKOVÝ OVERDRIVE (100)',
+      'ACTIVE: OXYGEN OVERDRIVE (+10% guild boost)':
+          'AKTIVNÍ: KYSLÍKOVÝ OVERDRIVE (+10 % pro klan)',
+      'LOCKED (SmO2 below threshold)': 'ZABLOKOVÁNO (SmO2 pod limitem)',
+      'Guild bonus "Oxygen Overdrive" activated! Guild recovery speed increased by 10%.':
+          'Cechovní bonus Kyslíkový Overdrive aktivován! Regenerace klanu +10 %.',
+      'Stable SmO2 above 52% under climb load triggers Guild Overdrive for an instant team buff.':
+          'Stabilní SmO2 nad 52 % ve stoupání spouští týmový bonus.',
+      'Keep both quads above 52% SmO2 under load to unlock the guild buff while recovering.':
+          'Udržujte oba kvadricepsy nad 52 % SmO2 pro odemčení bonusu.',
+      'Quadriceps': 'Kvadriceps',
+      'Primary propulsion muscle for push-off and climbing. Shows high oxygen demand during sprints.':
+          'Hlavní hnací sval při odrazu a běhu do kopce.',
+      '• Foam rolling 3×45 s per side.\n• Easy recovery jog (HR < 120 bpm).\n• Replenish magnesium and potassium to prevent cramps.':
+          '• Pěnové rolování 3× 45 s na každou stranu.\n• Lehký výklus (tep < 120 bpm).\n• Hořčík a draslík.',
+      'Hamstring': 'Hamstring',
+      'Key for braking and rear-leg drive. Tightness raises knee strain risk.':
+          'Klíčový pro brzdnou fázi a zpětný odraz.',
+      '• Static stretching 30 s (3 sets post-run).\n• Warm bath or roller to ease tension.\n• Extra amino acids for fiber repair.':
+          '• Statický strečink 3× 30 s.\n• Teplá koupel nebo válec.\n• Aminokyseliny pro regeneraci.',
+      'Calf': 'Lýtko',
+      'Powers ground push-off and absorbs impact. Frequently overloaded during fast forefoot running.':
+          'Zajišťuje odraz a tlumí nárazy při došlapu.',
+      '• Compression sleeves for 2 h post-session.\n• Wall or step calf stretches.\n• Hydrate well and replace sodium.':
+          '• Kompresní návleky na 2 h.\n• Protažení lýtek o zeď.\n• Hydratace a sodík.',
+      'Gluteus Maximus': 'Velký sval hýžďový',
+      'Primary hip and pelvis stabilizer. Essential for strong running posture.':
+          'Hlavní stabilizátor pánve a kyčlí pro držení těla.',
+      '• Pigeon stretch 60 s per side.\n• Glute bridges 3×15 reps.\n• Focused trigger-point release.':
+          '• Pozice holuba 60 s na stranu.\n• Mosty na zádech 3× 15.\n• Uvolnění spoušťových bodů.',
+      'Left leg': 'Levá noha',
+      'Right leg': 'Pravá noha',
+      'PHYSIOLOGICAL DIAGNOSTICS': 'FYZIOLOGICKÁ DIAGNOSTIKA',
+      'COACH RECOVERY PROTOCOL': 'REGENERAČNÍ PROTOKOL TRENÉRA',
+      'Recovery check-in logged for {muscle}. Moved to recovery zone.':
+          'Regenerační check-in pro {muscle} zaznamenán.',
+      'MUSCLE FATIGUE TELEMETRY MAP': 'TELEMETRICKÁ MAPA ÚNAVY SVALŮ',
+      'Drag to orbit the 3D anatomy model. Double-tap to reset. Tap a muscle to view its recovery protocol.':
+          'Přetažením otáčejte 3D model. Kliknutím zobrazíte protokol.',
+      'Front and back muscle load views. Tap a muscle to view its recovery protocol.':
+          'Přední a zadní pohled. Kliknutím zobrazíte protokol.',
+      'FRONT': 'PŘEDNÍ STRANA',
       'Expand sheet': 'Rozbalit panel',
       'Collapse sheet': 'Sbalit panel',
       'Close sheet': 'Zavřít panel',
@@ -8560,6 +8726,171 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Wähle den richtigen Zug erst, wenn das Timing es verdient hat.',
       'Clear': 'Löschen',
+      'Racing shoe with a stiff carbon plate and responsive PEBA foam. Maximizes energy return and shortens ground contact.':
+          'Laufschuh mit Carbonplatte und PEBA-Schaum für maximale Energierückgabe.',
+      'Push-off stiffness +25%, Oxygen savings ~4%':
+          'Abdrucksteifigkeit +25 %, Sauerstoffersparnis ~4 %',
+      'Classic cushioned daily trainer. Protects joints from impact while absorbing some elastic recoil.':
+          'Klassischer Dämpfungsschuh zum Schutz der Gelenke.',
+      'Impact absorption, Slower mechanical response':
+          'Stoßdämpfung, langsamere mechanische Rückfederung',
+      'Minimal cushioning. Forces calf and plantar muscles into active pre-tension and builds tendon resilience.':
+          'Minimale Dämpfung stärkt Waden und Sehnen.',
+      'Active muscle pre-tension, Higher calf demand':
+          'Aktive Vorspannung, höhere Wadenbelastung',
+      'Synthetic Track': 'Kunststoffbahn',
+      'Athletic track surface with optimal elasticity that returns push-off energy.':
+          'Laufbahn mit optimaler Elastizität und Energierückgabe.',
+      'Fast stable support, High reactivity':
+          'Schnelle stabile Unterstützung, hohe Reaktivität',
+      'Non-elastic surface. All damping and propulsion fall on the muscle-tendon system and footwear.':
+          'Unelastischer Belag; Dämpfung liegt bei Sehnen und Schuh.',
+      'Peak joint impact load': 'Maximale Gelenkstoßbelastung',
+      'Forest Trail': 'Waldweg / Trail',
+      'Soft soil and pine needles naturally absorb impact. Ideal for volume training.':
+          'Weicher Boden dämpft Stöße ideal im Grundlagentraining.',
+      'Lower muscle stress, Slower rebound':
+          'Geringerer Muskelstress, langsamerer Rückstoß',
+      'Deep Sand': 'Tiefer Sand',
+      'Extreme dissipation of kinetic energy. Muscles work maximally while tendon recoil is absorbed.':
+          'Hoher Energieverlust fordert maximale Muskelarbeit.',
+      'Intense muscle activation, Zero recoil':
+          'Intensive Muskelaktivierung, kein Rückstoß',
+      'Ankle Bounding': 'Fußgelenksprünge',
+      'Short reactive hops with minimal knee bend. Push-off comes from the ankle and calf.':
+          'Kurze reaktive Sprünge aus Sprunggelenk und Wade.',
+      'Achilles tendon stiffness, calf pre-tension':
+          'Achillessehnen-Steifigkeit, Wadenvorspannung',
+      'Moderate': 'Mittel',
+      'Minimizes GCT and raises leg stiffness':
+          'Verkürzt Bodenkontakt und erhöht Beinsteifigkeit',
+      'Depth Jumps': 'Tiefsprünge',
+      'Step off a 30-45 cm box and rebound immediately upward with minimal ground contact time.':
+          'Sprung von 30–45 cm Box mit sofortigem Absprung.',
+      'Type II fiber recruitment, neuromuscular coordination':
+          'Typ-II-Rekrutierung, neuromuskuläre Koordination',
+      'Maximizes Reactive Strength Index (RSI) and stiffness':
+          'Maximiert den reaktiven Kraftindex (RSI)',
+      'Soleus Holds': 'Soleus-Halteübung',
+      'Bent-knee calf raise under load held isometrically for 30-45 seconds.':
+          'Wadenheben mit gebeugtem Knie 30–45 s halten.',
+      'Soleus strength and arch stability':
+          'Soleus-Kraft und Fußgewölbestabilität',
+      'Strengthens foot push-off base and supports Achilles health':
+          'Stärkt den Abdruck und schützt die Achillessehne',
+      'PLYOMETRIC SESSION LOGGED': 'PLYOMETRIE-EINHEIT GESPEICHERT',
+      'You completed and logged the drill:':
+          'Du hast die Übung abgeschlossen und gespeichert:',
+      'SPRING MODEL': 'FEDERMODELL',
+      'MUSCLE ACTIVITY': 'MUSKELAKTIVITÄT',
+      'BIOMECHANICAL METRICS': 'BIOMECHANISCHE WERTE',
+      'SAVINGS: {watts} W': 'ERSPARNIS: {watts} W',
+      'Muscle spring stiffness': 'Muskelfeder-Steifigkeit',
+      'ELASTIC ENERGY': 'ELASTISCHE ENERGIE',
+      'Stored recoil': 'Gespeicherter Rückstoß',
+      'REACTIVE INDEX (RSI)': 'REAKTIVITÄTSINDEX (RSI)',
+      'Flight-to-contact ratio': 'Flug-zu-Kontakt-Verhältnis',
+      'IMPACT FORCE': 'AUFPRALLKRAFT',
+      'Peak reaction force': 'Maximale Reaktionskraft',
+      'Shortening ground contact time (GCT) and keeping high cadence raises leg stiffness, saving metabolic cost via tendon recoil.':
+          'Kürzerer Bodenkontakt und höhere Kadenz sparen Energie.',
+      'RUNNING FOOTWEAR:': 'LAUFSCHUH:',
+      'Running footwear': 'Laufschuh',
+      'MECHANICAL EFFECT: {summary}': 'MECHANISCHER EFFEKT: {summary}',
+      'TRAINING SURFACE:': 'TRAININGSBELAG:',
+      'Training surface': 'Trainingsbelag',
+      'REBOUND RESPONSE: {summary}': 'RÜCKSTOSS: {summary}',
+      'BIOMECHANICAL PARAMETER TUNING': 'BIOMECHANISCHE FEINABSTIMMUNG',
+      'STEP CADENCE': 'SCHRITTFREQUENZ',
+      'RUNNER WEIGHT': 'LÄUFERGEWICHT',
+      'PLYOMETRIC STIFFNESS DRILLS': 'PLYOMETRISCHE ÜBUNGEN',
+      'Log a completed drill to support leg stiffness and earn RPG XP.':
+          'Übung speichern, um Beinsteifigkeit zu stärken und XP zu sammeln.',
+      'BENEFIT: {benefit}': 'VORTEIL: {benefit}',
+      'LOG DRILL & EARN +150 XP': 'ÜBUNG SPEICHERN & +150 XP',
+      'Muscle Oxygen Telemetry': 'Muskel-Sauerstofftelemetrie',
+      'Real-time optical reading of muscle oxygen saturation (SmO2) and hemoglobin (tHb) with synchronized 3D audio pacing cues.':
+          'Optische Messung von SmO2 und tHb in Echtzeit mit Audioführung.',
+      'PHYSIOLOGY DECK': 'PHYSIOLOGIE-DECK',
+      'SmO2 Left': 'SmO2 links',
+      'SmO2 Right': 'SmO2 rechts',
+      'DUAL MUSCLE OSCILLOSCOPE (SmO2 LEFT vs RIGHT %)':
+          'DUAL-OSZILLOSKOP (SmO2 LINKS vs RECHTS %)',
+      'Left Quad': 'Linker Quadrizeps',
+      'Right Quad': 'Rechter Quadrizeps',
+      'MUSCLE METABOLIC STATE': 'STOFFWECHSELSTATUS DER MUSKELN',
+      'Y (Step height)': 'Y (Schritthöhe)',
+      'Z (Distance)': 'Z (Distanz)',
+      'SPATIAL AUDIO NAVIGATION (TTS)': 'RÄUMLICHE AUDIONAVIGATION (TTS)',
+      'START SPRINT': 'SPRINT STARTEN',
+      'LEFT QUADRICEPS': 'LINKER QUADRIZEPS',
+      'RIGHT QUADRICEPS': 'RECHTER QUADRIZEPS',
+      'Muscle asymmetry (96):': 'Muskelasymmetrie (96):',
+      '{pct}% {status}': '{pct} % {status}',
+      'HIGH': 'HOCH',
+      'Risk of myofibril microtears detected due to muscle hypoxia. Lower sprint intensity.':
+          'Risiko von Mikrorissen durch Muskelhypoxie. Intensität senken.',
+      'SmO2 INTENSITY COACH (98)': 'SmO2-INTENSITÄTSCOACH (98)',
+      'Interval active. Hold until planned finish while monitoring deoxygenation.':
+          'Intervall läuft. Deoxygenierung wird überwacht.',
+      'Muscles fully re-oxygenated (>70% both quads). Ready for the next explosive interval.':
+          'Muskeln vollständig reoxygeniert (>70 %). Bereit fürs nächste Intervall.',
+      'Wait. Oxygenation is still recovering (L: {left}% / R: {right}%). Wait for 70% before starting the next rep.':
+          'Warte: Sauerstoffsättigung erholt sich noch (L: {left} % / R: {right} %).',
+      'Recovery rate: +{rate}%/min': 'Erholungsrate: +{rate} %/min',
+      'VASCULAR VASODILATION DYNAMICS (93 & 95)': 'GEFÄSSDYNAMIK (93 & 95)',
+      'O2 DELIVERY LAG (95)': 'O2-LIEFERVERZÖGERUNG (95)',
+      'Cross-correlation (SmO2 vs HR) shows how quickly blood flow responds to cardiac demand. Lower lag indicates strong capillarization.':
+          'Kreuzkorrelation zeigt, wie schnell die Durchblutung auf den Puls reagiert.',
+      'LOCAL FATIGUE DIAGNOSTICS (99 & 97)':
+          'LOKALE ERMÜDUNGSDIAGNOSTIK (99 & 97)',
+      'CARDIOVASCULAR LIMIT': 'KARDIOVASKULÄRES LIMIT',
+      '{pct}% load': '{pct} % Belastung',
+      'LOCAL MUSCLE LIMIT': 'LOKALES MUSKELLIMIT',
+      'MUSCLE ANAEROBIC BREAKPOINT (97): Muscle shifted anaerobic and lactate accumulation is spiking.':
+          'ANAEROBER MUSKELPUNKT (97): Laktat steigt stark an.',
+      'GUILD OXYGEN OVERDRIVE (100)': 'GILDEN-SAUERSTOFF-OVERDRIVE (100)',
+      'ACTIVE: OXYGEN OVERDRIVE (+10% guild boost)':
+          'AKTIV: SAUERSTOFF-OVERDRIVE (+10 % Gildenbonus)',
+      'LOCKED (SmO2 below threshold)': 'GESPERRT (SmO2 unter Schwelle)',
+      'Guild bonus "Oxygen Overdrive" activated! Guild recovery speed increased by 10%.':
+          'Gildenbonus aktiviert! Erholungsrate +10 %.',
+      'Stable SmO2 above 52% under climb load triggers Guild Overdrive for an instant team buff.':
+          'Stabiles SmO2 über 52 % aktiviert den Gildenbonus.',
+      'Keep both quads above 52% SmO2 under load to unlock the guild buff while recovering.':
+          'Halte beide Quadrizeps über 52 % SmO2 für den Bonus.',
+      'Quadriceps': 'Quadrizeps',
+      'Primary propulsion muscle for push-off and climbing. Shows high oxygen demand during sprints.':
+          'Hauptantriebsmuskel bei Abdruck und Anstieg.',
+      '• Foam rolling 3×45 s per side.\n• Easy recovery jog (HR < 120 bpm).\n• Replenish magnesium and potassium to prevent cramps.':
+          '• Faszienrolle 3×45 s je Seite.\n• Lockerer Lauf (< 120 bpm).\n• Magnesium und Kalium.',
+      'Hamstring': 'Oberschenkelrückseite',
+      'Key for braking and rear-leg drive. Tightness raises knee strain risk.':
+          'Wichtig für Brems- und Rückschwungphase.',
+      '• Static stretching 30 s (3 sets post-run).\n• Warm bath or roller to ease tension.\n• Extra amino acids for fiber repair.':
+          '• Statisches Dehnen 3×30 s.\n• Warmes Bad oder Rolle.\n• Aminosäuren.',
+      'Calf': 'Wade',
+      'Powers ground push-off and absorbs impact. Frequently overloaded during fast forefoot running.':
+          'Kraftquelle beim Abdruck und Stoßdämpfer.',
+      '• Compression sleeves for 2 h post-session.\n• Wall or step calf stretches.\n• Hydrate well and replace sodium.':
+          '• Kompressionsstulpen 2 h.\n• Waden dehnen.\n• Hydration & Natrium.',
+      'Gluteus Maximus': 'Großer Gesäßmuskel',
+      'Primary hip and pelvis stabilizer. Essential for strong running posture.':
+          'Wichtigster Hüft- und Beckenstabilisator.',
+      '• Pigeon stretch 60 s per side.\n• Glute bridges 3×15 reps.\n• Focused trigger-point release.':
+          '• Taubendehnung 60 s je Seite.\n• Glute Bridges 3×15.\n• Triggerpunkt-Massage.',
+      'Left leg': 'Linkes Bein',
+      'Right leg': 'Rechtes Bein',
+      'PHYSIOLOGICAL DIAGNOSTICS': 'PHYSIOLOGISCHE DIAGNOSTIK',
+      'COACH RECOVERY PROTOCOL': 'ERHOLUNGSPROTOKOLL',
+      'Recovery check-in logged for {muscle}. Moved to recovery zone.':
+          'Erholungs-Check-in für {muscle} gespeichert.',
+      'MUSCLE FATIGUE TELEMETRY MAP': 'MUSKELERMÜDUNGSKARTE',
+      'Drag to orbit the 3D anatomy model. Double-tap to reset. Tap a muscle to view its recovery protocol.':
+          'Ziehen zum Drehen, Doppeltippen zum Zurücksetzen.',
+      'Front and back muscle load views. Tap a muscle to view its recovery protocol.':
+          'Vorder- und Rückansicht. Muskel für Protokoll antippen.',
+      'FRONT': 'VORDERSEITE',
       'Expand sheet': 'Ansicht erweitern',
       'Collapse sheet': 'Ansicht reduzieren',
       'Close sheet': 'Ansicht schließen',
@@ -15226,6 +15557,172 @@ class AppStrings {
       'Choose the right move only when the timing has earned it.':
           'Elige el movimiento correcto solo cuando el momento se lo haya ganado.',
       'Clear': 'Borrar',
+      'Racing shoe with a stiff carbon plate and responsive PEBA foam. Maximizes energy return and shortens ground contact.':
+          'Zapatilla de competición con placa de carbono y espuma PEBA.',
+      'Push-off stiffness +25%, Oxygen savings ~4%':
+          'Rigidez de impulso +25 %, ahorro de oxígeno ~4 %',
+      'Classic cushioned daily trainer. Protects joints from impact while absorbing some elastic recoil.':
+          'Zapatilla diaria con buena amortiguación para proteger articulaciones.',
+      'Impact absorption, Slower mechanical response':
+          'Absorción de impacto, respuesta mecánica más lenta',
+      'Minimal cushioning. Forces calf and plantar muscles into active pre-tension and builds tendon resilience.':
+          'Amortiguación mínima que fortalece gemelos y tendones.',
+      'Active muscle pre-tension, Higher calf demand':
+          'Pretensión muscular activa, mayor carga en gemelos',
+      'Synthetic Track': 'Pista sintética',
+      'Athletic track surface with optimal elasticity that returns push-off energy.':
+          'Superficie de pista elástica que devuelve energía en el impulso.',
+      'Fast stable support, High reactivity':
+          'Soporte rápido y estable, alta reactividad',
+      'Non-elastic surface. All damping and propulsion fall on the muscle-tendon system and footwear.':
+          'Superficie rígida; toda la amortiguación recae en tendones y calzado.',
+      'Peak joint impact load': 'Carga máxima de impacto articular',
+      'Forest Trail': 'Sendero forestal / Trail',
+      'Soft soil and pine needles naturally absorb impact. Ideal for volume training.':
+          'Suelo blando que absorbe el impacto en tiradas largas.',
+      'Lower muscle stress, Slower rebound':
+          'Menor estrés muscular, rebote más lento',
+      'Deep Sand': 'Arena profunda',
+      'Extreme dissipation of kinetic energy. Muscles work maximally while tendon recoil is absorbed.':
+          'Alta disipación energética que exige trabajo muscular máximo.',
+      'Intense muscle activation, Zero recoil':
+          'Activación muscular intensa, sin rebote',
+      'Ankle Bounding': 'Saltos de tobillo',
+      'Short reactive hops with minimal knee bend. Push-off comes from the ankle and calf.':
+          'Saltos cortos reactivos impulsados por tobillo y gemelo.',
+      'Achilles tendon stiffness, calf pre-tension':
+          'Rigidez del tendón de Aquiles y pretensión del gemelo',
+      'Moderate': 'Moderada',
+      'Minimizes GCT and raises leg stiffness':
+          'Reduce el tiempo de contacto y aumenta la rigidez',
+      'Depth Jumps': 'Saltos en profundidad',
+      'Step off a 30-45 cm box and rebound immediately upward with minimal ground contact time.':
+          'Baja de un cajón de 30-45 cm y rebota de inmediato.',
+      'Type II fiber recruitment, neuromuscular coordination':
+          'Reclutamiento de fibras tipo II y coordinación neuromuscular',
+      'Maximizes Reactive Strength Index (RSI) and stiffness':
+          'Maximiza el índice de fuerza reactiva (RSI)',
+      'Soleus Holds': 'Isometría de sóleo',
+      'Bent-knee calf raise under load held isometrically for 30-45 seconds.':
+          'Elevación de talón con rodilla flexionada 30-45 s.',
+      'Soleus strength and arch stability':
+          'Fuerza del sóleo y estabilidad del arco',
+      'Strengthens foot push-off base and supports Achilles health':
+          'Fortalece el impulso y cuida el tendón de Aquiles',
+      'PLYOMETRIC SESSION LOGGED': 'SESIÓN PLIOMÉTRICA REGISTRADA',
+      'You completed and logged the drill:':
+          'Has completado y registrado el ejercicio:',
+      'SPRING MODEL': 'MODELO DE RESORTE',
+      'MUSCLE ACTIVITY': 'ACTIVIDAD MUSCULAR',
+      'BIOMECHANICAL METRICS': 'MÉTRICAS BIOMECÁNICAS',
+      'SAVINGS: {watts} W': 'AHORRO: {watts} W',
+      'Muscle spring stiffness': 'Rigidez del resorte muscular',
+      'ELASTIC ENERGY': 'ENERGÍA ELÁSTICA',
+      'Stored recoil': 'Rebote acumulado',
+      'REACTIVE INDEX (RSI)': 'ÍNDICE REACTIVO (RSI)',
+      'Flight-to-contact ratio': 'Relación vuelo-contacto',
+      'IMPACT FORCE': 'FUERZA DE IMPACTO',
+      'Peak reaction force': 'Fuerza de reacción máxima',
+      'Shortening ground contact time (GCT) and keeping high cadence raises leg stiffness, saving metabolic cost via tendon recoil.':
+          'Menor contacto y mayor cadencia ahorran energía elástica.',
+      'RUNNING FOOTWEAR:': 'CALZADO PARA CORRER:',
+      'Running footwear': 'Calzado para correr',
+      'MECHANICAL EFFECT: {summary}': 'EFECTO MECÁNICO: {summary}',
+      'TRAINING SURFACE:': 'SUPERFICIE DE ENTRENAMIENTO:',
+      'Training surface': 'Superficie de entrenamiento',
+      'REBOUND RESPONSE: {summary}': 'RESPUESTA DE REBOTE: {summary}',
+      'BIOMECHANICAL PARAMETER TUNING': 'AJUSTE BIOMECÁNICO',
+      'STEP CADENCE': 'CADENCIA DE PASO',
+      'RUNNER WEIGHT': 'PESO DEL CORREDOR',
+      'PLYOMETRIC STIFFNESS DRILLS': 'EJERCICIOS PLIOMÉTRICOS',
+      'Log a completed drill to support leg stiffness and earn RPG XP.':
+          'Registra un ejercicio para mejorar la rigidez y ganar XP.',
+      'BENEFIT: {benefit}': 'BENEFICIO: {benefit}',
+      'LOG DRILL & EARN +150 XP': 'REGISTRAR Y GANAR +150 XP',
+      'Muscle Oxygen Telemetry': 'Telemetría de oxígeno muscular',
+      'Real-time optical reading of muscle oxygen saturation (SmO2) and hemoglobin (tHb) with synchronized 3D audio pacing cues.':
+          'Lectura óptica de saturación muscular (SmO2) y tHb con guía de audio.',
+      'PHYSIOLOGY DECK': 'PANEL FISIOLÓGICO',
+      'SmO2 Left': 'SmO2 izquierdo',
+      'SmO2 Right': 'SmO2 derecho',
+      'DUAL MUSCLE OSCILLOSCOPE (SmO2 LEFT vs RIGHT %)':
+          'OSCILOSCOPIO DUAL (SmO2 IZQ vs DER %)',
+      'Left Quad': 'Cuádriceps izquierdo',
+      'Right Quad': 'Cuádriceps derecho',
+      'MUSCLE METABOLIC STATE': 'ESTADO METABÓLICO MUSCULAR',
+      'Y (Step height)': 'Y (Altura de paso)',
+      'Z (Distance)': 'Z (Distancia)',
+      'SPATIAL AUDIO NAVIGATION (TTS)': 'NAVEGACIÓN DE AUDIO ESPACIAL (TTS)',
+      'START SPRINT': 'INICIAR SPRINT',
+      'LEFT QUADRICEPS': 'CUÁDRICEPS IZQUIERDO',
+      'RIGHT QUADRICEPS': 'CUÁDRICEPS DERECHO',
+      'Muscle asymmetry (96):': 'Asimetría muscular (96):',
+      '{pct}% {status}': '{pct}% {status}',
+      'HIGH': 'ALTA',
+      'Risk of myofibril microtears detected due to muscle hypoxia. Lower sprint intensity.':
+          'Riesgo de microrroturas por hipoxia muscular. Reduce la intensidad.',
+      'SmO2 INTENSITY COACH (98)': 'ENTRENADOR DE INTENSIDAD SmO2 (98)',
+      'Interval active. Hold until planned finish while monitoring deoxygenation.':
+          'Intervalo en curso. Controlando desoxigenación.',
+      'Muscles fully re-oxygenated (>70% both quads). Ready for the next explosive interval.':
+          'Músculos reoxigenados (>70 %). Listo para el siguiente intervalo.',
+      'Wait. Oxygenation is still recovering (L: {left}% / R: {right}%). Wait for 70% before starting the next rep.':
+          'Espera. Recuperando oxígeno (I: {left}% / D: {right}%).',
+      'Recovery rate: +{rate}%/min': 'Tasa de recuperación: +{rate}%/min',
+      'VASCULAR VASODILATION DYNAMICS (93 & 95)':
+          'DINÁMICA DE VASODILATACIÓN (93 & 95)',
+      'O2 DELIVERY LAG (95)': 'RETARDO DE ENTREGA DE O2 (95)',
+      'Cross-correlation (SmO2 vs HR) shows how quickly blood flow responds to cardiac demand. Lower lag indicates strong capillarization.':
+          'La correlación cruzada muestra la rapidez del flujo sanguíneo ante el pulso.',
+      'LOCAL FATIGUE DIAGNOSTICS (99 & 97)':
+          'DIAGNÓSTICO DE FATIGA LOCAL (99 & 97)',
+      'CARDIOVASCULAR LIMIT': 'LÍMITE CARDIOVASCULAR',
+      '{pct}% load': '{pct}% de carga',
+      'LOCAL MUSCLE LIMIT': 'LÍMITE MUSCULAR LOCAL',
+      'MUSCLE ANAEROBIC BREAKPOINT (97): Muscle shifted anaerobic and lactate accumulation is spiking.':
+          'PUNTO ANAERÓBICO MUSCULAR (97): Acumulación rápida de lactato.',
+      'GUILD OXYGEN OVERDRIVE (100)': 'SOBRECARGA DE OXÍGENO DEL GREMIO (100)',
+      'ACTIVE: OXYGEN OVERDRIVE (+10% guild boost)':
+          'ACTIVO: SOBRECARGA (+10 % gremio)',
+      'LOCKED (SmO2 below threshold)': 'BLOQUEADO (SmO2 bajo el umbral)',
+      'Guild bonus "Oxygen Overdrive" activated! Guild recovery speed increased by 10%.':
+          '¡Bono del gremio activado! Recuperación +10 %.',
+      'Stable SmO2 above 52% under climb load triggers Guild Overdrive for an instant team buff.':
+          'SmO2 estable sobre 52 % activa el bono de equipo.',
+      'Keep both quads above 52% SmO2 under load to unlock the guild buff while recovering.':
+          'Mantén ambos cuádriceps sobre 52 % SmO2 para desbloquear el bono.',
+      'Quadriceps': 'Cuádriceps',
+      'Primary propulsion muscle for push-off and climbing. Shows high oxygen demand during sprints.':
+          'Músculo principal de impulso y subida.',
+      '• Foam rolling 3×45 s per side.\n• Easy recovery jog (HR < 120 bpm).\n• Replenish magnesium and potassium to prevent cramps.':
+          '• Rodillo 3×45 s por lado.\n• Trote suave (< 120 ppm).\n• Magnesio y potasio.',
+      'Hamstring': 'Isquiotibiales',
+      'Key for braking and rear-leg drive. Tightness raises knee strain risk.':
+          'Clave para el frenado e impulso trasero.',
+      '• Static stretching 30 s (3 sets post-run).\n• Warm bath or roller to ease tension.\n• Extra amino acids for fiber repair.':
+          '• Estiramiento 3×30 s.\n• Baño caliente o rodillo.\n• Aminoácidos.',
+      'Calf': 'Gemelo',
+      'Powers ground push-off and absorbs impact. Frequently overloaded during fast forefoot running.':
+          'Impulsa la zancada y absorbe el impacto.',
+      '• Compression sleeves for 2 h post-session.\n• Wall or step calf stretches.\n• Hydrate well and replace sodium.':
+          '• Medias de compresión 2 h.\n• Estiramiento de gemelo.\n• Hidratación y sodio.',
+      'Gluteus Maximus': 'Glúteo mayor',
+      'Primary hip and pelvis stabilizer. Essential for strong running posture.':
+          'Estabilizador clave de cadera y pelvis.',
+      '• Pigeon stretch 60 s per side.\n• Glute bridges 3×15 reps.\n• Focused trigger-point release.':
+          '• Estiramiento paloma 60 s.\n• Puentes de glúteo 3×15.\n• Liberación de puntos gatillo.',
+      'Left leg': 'Pierna izquierda',
+      'Right leg': 'Pierna derecha',
+      'PHYSIOLOGICAL DIAGNOSTICS': 'DIAGNÓSTICO FISIOLÓGICO',
+      'COACH RECOVERY PROTOCOL': 'PROTOCOLO DE RECUPERACIÓN',
+      'Recovery check-in logged for {muscle}. Moved to recovery zone.':
+          'Check-in de recuperación registrado para {muscle}.',
+      'MUSCLE FATIGUE TELEMETRY MAP': 'MAPA DE FATIGA MUSCULAR',
+      'Drag to orbit the 3D anatomy model. Double-tap to reset. Tap a muscle to view its recovery protocol.':
+          'Arrastra para girar el modelo 3D y toca un músculo.',
+      'Front and back muscle load views. Tap a muscle to view its recovery protocol.':
+          'Vista frontal y trasera. Toca un músculo.',
+      'FRONT': 'FRONTAL',
       'Expand sheet': 'Expandir panel',
       'Collapse sheet': 'Contraer panel',
       'Close sheet': 'Cerrar panel',

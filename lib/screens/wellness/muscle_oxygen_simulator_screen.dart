@@ -244,8 +244,8 @@ class _MuscleOxygenSimulatorScreenState
     return AppSectionScaffold(
       variant: AppBackgroundVariant.cardio,
       hueShift: 0.67,
-      title: const Text(
-        'Svalová Kyslíková Telemetrie',
+      title: Text(
+        'Muscle Oxygen Telemetry'.tr(),
         style: TextStyle(
           color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
@@ -272,8 +272,9 @@ class _MuscleOxygenSimulatorScreenState
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Optické laserové čtení svalové saturace (SmO2) a hemoglobinu (tHb) v reálném čase. Synchronizovaný 3D Audio navigátor hlídá odstup od vodiče temp.',
+              Text(
+                'Real-time optical reading of muscle oxygen saturation (SmO2) and hemoglobin (tHb) with synchronized 3D audio pacing cues.'
+                    .tr(),
                 style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 16),
@@ -319,7 +320,7 @@ class _MuscleOxygenSimulatorScreenState
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Row(
+                                Row(
                                   children: [
                                     Icon(
                                       Icons.query_stats,
@@ -328,7 +329,7 @@ class _MuscleOxygenSimulatorScreenState
                                     ),
                                     SizedBox(width: 8),
                                     Text(
-                                      'FYZIOLOGICKÝ DECK',
+                                      'PHYSIOLOGY DECK'.tr(),
                                       style: TextStyle(
                                         color: _textWhite,
                                         fontSize: 12,
@@ -357,7 +358,7 @@ class _MuscleOxygenSimulatorScreenState
                                   child: Text(
                                     _isSprinting
                                         ? 'SPRINT INTERVAL'
-                                        : 'AKTIVNÍ RECOVERY',
+                                        : 'ACTIVE RECOVERY'.tr(),
                                     style: TextStyle(
                                       color: _isSprinting
                                           ? _neonRed
@@ -376,17 +377,17 @@ class _MuscleOxygenSimulatorScreenState
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 _buildMetricStat(
-                                  'SmO2 Levý',
+                                  'SmO2 Left'.tr(),
                                   '${_currentSmO2Left.toStringAsFixed(1)}%',
                                   _neonCyan,
                                 ),
                                 _buildMetricStat(
-                                  'SmO2 Pravý',
+                                  'SmO2 Right'.tr(),
                                   '${_currentSmO2Right.toStringAsFixed(1)}%',
                                   _neonGreen,
                                 ),
                                 _buildMetricStat(
-                                  'Srdeční tep',
+                                  'Heart Rate'.tr(),
                                   '$_heartRate bpm',
                                   _isSprinting ? _neonRed : _neonGreen,
                                 ),
@@ -395,8 +396,9 @@ class _MuscleOxygenSimulatorScreenState
                             const Divider(color: Colors.white10, height: 28),
 
                             // Live SmO2 Neon Graph
-                            const Text(
-                              'DUÁLNÍ SVALOVÝ OSCILOSKOP (SmO2 LEVÝ vs PRAVÝ %)',
+                            Text(
+                              'DUAL MUSCLE OSCILLOSCOPE (SmO2 LEFT vs RIGHT %)'
+                                  .tr(),
                               style: TextStyle(
                                 color: _textWhite,
                                 fontSize: 9,
@@ -444,8 +446,8 @@ class _MuscleOxygenSimulatorScreenState
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                const Text(
-                                  'Levý Quad',
+                                Text(
+                                  'Left Quad'.tr(),
                                   style: TextStyle(
                                     color: _textMuted,
                                     fontSize: 9,
@@ -461,8 +463,8 @@ class _MuscleOxygenSimulatorScreenState
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                const Text(
-                                  'Pravý Quad',
+                                Text(
+                                  'Right Quad'.tr(),
                                   style: TextStyle(
                                     color: _textMuted,
                                     fontSize: 9,
@@ -505,8 +507,8 @@ class _MuscleOxygenSimulatorScreenState
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
-                                const Text(
-                                  'METABOLICKÝ STAV SVALŮ',
+                                Text(
+                                  'MUSCLE METABOLIC STATE'.tr(),
                                   style: TextStyle(
                                     color: _neonAmber,
                                     fontSize: 11,
@@ -581,11 +583,11 @@ class _MuscleOxygenSimulatorScreenState
                                   '${coRunnerCoords['x']!.toStringAsFixed(1)}m',
                                 ),
                                 _buildCoordBadge(
-                                  'Y (Výška kroku)',
+                                  'Y (Step height)'.tr(),
                                   '${coRunnerCoords['y']!.toStringAsFixed(2)}m',
                                 ),
                                 _buildCoordBadge(
-                                  'Z (Vzdálenost)',
+                                  'Z (Distance)'.tr(),
                                   '${coRunnerCoords['z']!.toStringAsFixed(1)}m',
                                 ),
                               ],
@@ -610,8 +612,8 @@ class _MuscleOxygenSimulatorScreenState
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'HLASOVÁ SPATIAL AUDIO NAVIGACE (TTS)',
+                                        Text(
+                                          'SPATIAL AUDIO NAVIGATION (TTS)'.tr(),
                                           style: TextStyle(
                                             color: _neonCyan,
                                             fontSize: 8,
@@ -692,13 +694,13 @@ class _MuscleOxygenSimulatorScreenState
                               onPressed: !_isSprinting
                                   ? () => _toggleSprint(true)
                                   : null,
-                              child: const Row(
+                              child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(Icons.bolt_rounded, size: 18),
                                   SizedBox(width: 8),
                                   Text(
-                                    'ZAHÁJIT SPRINT',
+                                    'START SPRINT'.tr(),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: 0.5,
@@ -773,8 +775,8 @@ class _MuscleOxygenSimulatorScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'LEVÝ KVADRICEPS',
+                    Text(
+                      'LEFT QUADRICEPS'.tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 9,
@@ -808,8 +810,8 @@ class _MuscleOxygenSimulatorScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'PRAVÝ KVADRICEPS',
+                    Text(
+                      'RIGHT QUADRICEPS'.tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 9,
@@ -845,25 +847,35 @@ class _MuscleOxygenSimulatorScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Svalová asymetrie (96):',
+              Text(
+                'Muscle asymmetry (96):'.tr(),
                 style: TextStyle(color: _textMuted, fontSize: 10),
               ),
-              Text(
-                '${_asymmetryPercent.toStringAsFixed(1)}% ${_asymmetryPercent > 4.5 ? '⚠️ VYSOKÁ' : 'Optimální'}',
-                style: TextStyle(
-                  color: _asymmetryPercent > 4.5 ? _neonAmber : _neonGreen,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
-                ),
+              Builder(
+                builder: (_) {
+                  final asymmetryStatus =
+                      (_asymmetryPercent > 4.5 ? 'HIGH' : 'Optimal').tr();
+                  return Text(
+                    '{pct}% {status}'.trWith({
+                      'pct': _asymmetryPercent.toStringAsFixed(1),
+                      'status': asymmetryStatus,
+                    }),
+                    style: TextStyle(
+                      color: _asymmetryPercent > 4.5 ? _neonAmber : _neonGreen,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
+                  );
+                },
               ),
             ],
           ),
           if (localHypoxiaWarning) ...[
             const SizedBox(height: 8),
-            const Text(
-              '⚠️ Detekováno riziko mikrotrhlin myofibril (Feature 92) z důvodu svalové hypoxie. Snižte intenzitu sprintu.',
+            Text(
+              'Risk of myofibril microtears detected due to muscle hypoxia. Lower sprint intensity.'
+                  .tr(),
               style: TextStyle(
                 color: _neonRed,
                 fontSize: 9,
@@ -896,8 +908,8 @@ class _MuscleOxygenSimulatorScreenState
             children: [
               const Icon(Icons.timer_outlined, color: _neonGreen, size: 20),
               const SizedBox(width: 8),
-              const Text(
-                'SmO2 INTENZIVNÍ TRENÉR (98)',
+              Text(
+                'SmO2 INTENSITY COACH (98)'.tr(),
                 style: TextStyle(
                   color: _textWhite,
                   fontSize: 11,
@@ -928,10 +940,16 @@ class _MuscleOxygenSimulatorScreenState
           const SizedBox(height: 12),
           Text(
             _isSprinting
-                ? 'Interval běží. Vydržte až do plánovaného vyčerpání. Trenér sleduje úroveň deoxigenace.'
+                ? 'Interval active. Hold until planned finish while monitoring deoxygenation.'
+                      .tr()
                 : (ready
-                      ? 'SVALY DOKONALE NAsyceny! Saturace obou kvadricepsů přesahuje 70%. Můžete zahájit další explozivní interval.'
-                      : 'Čekejte. Vaše svaly ještě nejsou dostatečně nasyceny kyslíkem (aktuálně L: ${_currentSmO2Left.toStringAsFixed(0)}% / R: ${_currentSmO2Right.toStringAsFixed(0)}%). Vyčkejte na 70% pro maximální účinek anaerobního růstu.'),
+                      ? 'Muscles fully re-oxygenated (>70% both quads). Ready for the next explosive interval.'
+                            .tr()
+                      : 'Wait. Oxygenation is still recovering (L: {left}% / R: {right}%). Wait for 70% before starting the next rep.'
+                            .trWith({
+                              'left': _currentSmO2Left.toStringAsFixed(0),
+                              'right': _currentSmO2Right.toStringAsFixed(0),
+                            })),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 11,
@@ -959,7 +977,9 @@ class _MuscleOxygenSimulatorScreenState
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Rychlost zotavení: +${_recoveryRatePercentPerMin.toStringAsFixed(1)}%/min',
+                  'Recovery rate: +{rate}%/min'.trWith({
+                    'rate': _recoveryRatePercentPerMin.toStringAsFixed(1),
+                  }),
                   style: const TextStyle(
                     color: _neonGreen,
                     fontSize: 9,
@@ -981,8 +1001,8 @@ class _MuscleOxygenSimulatorScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'CÉVNÍ VAZODILATAČNÍ DYNAMIKA (93 & 95)',
+          Text(
+            'VASCULAR VASODILATION DYNAMICS (93 & 95)'.tr(),
             style: TextStyle(
               color: _textWhite,
               fontSize: 11,
@@ -1017,8 +1037,8 @@ class _MuscleOxygenSimulatorScreenState
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
-                    'ZPOŽDĚNÍ DODÁVKY O2 (95)',
+                  Text(
+                    'O2 DELIVERY LAG (95)'.tr(),
                     style: TextStyle(color: _textMuted, fontSize: 9),
                   ),
                   const SizedBox(height: 4),
@@ -1037,8 +1057,9 @@ class _MuscleOxygenSimulatorScreenState
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
-            '💡 Křížová korelace (SmO2 vs HR) odhaluje zpoždění, za jak dlouho krevní řečiště zareaguje na zvýšené nároky srdce. Nižší zpoždění (lag) značí výborně kapilarizovaný sval.',
+          Text(
+            'Cross-correlation (SmO2 vs HR) shows how quickly blood flow responds to cardiac demand. Lower lag indicates strong capillarization.'
+                .tr(),
             style: TextStyle(
               color: _textMuted,
               fontSize: 9,
@@ -1060,8 +1081,8 @@ class _MuscleOxygenSimulatorScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'DIAGNOSTIKA LOKÁLNÍ ÚNAVY (99 & 97)',
+          Text(
+            'LOCAL FATIGUE DIAGNOSTICS (99 & 97)'.tr(),
             style: TextStyle(
               color: _textWhite,
               fontSize: 11,
@@ -1075,8 +1096,8 @@ class _MuscleOxygenSimulatorScreenState
               Expanded(
                 child: Column(
                   children: [
-                    const Text(
-                      'KARDIOVASKULÁRNÍ LIMIT',
+                    Text(
+                      'CARDIOVASCULAR LIMIT'.tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 8,
@@ -1098,7 +1119,9 @@ class _MuscleOxygenSimulatorScreenState
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${(cardLimitVal * 100).toStringAsFixed(0)}% zatížení',
+                      '{pct}% load'.trWith({
+                        'pct': (cardLimitVal * 100).toStringAsFixed(0),
+                      }),
                       style: const TextStyle(color: Colors.white, fontSize: 9),
                     ),
                   ],
@@ -1108,8 +1131,8 @@ class _MuscleOxygenSimulatorScreenState
               Expanded(
                 child: Column(
                   children: [
-                    const Text(
-                      'LOKÁLNÍ SVALOVÝ LIMIT',
+                    Text(
+                      'LOCAL MUSCLE LIMIT'.tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 8,
@@ -1131,7 +1154,9 @@ class _MuscleOxygenSimulatorScreenState
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${(muscleLimitVal * 100).toStringAsFixed(0)}% zatížení',
+                      '{pct}% load'.trWith({
+                        'pct': (muscleLimitVal * 100).toStringAsFixed(0),
+                      }),
                       style: const TextStyle(color: Colors.white, fontSize: 9),
                     ),
                   ],
@@ -1141,13 +1166,14 @@ class _MuscleOxygenSimulatorScreenState
           ),
           if (leftBreak || rightBreak) ...[
             const SizedBox(height: 12),
-            const Row(
+            Row(
               children: [
                 Icon(Icons.warning_amber_rounded, color: _neonRed, size: 14),
                 SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'SVALOVÝ ANAEROBNÍ ZLOM (97): Sval přešel do bezkyslíkového režimu. Hromadění laktátu prudce stoupá.',
+                    'MUSCLE ANAEROBIC BREAKPOINT (97): Muscle shifted anaerobic and lactate accumulation is spiking.'
+                        .tr(),
                     style: TextStyle(
                       color: _neonRed,
                       fontSize: 9,
@@ -1185,8 +1211,8 @@ class _MuscleOxygenSimulatorScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'CECHOVNÍ KYSNAVÝ OVERDRIVE (100)',
+                    Text(
+                      'GUILD OXYGEN OVERDRIVE (100)'.tr(),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 8,
@@ -1196,8 +1222,8 @@ class _MuscleOxygenSimulatorScreenState
                     const SizedBox(height: 2),
                     Text(
                       stableCondition
-                          ? 'AKTIVNÍ: KYSNAVÝ OVERDRIVE (+10% zrychlení klanu)'
-                          : 'ZABLOKOVÁNO (SmO2 pod limitem)',
+                          ? 'ACTIVE: OXYGEN OVERDRIVE (+10% guild boost)'.tr()
+                          : 'LOCKED (SmO2 below threshold)'.tr(),
                       style: TextStyle(
                         color: activeColor,
                         fontSize: 12,
@@ -1226,9 +1252,10 @@ class _MuscleOxygenSimulatorScreenState
                       _overdriveUnlocked = true;
                     });
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          '⚡ Cechovní bonus "Kyslíkový Overdrive" aktivován! Celému klanu se zvyšuje rychlost regenerace o 10%.',
+                          'Guild bonus "Oxygen Overdrive" activated! Guild recovery speed increased by 10%.'
+                              .tr(),
                         ),
                         backgroundColor: Colors.indigo,
                       ),
@@ -1246,8 +1273,10 @@ class _MuscleOxygenSimulatorScreenState
           const SizedBox(height: 10),
           Text(
             stableCondition
-                ? 'Stabilní SmO2 nad 52% v kopcovité zátěži spouští cechovní overdrive. Tým získá okamžitý klanový buff.'
-                : 'Udržujte SmO2 obou kvadricepsů nad 52% během zátěže k odemčení klanového buffu. Aktuálně regenerujete svalová vlákna.',
+                ? 'Stable SmO2 above 52% under climb load triggers Guild Overdrive for an instant team buff.'
+                      .tr()
+                : 'Keep both quads above 52% SmO2 under load to unlock the guild buff while recovering.'
+                      .tr(),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 10,
@@ -1530,34 +1559,42 @@ class _MuscleOxygenSimulatorScreenState
     String recoveryAdvice = '';
 
     if (_selectedMuscle.contains('quad')) {
-      czechName = 'Čtyřhlavý sval stehenní (Kvadriceps)';
+      czechName = 'Quadriceps'.tr();
       description =
-          'Hlavní hnací síla při odrazu a běhu do kopce. Vykazuje vysokou spotřebu kyslíku při sprintech.';
+          'Primary propulsion muscle for push-off and climbing. Shows high oxygen demand during sprints.'
+              .tr();
       recoveryAdvice =
-          '• Pěnové rolování (foam rolling) 3x 45 sekund na obou stranách.\n• Aktivní regenerační běh v zóně zotavení (tep < 120 bpm).\n• Doplnění hořčíku a draslíku k prevenci křečí.';
+          '• Foam rolling 3×45 s per side.\n• Easy recovery jog (HR < 120 bpm).\n• Replenish magnesium and potassium to prevent cramps.'
+              .tr();
     } else if (_selectedMuscle.contains('hamstring')) {
-      czechName = 'Dvojhlavý sval stehenní (Hamstring)';
+      czechName = 'Hamstring'.tr();
       description =
-          'Klíčový pro brzdnou fázi a zpětný odraz. Zkrácení zvyšuje riziko zranění kolene.';
+          'Key for braking and rear-leg drive. Tightness raises knee strain risk.'
+              .tr();
       recoveryAdvice =
-          '• Statický strečink po dobu 30 sekund (3 série po tréninku).\n• Hřejivá koupel nebo masážní válec na uvolnění napětí.\n• Zvýšený příjem aminokyselin (BCAA/EAA) pro regeneraci vláken.';
+          '• Static stretching 30 s (3 sets post-run).\n• Warm bath or roller to ease tension.\n• Extra amino acids for fiber repair.'
+              .tr();
     } else if (_selectedMuscle.contains('calf')) {
-      czechName = 'Trojhlavý sval lýtkový (Lýtko)';
+      czechName = 'Calf'.tr();
       description =
-          'Zajišťuje odraz od země a tlumí nárazy. Často přetížený při běhu po špičkách a rychlém tempu.';
+          'Powers ground push-off and absorbs impact. Frequently overloaded during fast forefoot running.'
+              .tr();
       recoveryAdvice =
-          '• Kompresní návleky po dobu 2 hodin po zátěži.\n• Protahování lýtkového svalu o stěnu nebo schod.\n• Dostatečná hydratace a kompenzace sodíkových ztrát.';
+          '• Compression sleeves for 2 h post-session.\n• Wall or step calf stretches.\n• Hydrate well and replace sodium.'
+              .tr();
     } else if (_selectedMuscle.contains('glute')) {
-      czechName = 'Velký sval hýžďový (Hýždě)';
+      czechName = 'Gluteus Maximus'.tr();
       description =
-          'Hlavní stabilizátor pánve a kyčlí. Klíčový pro udržení správného postsrtonu.';
+          'Primary hip and pelvis stabilizer. Essential for strong running posture.'
+              .tr();
       recoveryAdvice =
-          '• Pigeon stretch (poloha holuba) po dobu 60 sekund na každou stranu.\n• Zpevňovací mosty na zádech (glute bridges) 3x 15 opakování.\n• Hluboká masáž spoušťových bodů (trigger points).';
+          '• Pigeon stretch 60 s per side.\n• Glute bridges 3×15 reps.\n• Focused trigger-point release.'
+              .tr();
     }
 
     final String legSide = _selectedMuscle.contains('left')
-        ? 'Levá noha'
-        : 'Pravá noha';
+        ? 'Left leg'.tr()
+        : 'Right leg'.tr();
 
     showCyraModalBottomSheet(
       context: context,
@@ -1667,8 +1704,8 @@ class _MuscleOxygenSimulatorScreenState
                 ],
               ),
               const Divider(color: Colors.white10, height: 24),
-              const Text(
-                'FYZIOLOGICKÁ DIAGNOSTIKA',
+              Text(
+                'PHYSIOLOGICAL DIAGNOSTICS'.tr(),
                 style: TextStyle(
                   color: _textMuted,
                   fontSize: 9,
@@ -1686,8 +1723,8 @@ class _MuscleOxygenSimulatorScreenState
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'REGENERAČNÍ PROTOKOL TRENÉRA',
+              Text(
+                'COACH RECOVERY PROTOCOL'.tr(),
                 style: TextStyle(
                   color: _neonGreen,
                   fontSize: 9,
@@ -1718,7 +1755,7 @@ class _MuscleOxygenSimulatorScreenState
                         minimumSize: const Size.fromHeight(50),
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('ZAVŘÍT'),
+                      child: Text('CLOSE'.tr()),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1737,7 +1774,8 @@ class _MuscleOxygenSimulatorScreenState
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              '✅ Regenerační check-in pro $czechName zaznamenán. Sval zařazen do regenerační zóny.',
+                              'Recovery check-in logged for {muscle}. Moved to recovery zone.'
+                                  .trWith({'muscle': czechName}),
                             ),
                             backgroundColor: Colors.teal,
                           ),
@@ -1768,7 +1806,7 @@ class _MuscleOxygenSimulatorScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
                   Icon(
                     Icons.accessibility_new_rounded,
@@ -1777,7 +1815,7 @@ class _MuscleOxygenSimulatorScreenState
                   ),
                   SizedBox(width: 8),
                   Text(
-                    'TELEMETRICKÁ MAPA ÚNAVY SVALŮ',
+                    'MUSCLE FATIGUE TELEMETRY MAP'.tr(),
                     style: TextStyle(
                       color: _textWhite,
                       fontSize: 11,
@@ -1851,8 +1889,10 @@ class _MuscleOxygenSimulatorScreenState
           const SizedBox(height: 12),
           Text(
             _is3DView
-                ? 'Přetažením otáčejte 3D anatomickým modelem. Poklepáním resetujete pohled. Kliknutím na sval zobrazíte regenerační protokol.'
-                : 'Přední a zadní strana svalové zátěže. Kliknutím na sval zobrazíte regenerační protokol.',
+                ? 'Drag to orbit the 3D anatomy model. Double-tap to reset. Tap a muscle to view its recovery protocol.'
+                      .tr()
+                : 'Front and back muscle load views. Tap a muscle to view its recovery protocol.'
+                      .tr(),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 10,
@@ -2038,8 +2078,8 @@ class _MuscleOxygenSimulatorScreenState
                 Expanded(
                   child: Column(
                     children: [
-                      const Text(
-                        'PŘEDNÍ STRANA',
+                      Text(
+                        'FRONT'.tr(),
                         style: TextStyle(
                           color: _textMuted,
                           fontSize: 8,
@@ -2134,8 +2174,8 @@ class _MuscleOxygenSimulatorScreenState
                 Expanded(
                   child: Column(
                     children: [
-                      const Text(
-                        'ZADNÍ STRANA',
+                      Text(
+                        'BACK'.tr(),
                         style: TextStyle(
                           color: _textMuted,
                           fontSize: 8,

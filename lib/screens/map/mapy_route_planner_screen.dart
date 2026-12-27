@@ -3462,10 +3462,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                 ? Center(
                                     child: Padding(
                                       padding: const EdgeInsets.all(20),
-                                      child: Text(
-                                        'No results found'.tr(context),
-                                        style: TextStyle(
-                                          color: Colors.grey.shade500,
+                                      child: Semantics(
+                                        liveRegion: true,
+                                        container: true,
+                                        child: Text(
+                                          'No results found'.tr(context),
+                                          style: TextStyle(
+                                            color: Colors.grey.shade500,
+                                          ),
                                         ),
                                       ),
                                     ),

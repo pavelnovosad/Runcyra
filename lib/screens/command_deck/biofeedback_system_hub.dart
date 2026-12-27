@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../models/command_deck_models.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Professional Minimalist Telemetry Signals Hub.
 /// Apple Health / Oura Ring style high-precision biometric signals grid.
@@ -93,7 +92,8 @@ class _BiofeedbackMetricCardState extends State<_BiofeedbackMetricCard> {
     final metric = widget.metric;
     final progress = metric.progress.clamp(0.0, 1.0);
 
-    return CyraFocusableTap(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTapDown: (_) {
         HapticService.selection();
         setState(() => _isPressed = true);

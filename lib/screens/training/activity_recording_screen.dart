@@ -3150,94 +3150,104 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         ? activeTracker!.routeName!.trim()
         : 'Planned route'.tr(context);
 
-    return Semantics(
-      button: true,
-      label: hasActiveRoute
-          ? 'Active guided route {name}'.trWith({'name': routeName}, context)
-          : 'Select saved route or import GPX'.tr(context),
-      excludeSemantics: true,
-      onTap: _showSavedRoutesSheet,
-      child: CyraFocusableTap(
-        onTap: _showSavedRoutesSheet,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: hasActiveRoute
-                  ? const Color(0xFF007AFF).withValues(alpha: 0.45)
-                  : Colors.black.withValues(alpha: 0.06),
-              width: 0.8,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                hasActiveRoute ? Icons.route_rounded : Icons.map_outlined,
-                size: 16,
-                color: hasActiveRoute
-                    ? const Color(0xFF007AFF)
-                    : const Color(0xFF6C6C70),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  hasActiveRoute ? routeName : 'Vybrat trasu / GPX',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: hasActiveRoute
-                        ? const Color(0xFF1C1C1E)
-                        : const Color(0xFF6C6C70),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (hasActiveRoute) ...[
-                const SizedBox(width: 6),
-                Text(
-                  UnitPreferencesService.instance.formatDistance(
-                    activeTracker.totalKm,
-                    decimals: 1,
-                  ),
-                  style: const TextStyle(
-                    color: Color(0xFF38BDF8),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                CyraFocusableTap(
-                  semanticLabel: 'Clear route'.tr(context),
-                  borderRadius: BorderRadius.circular(22),
-                  onTap: _clearGuidedRoute,
-                  child: const SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: Icon(
-                        Icons.close_rounded,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasActiveRoute
+              ? const Color(0xFF007AFF).withValues(alpha: 0.45)
+              : Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: hasActiveRoute
+                  ? 'Active guided route {name}'.trWith({
+                      'name': routeName,
+                    }, context)
+                  : 'Select saved route or import GPX'.tr(context),
+              excludeSemantics: true,
+              onTap: _showSavedRoutesSheet,
+              child: CyraFocusableTap(
+                onTap: _showSavedRoutesSheet,
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  children: [
+                    Icon(
+                      hasActiveRoute ? Icons.route_rounded : Icons.map_outlined,
+                      size: 16,
+                      color: hasActiveRoute
+                          ? const Color(0xFF007AFF)
+                          : const Color(0xFF6C6C70),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        hasActiveRoute ? routeName : 'Vybrat trasu / GPX',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: hasActiveRoute
+                              ? const Color(0xFF1C1C1E)
+                              : const Color(0xFF6C6C70),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (hasActiveRoute) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        UnitPreferencesService.instance.formatDistance(
+                          activeTracker.totalKm,
+                          decimals: 1,
+                        ),
+                        style: const TextStyle(
+                          color: Color(0xFF38BDF8),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ] else ...[
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.chevron_right_rounded,
                         size: 16,
                         color: Color(0xFF8E8E93),
                       ),
-                    ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (hasActiveRoute) ...[
+            const SizedBox(width: 6),
+            CyraFocusableTap(
+              semanticLabel: 'Clear route'.tr(context),
+              borderRadius: BorderRadius.circular(22),
+              onTap: _clearGuidedRoute,
+              child: const SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: Color(0xFF8E8E93),
                   ),
                 ),
-              ] else ...[
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 16,
-                  color: Color(0xFF8E8E93),
-                ),
-              ],
-            ],
-          ),
-        ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

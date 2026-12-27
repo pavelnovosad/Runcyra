@@ -1894,12 +1894,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             size: 36,
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Žádná výbava neodpovídá filtru',
-            style: TextStyle(
-              color: Color(0xFF1C1C1E),
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: const Text(
+              'Žádná výbava neodpovídá filtru',
+              style: TextStyle(
+                color: Color(0xFF1C1C1E),
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
             ),
           ),
           const SizedBox(height: 6),

@@ -163,6 +163,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   int _workspaceLoadGeneration = 0;
   int _coachWorkoutDeckBucketIndex = 1;
   int _coachWorkoutDeckCurrentIndex = 0;
+  bool _coachDeckFocused = false;
   int _selectedCoachStackIndex = 0;
   int _currentTab = 0;
   DateTime? _selectedTimelineDate;
@@ -3621,63 +3622,81 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           _goToCoachDeckPage(items.length - 1, items.length),
                     },
                     child: Focus(
-                      child: SizedBox(
-                        height: deckHeight,
-                        child: PageView.builder(
-                          controller: _coachWorkoutDeckController,
-                          clipBehavior: Clip.none,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: items.length,
-                          onPageChanged: (index) {
-                            setState(
-                              () => _coachWorkoutDeckCurrentIndex = index,
-                            );
-                          },
-                          itemBuilder: (context, index) {
-                            return AnimatedBuilder(
-                              animation: _coachWorkoutDeckController,
-                              builder: (context, child) {
-                                var page = _coachWorkoutDeckCurrentIndex
-                                    .toDouble();
-                                if (_coachWorkoutDeckController.hasClients) {
-                                  page =
-                                      _coachWorkoutDeckController.page ?? page;
-                                }
-                                if (AppMotion.reduced(context)) {
-                                  return child!;
-                                }
-                                final distance = (page - index)
-                                    .clamp(-1.0, 1.0)
-                                    .toDouble();
-                                final scale = 1 - (distance.abs() * 0.075);
-                                final translateY = distance.abs() * 20;
-                                return Transform.translate(
-                                  offset: Offset(0, translateY),
-                                  child: Transform(
-                                    alignment: Alignment.center,
-                                    transform: Matrix4.identity()
-                                      ..setEntry(3, 2, 0.0012)
-                                      ..rotateY(distance * -0.08)
-                                      ..rotateZ(distance * 0.018)
-                                      ..multiply(
-                                        Matrix4.diagonal3Values(
-                                          scale,
-                                          scale,
-                                          1,
+                      onFocusChange: (focused) {
+                        if (_coachDeckFocused != focused) {
+                          setState(() => _coachDeckFocused = focused);
+                        }
+                      },
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: _coachDeckFocused
+                              ? Border.all(
+                                  color: AppTheme.focusRingColor,
+                                  width: 2.5,
+                                )
+                              : null,
+                        ),
+                        child: SizedBox(
+                          height: deckHeight,
+                          child: PageView.builder(
+                            controller: _coachWorkoutDeckController,
+                            clipBehavior: Clip.none,
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: items.length,
+                            onPageChanged: (index) {
+                              setState(
+                                () => _coachWorkoutDeckCurrentIndex = index,
+                              );
+                            },
+                            itemBuilder: (context, index) {
+                              return AnimatedBuilder(
+                                animation: _coachWorkoutDeckController,
+                                builder: (context, child) {
+                                  var page = _coachWorkoutDeckCurrentIndex
+                                      .toDouble();
+                                  if (_coachWorkoutDeckController.hasClients) {
+                                    page =
+                                        _coachWorkoutDeckController.page ??
+                                        page;
+                                  }
+                                  if (AppMotion.reduced(context)) {
+                                    return child!;
+                                  }
+                                  final distance = (page - index)
+                                      .clamp(-1.0, 1.0)
+                                      .toDouble();
+                                  final scale = 1 - (distance.abs() * 0.075);
+                                  final translateY = distance.abs() * 20;
+                                  return Transform.translate(
+                                    offset: Offset(0, translateY),
+                                    child: Transform(
+                                      alignment: Alignment.center,
+                                      transform: Matrix4.identity()
+                                        ..setEntry(3, 2, 0.0012)
+                                        ..rotateY(distance * -0.08)
+                                        ..rotateZ(distance * 0.018)
+                                        ..multiply(
+                                          Matrix4.diagonal3Values(
+                                            scale,
+                                            scale,
+                                            1,
+                                          ),
                                         ),
-                                      ),
-                                    child: child,
-                                  ),
-                                );
-                              },
-                              child: _coachDeckLayeredCard(
-                                item: items[index],
-                                bucket: bucket,
-                                nextItems: items,
-                                index: index,
-                              ),
-                            );
-                          },
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: _coachDeckLayeredCard(
+                                  item: items[index],
+                                  bucket: bucket,
+                                  nextItems: items,
+                                  index: index,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),

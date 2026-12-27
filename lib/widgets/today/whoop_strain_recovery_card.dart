@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../services/wellness/whoop_biometrics_engine_service.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 import '../cyra/iconly_icons.dart';
 import '../cyra/juice_metrics.dart';
 
@@ -120,6 +121,21 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
         break;
     }
 
+    final pillBackground = Color.alphaBlend(
+      zoneColor.withValues(alpha: 0.12),
+      Colors.white,
+    );
+    final pillTextColor = AppTheme.ensureContrast(
+      zoneTextColor,
+      pillBackground,
+      minRatio: 4.5,
+    );
+    final subtitleTextColor = AppTheme.ensureContrast(
+      zoneTextColor,
+      Colors.white,
+      minRatio: 4.5,
+    );
+
     return _FocusableCardDetector(
       label: 'DAILY STRAIN & RECOVERY'.tr(context),
       onTap: onTap,
@@ -165,7 +181,7 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: zoneTextColor,
+                                color: subtitleTextColor,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,
@@ -198,14 +214,14 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
                       IconlyIcon(
                         glyph: IconlyGlyph.heart,
                         style: IconlyStyle.bold,
-                        color: zoneTextColor,
+                        color: pillTextColor,
                         size: 11,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         '$recovery% REC',
                         style: TextStyle(
-                          color: zoneTextColor,
+                          color: pillTextColor,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           fontFeatures: const [ui.FontFeature.tabularFigures()],

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 
 /// An interactive 3D cylindrical coverflow carousel that projects items along a curved
 /// 3D cylindrical arc with perspective depth, scale tapering, dynamic floor reflection,
@@ -51,6 +52,7 @@ class _Spatial3DCoverflowState extends State<Spatial3DCoverflow> {
   late final PageController _pageController;
   double _currentPage = 0.0;
   int _lastSnappedIndex = 0;
+  bool _focused = false;
 
   @override
   void initState() {
@@ -287,7 +289,23 @@ class _Spatial3DCoverflowState extends State<Spatial3DCoverflow> {
           const SingleActivator(LogicalKeyboardKey.end): () =>
               _goToPage(widget.itemCount - 1),
         },
-        child: Focus(child: pager),
+        child: Focus(
+          onFocusChange: (focused) {
+            if (_focused != focused) {
+              setState(() => _focused = focused);
+            }
+          },
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: _focused
+                  ? Border.all(color: AppTheme.focusRingColor, width: 2.5)
+                  : null,
+            ),
+            child: pager,
+          ),
+        ),
       ),
     );
   }

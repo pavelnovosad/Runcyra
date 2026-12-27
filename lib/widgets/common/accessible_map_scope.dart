@@ -6,13 +6,14 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' as ll;
 
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 import 'single_pointer_zoom_controls.dart';
 
-/// Wraps a [FlutterMap] viewport with semantic labelling and optional keyboard
-/// pan/zoom shortcuts (`Arrow` keys to pan, `+`/`-` to zoom), satisfying
-/// WCAG 2.2 SC 1.1.1, SC 2.1.1, and SC 4.1.2 without stripping descendant
-/// semantics on markers or overlay controls.
-class AccessibleMapScope extends StatelessWidget {
+/// Wraps a [FlutterMap] viewport with semantic labelling, optional keyboard
+/// pan/zoom shortcuts (`Arrow` keys to pan, `+`/`-` to zoom), and a visible
+/// focus ring, satisfying WCAG 2.2 SC 1.1.1, SC 2.1.1, SC 2.4.7, and SC 4.1.2
+/// without stripping descendant semantics on markers or overlay controls.
+class AccessibleMapScope extends StatefulWidget {
   final String label;
   final MapController? mapController;
   final Widget child;
@@ -52,24 +53,36 @@ class AccessibleMapScope extends StatelessWidget {
   }
 
   @override
+  State<AccessibleMapScope> createState() => _AccessibleMapScopeState();
+}
+
+class _AccessibleMapScopeState extends State<AccessibleMapScope> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    final controller = mapController;
+    final controller = widget.mapController;
     if (controller == null) {
       return Semantics(
         container: true,
         explicitChildNodes: true,
         image: true,
-        label: label,
-        child: child,
+        label: widget.label,
+        child: widget.child,
       );
     }
 
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: label,
+      label: widget.label,
       hint: 'Use arrow keys to pan, plus or minus to zoom'.tr(context),
       child: FocusableActionDetector(
+        onShowFocusHighlight: (focused) {
+          if (_focused != focused) {
+            setState(() => _focused = focused);
+          }
+        },
         shortcuts: const <ShortcutActivator, Intent>{
           SingleActivator(LogicalKeyboardKey.arrowUp): _MapPanIntent(0, 1),
           SingleActivator(LogicalKeyboardKey.arrowDown): _MapPanIntent(0, -1),
@@ -86,7 +99,11 @@ class AccessibleMapScope extends StatelessWidget {
         actions: <Type, Action<Intent>>{
           _MapPanIntent: CallbackAction<_MapPanIntent>(
             onInvoke: (intent) {
-              panMapBy(controller, dx: intent.dx, dy: intent.dy);
+              AccessibleMapScope.panMapBy(
+                controller,
+                dx: intent.dx,
+                dy: intent.dy,
+              );
               return null;
             },
           ),
@@ -95,14 +112,22 @@ class AccessibleMapScope extends StatelessWidget {
               SinglePointerZoomControls.zoomMapBy(
                 controller,
                 intent.delta,
-                minZoom: minZoom,
-                maxZoom: maxZoom,
+                minZoom: widget.minZoom,
+                maxZoom: widget.maxZoom,
               );
               return null;
             },
           ),
         },
-        child: child,
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: _focused
+                ? Border.all(color: AppTheme.focusRingColor, width: 2.5)
+                : null,
+          ),
+          child: widget.child,
+        ),
       ),
     );
   }

@@ -20,7 +20,7 @@ class CyraSwitch extends StatelessWidget {
   /// Callback when state changes.
   final ValueChanged<bool>? onChanged;
 
-  /// Active track fill color (defaults to Apple Green [Color(0xFF34C759)] or [AppTheme.neonCyan]).
+  /// Active track fill color (defaults to [AppTheme.accessibleGreen]).
   final Color? activeColor;
 
   /// Inactive track background color.
@@ -31,6 +31,11 @@ class CyraSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedActive = AppTheme.ensureContrast(
+      activeColor ?? AppTheme.accessibleGreen,
+      AppTheme.shellBackground,
+      minRatio: 3.0,
+    );
     final control = CupertinoSwitch(
       value: value,
       onChanged: onChanged == null
@@ -39,7 +44,7 @@ class CyraSwitch extends StatelessWidget {
               HapticService.selection();
               onChanged!(newValue);
             },
-      activeTrackColor: activeColor ?? const Color(0xFF1D7A32),
+      activeTrackColor: resolvedActive,
       inactiveTrackColor: trackColor ?? const Color(0xFF76767A),
       focusColor: AppTheme.focusRingColor,
     );

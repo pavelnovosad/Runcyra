@@ -140,7 +140,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
       inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
       label: widget.semanticLabel,
       excludeSemantics: widget.excludeSemantics,
-      onTap: widget.onTap,
+      onTap: _handleActivate,
       onLongPress: widget.onLongPress,
       child: FocusableActionDetector(
         onShowFocusHighlight: (focused) {

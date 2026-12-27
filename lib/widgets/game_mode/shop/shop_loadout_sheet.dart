@@ -445,81 +445,91 @@ class _PresetSlot extends StatelessWidget {
     final saved = candidate == null || candidate.itemIds.isEmpty
         ? null
         : candidate;
-    return CyraFocusableTap(
-      semanticLabel: saved == null
-          ? 'Uložit současnou výbavu do slotu ${index + 1}'
-          : 'Nasadit výbavu ${saved.name}',
-      excludeSemantics: true,
-      borderRadius: BorderRadius.circular(12),
-      onTap: saved == null ? onSave : onApply,
-      child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: saved == null
+            ? Colors.white.withValues(alpha: 0.03)
+            : ShopTokens.cyan.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
           color: saved == null
-              ? Colors.white.withValues(alpha: 0.03)
-              : ShopTokens.cyan.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: saved == null
-                ? Colors.white.withValues(alpha: 0.08)
-                : ShopTokens.cyan.withValues(alpha: 0.45),
-          ),
+              ? Colors.white.withValues(alpha: 0.08)
+              : ShopTokens.cyan.withValues(alpha: 0.45),
         ),
-        child: Row(
-          children: [
-            Icon(
-              saved == null ? Icons.add : Icons.bookmark_added,
-              size: 14,
-              color: saved == null ? ShopTokens.sub : ShopTokens.cyan,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: CyraFocusableTap(
+              semanticLabel: saved == null
+                  ? 'Uložit současnou výbavu do slotu ${index + 1}'
+                  : 'Nasadit výbavu ${saved.name}',
+              excludeSemantics: true,
+              borderRadius: BorderRadius.circular(10),
+              onTap: saved == null ? onSave : onApply,
+              child: Row(
                 children: [
-                  Text(
-                    saved?.name ?? 'Výbava ${index + 1}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: saved == null ? ShopTokens.sub : ShopTokens.text,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Icon(
+                    saved == null ? Icons.add : Icons.bookmark_added,
+                    size: 14,
+                    color: saved == null ? ShopTokens.sub : ShopTokens.cyan,
                   ),
-                  Text(
-                    saved == null ? 'uložit' : piecesWord(saved.itemIds.length),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: ShopTokens.sub,
-                      fontSize: 9.5,
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          saved?.name ?? 'Výbava ${index + 1}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: saved == null
+                                ? ShopTokens.sub
+                                : ShopTokens.text,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          saved == null
+                              ? 'uložit'
+                              : piecesWord(saved.itemIds.length),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: ShopTokens.sub,
+                            fontSize: 9.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            if (saved != null)
-              CyraFocusableTap(
-                semanticLabel: 'Přepsat výbavu ${saved.name} tou současnou',
-                borderRadius: BorderRadius.circular(10),
-                onTap: onSave,
-                child: const SizedBox(
-                  // Dotykový cíl musí být sáhnutelný i vedle většího
-                  // tlačítka pro nasazení.
-                  width: 40,
-                  height: 40,
-                  child: Icon(
-                    Icons.save_outlined,
-                    size: 15,
-                    color: ShopTokens.sub,
-                  ),
+          ),
+          if (saved != null)
+            CyraFocusableTap(
+              semanticLabel: 'Přepsat výbavu ${saved.name} tou současnou',
+              borderRadius: BorderRadius.circular(10),
+              onTap: onSave,
+              child: const SizedBox(
+                // Dotykový cíl musí být sáhnutelný i vedle většího
+                // tlačítka pro nasazení.
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.save_outlined,
+                  size: 15,
+                  color: ShopTokens.sub,
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

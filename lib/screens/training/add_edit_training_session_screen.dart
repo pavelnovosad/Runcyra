@@ -2297,6 +2297,8 @@ class _AddEditTrainingSessionScreenState
     );
 
     Map<String, int>? result;
+    bool hoursFocused = false;
+    bool minutesFocused = false;
     try {
       result = await showDialog<Map<String, int>>(
         context: context,
@@ -2367,84 +2369,106 @@ class _AddEditTrainingSessionScreenState
                                   setHours(11),
                             },
                             child: Focus(
-                              child: Column(
-                                children: [
-                                  Text('Hours'.tr()),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      IconButton(
-                                        tooltip: 'Decrease hours'.tr(),
-                                        onPressed: selectedHours > 0
-                                            ? () => setHours(selectedHours - 1)
-                                            : null,
-                                        constraints: const BoxConstraints(
-                                          minWidth: 36,
-                                          minHeight: 36,
+                              onFocusChange: (focused) {
+                                if (hoursFocused != focused) {
+                                  setDialogState(() => hoursFocused = focused);
+                                }
+                              },
+                              child: DecoratedBox(
+                                position: DecorationPosition.foreground,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: hoursFocused
+                                      ? Border.all(
+                                          color: AppTheme.focusRingColor,
+                                          width: 2.5,
+                                        )
+                                      : null,
+                                ),
+                                child: Column(
+                                  children: [
+                                    Text('Hours'.tr()),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        IconButton(
+                                          tooltip: 'Decrease hours'.tr(),
+                                          onPressed: selectedHours > 0
+                                              ? () =>
+                                                    setHours(selectedHours - 1)
+                                              : null,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 36,
+                                            minHeight: 36,
+                                          ),
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(
+                                            Icons.remove_rounded,
+                                            size: 18,
+                                          ),
                                         ),
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.remove_rounded,
-                                          size: 18,
+                                        IconButton(
+                                          tooltip: 'Increase hours'.tr(),
+                                          onPressed: selectedHours < 11
+                                              ? () =>
+                                                    setHours(selectedHours + 1)
+                                              : null,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 36,
+                                            minHeight: 36,
+                                          ),
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(
+                                            Icons.add_rounded,
+                                            size: 18,
+                                          ),
                                         ),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Increase hours'.tr(),
-                                        onPressed: selectedHours < 11
-                                            ? () => setHours(selectedHours + 1)
-                                            : null,
-                                        constraints: const BoxConstraints(
-                                          minWidth: 36,
-                                          minHeight: 36,
-                                        ),
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.add_rounded,
-                                          size: 18,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Expanded(
-                                    child: ListWheelScrollView.useDelegate(
-                                      itemExtent: 40,
-                                      perspective: 0.003,
-                                      diameterRatio: 1.5,
-                                      controller: hoursController,
-                                      onSelectedItemChanged: (index) {
-                                        HapticService.selection();
-                                        setDialogState(() {
-                                          selectedHours = index;
-                                        });
-                                      },
-                                      childDelegate: ListWheelChildBuilderDelegate(
-                                        childCount: 12,
-                                        builder: (context, index) {
-                                          return Center(
-                                            child: Text(
-                                              '$index',
-                                              style: TextStyle(
-                                                fontSize: 24,
-                                                fontFeatures: const [
-                                                  ui.FontFeature.tabularFigures(),
-                                                ],
-                                                fontWeight:
-                                                    index == selectedHours
-                                                    ? FontWeight.bold
-                                                    : FontWeight.normal,
-                                                color: index == selectedHours
-                                                    ? Theme.of(
-                                                        context,
-                                                      ).colorScheme.primary
-                                                    : Colors.grey,
-                                              ),
-                                            ),
-                                          );
+                                      ],
+                                    ),
+                                    Expanded(
+                                      child: ListWheelScrollView.useDelegate(
+                                        itemExtent: 40,
+                                        perspective: 0.003,
+                                        diameterRatio: 1.5,
+                                        controller: hoursController,
+                                        onSelectedItemChanged: (index) {
+                                          HapticService.selection();
+                                          setDialogState(() {
+                                            selectedHours = index;
+                                          });
                                         },
+                                        childDelegate:
+                                            ListWheelChildBuilderDelegate(
+                                              childCount: 12,
+                                              builder: (context, index) {
+                                                return Center(
+                                                  child: Text(
+                                                    '$index',
+                                                    style: TextStyle(
+                                                      fontSize: 24,
+                                                      fontFeatures: const [
+                                                        ui.FontFeature.tabularFigures(),
+                                                      ],
+                                                      fontWeight:
+                                                          index == selectedHours
+                                                          ? FontWeight.bold
+                                                          : FontWeight.normal,
+                                                      color:
+                                                          index == selectedHours
+                                                          ? Theme.of(context)
+                                                                .colorScheme
+                                                                .primary
+                                                          : Colors.grey,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -2488,88 +2512,115 @@ class _AddEditTrainingSessionScreenState
                                   setMinutes(59),
                             },
                             child: Focus(
-                              child: Column(
-                                children: [
-                                  Text('Minutes'.tr()),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      IconButton(
-                                        tooltip: 'Decrease minutes'.tr(),
-                                        onPressed: selectedMinutes > 0
-                                            ? () => setMinutes(
-                                                selectedMinutes - 1,
-                                              )
-                                            : null,
-                                        constraints: const BoxConstraints(
-                                          minWidth: 36,
-                                          minHeight: 36,
+                              onFocusChange: (focused) {
+                                if (minutesFocused != focused) {
+                                  setDialogState(
+                                    () => minutesFocused = focused,
+                                  );
+                                }
+                              },
+                              child: DecoratedBox(
+                                position: DecorationPosition.foreground,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: minutesFocused
+                                      ? Border.all(
+                                          color: AppTheme.focusRingColor,
+                                          width: 2.5,
+                                        )
+                                      : null,
+                                ),
+                                child: Column(
+                                  children: [
+                                    Text('Minutes'.tr()),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        IconButton(
+                                          tooltip: 'Decrease minutes'.tr(),
+                                          onPressed: selectedMinutes > 0
+                                              ? () => setMinutes(
+                                                  selectedMinutes - 1,
+                                                )
+                                              : null,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 36,
+                                            minHeight: 36,
+                                          ),
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(
+                                            Icons.remove_rounded,
+                                            size: 18,
+                                          ),
                                         ),
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.remove_rounded,
-                                          size: 18,
+                                        IconButton(
+                                          tooltip: 'Increase minutes'.tr(),
+                                          onPressed: selectedMinutes < 59
+                                              ? () => setMinutes(
+                                                  selectedMinutes + 1,
+                                                )
+                                              : null,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 36,
+                                            minHeight: 36,
+                                          ),
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(
+                                            Icons.add_rounded,
+                                            size: 18,
+                                          ),
                                         ),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Increase minutes'.tr(),
-                                        onPressed: selectedMinutes < 59
-                                            ? () => setMinutes(
-                                                selectedMinutes + 1,
-                                              )
-                                            : null,
-                                        constraints: const BoxConstraints(
-                                          minWidth: 36,
-                                          minHeight: 36,
-                                        ),
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.add_rounded,
-                                          size: 18,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Expanded(
-                                    child: ListWheelScrollView.useDelegate(
-                                      itemExtent: 40,
-                                      perspective: 0.003,
-                                      diameterRatio: 1.5,
-                                      controller: minutesController,
-                                      onSelectedItemChanged: (index) {
-                                        HapticService.selection();
-                                        setDialogState(() {
-                                          selectedMinutes = index;
-                                        });
-                                      },
-                                      childDelegate: ListWheelChildBuilderDelegate(
-                                        childCount: 60,
-                                        builder: (context, index) {
-                                          return Center(
-                                            child: Text(
-                                              index.toString().padLeft(2, '0'),
-                                              style: TextStyle(
-                                                fontSize: 24,
-                                                fontFeatures: const [
-                                                  ui.FontFeature.tabularFigures(),
-                                                ],
-                                                fontWeight:
-                                                    index == selectedMinutes
-                                                    ? FontWeight.bold
-                                                    : FontWeight.normal,
-                                                color: index == selectedMinutes
-                                                    ? Theme.of(
-                                                        context,
-                                                      ).colorScheme.primary
-                                                    : Colors.grey,
-                                              ),
-                                            ),
-                                          );
+                                      ],
+                                    ),
+                                    Expanded(
+                                      child: ListWheelScrollView.useDelegate(
+                                        itemExtent: 40,
+                                        perspective: 0.003,
+                                        diameterRatio: 1.5,
+                                        controller: minutesController,
+                                        onSelectedItemChanged: (index) {
+                                          HapticService.selection();
+                                          setDialogState(() {
+                                            selectedMinutes = index;
+                                          });
                                         },
+                                        childDelegate:
+                                            ListWheelChildBuilderDelegate(
+                                              childCount: 60,
+                                              builder: (context, index) {
+                                                return Center(
+                                                  child: Text(
+                                                    index.toString().padLeft(
+                                                      2,
+                                                      '0',
+                                                    ),
+                                                    style: TextStyle(
+                                                      fontSize: 24,
+                                                      fontFeatures: const [
+                                                        ui.FontFeature.tabularFigures(),
+                                                      ],
+                                                      fontWeight:
+                                                          index ==
+                                                              selectedMinutes
+                                                          ? FontWeight.bold
+                                                          : FontWeight.normal,
+                                                      color:
+                                                          index ==
+                                                              selectedMinutes
+                                                          ? Theme.of(context)
+                                                                .colorScheme
+                                                                .primary
+                                                          : Colors.grey,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),

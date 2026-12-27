@@ -17,6 +17,8 @@ void main() {
         'lib/screens/wellness/cryo_thermal_recovery_screen.dart',
         'lib/screens/wellness/lactate_cortisol_screen.dart',
         'lib/screens/wellness/cgm_glucose_screen.dart',
+        'lib/screens/wellness/leg_stiffness_optimizer_screen.dart',
+        'lib/screens/wellness/muscle_oxygen_simulator_screen.dart',
       ]) {
         final lines = File(path).readAsLinesSync();
         final hits = <String>[];

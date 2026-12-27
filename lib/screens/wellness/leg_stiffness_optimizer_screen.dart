@@ -85,30 +85,30 @@ class _LegStiffnessOptimizerScreenState
       id: 'Carbon',
       name: 'Carbon Super-Shoe',
       description:
-          'Závodní obuv s tuhým karbonovým plátem a reaktivní PEBA pěnou. Maximalizuje návratnost energie a zkracuje kontakt se zemí.',
+          'Racing shoe with a stiff carbon plate and responsive PEBA foam. Maximizes energy return and shortens ground contact.',
       stiffnessMultiplier: 1.25,
       energyEfficiency: 0.52,
-      benefitSummary: 'Tuhost odrazu +25%, Úspora kyslíku ~4%',
+      benefitSummary: 'Push-off stiffness +25%, Oxygen savings ~4%',
       accentColor: Color(0xFFB91C1C),
     ),
     FootwearModel(
       id: 'Cushion',
       name: 'Cushioned Daily Trainer',
       description:
-          'Klasická tréninková bota s vysokým tlumením. Chrání klouby před nárazy, avšak pohlcuje část elastického odrazu.',
+          'Classic cushioned daily trainer. Protects joints from impact while absorbing some elastic recoil.',
       stiffnessMultiplier: 0.90,
       energyEfficiency: 0.38,
-      benefitSummary: 'Absorbce nárazů, Pomalá mechanická odezva',
+      benefitSummary: 'Impact absorption, Slower mechanical response',
       accentColor: Color(0xFF0056CC),
     ),
     FootwearModel(
       id: 'Barefoot',
       name: 'Barefoot / Minimalist',
       description:
-          'Téměř nulové tlumení. Nutí svaly lýtka a plosku nohy k aktivnímu předpětí. Buduje silné přirozené šlachy.',
+          'Minimal cushioning. Forces calf and plantar muscles into active pre-tension and builds tendon resilience.',
       stiffnessMultiplier: 1.00,
       energyEfficiency: 0.45,
-      benefitSummary: 'Aktivní svalové předpětí, Zvýšené nároky na lýtka',
+      benefitSummary: 'Active muscle pre-tension, Higher calf demand',
       accentColor: Color(0xFF6D28D9),
     ),
   ];
@@ -117,42 +117,42 @@ class _LegStiffnessOptimizerScreenState
   static const List<SurfaceModel> _surfaces = [
     SurfaceModel(
       id: 'Tartan',
-      name: 'Tartanová Dráha',
+      name: 'Synthetic Track',
       description:
-          'Profesionální atletický povrch s optimální pružností, který spolupracuje s nohou a vrací odrazovou sílu.',
+          'Athletic track surface with optimal elasticity that returns push-off energy.',
       stiffnessMultiplier: 1.15,
       absorptionCoeff: 0.05,
-      benefitSummary: 'Rychlá a stabilní opora, Perfektní reaktivita',
+      benefitSummary: 'Fast stable support, High reactivity',
       icon: Icons.directions_run_rounded,
     ),
     SurfaceModel(
       id: 'Asphalt',
       name: 'Asfalt & Silnice',
       description:
-          'Zcela nepružný povrch. Veškerá práce tlumení a odrazu leží čistě na svalově-šlachovém aparátu a obuvi.',
+          'Non-elastic surface. All damping and propulsion fall on the muscle-tendon system and footwear.',
       stiffnessMultiplier: 1.00,
       absorptionCoeff: 0.00,
-      benefitSummary: 'Maximální nárazové zatížení kloubů',
+      benefitSummary: 'Peak joint impact load',
       icon: Icons.add_road_rounded,
     ),
     SurfaceModel(
       id: 'Forest',
-      name: 'Lesní Cesta / Trail',
+      name: 'Forest Trail',
       description:
-          'Měkká hlína a jehličí přirozeně tlumí nárazy. Ideální pro objemový trénink k ochraně pohybového aparátu.',
+          'Soft soil and pine needles naturally absorb impact. Ideal for volume training.',
       stiffnessMultiplier: 0.85,
       absorptionCoeff: 0.20,
-      benefitSummary: 'Nižší svalový stres, Pomalejší odraz',
+      benefitSummary: 'Lower muscle stress, Slower rebound',
       icon: Icons.forest_rounded,
     ),
     SurfaceModel(
       id: 'Sand',
-      name: 'Hluboký Písek',
+      name: 'Deep Sand',
       description:
-          'Extrémní rozptyl kinetické energie. Svaly musí pracovat na maximum, elastická energie šlach je pohlcena.',
+          'Extreme dissipation of kinetic energy. Muscles work maximally while tendon recoil is absorbed.',
       stiffnessMultiplier: 0.35,
       absorptionCoeff: 0.80,
-      benefitSummary: 'Intenzivní svalová aktivace, Nulový recoil',
+      benefitSummary: 'Intense muscle activation, Zero recoil',
       icon: Icons.beach_access_rounded,
     ),
   ];
@@ -161,32 +161,32 @@ class _LegStiffnessOptimizerScreenState
   static const List<PlyoDrill> _plyoDrills = [
     PlyoDrill(
       id: 'ankle_bounding',
-      name: 'Kotníkové Poskoky (Ankle Bounding)',
+      name: 'Ankle Bounding',
       description:
-          'Krátké reaktivní poskoky s minimálním ohybem v koleni. Veškerá rotace a odraz vychází z hlezenního kloubu a lýtka.',
-      physiologicalFocus: 'Tuhost Achillovy šlachy, předpětí lýtkového svalu',
-      intensity: 'Střední',
-      runningBenefit: 'Zkracuje GCT na minimum, zvyšuje Leg Stiffness',
+          'Short reactive hops with minimal knee bend. Push-off comes from the ankle and calf.',
+      physiologicalFocus: 'Achilles tendon stiffness, calf pre-tension',
+      intensity: 'Moderate',
+      runningBenefit: 'Minimizes GCT and raises leg stiffness',
     ),
     PlyoDrill(
       id: 'depth_jumps',
-      name: 'Hloubkové Výskoky (Depth Jumps)',
+      name: 'Depth Jumps',
       description:
-          'Krok z vyvýšené bedny (30-45cm) na zem a okamžitý reaktivní výskok nahoru s cílem strávit na zemi co nejméně času.',
+          'Step off a 30-45 cm box and rebound immediately upward with minimal ground contact time.',
       physiologicalFocus:
-          'Mitochondriální nábor vláken typu II, neuromuskulární kooperace',
-      intensity: 'Vysoká',
-      runningBenefit: 'Maximalizuje index reaktivní síly (RSI) a tuhost nohy',
+          'Type II fiber recruitment, neuromuscular coordination',
+      intensity: 'High',
+      runningBenefit: 'Maximizes Reactive Strength Index (RSI) and stiffness',
     ),
     PlyoDrill(
       id: 'soleus_holds',
-      name: 'Izometrie na Lýtko (Soleus Holds)',
+      name: 'Soleus Holds',
       description:
-          'Výpon na špičce s pokrčeným kolenem (např. o stěnu) pod zátěží. Držení izometrické polohy po dobu 30-45 sekund.',
-      physiologicalFocus:
-          'Síla hlubokého lýtkového svalu (m. soleus), stabilita klenby',
-      intensity: 'Nízká',
-      runningBenefit: 'Zpevňuje odrazovou základnu chodidla, prevence achilody',
+          'Bent-knee calf raise under load held isometrically for 30-45 seconds.',
+      physiologicalFocus: 'Soleus strength and arch stability',
+      intensity: 'Low',
+      runningBenefit:
+          'Strengthens foot push-off base and supports Achilles health',
     ),
   ];
 
@@ -398,11 +398,11 @@ class _LegStiffnessOptimizerScreenState
             side: const BorderSide(color: AppTheme.shellBorder),
           ),
           title: Row(
-            children: const [
+            children: [
               Icon(Icons.bolt_rounded, color: _neonPink, size: 28),
               SizedBox(width: 8),
               Text(
-                'ODRAZOVÝ TRÉNINK ZAPSANÝ',
+                'PLYOMETRIC SESSION LOGGED'.tr(),
                 style: TextStyle(
                   color: _textWhite,
                   fontWeight: FontWeight.w900,
@@ -416,12 +416,12 @@ class _LegStiffnessOptimizerScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Úspěšně jste dokončili a zapsali cvičení:',
+                'You completed and logged the drill:'.tr(),
                 style: const TextStyle(color: _textMuted, fontSize: 12),
               ),
               const SizedBox(height: 4),
               Text(
-                drill.name,
+                drill.name.tr(),
                 style: const TextStyle(
                   color: _textWhite,
                   fontWeight: FontWeight.bold,
@@ -430,7 +430,7 @@ class _LegStiffnessOptimizerScreenState
               ),
               const SizedBox(height: 12),
               Text(
-                drill.description,
+                drill.description.tr(),
                 style: const TextStyle(
                   color: _textMuted,
                   fontSize: 11,
@@ -460,8 +460,8 @@ class _LegStiffnessOptimizerScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text(
-                'SKVĚLÉ',
+              child: Text(
+                'GREAT'.tr(),
                 style: TextStyle(color: _neonCyan, fontWeight: FontWeight.bold),
               ),
             ),
@@ -621,8 +621,8 @@ class _LegStiffnessOptimizerScreenState
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.white10),
               ),
-              child: const Text(
-                'PRUŽINOVÝ MODEL',
+              child: Text(
+                'SPRING MODEL'.tr(),
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 8,
@@ -678,8 +678,8 @@ class _LegStiffnessOptimizerScreenState
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.white10),
               ),
-              child: const Text(
-                'AKTIVITA SVALŮ',
+              child: Text(
+                'MUSCLE ACTIVITY'.tr(),
                 style: TextStyle(
                   color: Colors.white70,
                   fontSize: 8,
@@ -717,8 +717,8 @@ class _LegStiffnessOptimizerScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'BIOMECHANICKÉ METRIKY',
+              Text(
+                'BIOMECHANICAL METRICS'.tr(),
                 style: TextStyle(
                   color: _neonCyan,
                   fontSize: 10,
@@ -734,7 +734,9 @@ class _LegStiffnessOptimizerScreenState
                   border: Border.all(color: _neonCyan.withValues(alpha: 0.2)),
                 ),
                 child: Text(
-                  'ÚSPORA: ${_wattsSaved.toStringAsFixed(1)} W',
+                  'SAVINGS: {watts} W'.trWith({
+                    'watts': _wattsSaved.toStringAsFixed(1),
+                  }),
                   style: const TextStyle(
                     color: _neonCyan,
                     fontSize: 10,
@@ -756,25 +758,25 @@ class _LegStiffnessOptimizerScreenState
               _buildMiniMetric(
                 'LEGS STIFFNESS',
                 '${_kLeg.toStringAsFixed(1)} kN/m',
-                'Tuhost svalové pružiny',
+                'Muscle spring stiffness'.tr(),
                 stiffnessColor,
               ),
               _buildMiniMetric(
-                'ELASTICKÁ ENERGIE',
+                'ELASTIC ENERGY'.tr(),
                 '${_energyJoules.toStringAsFixed(1)} J',
-                'Akumulovaný recoil',
+                'Stored recoil'.tr(),
                 recoilColor,
               ),
               _buildMiniMetric(
-                'REAKTIVNÍ INDEX (RSI)',
+                'REACTIVE INDEX (RSI)'.tr(),
                 _rsi.toStringAsFixed(2),
-                'Poměr letu a kontaktu',
+                'Flight-to-contact ratio'.tr(),
                 rsiColor,
               ),
               _buildMiniMetric(
-                'SÍLA DOPADU',
+                'IMPACT FORCE'.tr(),
                 '${(_fMax / 9.81 / _bodyMass).toStringAsFixed(1)} G',
-                'Maximální reakční síla',
+                'Peak reaction force'.tr(),
                 _textWhite,
               ),
             ],
@@ -792,7 +794,8 @@ class _LegStiffnessOptimizerScreenState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Zkrácením kontaktu se zemí (GCT) a udržením vysoké kadence se zvyšuje tuhost odrazu, což vám ušetří metabolický výkon a vrací více kinetické energie ze šlach.',
+                    'Shortening ground contact time (GCT) and keeping high cadence raises leg stiffness, saving metabolic cost via tendon recoil.'
+                        .tr(),
                     style: const TextStyle(
                       color: _textMuted,
                       fontSize: 10,
@@ -864,8 +867,8 @@ class _LegStiffnessOptimizerScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'VOLBA BĚŽECKÉ OBUVI:',
+          Text(
+            'RUNNING FOOTWEAR:'.tr(),
             style: TextStyle(
               color: _neonPink,
               fontSize: 9,
@@ -876,7 +879,7 @@ class _LegStiffnessOptimizerScreenState
           const SizedBox(height: 4),
           DropdownButtonHideUnderline(
             child: Semantics(
-              label: 'Volba běžecké obuvi',
+              label: 'Running footwear'.tr(),
               child: DropdownButton<FootwearModel>(
                 dropdownColor: AppTheme.shellSurface,
                 value: _selectedFootwear,
@@ -900,7 +903,7 @@ class _LegStiffnessOptimizerScreenState
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          shoe.name,
+                          shoe.name.tr(),
                           style: const TextStyle(
                             color: _textWhite,
                             fontSize: 14,
@@ -925,7 +928,7 @@ class _LegStiffnessOptimizerScreenState
           ),
           const SizedBox(height: 4),
           Text(
-            _selectedFootwear.description,
+            _selectedFootwear.description.tr(),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 10,
@@ -934,7 +937,9 @@ class _LegStiffnessOptimizerScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            'FYZIKÁLNÍ MODIFIKACE: ${_selectedFootwear.benefitSummary}',
+            'MECHANICAL EFFECT: {summary}'.trWith({
+              'summary': _selectedFootwear.benefitSummary.tr(),
+            }),
             style: TextStyle(
               color: _selectedFootwear.accentColor,
               fontSize: 10,
@@ -958,8 +963,8 @@ class _LegStiffnessOptimizerScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'VOLBA TRÉNINKOVÉHO POVRCHU:',
+          Text(
+            'TRAINING SURFACE:'.tr(),
             style: TextStyle(
               color: _neonPurple,
               fontSize: 9,
@@ -970,7 +975,7 @@ class _LegStiffnessOptimizerScreenState
           const SizedBox(height: 4),
           DropdownButtonHideUnderline(
             child: Semantics(
-              label: 'Volba tréninkového povrchu',
+              label: 'Training surface'.tr(),
               child: DropdownButton<SurfaceModel>(
                 dropdownColor: AppTheme.shellSurface,
                 value: _selectedSurface,
@@ -987,7 +992,7 @@ class _LegStiffnessOptimizerScreenState
                         Icon(surf.icon, color: _neonPurple, size: 16),
                         const SizedBox(width: 8),
                         Text(
-                          surf.name,
+                          surf.name.tr(),
                           style: const TextStyle(
                             color: _textWhite,
                             fontSize: 14,
@@ -1012,7 +1017,7 @@ class _LegStiffnessOptimizerScreenState
           ),
           const SizedBox(height: 4),
           Text(
-            _selectedSurface.description,
+            _selectedSurface.description.tr(),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 10,
@@ -1021,7 +1026,9 @@ class _LegStiffnessOptimizerScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            'ODRAZOVÁ KOOPERACE: ${_selectedSurface.benefitSummary}',
+            'REBOUND RESPONSE: {summary}'.trWith({
+              'summary': _selectedSurface.benefitSummary.tr(),
+            }),
             style: const TextStyle(
               color: _neonPurple,
               fontSize: 10,
@@ -1045,8 +1052,8 @@ class _LegStiffnessOptimizerScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'BIOMECHANICKÉ LADĚNÍ PARAMETRŮ BĚHU',
+          Text(
+            'BIOMECHANICAL PARAMETER TUNING'.tr(),
             style: TextStyle(
               color: _textWhite,
               fontSize: 12,
@@ -1060,8 +1067,8 @@ class _LegStiffnessOptimizerScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'KADENCE KROKŮ',
+              Text(
+                'STEP CADENCE'.tr(),
                 style: TextStyle(color: _textMuted, fontSize: 11),
               ),
               Text(
@@ -1114,8 +1121,8 @@ class _LegStiffnessOptimizerScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'DOBA KONTAKTU SE ZEMÍ (GCT)',
+              Text(
+                'GROUND CONTACT TIME (GCT)'.tr(),
                 style: TextStyle(color: _textMuted, fontSize: 11),
               ),
               Text(
@@ -1158,8 +1165,8 @@ class _LegStiffnessOptimizerScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'HMOTNOST BĚŽCE',
+              Text(
+                'RUNNER WEIGHT'.tr(),
                 style: TextStyle(color: _textMuted, fontSize: 11),
               ),
               Text(
@@ -1220,8 +1227,8 @@ class _LegStiffnessOptimizerScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'PLYOMETRICKÉ ZPEVŇOVACÍ DRILLY',
+              Text(
+                'PLYOMETRIC STIFFNESS DRILLS'.tr(),
                 style: TextStyle(
                   color: _textWhite,
                   fontSize: 12,
@@ -1236,8 +1243,9 @@ class _LegStiffnessOptimizerScreenState
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Zapsáním splněného cvičení podpoříte leg stiffness a získáte RPG XP pro svou postavu.',
+          Text(
+            'Log a completed drill to support leg stiffness and earn RPG XP.'
+                .tr(),
             style: TextStyle(color: _textMuted, fontSize: 10),
           ),
           const SizedBox(height: 16),
@@ -1256,7 +1264,7 @@ class _LegStiffnessOptimizerScreenState
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        drill.name,
+                        drill.name.tr(),
                         style: const TextStyle(
                           color: _textWhite,
                           fontWeight: FontWeight.bold,
@@ -1275,7 +1283,7 @@ class _LegStiffnessOptimizerScreenState
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          drill.intensity.toUpperCase(),
+                          drill.intensity.tr().toUpperCase(),
                           style: TextStyle(
                             color: _selectedFootwear.accentColor,
                             fontSize: 9,
@@ -1287,7 +1295,7 @@ class _LegStiffnessOptimizerScreenState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    drill.description,
+                    drill.description.tr(),
                     style: const TextStyle(
                       color: _textMuted,
                       fontSize: 11,
@@ -1296,7 +1304,9 @@ class _LegStiffnessOptimizerScreenState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'PŘÍNOS: ${drill.runningBenefit}',
+                    'BENEFIT: {benefit}'.trWith({
+                      'benefit': drill.runningBenefit.tr(),
+                    }),
                     style: const TextStyle(
                       color: _neonCyan,
                       fontSize: 10,
@@ -1311,8 +1321,8 @@ class _LegStiffnessOptimizerScreenState
                       color: _selectedFootwear.accentColor,
                       size: 16,
                     ),
-                    label: const Text(
-                      'ZAPISAT DRILL A ZÍSKAT +150 XP',
+                    label: Text(
+                      'LOG DRILL & EARN +150 XP'.tr(),
                       style: TextStyle(
                         color: _textWhite,
                         fontSize: 10,

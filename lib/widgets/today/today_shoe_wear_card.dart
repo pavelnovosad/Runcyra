@@ -239,22 +239,28 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                     const SizedBox(height: 12),
 
                     // Wear Progress Bar
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: Stack(
-                        children: [
-                          Container(height: 5, color: const Color(0xFF76767A)),
-                          FractionallySizedBox(
-                            widthFactor: wearRatio,
-                            child: Container(
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: statusColor,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
+                    Container(
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE5E5EA),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: const Color(0xFF76767A),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: wearRatio,
+                          child: Container(
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              borderRadius: BorderRadius.circular(3),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 7),

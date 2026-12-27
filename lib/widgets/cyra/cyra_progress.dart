@@ -34,7 +34,18 @@ class CyraProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveAccent = accent ?? const Color(0xFF005F8F);
+    final rawAccent = accent ?? const Color(0xFF005F8F);
+    final trackFill = backgroundColor ?? const Color(0xFFE5E5EA);
+    final effectiveFillAccent = AppTheme.ensureContrast(
+      rawAccent,
+      trackFill,
+      minRatio: 3.0,
+    );
+    final effectiveTextAccent = AppTheme.ensureContrast(
+      rawAccent,
+      AppTheme.shellBackground,
+      minRatio: 4.5,
+    );
     final clampedProgress = progress.clamp(0.0, 1.0);
     final radius = borderRadius ?? BorderRadius.circular(height / 2);
     final bool reduced = AppMotion.reduced(context);
@@ -50,8 +61,11 @@ class CyraProgressBar extends StatelessWidget {
         return Container(
           height: height,
           decoration: BoxDecoration(
-            color: backgroundColor ?? const Color(0xFF76767A),
+            color: trackFill,
             borderRadius: radius,
+            border: backgroundColor == null
+                ? Border.all(color: const Color(0xFF76767A), width: 1.0)
+                : null,
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -68,8 +82,12 @@ class CyraProgressBar extends StatelessWidget {
                       borderRadius: radius,
                       gradient: LinearGradient(
                         colors: <Color>[
-                          effectiveAccent.withValues(alpha: 0.65),
-                          effectiveAccent,
+                          AppTheme.ensureContrast(
+                            effectiveFillAccent,
+                            trackFill,
+                            minRatio: 3.0,
+                          ),
+                          effectiveFillAccent,
                         ],
                       ),
                     ),
@@ -87,7 +105,7 @@ class CyraProgressBar extends StatelessWidget {
                           color: Colors.white,
                           boxShadow: [
                             BoxShadow(
-                              color: effectiveAccent,
+                              color: effectiveFillAccent,
                               blurRadius: 10,
                               spreadRadius: 2,
                             ),
@@ -131,7 +149,7 @@ class CyraProgressBar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: effectiveAccent,
+                    color: effectiveTextAccent,
                   ),
                 ),
             ],

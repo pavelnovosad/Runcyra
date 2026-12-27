@@ -30,7 +30,22 @@ class CyraMetricPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveAccent = accent ?? const Color(0xFF005F8F);
+    final rawAccent = accent ?? const Color(0xFF005F8F);
+    final effectiveTextAccent = AppTheme.ensureContrast(
+      rawAccent,
+      Colors.white,
+      minRatio: 4.5,
+    );
+    final iconBg = Color.alphaBlend(
+      rawAccent.withValues(alpha: 0.16),
+      Colors.white,
+    );
+    final effectiveIconAccent = AppTheme.ensureContrast(
+      rawAccent,
+      iconBg,
+      minRatio: 3.0,
+    );
+    final isInteractive = onTap != null;
 
     Widget pill = Container(
       padding: EdgeInsets.symmetric(
@@ -41,8 +56,10 @@ class CyraMetricPill extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Colors.black.withValues(alpha: 0.06),
-          width: 0.8,
+          color: isInteractive
+              ? const Color(0xFF76767A)
+              : Colors.black.withValues(alpha: 0.06),
+          width: isInteractive ? 1.0 : 0.8,
         ),
         boxShadow: [
           BoxShadow(
@@ -60,13 +77,13 @@ class CyraMetricPill extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: effectiveAccent.withValues(alpha: 0.16),
+                color: rawAccent.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Icon(
                 icon,
                 size: compact ? 12 : 14,
-                color: effectiveAccent,
+                color: effectiveIconAccent,
               ),
             ),
             const SizedBox(width: 7),
@@ -108,7 +125,7 @@ class CyraMetricPill extends StatelessWidget {
                       style: TextStyle(
                         fontSize: compact ? 10 : 11,
                         fontWeight: FontWeight.w600,
-                        color: effectiveAccent,
+                        color: effectiveTextAccent,
                         letterSpacing: 0.2,
                       ),
                     ),
