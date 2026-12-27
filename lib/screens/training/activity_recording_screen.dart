@@ -1,6 +1,7 @@
 import '../../services/crash_reporting_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
+import '../../utils/numeric_form_validators.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -7139,9 +7140,12 @@ class _QuickAddGearSheet extends StatefulWidget {
 class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _limitController;
+  final FocusNode _nameFocus = FocusNode();
+  final FocusNode _limitFocus = FocusNode();
   bool _setAsDefault = true;
   bool _isSaving = false;
   String? _errorText;
+  String? _limitError;
 
   @override
   void initState() {
@@ -7158,27 +7162,59 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
   void dispose() {
     _nameController.dispose();
     _limitController.dispose();
+    _nameFocus.dispose();
+    _limitFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final trimmedName = _nameController.text.trim();
     if (trimmedName.isEmpty) {
-      setState(() => _errorText = 'Please enter gear name.'.tr(context));
+      final err = 'Please enter gear name.'.tr(context);
+      setState(() => _errorText = err);
+      NumericFormValidators.reportError(context, err, focusNode: _nameFocus);
       return;
     }
 
-    final parsedLimit = double.tryParse(_limitController.text.trim());
+    final unit = UnitPreferencesService.instance.distanceUnit;
+    final minDisplay = UnitPreferencesService.instance
+        .distanceInPreferredUnit(50.0)
+        .ceil();
+    final parsedLimit = NumericFormValidators.parseDecimal(
+      _limitController.text,
+    );
     final parsedKm = parsedLimit != null
         ? UnitPreferencesService.instance.distanceToKm(parsedLimit)
         : null;
-    final maxKm = (parsedKm != null && parsedKm >= 50)
-        ? parsedKm
-        : (widget.isCycling ? 5000.0 : 650.0);
+    if (parsedKm == null ||
+        !parsedKm.isFinite ||
+        parsedKm < 50.0 ||
+        parsedKm > 100000.0) {
+      final maxDisplay = UnitPreferencesService.instance
+          .distanceInPreferredUnit(100000.0)
+          .round();
+      final err = 'Enter a value between {min} and {max} for {field}{unit}.'
+          .trWith({
+            'min': '$minDisplay',
+            'max': '$maxDisplay',
+            'field': 'Recommended lifespan ({unit})'.trWith({
+              'unit': unit,
+            }, context),
+            'unit': ' $unit',
+          }, context);
+      setState(() {
+        _errorText = null;
+        _limitError = err;
+      });
+      NumericFormValidators.reportError(context, err, focusNode: _limitFocus);
+      return;
+    }
+    final maxKm = parsedKm;
 
     setState(() {
       _isSaving = true;
       _errorText = null;
+      _limitError = null;
     });
 
     final item = EquipmentItem(
@@ -7246,8 +7282,12 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
             const SizedBox(height: 14),
             TextField(
               controller: _nameController,
+              focusNode: _nameFocus,
               textCapitalization: TextCapitalization.words,
               style: const TextStyle(color: Color(0xFF1C1C1E)),
+              onChanged: (_) {
+                if (_errorText != null) setState(() => _errorText = null);
+              },
               decoration: InputDecoration(
                 labelText: (widget.isCycling ? 'Bike name' : 'Shoe model').tr(
                   context,
@@ -7279,12 +7319,19 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _limitController,
-              keyboardType: TextInputType.number,
+              focusNode: _limitFocus,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               style: const TextStyle(color: Color(0xFF1C1C1E)),
+              onChanged: (_) {
+                if (_limitError != null) setState(() => _limitError = null);
+              },
               decoration: InputDecoration(
                 labelText: 'Recommended lifespan ({unit})'.trWith({
                   'unit': UnitPreferencesService.instance.distanceUnit,
                 }, context),
+                errorText: _limitError,
                 labelStyle: const TextStyle(color: Color(0xFF6C6C70)),
                 filled: true,
                 fillColor: Colors.white,

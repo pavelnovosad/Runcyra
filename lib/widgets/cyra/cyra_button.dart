@@ -24,6 +24,7 @@ class CyraButton extends StatefulWidget {
     this.compact = false,
     this.padding,
     this.semanticLabel,
+    this.toggled,
   });
 
   final String label;
@@ -38,6 +39,9 @@ class CyraButton extends StatefulWidget {
 
   /// Optional accessible label override for repeated row actions.
   final String? semanticLabel;
+
+  /// Optional boolean toggle state for toggle buttons.
+  final bool? toggled;
 
   @override
   State<CyraButton> createState() => _CyraButtonState();
@@ -179,6 +183,7 @@ class _CyraButtonState extends State<CyraButton> {
     return Semantics(
       container: true,
       button: true,
+      toggled: widget.toggled,
       enabled: enabled,
       label: widget.semanticLabel ?? widget.label,
       onTap: enabled ? widget.onPressed : null,

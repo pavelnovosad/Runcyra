@@ -77,24 +77,24 @@ class AccessibleAdaptiveSlider extends StatelessWidget {
           onPressed: canDecrease ? () => _stepBy(-_step) : null,
         ),
         Expanded(
-          child: Semantics(
-            label: name,
-            value: formattedValue,
-            increasedValue: canIncrease
-                ? (semanticFormatterCallback?.call(
-                        (clamped + _step).clamp(min, max),
-                      ) ??
-                      (clamped + _step).clamp(min, max).toStringAsFixed(1))
-                : null,
-            decreasedValue: canDecrease
-                ? (semanticFormatterCallback?.call(
-                        (clamped - _step).clamp(min, max),
-                      ) ??
-                      (clamped - _step).clamp(min, max).toStringAsFixed(1))
-                : null,
-            onIncrease: canIncrease ? () => _stepBy(_step) : null,
-            onDecrease: canDecrease ? () => _stepBy(-_step) : null,
-            child: ExcludeSemantics(
+          child: MergeSemantics(
+            child: Semantics(
+              label: name,
+              value: formattedValue,
+              increasedValue: canIncrease
+                  ? (semanticFormatterCallback?.call(
+                          (clamped + _step).clamp(min, max),
+                        ) ??
+                        (clamped + _step).clamp(min, max).toStringAsFixed(1))
+                  : null,
+              decreasedValue: canDecrease
+                  ? (semanticFormatterCallback?.call(
+                          (clamped - _step).clamp(min, max),
+                        ) ??
+                        (clamped - _step).clamp(min, max).toStringAsFixed(1))
+                  : null,
+              onIncrease: canIncrease ? () => _stepBy(_step) : null,
+              onDecrease: canDecrease ? () => _stepBy(-_step) : null,
               child: Slider.adaptive(
                 value: clamped,
                 min: min,

@@ -6,6 +6,7 @@ import '../../models/nutrition_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../localization/app_strings.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
@@ -33,6 +34,12 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
   final TextEditingController _servingWeightController = TextEditingController(
     text: '100',
   );
+  final FocusNode _nameFocus = FocusNode();
+  final FocusNode _servingWeightFocus = FocusNode();
+  final FocusNode _caloriesFocus = FocusNode();
+  final FocusNode _proteinFocus = FocusNode();
+  final FocusNode _carbsFocus = FocusNode();
+  final FocusNode _fatFocus = FocusNode();
 
   bool _isLoading = true;
 
@@ -58,6 +65,12 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
     _fatController.dispose();
     _servingUnitController.dispose();
     _servingWeightController.dispose();
+    _nameFocus.dispose();
+    _servingWeightFocus.dispose();
+    _caloriesFocus.dispose();
+    _proteinFocus.dispose();
+    _carbsFocus.dispose();
+    _fatFocus.dispose();
     super.dispose();
   }
 
@@ -250,6 +263,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                       _isDrink ? Icons.local_drink : widget.category.icon,
                       (val) =>
                           val == null || val.isEmpty ? 'Required'.tr() : null,
+                      focusNode: _nameFocus,
                     ),
                     const SizedBox(height: 14),
                     _buildTextField(
@@ -288,6 +302,14 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                             _servingWeightController,
                             _referenceAmountLabel,
                             _isDrink ? 'ml' : null,
+                            focusNode: _servingWeightFocus,
+                            validator: (val) =>
+                                NumericFormValidators.positiveDecimal(
+                                  val,
+                                  fieldLabel: _referenceAmountLabel,
+                                  unit: _servingUnitController.text,
+                                  context: context,
+                                ),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -374,6 +396,14 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                             _caloriesController,
                             'Calories'.tr(),
                             'kcal',
+                            focusNode: _caloriesFocus,
+                            validator: (val) =>
+                                NumericFormValidators.nonNegativeDecimal(
+                                  val,
+                                  fieldLabel: 'Calories'.tr(context),
+                                  unit: 'kcal',
+                                  context: context,
+                                ),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -382,6 +412,14 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                             _proteinController,
                             'Protein'.tr(),
                             'g',
+                            focusNode: _proteinFocus,
+                            validator: (val) =>
+                                NumericFormValidators.nonNegativeDecimal(
+                                  val,
+                                  fieldLabel: 'Protein'.tr(context),
+                                  unit: 'g',
+                                  context: context,
+                                ),
                           ),
                         ),
                       ],
@@ -394,6 +432,14 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                             _carbsController,
                             'Carbs'.tr(),
                             'g',
+                            focusNode: _carbsFocus,
+                            validator: (val) =>
+                                NumericFormValidators.nonNegativeDecimal(
+                                  val,
+                                  fieldLabel: 'Carbs'.tr(context),
+                                  unit: 'g',
+                                  context: context,
+                                ),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -402,6 +448,14 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                             _fatController,
                             'Fats'.tr(),
                             'g',
+                            focusNode: _fatFocus,
+                            validator: (val) =>
+                                NumericFormValidators.nonNegativeDecimal(
+                                  val,
+                                  fieldLabel: 'Fats'.tr(context),
+                                  unit: 'g',
+                                  context: context,
+                                ),
                           ),
                         ),
                       ],
@@ -417,10 +471,13 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
   }
 
   Widget _buildLiveMacroCard(Color accent) {
-    final calories = double.tryParse(_caloriesController.text) ?? 0.0;
-    final protein = double.tryParse(_proteinController.text) ?? 0.0;
-    final carbs = double.tryParse(_carbsController.text) ?? 0.0;
-    final fat = double.tryParse(_fatController.text) ?? 0.0;
+    final calories =
+        NumericFormValidators.parseDecimal(_caloriesController.text) ?? 0.0;
+    final protein =
+        NumericFormValidators.parseDecimal(_proteinController.text) ?? 0.0;
+    final carbs =
+        NumericFormValidators.parseDecimal(_carbsController.text) ?? 0.0;
+    final fat = NumericFormValidators.parseDecimal(_fatController.text) ?? 0.0;
 
     final proteinKcal = protein * 4.0;
     final carbsKcal = carbs * 4.0;
@@ -562,10 +619,12 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
     TextEditingController controller,
     String label,
     IconData icon,
-    String? Function(String?)? validator,
-  ) {
+    String? Function(String?)? validator, {
+    FocusNode? focusNode,
+  }) {
     return TextFormField(
       controller: controller,
+      focusNode: focusNode,
       validator: validator,
       style: const TextStyle(color: AppTheme.shellText, fontSize: 15),
       decoration: InputDecoration(
@@ -593,12 +652,17 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
   Widget _buildNumberField(
     TextEditingController controller,
     String label,
-    String? suffix,
-  ) {
+    String? suffix, {
+    FocusNode? focusNode,
+    FormFieldValidator<String>? validator,
+  }) {
     return TextFormField(
       controller: controller,
+      focusNode: focusNode,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      validator: (val) => val == null || val.isEmpty ? 'Required'.tr() : null,
+      validator:
+          validator ??
+          (val) => val == null || val.isEmpty ? 'Required'.tr() : null,
       onChanged: (_) => setState(() {}),
       style: const TextStyle(
         color: AppTheme.shellText,
@@ -680,17 +744,24 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
   Future<void> _saveFood() async {
     if (_formKey.currentState!.validate()) {
       HapticService.success();
-      final refWeight = double.tryParse(_servingWeightController.text) ?? 100.0;
+      final refWeight = NumericFormValidators.parseDecimal(
+        _servingWeightController.text,
+      )!;
       final scale = 100.0 / refWeight;
 
       final food = Food(
         id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
         name: _nameController.text,
         brand: _brandController.text.isEmpty ? null : _brandController.text,
-        calories: double.parse(_caloriesController.text) * scale,
-        protein: double.parse(_proteinController.text) * scale,
-        carbs: double.parse(_carbsController.text) * scale,
-        fat: double.parse(_fatController.text) * scale,
+        calories:
+            NumericFormValidators.parseDecimal(_caloriesController.text)! *
+            scale,
+        protein:
+            NumericFormValidators.parseDecimal(_proteinController.text)! *
+            scale,
+        carbs:
+            NumericFormValidators.parseDecimal(_carbsController.text)! * scale,
+        fat: NumericFormValidators.parseDecimal(_fatController.text)! * scale,
         servingUnit: _servingUnitController.text,
         servingSize: refWeight,
         quickAddAmount: refWeight,
@@ -709,6 +780,63 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
       }
     } else {
       HapticService.selection();
+      final checks = <(String?, FocusNode)>[
+        (
+          _nameController.text.trim().isEmpty ? 'Required'.tr(context) : null,
+          _nameFocus,
+        ),
+        (
+          NumericFormValidators.positiveDecimal(
+            _servingWeightController.text,
+            fieldLabel: _referenceAmountLabel,
+            unit: _servingUnitController.text,
+            context: context,
+          ),
+          _servingWeightFocus,
+        ),
+        (
+          NumericFormValidators.nonNegativeDecimal(
+            _caloriesController.text,
+            fieldLabel: 'Calories'.tr(context),
+            unit: 'kcal',
+            context: context,
+          ),
+          _caloriesFocus,
+        ),
+        (
+          NumericFormValidators.nonNegativeDecimal(
+            _proteinController.text,
+            fieldLabel: 'Protein'.tr(context),
+            unit: 'g',
+            context: context,
+          ),
+          _proteinFocus,
+        ),
+        (
+          NumericFormValidators.nonNegativeDecimal(
+            _carbsController.text,
+            fieldLabel: 'Carbs'.tr(context),
+            unit: 'g',
+            context: context,
+          ),
+          _carbsFocus,
+        ),
+        (
+          NumericFormValidators.nonNegativeDecimal(
+            _fatController.text,
+            fieldLabel: 'Fats'.tr(context),
+            unit: 'g',
+            context: context,
+          ),
+          _fatFocus,
+        ),
+      ];
+      for (final (err, node) in checks) {
+        if (err != null) {
+          NumericFormValidators.reportError(context, err, focusNode: node);
+          break;
+        }
+      }
     }
   }
 }

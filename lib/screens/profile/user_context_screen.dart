@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_context.dart';
 import '../../localization/app_strings.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 
 class UserContextScreen extends StatefulWidget {
@@ -39,6 +40,37 @@ class _UserContextScreenState extends State<UserContextScreen>
   double _carCommuteHours = 2.0;
   double _flightCommuteHours = 0.0;
   int _badSleepDaysPerWeek = 1;
+
+  // Controllers & FocusNodes for validated numeric fields (756b6ce8)
+  final TextEditingController _kidsController = TextEditingController(
+    text: '0',
+  );
+  final TextEditingController _commuteController = TextEditingController(
+    text: '30',
+  );
+  final TextEditingController _badSleepController = TextEditingController(
+    text: '1',
+  );
+  final TextEditingController _carHoursController = TextEditingController(
+    text: '2.0',
+  );
+  final TextEditingController _flightHoursController = TextEditingController(
+    text: '0.0',
+  );
+  final TextEditingController _residenceAltController = TextEditingController(
+    text: '100',
+  );
+  final TextEditingController _raceAltController = TextEditingController(
+    text: '100',
+  );
+  final FocusNode _kidsFocus = FocusNode();
+  final FocusNode _commuteFocus = FocusNode();
+  final FocusNode _badSleepFocus = FocusNode();
+  final FocusNode _carHoursFocus = FocusNode();
+  final FocusNode _flightHoursFocus = FocusNode();
+  final FocusNode _residenceAltFocus = FocusNode();
+  final FocusNode _raceAltFocus = FocusNode();
+  final Map<String, String?> _numericErrors = <String, String?>{};
 
   // == Tab 2: Terrain & Environment ==
   bool _gymAvailability = false;
@@ -175,6 +207,13 @@ class _UserContextScreenState extends State<UserContextScreen>
         _coldSensitivity = contextData.coldSensitivity;
         _residenceAltitude = contextData.residenceAltitude;
         _raceAltitude = contextData.raceAltitude;
+        _kidsController.text = '$_numberOfKids';
+        _commuteController.text = '$_dailyCommuteMinutes';
+        _badSleepController.text = '$_badSleepDaysPerWeek';
+        _carHoursController.text = '$_carCommuteHours';
+        _flightHoursController.text = '$_flightCommuteHours';
+        _residenceAltController.text = '$_residenceAltitude';
+        _raceAltController.text = '$_raceAltitude';
         _surfacePreference = contextData.surfacePreference;
         _trailTechnicalLevel = contextData.trailTechnicalLevel;
         _asphaltTolerance = contextData.asphaltTolerance;
@@ -265,6 +304,117 @@ class _UserContextScreenState extends State<UserContextScreen>
 
   Future<void> _saveContext() async {
     if (_profile == null) return;
+
+    final kidsErr = NumericFormValidators.boundedInt(
+      _kidsController.text,
+      fieldLabel: 'Number of Kids'.tr(context),
+      min: 0,
+      max: 20,
+      context: context,
+    );
+    final commuteErr = NumericFormValidators.boundedInt(
+      _commuteController.text,
+      fieldLabel: 'Daily Commute (min)'.tr(context),
+      min: 0,
+      max: 480,
+      unit: 'min',
+      context: context,
+    );
+    final badSleepErr = NumericFormValidators.boundedInt(
+      _badSleepController.text,
+      fieldLabel: 'Bad Sleep Days Per Week'.tr(context),
+      min: 0,
+      max: 7,
+      context: context,
+    );
+    final carErr = NumericFormValidators.nonNegativeDecimal(
+      _carHoursController.text,
+      fieldLabel: 'Weekly Auto Commute Hours'.tr(context),
+      unit: 'h',
+      max: 168,
+      context: context,
+    );
+    final flightErr = NumericFormValidators.nonNegativeDecimal(
+      _flightHoursController.text,
+      fieldLabel: 'Weekly Flight Hours'.tr(context),
+      unit: 'h',
+      max: 168,
+      context: context,
+    );
+    final resAltErr = NumericFormValidators.boundedInt(
+      _residenceAltController.text,
+      fieldLabel: 'Residence Altitude (m)'.tr(context),
+      min: -430,
+      max: 6000,
+      unit: 'm',
+      context: context,
+    );
+    final raceAltErr = NumericFormValidators.boundedInt(
+      _raceAltController.text,
+      fieldLabel: 'Race Altitude (m)'.tr(context),
+      min: -430,
+      max: 6000,
+      unit: 'm',
+      context: context,
+    );
+
+    final errors = <String, String?>{
+      'kids': kidsErr,
+      'commute': commuteErr,
+      'badSleep': badSleepErr,
+      'car': carErr,
+      'flight': flightErr,
+      'resAlt': resAltErr,
+      'raceAlt': raceAltErr,
+    };
+    final order = <(String, int, FocusNode)>[
+      ('kids', 0, _kidsFocus),
+      ('commute', 0, _commuteFocus),
+      ('badSleep', 0, _badSleepFocus),
+      ('car', 0, _carHoursFocus),
+      ('flight', 0, _flightHoursFocus),
+      ('resAlt', 1, _residenceAltFocus),
+      ('raceAlt', 1, _raceAltFocus),
+    ];
+    for (final (key, tab, node) in order) {
+      final err = errors[key];
+      if (err != null) {
+        setState(() {
+          _numericErrors
+            ..clear()
+            ..addAll(errors);
+        });
+        if (_tabController.index != tab) {
+          _tabController.animateTo(tab);
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            NumericFormValidators.reportError(context, err, focusNode: node);
+          }
+        });
+        return;
+      }
+    }
+
+    _numericErrors.clear();
+    _numberOfKids = NumericFormValidators.parseInt(_kidsController.text)!;
+    _dailyCommuteMinutes = NumericFormValidators.parseInt(
+      _commuteController.text,
+    )!;
+    _badSleepDaysPerWeek = NumericFormValidators.parseInt(
+      _badSleepController.text,
+    )!;
+    _carCommuteHours = NumericFormValidators.parseDecimal(
+      _carHoursController.text,
+    )!;
+    _flightCommuteHours = NumericFormValidators.parseDecimal(
+      _flightHoursController.text,
+    )!;
+    _residenceAltitude = NumericFormValidators.parseInt(
+      _residenceAltController.text,
+    )!;
+    _raceAltitude = NumericFormValidators.parseInt(_raceAltController.text)!;
+
     setState(() => _isSaving = true);
 
     try {
@@ -409,6 +559,20 @@ class _UserContextScreenState extends State<UserContextScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _kidsController.dispose();
+    _commuteController.dispose();
+    _badSleepController.dispose();
+    _carHoursController.dispose();
+    _flightHoursController.dispose();
+    _residenceAltController.dispose();
+    _raceAltController.dispose();
+    _kidsFocus.dispose();
+    _commuteFocus.dispose();
+    _badSleepFocus.dispose();
+    _carHoursFocus.dispose();
+    _flightHoursFocus.dispose();
+    _residenceAltFocus.dispose();
+    _raceAltFocus.dispose();
     super.dispose();
   }
 
@@ -722,9 +886,13 @@ class _UserContextScreenState extends State<UserContextScreen>
   Widget _textField({
     required String title,
     required String hint,
-    required String initialValue,
+    String? initialValue,
+    TextEditingController? controller,
+    FocusNode? focusNode,
+    String? errorText,
     required ValueChanged<String> onChanged,
     bool isNumeric = false,
+    bool isDecimal = false,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -741,12 +909,17 @@ class _UserContextScreenState extends State<UserContextScreen>
           ),
           const SizedBox(height: 6),
           TextFormField(
-            initialValue: initialValue,
-            keyboardType: isNumeric ? TextInputType.number : TextInputType.text,
+            controller: controller,
+            focusNode: focusNode,
+            initialValue: controller == null ? initialValue : null,
+            keyboardType: isDecimal
+                ? const TextInputType.numberWithOptions(decimal: true)
+                : (isNumeric ? TextInputType.number : TextInputType.text),
             style: const TextStyle(color: _inkPrimary, fontSize: 14),
             decoration: InputDecoration(
               labelText: title,
               hintText: hint,
+              errorText: errorText,
               hintStyle: const TextStyle(color: _inkTertiary),
               filled: true,
               fillColor: _bgGrouped,
@@ -915,17 +1088,32 @@ class _UserContextScreenState extends State<UserContextScreen>
             _textField(
               title: 'Number of Kids'.tr(context),
               hint: '0',
-              initialValue: '$_numberOfKids',
+              controller: _kidsController,
+              focusNode: _kidsFocus,
+              errorText: _numericErrors['kids'],
               isNumeric: true,
-              onChanged: (val) => _numberOfKids = int.tryParse(val) ?? 0,
+              onChanged: (val) {
+                if (_numericErrors['kids'] != null) {
+                  setState(() => _numericErrors['kids'] = null);
+                }
+                final parsed = NumericFormValidators.parseInt(val);
+                if (parsed != null) _numberOfKids = parsed;
+              },
             ),
             _textField(
               title: 'Daily Commute (min)'.tr(context),
               hint: '30',
-              initialValue: '$_dailyCommuteMinutes',
+              controller: _commuteController,
+              focusNode: _commuteFocus,
+              errorText: _numericErrors['commute'],
               isNumeric: true,
-              onChanged: (val) =>
-                  _dailyCommuteMinutes = int.tryParse(val) ?? 30,
+              onChanged: (val) {
+                if (_numericErrors['commute'] != null) {
+                  setState(() => _numericErrors['commute'] = null);
+                }
+                final parsed = NumericFormValidators.parseInt(val);
+                if (parsed != null) _dailyCommuteMinutes = parsed;
+              },
             ),
             _slider(
               title: 'Weekend Flexibility'.tr(context),
@@ -982,25 +1170,49 @@ class _UserContextScreenState extends State<UserContextScreen>
             _textField(
               title: 'Bad Sleep Days Per Week'.tr(context),
               hint: '1',
-              initialValue: '$_badSleepDaysPerWeek',
+              controller: _badSleepController,
+              focusNode: _badSleepFocus,
+              errorText: _numericErrors['badSleep'],
               isNumeric: true,
-              onChanged: (val) => _badSleepDaysPerWeek = int.tryParse(val) ?? 1,
+              onChanged: (val) {
+                if (_numericErrors['badSleep'] != null) {
+                  setState(() => _numericErrors['badSleep'] = null);
+                }
+                final parsed = NumericFormValidators.parseInt(val);
+                if (parsed != null) _badSleepDaysPerWeek = parsed;
+              },
             ),
             _textField(
               title: 'Weekly Auto Commute Hours'.tr(context),
               hint: '2.0',
-              initialValue: '$_carCommuteHours',
+              controller: _carHoursController,
+              focusNode: _carHoursFocus,
+              errorText: _numericErrors['car'],
               isNumeric: true,
-              onChanged: (val) =>
-                  _carCommuteHours = double.tryParse(val) ?? 2.0,
+              isDecimal: true,
+              onChanged: (val) {
+                if (_numericErrors['car'] != null) {
+                  setState(() => _numericErrors['car'] = null);
+                }
+                final parsed = NumericFormValidators.parseDecimal(val);
+                if (parsed != null) _carCommuteHours = parsed;
+              },
             ),
             _textField(
               title: 'Weekly Flight Hours'.tr(context),
               hint: '0.0',
-              initialValue: '$_flightCommuteHours',
+              controller: _flightHoursController,
+              focusNode: _flightHoursFocus,
+              errorText: _numericErrors['flight'],
               isNumeric: true,
-              onChanged: (val) =>
-                  _flightCommuteHours = double.tryParse(val) ?? 0.0,
+              isDecimal: true,
+              onChanged: (val) {
+                if (_numericErrors['flight'] != null) {
+                  setState(() => _numericErrors['flight'] = null);
+                }
+                final parsed = NumericFormValidators.parseDecimal(val);
+                if (parsed != null) _flightCommuteHours = parsed;
+              },
             ),
           ],
         ),
@@ -1109,16 +1321,32 @@ class _UserContextScreenState extends State<UserContextScreen>
             _textField(
               title: 'Residence Altitude (m)'.tr(context),
               hint: '100',
-              initialValue: '$_residenceAltitude',
+              controller: _residenceAltController,
+              focusNode: _residenceAltFocus,
+              errorText: _numericErrors['resAlt'],
               isNumeric: true,
-              onChanged: (val) => _residenceAltitude = int.tryParse(val) ?? 100,
+              onChanged: (val) {
+                if (_numericErrors['resAlt'] != null) {
+                  setState(() => _numericErrors['resAlt'] = null);
+                }
+                final parsed = NumericFormValidators.parseInt(val);
+                if (parsed != null) _residenceAltitude = parsed;
+              },
             ),
             _textField(
               title: 'Race Altitude (m)'.tr(context),
               hint: '100',
-              initialValue: '$_raceAltitude',
+              controller: _raceAltController,
+              focusNode: _raceAltFocus,
+              errorText: _numericErrors['raceAlt'],
               isNumeric: true,
-              onChanged: (val) => _raceAltitude = int.tryParse(val) ?? 100,
+              onChanged: (val) {
+                if (_numericErrors['raceAlt'] != null) {
+                  setState(() => _numericErrors['raceAlt'] = null);
+                }
+                final parsed = NumericFormValidators.parseInt(val);
+                if (parsed != null) _raceAltitude = parsed;
+              },
             ),
           ],
         ),

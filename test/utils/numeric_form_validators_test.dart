@@ -159,37 +159,70 @@ void main() {
       },
     );
 
-    test(
-      'all 6 remediated Batch 690 (756b6ce8) files use NumericFormValidators',
-      () {
-        const files = <String>[
-          'lib/screens/training/training_log_screen.dart',
-          'lib/widgets/profile/profile_zones_section.dart',
-          'lib/widgets/profile/profile_equipment_section.dart',
-          'lib/screens/game_mode/decathlon_hub_screen.dart',
-          'lib/screens/nutrition/nutrition_screen.dart',
-          'lib/screens/training/add_edit_training_session_screen.dart',
-        ];
-        for (final path in files) {
-          expect(
-            File(path).readAsStringSync(),
-            contains('NumericFormValidators.'),
-            reason: '$path missing NumericFormValidators usage',
-          );
-        }
-        // Stateful zone editors must not instantiate TextEditingController in build.
-        final zonesSrc = File(
-          'lib/widgets/profile/profile_zones_section.dart',
-        ).readAsStringSync();
+    test('all 10 remediated 756b6ce8 files use NumericFormValidators', () {
+      const files = <String>[
+        'lib/screens/training/training_log_screen.dart',
+        'lib/widgets/profile/profile_zones_section.dart',
+        'lib/widgets/profile/profile_equipment_section.dart',
+        'lib/screens/game_mode/decathlon_hub_screen.dart',
+        'lib/screens/nutrition/nutrition_screen.dart',
+        'lib/screens/training/add_edit_training_session_screen.dart',
+        'lib/screens/nutrition/add_food_screen.dart',
+        'lib/screens/training/activity_recording_screen.dart',
+        'lib/screens/nutrition/custom_food_screen.dart',
+        'lib/screens/profile/user_context_screen.dart',
+      ];
+      for (final path in files) {
         expect(
-          zonesSrc,
-          contains('class _PaceZoneTextField extends StatefulWidget'),
+          File(path).readAsStringSync(),
+          contains('NumericFormValidators.'),
+          reason: '$path missing NumericFormValidators usage',
         );
-        expect(
-          zonesSrc,
-          contains('class _PositiveIntZoneTextField extends StatefulWidget'),
-        );
-      },
-    );
+      }
+      // Stateful zone editors must not instantiate TextEditingController in build.
+      final zonesSrc = File(
+        'lib/widgets/profile/profile_zones_section.dart',
+      ).readAsStringSync();
+      expect(
+        zonesSrc,
+        contains('class _PaceZoneTextField extends StatefulWidget'),
+      );
+      expect(
+        zonesSrc,
+        contains('class _PositiveIntZoneTextField extends StatefulWidget'),
+      );
+      // Batch 705 screens must announce validation errors and avoid silent fallbacks.
+      final addFoodSrc = File(
+        'lib/screens/nutrition/add_food_screen.dart',
+      ).readAsStringSync();
+      expect(addFoodSrc, contains('NumericFormValidators.positiveDecimal'));
+      expect(addFoodSrc, contains('NumericFormValidators.reportError'));
+
+      final recSrc = File(
+        'lib/screens/training/activity_recording_screen.dart',
+      ).readAsStringSync();
+      expect(recSrc, contains('NumericFormValidators.parseDecimal'));
+      expect(recSrc, contains('NumericFormValidators.reportError'));
+      expect(
+        recSrc,
+        isNot(contains('double.tryParse(_limitController.text.trim()) ??')),
+      );
+
+      final customFoodSrc = File(
+        'lib/screens/nutrition/custom_food_screen.dart',
+      ).readAsStringSync();
+      expect(customFoodSrc, contains('NumericFormValidators.positiveDecimal'));
+      expect(
+        customFoodSrc,
+        contains('NumericFormValidators.nonNegativeDecimal'),
+      );
+      expect(customFoodSrc, contains('NumericFormValidators.reportError'));
+
+      final userContextSrc = File(
+        'lib/screens/profile/user_context_screen.dart',
+      ).readAsStringSync();
+      expect(userContextSrc, contains('_numericErrors'));
+      expect(userContextSrc, contains('NumericFormValidators.reportError'));
+    });
   });
 }

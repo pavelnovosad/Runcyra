@@ -491,6 +491,7 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
       useMaterialInk: true,
       expand: true,
       exposeDisabledSemantics: true,
+      toggled: widget.isEquipped,
       borderRadius: BorderRadius.circular(12),
       onTap: blocked ? null : widget.onToggleEquipped,
       child: Container(

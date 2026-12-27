@@ -136,21 +136,29 @@ class LiveSegmentDuelHud extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: segment.isStarred ? 'Unstar segment' : 'Star segment',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                icon: Icon(
-                  segment.isStarred
-                      ? Icons.star_rounded
-                      : Icons.star_outline_rounded,
-                  color: segment.isStarred ? _neonGold : Colors.white38,
-                  size: 20,
+              Semantics(
+                toggled: segment.isStarred,
+                child: IconButton(
+                  tooltip: segment.isStarred
+                      ? 'Unstar segment'
+                      : 'Star segment',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
+                  icon: Icon(
+                    segment.isStarred
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: segment.isStarred ? _neonGold : Colors.white38,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    HapticService.selection();
+                    onToggleStarred?.call();
+                  },
                 ),
-                onPressed: () {
-                  HapticService.selection();
-                  onToggleStarred?.call();
-                },
               ),
               const SizedBox(width: 8),
               IconButton(

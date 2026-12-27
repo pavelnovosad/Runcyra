@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:ui' show Tristate;
 
+import 'package:athletics_app/widgets/common/accessible_adaptive_slider.dart';
 import 'package:athletics_app/widgets/common/single_pointer_orbit_controls.dart';
 import 'package:athletics_app/widgets/common/single_pointer_zoom_controls.dart';
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
@@ -112,6 +114,68 @@ void main() {
       } finally {
         handle.dispose();
       }
+    },
+  );
+
+  testWidgets(
+    'AccessibleAdaptiveSlider preserves focus, enabled, slider role, and formatted value',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        double v = 1200;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) => AccessibleAdaptiveSlider(
+                  label: 'Altitude',
+                  value: v,
+                  min: 0,
+                  max: 3000,
+                  divisions: 30,
+                  semanticFormatterCallback: (x) => '${x.round()} m',
+                  onChanged: (next) => setState(() => v = next),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final sliderNode = tester.getSemantics(find.byType(Slider));
+        final data = sliderNode.getSemanticsData();
+        expect(data.flagsCollection.isSlider, isTrue);
+        expect(data.flagsCollection.isFocused != Tristate.none, isTrue);
+        expect(data.hasAction(SemanticsAction.focus), isTrue);
+        expect(data.hasAction(SemanticsAction.increase), isTrue);
+        expect(data.hasAction(SemanticsAction.decrease), isTrue);
+        expect(data.label, contains('Altitude'));
+        expect(data.value, '1200 m');
+      } finally {
+        handle.dispose();
+      }
+    },
+  );
+
+  test(
+    'Batch 703 removes standalone ExcludeSemantics around TrainingShell tabs and AccessibleAdaptiveSlider',
+    () {
+      final trainingShell = File(
+        'lib/screens/training/training_shell.dart',
+      ).readAsStringSync();
+      expect(
+        RegExp(
+          r'ExcludeSemantics\s*\(\s*child:\s*CyraFocusableTap',
+        ).hasMatch(trainingShell),
+        isFalse,
+      );
+      expect(trainingShell, contains('semanticRole: SemanticsRole.tab'));
+
+      final adaptiveSlider = File(
+        'lib/widgets/common/accessible_adaptive_slider.dart',
+      ).readAsStringSync();
+      expect(adaptiveSlider, isNot(contains('ExcludeSemantics(')));
+      expect(adaptiveSlider, contains('MergeSemantics('));
     },
   );
 }

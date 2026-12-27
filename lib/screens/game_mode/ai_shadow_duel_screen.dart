@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
@@ -101,6 +102,10 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
           '🤖 CYBER COACH: Personal best (PB) hologram activated!'.tr(),
         );
       });
+      if (ModalRoute.of(context)?.isCurrent != false &&
+          !AppMotion.pauseLiveUpdates.value) {
+        unawaited(AccessibilityAnnouncer.announce(context, _coachLogs.first));
+      }
 
       _gameTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (!mounted) {
@@ -127,33 +132,28 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
 
         // Randomly trigger cyber coach commentaries
         if (_elapsedSeconds % 5 == 0) {
+          final String coachMessage;
           if (_distanceOffset < -10) {
-            _coachLogs.insert(
-              0,
-              '🤖 COACH: Trailing by {meters}m! Increase cadence to 182, drive with knees and align aerodynamically.'
-                  .trWith({
-                    'meters': (_distanceOffset.abs()).toStringAsFixed(0),
-                  }),
-            );
+            coachMessage =
+                '🤖 COACH: Trailing by {meters}m! Increase cadence to 182, drive with knees and align aerodynamically.'
+                    .trWith({
+                      'meters': (_distanceOffset.abs()).toStringAsFixed(0),
+                    });
           } else if (_distanceOffset < 0) {
-            _coachLogs.insert(
-              0,
-              '🤖 COACH: Excellent, shadow in sight! Surge by 0.5 km/h to break its lactate threshold.'
-                  .tr(),
-            );
+            coachMessage =
+                '🤖 COACH: Excellent, shadow in sight! Surge by 0.5 km/h to break its lactate threshold.'
+                    .tr();
           } else if (_distanceOffset > 10) {
-            _coachLogs.insert(
-              0,
-              '🤖 COACH: Incredible! Leading by {meters}m. Hold the rhythm, your anaerobic zone is stable.'
-                  .trWith({'meters': _distanceOffset.toStringAsFixed(0)}),
-            );
+            coachMessage =
+                '🤖 COACH: Incredible! Leading by {meters}m. Hold the rhythm, your anaerobic zone is stable.'
+                    .trWith({'meters': _distanceOffset.toStringAsFixed(0)});
           } else {
-            _coachLogs.insert(
-              0,
-              '🤖 COACH: Running stride for stride! Mental grit will decide the final kilometer.'
-                  .tr(),
-            );
+            coachMessage =
+                '🤖 COACH: Running stride for stride! Mental grit will decide the final kilometer.'
+                    .tr();
           }
+          _coachLogs.insert(0, coachMessage);
+          unawaited(AccessibilityAnnouncer.announce(context, coachMessage));
         }
         _duelTick.value++;
       });
@@ -535,17 +535,24 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                         builder: (context, _, _) => ListView.builder(
                           itemCount: _coachLogs.length,
                           itemBuilder: (context, index) {
+                            final logWidget = Text(
+                              _coachLogs[index],
+                              style: TextStyle(
+                                color: index == 0 ? _neonCyan : _textMuted,
+                                fontSize: 10,
+                                fontFamily: 'monospace',
+                                height: 1.4,
+                              ),
+                            );
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 8.0),
-                              child: Text(
-                                _coachLogs[index],
-                                style: TextStyle(
-                                  color: index == 0 ? _neonCyan : _textMuted,
-                                  fontSize: 10,
-                                  fontFamily: 'monospace',
-                                  height: 1.4,
-                                ),
-                              ),
+                              child: index == 0
+                                  ? Semantics(
+                                      liveRegion: true,
+                                      container: true,
+                                      child: logWidget,
+                                    )
+                                  : logWidget,
                             );
                           },
                         ),

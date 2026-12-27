@@ -1142,69 +1142,56 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                             ),
 
                             // Single-pointer camera orbit and zoom controls
-                            if (!_supportsEmbeddedModels)
-                              Positioned(
-                                bottom: 10,
-                                right: 10,
-                                child: SinglePointerOrbitControls(
-                                  visualSize: 28,
-                                  minTargetSize: 44,
-                                  onRotateLeft: () {
-                                    _setAtlasState(
-                                      () => _rotationAngle -= 0.28,
-                                    );
-                                    setModalState(() {});
-                                  },
-                                  onRotateRight: () {
-                                    _setAtlasState(
-                                      () => _rotationAngle += 0.28,
-                                    );
-                                    setModalState(() {});
-                                  },
-                                  onTiltUp: () {
-                                    _setAtlasState(
-                                      () => _rotationAngleX =
-                                          (_rotationAngleX - 0.20).clamp(
-                                            -math.pi / 2.5,
-                                            math.pi / 2.5,
-                                          ),
-                                    );
-                                    setModalState(() {});
-                                  },
-                                  onTiltDown: () {
-                                    _setAtlasState(
-                                      () => _rotationAngleX =
-                                          (_rotationAngleX + 0.20).clamp(
-                                            -math.pi / 2.5,
-                                            math.pi / 2.5,
-                                          ),
-                                    );
-                                    setModalState(() {});
-                                  },
-                                  onZoomIn: () {
-                                    _setAtlasState(
-                                      () => _cameraScale = (_cameraScale + 0.2)
-                                          .clamp(0.5, 2.2),
-                                    );
-                                    setModalState(() {});
-                                  },
-                                  onZoomOut: () {
-                                    _setAtlasState(
-                                      () => _cameraScale = (_cameraScale - 0.2)
-                                          .clamp(0.5, 2.2),
-                                    );
-                                    setModalState(() {});
-                                  },
-                                  onReset: () {
-                                    _setAtlasState(() {
-                                      _rotationAngle = 0.0;
-                                      _rotationAngleX = 0.0;
-                                      _cameraScale = 1.0;
-                                    });
-                                    setModalState(() {});
-                                  },
-                                ),
+                            Positioned(
+                              bottom: 10,
+                              right: 10,
+                              child: SinglePointerOrbitControls(
+                                visualSize: 28,
+                                minTargetSize: 44,
+                                onRotateLeft: () {
+                                  _setAtlasState(
+                                    () => _adjustModelOrbit(dAzimuth: -16.0),
+                                  );
+                                  setModalState(() {});
+                                },
+                                onRotateRight: () {
+                                  _setAtlasState(
+                                    () => _adjustModelOrbit(dAzimuth: 16.0),
+                                  );
+                                  setModalState(() {});
+                                },
+                                onTiltUp: () {
+                                  _setAtlasState(
+                                    () => _adjustModelOrbit(dPolar: -11.5),
+                                  );
+                                  setModalState(() {});
+                                },
+                                onTiltDown: () {
+                                  _setAtlasState(
+                                    () => _adjustModelOrbit(dPolar: 11.5),
+                                  );
+                                  setModalState(() {});
+                                },
+                                onZoomIn: () {
+                                  _setAtlasState(
+                                    () => _adjustModelOrbit(dRadius: -15.0),
+                                  );
+                                  setModalState(() {});
+                                },
+                                onZoomOut: () {
+                                  _setAtlasState(
+                                    () => _adjustModelOrbit(dRadius: 15.0),
+                                  );
+                                  setModalState(() {});
+                                },
+                                onReset: () {
+                                  _setAtlasState(
+                                    () => _adjustModelOrbit(reset: true),
+                                  );
+                                  setModalState(() {});
+                                },
                               ),
+                            ),
 
                             // Camera instructions overlay
                             const Positioned(

@@ -15,6 +15,7 @@ import '../../services/nutrition/smart_food_nlp_parser.dart';
 import '../../services/training/ocr/on_device_ocr_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/xp_service.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import 'barcode_scanner_screen.dart';
@@ -176,370 +177,419 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     final amountController = TextEditingController(
       text: _formatAmount(food.defaultAmount),
     );
+    final amountFocus = FocusNode();
+    String? amountError;
     MealType dialogMealType = _selectedMealType;
     String supplementTiming = 'Anytime';
     final accent = widget.category.gradient.first;
 
-    await CyraModal.showBottomSheet<void>(
-      context: context,
-      accent: accent,
-      title: food.name,
-      subtitle: food.isRecipe
-          ? 'Recipe template • quick-log ready'.tr()
-          : '${food.brand ?? 'Nutrition database'.tr()} • ${widget.category.displayName}',
-      child: StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          final amount =
-              double.tryParse(amountController.text) ?? food.defaultAmount;
-          final calories = (food.calories * amount) / 100;
-          final protein = (food.protein * amount) / 100;
-          final carbs = (food.carbs * amount) / 100;
-          final fat = (food.fat * amount) / 100;
+    try {
+      await CyraModal.showBottomSheet<void>(
+        context: context,
+        accent: accent,
+        title: food.name,
+        subtitle: food.isRecipe
+            ? 'Recipe template • quick-log ready'.tr()
+            : '${food.brand ?? 'Nutrition database'.tr()} • ${widget.category.displayName}',
+        child: StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            final parsedAmount = NumericFormValidators.parseDecimal(
+              amountController.text,
+            );
+            final amount = (parsedAmount != null && parsedAmount > 0)
+                ? parsedAmount
+                : food.defaultAmount;
+            final calories = (food.calories * amount) / 100;
+            final protein = (food.protein * amount) / 100;
+            final carbs = (food.carbs * amount) / 100;
+            final fat = (food.fat * amount) / 100;
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(dialogContext).viewInsets.bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.category == NutritionCategory.meal) ...[
-                  Text(
-                    'Meal slot'.tr(),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.shellMuted,
-                      letterSpacing: 0.5,
+            String? validateAmount() {
+              final err = NumericFormValidators.positiveDecimal(
+                amountController.text,
+                fieldLabel: 'Amount'.tr(dialogContext),
+                unit: food.servingUnit,
+                context: dialogContext,
+              );
+              if (err != null) {
+                setDialogState(() => amountError = err);
+                NumericFormValidators.reportError(
+                  dialogContext,
+                  err,
+                  focusNode: amountFocus,
+                );
+              }
+              return err;
+            }
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(dialogContext).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.category == NutritionCategory.meal) ...[
+                    Text(
+                      'Meal slot'.tr(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.shellMuted,
+                        letterSpacing: 0.5,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  CyraSegmentedControl<MealType>(
-                    selectedValue: dialogMealType,
-                    accent: accent,
-                    height: 40,
-                    onChanged: (val) =>
-                        setDialogState(() => dialogMealType = val),
-                    items: MealType.values.map((type) {
-                      return CyraSegmentItem<MealType>(
-                        value: type,
-                        label: type.displayName,
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 18),
-                ],
-                if (widget.category == NutritionCategory.supplement) ...[
-                  Text(
-                    'Timing'.tr(),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.shellMuted,
-                      letterSpacing: 0.5,
+                    const SizedBox(height: 8),
+                    CyraSegmentedControl<MealType>(
+                      selectedValue: dialogMealType,
+                      accent: accent,
+                      height: 40,
+                      onChanged: (val) =>
+                          setDialogState(() => dialogMealType = val),
+                      items: MealType.values.map((type) {
+                        return CyraSegmentItem<MealType>(
+                          value: type,
+                          label: type.displayName,
+                        );
+                      }).toList(),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Semantics(
-                    role: SemanticsRole.radioGroup,
-                    container: true,
-                    explicitChildNodes: true,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children:
-                          [
-                            'Morning',
-                            'Pre-workout',
-                            'Post-workout',
-                            'Evening',
-                            'Anytime',
-                          ].map((t) {
-                            final isSelected = supplementTiming == t;
-                            return Semantics(
-                              button: false,
-                              selected: isSelected,
-                              checked: isSelected,
-                              inMutuallyExclusiveGroup: true,
-                              child: InkWell(
-                                onTap: () {
-                                  HapticService.selection();
-                                  setDialogState(() => supplementTiming = t);
-                                },
-                                borderRadius: BorderRadius.circular(12),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? accent.withValues(alpha: 0.14)
-                                        : AppTheme.shellBackground,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? accent
-                                          : AppTheme.shellBorder,
+                    const SizedBox(height: 18),
+                  ],
+                  if (widget.category == NutritionCategory.supplement) ...[
+                    Text(
+                      'Timing'.tr(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.shellMuted,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      role: SemanticsRole.radioGroup,
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children:
+                            [
+                              'Morning',
+                              'Pre-workout',
+                              'Post-workout',
+                              'Evening',
+                              'Anytime',
+                            ].map((t) {
+                              final isSelected = supplementTiming == t;
+                              return Semantics(
+                                button: false,
+                                selected: isSelected,
+                                checked: isSelected,
+                                inMutuallyExclusiveGroup: true,
+                                child: InkWell(
+                                  onTap: () {
+                                    HapticService.selection();
+                                    setDialogState(() => supplementTiming = t);
+                                  },
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
                                     ),
-                                  ),
-                                  child: Text(
-                                    t.tr(),
-                                    style: TextStyle(
+                                    decoration: BoxDecoration(
                                       color: isSelected
-                                          ? accent
-                                          : AppTheme.shellText,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      fontSize: 12,
+                                          ? accent.withValues(alpha: 0.14)
+                                          : AppTheme.shellBackground,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? accent
+                                            : AppTheme.shellBorder,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      t.tr(),
+                                      style: TextStyle(
+                                        color: isSelected
+                                            ? accent
+                                            : AppTheme.shellText,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        fontSize: 12,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                ],
-
-                // Amount & Presets Container
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.shellBackground,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.shellBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${_amountFieldLabel()} (${food.servingUnit ?? _defaultUnitForCategory()})',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.shellMuted,
-                            ),
-                          ),
-                          Text(
-                            '${_quickAddHelperLabel()}: ${_formatAmount(food.defaultAmount)} ${food.servingUnit ?? _defaultUnitForCategory()}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: accent,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
+                              );
+                            }).toList(),
                       ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: amountController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              style: const TextStyle(
-                                color: AppTheme.shellText,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
-                              ),
-                              decoration: InputDecoration(
-                                labelText: 'Amount'.tr(),
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
-                                border: InputBorder.none,
-                                hintText: '0',
-                                hintStyle: TextStyle(
-                                  color: AppTheme.shellMuted.withValues(
-                                    alpha: 0.5,
-                                  ),
-                                ),
-                              ),
-                              onChanged: (_) => setDialogState(() {}),
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              _quickAmountPill(
-                                label: '+50',
-                                onTap: () {
-                                  HapticService.selection();
-                                  final cur =
-                                      double.tryParse(amountController.text) ??
-                                      food.defaultAmount;
-                                  amountController.text = _formatAmount(
-                                    cur + 50,
-                                  );
-                                  setDialogState(() {});
-                                },
-                              ),
-                              const SizedBox(width: 6),
-                              _quickAmountPill(
-                                label: '+100',
-                                onTap: () {
-                                  HapticService.selection();
-                                  final cur =
-                                      double.tryParse(amountController.text) ??
-                                      food.defaultAmount;
-                                  amountController.text = _formatAmount(
-                                    cur + 100,
-                                  );
-                                  setDialogState(() {});
-                                },
-                              ),
-                              const SizedBox(width: 6),
-                              _quickAmountPill(
-                                label: 'Default'.tr(),
-                                onTap: () {
-                                  HapticService.selection();
-                                  amountController.text = _formatAmount(
-                                    food.defaultAmount,
-                                  );
-                                  setDialogState(() {});
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                if (food.isRecipe && food.ingredients.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    'Recipe ingredients'.tr(),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: AppTheme.shellText,
                     ),
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 18),
+                  ],
+
+                  // Amount & Presets Container
                   Container(
-                    height: 100,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppTheme.shellBackground,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: AppTheme.shellBorder),
                     ),
-                    child: ListView(
-                      children: food.ingredients
-                          .map(
-                            (ingredient) => Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Text(
-                                '• ${ingredient.food.name} - ${ingredient.amount.toStringAsFixed(0)} ${ingredient.food.servingUnit ?? 'g'}',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${_amountFieldLabel()} (${food.servingUnit ?? _defaultUnitForCategory()})',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.shellMuted,
+                              ),
+                            ),
+                            Text(
+                              '${_quickAddHelperLabel()}: ${_formatAmount(food.defaultAmount)} ${food.servingUnit ?? _defaultUnitForCategory()}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: accent,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: amountController,
+                                focusNode: amountFocus,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
                                 style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.shellMuted,
+                                  color: AppTheme.shellText,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
                                   fontFeatures: [
                                     ui.FontFeature.tabularFigures(),
                                   ],
                                 ),
+                                decoration: InputDecoration(
+                                  labelText: 'Amount'.tr(),
+                                  errorText: amountError,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  border: InputBorder.none,
+                                  hintText: '0',
+                                  hintStyle: TextStyle(
+                                    color: AppTheme.shellMuted.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                  ),
+                                ),
+                                onChanged: (_) => setDialogState(() {
+                                  if (amountError != null) amountError = null;
+                                }),
                               ),
                             ),
-                          )
-                          .toList(),
+                            Row(
+                              children: [
+                                _quickAmountPill(
+                                  label: '+50',
+                                  onTap: () {
+                                    HapticService.selection();
+                                    final cur =
+                                        NumericFormValidators.parseDecimal(
+                                          amountController.text,
+                                        ) ??
+                                        food.defaultAmount;
+                                    amountController.text = _formatAmount(
+                                      cur + 50,
+                                    );
+                                    setDialogState(() => amountError = null);
+                                  },
+                                ),
+                                const SizedBox(width: 6),
+                                _quickAmountPill(
+                                  label: '+100',
+                                  onTap: () {
+                                    HapticService.selection();
+                                    final cur =
+                                        NumericFormValidators.parseDecimal(
+                                          amountController.text,
+                                        ) ??
+                                        food.defaultAmount;
+                                    amountController.text = _formatAmount(
+                                      cur + 100,
+                                    );
+                                    setDialogState(() => amountError = null);
+                                  },
+                                ),
+                                const SizedBox(width: 6),
+                                _quickAmountPill(
+                                  label: 'Default'.tr(),
+                                  onTap: () {
+                                    HapticService.selection();
+                                    amountController.text = _formatAmount(
+                                      food.defaultAmount,
+                                    );
+                                    setDialogState(() => amountError = null);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                ],
 
-                const SizedBox(height: 16),
-                CyraCard(
-                  radius: 18,
-                  elevation: CyraElevation.e1,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _macroColumn('kcal', calories, const Color(0xFFF97316)),
-                      _macroColumn(
-                        'Protein'.tr(),
-                        protein,
-                        const Color(0xFF38BDF8),
+                  if (food.isRecipe && food.ingredients.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      'Recipe ingredients'.tr(),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: AppTheme.shellText,
                       ),
-                      _macroColumn(
-                        'Carbs'.tr(),
-                        carbs,
-                        const Color(0xFF34D399),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 100,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.shellBackground,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppTheme.shellBorder),
                       ),
-                      _macroColumn('Fat'.tr(), fat, const Color(0xFFF43F5E)),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CyraButton(
-                        variant: CyraButtonVariant.secondary,
-                        label: 'Save quick add'.tr(),
-                        icon: Icons.bookmark_add_outlined,
-                        onPressed: () async {
-                          await _saveQuickAmount(food, amount);
-                          if (dialogContext.mounted) {
-                            ScaffoldMessenger.of(dialogContext).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Quick-add amount updated in Library.'.tr(),
+                      child: ListView(
+                        children: food.ingredients
+                            .map(
+                              (ingredient) => Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text(
+                                  '• ${ingredient.food.name} - ${ingredient.amount.toStringAsFixed(0)} ${ingredient.food.servingUnit ?? 'g'}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppTheme.shellMuted,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            );
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CyraButton(
-                        variant: CyraButtonVariant.primary,
-                        accent: accent,
-                        label: _ctaLabel().tr(),
-                        icon: Icons.add_circle_outline,
-                        onPressed: () async {
-                          final parentNavigator = Navigator.of(context);
-                          final sheetNavigator = Navigator.of(dialogContext);
-                          await _logFood(
-                            food,
-                            amount: amount,
-                            mealType: dialogMealType,
-                            supplementTiming: supplementTiming,
-                          );
-                          if (!mounted || !dialogContext.mounted) return;
-                          sheetNavigator.pop();
-                          parentNavigator.pop();
-                        },
+                            )
+                            .toList(),
                       ),
                     ),
                   ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+
+                  const SizedBox(height: 16),
+                  CyraCard(
+                    radius: 18,
+                    elevation: CyraElevation.e1,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _macroColumn('kcal', calories, const Color(0xFFF97316)),
+                        _macroColumn(
+                          'Protein'.tr(),
+                          protein,
+                          const Color(0xFF38BDF8),
+                        ),
+                        _macroColumn(
+                          'Carbs'.tr(),
+                          carbs,
+                          const Color(0xFF34D399),
+                        ),
+                        _macroColumn('Fat'.tr(), fat, const Color(0xFFF43F5E)),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CyraButton(
+                          variant: CyraButtonVariant.secondary,
+                          label: 'Save quick add'.tr(),
+                          icon: Icons.bookmark_add_outlined,
+                          onPressed: () async {
+                            if (validateAmount() != null) return;
+                            final validAmount =
+                                NumericFormValidators.parseDecimal(
+                                  amountController.text,
+                                )!;
+                            await _saveQuickAmount(food, validAmount);
+                            if (dialogContext.mounted) {
+                              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Quick-add amount updated in Library.'.tr(),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: CyraButton(
+                          variant: CyraButtonVariant.primary,
+                          accent: accent,
+                          label: _ctaLabel().tr(),
+                          icon: Icons.add_circle_outline,
+                          onPressed: () async {
+                            if (validateAmount() != null) return;
+                            final validAmount =
+                                NumericFormValidators.parseDecimal(
+                                  amountController.text,
+                                )!;
+                            final parentNavigator = Navigator.of(context);
+                            final sheetNavigator = Navigator.of(dialogContext);
+                            await _logFood(
+                              food,
+                              amount: validAmount,
+                              mealType: dialogMealType,
+                              supplementTiming: supplementTiming,
+                            );
+                            if (!mounted || !dialogContext.mounted) return;
+                            sheetNavigator.pop();
+                            parentNavigator.pop();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    } finally {
+      amountController.dispose();
+      amountFocus.dispose();
+    }
   }
 
   Widget _quickAmountPill({

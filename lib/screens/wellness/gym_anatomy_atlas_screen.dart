@@ -557,6 +557,52 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   // 3D Model viewer integration variables
   WebViewController? _webViewController;
   bool _isModelLoaded = false;
+  double _modelAzimuthDeg = 0.0;
+  double _modelPolarDeg = 75.0;
+  double _modelRadiusPct = 105.0;
+
+  void _adjustModelOrbit({
+    double dAzimuth = 0.0,
+    double dPolar = 0.0,
+    double dRadius = 0.0,
+    bool reset = false,
+  }) {
+    if (reset) {
+      _modelAzimuthDeg = 0.0;
+      _modelPolarDeg = 75.0;
+      _modelRadiusPct = 105.0;
+      _rotationAngle = 0.0;
+      _rotationAngleX = 0.0;
+      _cameraScale = 1.0;
+      _explodeFactor = 0.0;
+      _velocityAngle = 0.0;
+      _velocityAngleX = 0.0;
+    } else {
+      _modelAzimuthDeg = (_modelAzimuthDeg + dAzimuth) % 360.0;
+      _modelPolarDeg = (_modelPolarDeg + dPolar).clamp(15.0, 165.0);
+      _modelRadiusPct = (_modelRadiusPct + dRadius).clamp(60.0, 180.0);
+      _rotationAngle = (_rotationAngle + (dAzimuth * math.pi / 180.0));
+      if (_rotationAngle < 0) _rotationAngle += math.pi * 2;
+      if (_rotationAngle >= math.pi * 2) _rotationAngle -= math.pi * 2;
+      _rotationAngleX = (_rotationAngleX + (dPolar * math.pi / 180.0)).clamp(
+        -math.pi / 2.5,
+        math.pi / 2.5,
+      );
+      _cameraScale = (_cameraScale - (dRadius / 100.0)).clamp(0.5, 2.2);
+    }
+    _cameraRevisionNotifier.value++;
+    final controller = _webViewController;
+    if (controller != null && _isModelLoaded) {
+      controller.runJavaScript(
+        'if (window.__runcyraAdjustOrbit) { '
+        'window.__runcyraAdjustOrbit($dAzimuth, $dPolar, $dRadius, $reset); '
+        '}',
+      );
+    }
+    if (kIsWeb && mounted) {
+      setState(() {});
+    }
+  }
 
   bool get _supportsEmbeddedModels {
     if (kIsWeb) {
@@ -878,7 +924,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     }
 
     String target = '0m 0.85m 0m';
-    String orbit = '0deg 75deg 105%';
+    String orbit =
+        '${_modelAzimuthDeg.toStringAsFixed(1)}deg ${_modelPolarDeg.toStringAsFixed(1)}deg ${_modelRadiusPct.toStringAsFixed(0)}%';
 
     if (_activeExerciseAnimationKey != null) {
       if (_activeExerciseAnimationKey == 'quadriceps' ||
@@ -961,6 +1008,25 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         document.head.appendChild(style);
 
         const viewer = document.querySelector('model-viewer');
+        window.__runcyraAdjustOrbit = function(dAzimuth, dPolar, dRadius, reset) {
+          const mv = document.querySelector('model-viewer');
+          if (!mv) return;
+          if (reset) {
+            mv.cameraOrbit = '0deg 75deg 105%';
+            mv.cameraTarget = '0m 0.85m 0m';
+            mv.dataset.runcyraRadiusPct = '105';
+            return;
+          }
+          const orbit = mv.getCameraOrbit();
+          if (!orbit) return;
+          const radToDeg = 180 / Math.PI;
+          const thetaDeg = orbit.theta * radToDeg + (dAzimuth || 0);
+          const phiDeg = Math.min(165, Math.max(15, orbit.phi * radToDeg + (dPolar || 0)));
+          const currentPct = mv.dataset.runcyraRadiusPct ? parseFloat(mv.dataset.runcyraRadiusPct) : 105;
+          const nextPct = Math.min(180, Math.max(60, currentPct + (dRadius || 0)));
+          mv.dataset.runcyraRadiusPct = String(nextPct);
+          mv.cameraOrbit = thetaDeg.toFixed(1) + 'deg ' + phiDeg.toFixed(1) + 'deg ' + nextPct.toFixed(0) + '%';
+        };
         const hotspots = [
           { name: 'quadriceps', slot: 'quads-l', position: '-0.10m 0.62m 0.08m', normal: '0m 0m 1m' },
           { name: 'quadriceps', slot: 'quads-r', position: '0.10m 0.62m 0.08m', normal: '0m 0m 1m' },
@@ -2992,7 +3058,30 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         color: Colors.black.withValues(alpha: 0.08),
                       ),
                     ),
-                    child: _buildModelViewer(height: canvasHeight),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: _buildModelViewer(height: canvasHeight),
+                        ),
+                        Positioned(
+                          bottom: 10,
+                          right: 10,
+                          child: SinglePointerOrbitControls(
+                            visualSize: 28,
+                            minTargetSize: 44,
+                            onRotateLeft: () =>
+                                _adjustModelOrbit(dAzimuth: -16.0),
+                            onRotateRight: () =>
+                                _adjustModelOrbit(dAzimuth: 16.0),
+                            onTiltUp: () => _adjustModelOrbit(dPolar: -11.5),
+                            onTiltDown: () => _adjustModelOrbit(dPolar: 11.5),
+                            onZoomIn: () => _adjustModelOrbit(dRadius: -15.0),
+                            onZoomOut: () => _adjustModelOrbit(dRadius: 15.0),
+                            onReset: () => _adjustModelOrbit(reset: true),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               }
@@ -3703,30 +3792,78 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                   ),
                                 ),
 
-                                // 6. Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)
+                                // 6. Single-pointer zoom & pan controls (WCAG 2.2 SC 2.5.1 / 2.5.7)
                                 Positioned(
                                   bottom: 8,
                                   right: 8,
-                                  child: SinglePointerZoomControls(
-                                    dark: false,
-                                    visualSize: 34,
-                                    onZoomIn: () =>
-                                        SinglePointerZoomControls.zoomTransformBy(
-                                          _transformationController,
-                                          1.35,
-                                          minScale: 1.0,
-                                          maxScale: 2.8,
-                                        ),
-                                    onZoomOut: () =>
-                                        SinglePointerZoomControls.zoomTransformBy(
-                                          _transformationController,
-                                          1 / 1.35,
-                                          minScale: 1.0,
-                                          maxScale: 2.8,
-                                        ),
-                                    onReset: () =>
-                                        _transformationController.value =
-                                            Matrix4.identity(),
+                                  child: ValueListenableBuilder<Matrix4>(
+                                    valueListenable: _transformationController,
+                                    builder: (context, matrix, _) {
+                                      final isZoomed =
+                                          matrix.getMaxScaleOnAxis() > 1.01;
+                                      final viewportSize = Size(
+                                        constraints.maxWidth,
+                                        canvasHeight,
+                                      );
+                                      final panStepX = math.max(
+                                        24.0,
+                                        constraints.maxWidth * 0.2,
+                                      );
+                                      final panStepY = math.max(
+                                        24.0,
+                                        canvasHeight * 0.2,
+                                      );
+                                      return SinglePointerZoomControls(
+                                        dark: false,
+                                        visualSize: 34,
+                                        showPanControls: isZoomed,
+                                        onZoomIn: () =>
+                                            SinglePointerZoomControls.zoomTransformBy(
+                                              _transformationController,
+                                              1.35,
+                                              minScale: 1.0,
+                                              maxScale: 2.8,
+                                            ),
+                                        onZoomOut: () =>
+                                            SinglePointerZoomControls.zoomTransformBy(
+                                              _transformationController,
+                                              1 / 1.35,
+                                              minScale: 1.0,
+                                              maxScale: 2.8,
+                                            ),
+                                        onPanLeft: () =>
+                                            SinglePointerZoomControls.panTransformBy(
+                                              _transformationController,
+                                              dx: panStepX,
+                                              dy: 0,
+                                              viewportSize: viewportSize,
+                                            ),
+                                        onPanRight: () =>
+                                            SinglePointerZoomControls.panTransformBy(
+                                              _transformationController,
+                                              dx: -panStepX,
+                                              dy: 0,
+                                              viewportSize: viewportSize,
+                                            ),
+                                        onPanUp: () =>
+                                            SinglePointerZoomControls.panTransformBy(
+                                              _transformationController,
+                                              dx: 0,
+                                              dy: panStepY,
+                                              viewportSize: viewportSize,
+                                            ),
+                                        onPanDown: () =>
+                                            SinglePointerZoomControls.panTransformBy(
+                                              _transformationController,
+                                              dx: 0,
+                                              dy: -panStepY,
+                                              viewportSize: viewportSize,
+                                            ),
+                                        onReset: () =>
+                                            _transformationController.value =
+                                                Matrix4.identity(),
+                                      );
+                                    },
                                   ),
                                 ),
 
@@ -6312,55 +6449,21 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 children: [
                   Positioned.fill(child: _buildModelViewer(height: 280)),
 
-                  if (!_supportsEmbeddedModels)
-                    Positioned(
-                      top: 52,
-                      right: 8,
-                      child: SinglePointerOrbitControls(
-                        visualSize: 28,
-                        minTargetSize: 44,
-                        onRotateLeft: () {
-                          _rotationAngle -= 0.28;
-                          if (_rotationAngle < 0) _rotationAngle += math.pi * 2;
-                          _cameraRevisionNotifier.value++;
-                        },
-                        onRotateRight: () {
-                          _rotationAngle += 0.28;
-                          if (_rotationAngle >= math.pi * 2) {
-                            _rotationAngle -= math.pi * 2;
-                          }
-                          _cameraRevisionNotifier.value++;
-                        },
-                        onTiltUp: () {
-                          _rotationAngleX = (_rotationAngleX - 0.20).clamp(
-                            -math.pi / 2.5,
-                            math.pi / 2.5,
-                          );
-                          _cameraRevisionNotifier.value++;
-                        },
-                        onTiltDown: () {
-                          _rotationAngleX = (_rotationAngleX + 0.20).clamp(
-                            -math.pi / 2.5,
-                            math.pi / 2.5,
-                          );
-                          _cameraRevisionNotifier.value++;
-                        },
-                        onZoomIn: () {
-                          _cameraScale = (_cameraScale + 0.2).clamp(0.5, 2.2);
-                          _cameraRevisionNotifier.value++;
-                        },
-                        onZoomOut: () {
-                          _cameraScale = (_cameraScale - 0.2).clamp(0.5, 2.2);
-                          _cameraRevisionNotifier.value++;
-                        },
-                        onReset: () {
-                          _rotationAngle = 0.0;
-                          _rotationAngleX = 0.0;
-                          _cameraScale = 1.0;
-                          _cameraRevisionNotifier.value++;
-                        },
-                      ),
+                  Positioned(
+                    top: 52,
+                    right: 8,
+                    child: SinglePointerOrbitControls(
+                      visualSize: 28,
+                      minTargetSize: 44,
+                      onRotateLeft: () => _adjustModelOrbit(dAzimuth: -16.0),
+                      onRotateRight: () => _adjustModelOrbit(dAzimuth: 16.0),
+                      onTiltUp: () => _adjustModelOrbit(dPolar: -11.5),
+                      onTiltDown: () => _adjustModelOrbit(dPolar: 11.5),
+                      onZoomIn: () => _adjustModelOrbit(dRadius: -15.0),
+                      onZoomOut: () => _adjustModelOrbit(dRadius: 15.0),
+                      onReset: () => _adjustModelOrbit(reset: true),
                     ),
+                  ),
 
                   // Floating Reset Camera Button
                   if (_supportsEmbeddedModels ||
@@ -6376,23 +6479,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         borderRadius: BorderRadius.circular(8),
                         onTap: () {
                           setState(() {
-                            _rotationAngle = 0.0;
-                            _rotationAngleX = 0.0;
-                            _cameraScale = 1.0;
-                            _explodeFactor = 0.0;
-                            _velocityAngle = 0.0;
-                            _velocityAngleX = 0.0;
+                            _adjustModelOrbit(reset: true);
                           });
-                          final controller = _webViewController;
-                          if (controller != null && _isModelLoaded) {
-                            controller.runJavaScript("""
-                              const viewer = document.querySelector('model-viewer');
-                              if (viewer) {
-                                viewer.cameraOrbit = '0deg 75deg 105%';
-                                viewer.cameraTarget = '0m 0.85m 0m';
-                              }
-                            """);
-                          }
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(

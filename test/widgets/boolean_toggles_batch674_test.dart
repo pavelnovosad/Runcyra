@@ -321,4 +321,26 @@ void main() {
       handle.dispose();
     },
   );
+
+  test('Batch 703 remaining 5 toggles expose toggled semantics (72a10381)', () {
+    expect(
+      File('lib/widgets/map/live_segment_duel_hud.dart').readAsStringSync(),
+      contains('toggled: segment.isStarred'),
+    );
+    expect(
+      File(
+        'lib/widgets/effects/spatial_3d_discus_vortex.dart',
+      ).readAsStringSync(),
+      contains('toggled: _isPlaying'),
+    );
+    final eventHub = File(
+      'lib/screens/event_hub_screen.dart',
+    ).readAsStringSync();
+    expect(eventHub, contains('toggled: isFollowed'));
+    expect(eventHub, contains('toggled: isTracked'));
+    expect(
+      File('lib/widgets/talent/talent_detail_panel.dart').readAsStringSync(),
+      contains('toggled: widget.isEquipped'),
+    );
+  });
 }

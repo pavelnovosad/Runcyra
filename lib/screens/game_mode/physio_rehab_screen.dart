@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../models/game_mode_athlete.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
@@ -86,6 +87,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
   double _breathCycle = 0.0; // 0.0 to 1.0 (expanding/shrinking)
   bool _isInhaling = true;
   String _breathGuidance = 'INHALE';
+  String? _lastAnnouncedGuidance;
   final ValueNotifier<({double cycle, String guidance, bool isInhaling})>
   _breathNotifier =
       ValueNotifier<({double cycle, String guidance, bool isInhaling})>((
@@ -132,7 +134,11 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
     _breathCycle = 0.0;
     _isInhaling = true;
     _breathGuidance = 'INHALE';
+    _lastAnnouncedGuidance = 'INHALE';
     _breathNotifier.value = (cycle: 0.0, guidance: 'INHALE', isInhaling: true);
+    if (_isAppResumed && _isRouteCurrent && !AppMotion.pauseLiveUpdates.value) {
+      unawaited(AccessibilityAnnouncer.announce(context, 'INHALE'.tr()));
+    }
     setState(() {
       _isRehabActive = true;
       _rehabProgress = 0;
@@ -176,6 +182,12 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
         } else {
           _breathGuidance = 'EXHALE & RELEASE!';
         }
+      }
+      if (_breathGuidance != _lastAnnouncedGuidance) {
+        _lastAnnouncedGuidance = _breathGuidance;
+        unawaited(
+          AccessibilityAnnouncer.announce(context, _breathGuidance.tr()),
+        );
       }
       _breathNotifier.value = (
         cycle: _breathCycle,
@@ -698,15 +710,19 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    breath.guidance.tr(),
-                    style: TextStyle(
-                      color: isTargetWindow
-                          ? const Color(0xFF15803D)
-                          : AppTheme.shellText,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
+                  Semantics(
+                    liveRegion: true,
+                    container: true,
+                    child: Text(
+                      breath.guidance.tr(),
+                      style: TextStyle(
+                        color: isTargetWindow
+                            ? const Color(0xFF15803D)
+                            : AppTheme.shellText,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.0,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),

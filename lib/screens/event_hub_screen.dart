@@ -717,6 +717,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                   label: isFollowed
                       ? 'Following athlete'.tr()
                       : 'Follow athlete'.tr(),
+                  toggled: isFollowed,
                   variant: isFollowed
                       ? CyraButtonVariant.primary
                       : CyraButtonVariant.ghost,
@@ -731,6 +732,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                       ? Icons.check_circle_rounded
                       : Icons.add_location_alt_rounded,
                   label: isTracked ? 'Tracked venue'.tr() : 'Track venue'.tr(),
+                  toggled: isTracked,
                   variant: isTracked
                       ? CyraButtonVariant.primary
                       : CyraButtonVariant.ghost,

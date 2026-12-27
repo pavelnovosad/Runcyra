@@ -1787,6 +1787,8 @@ class AppStrings {
           'Zadejte číslo větší než 0 pro {field}{unit}.',
       'Enter a value between 0 and {max} for {field}{unit}.':
           'Zadejte hodnotu mezi 0 a {max} pro {field}{unit}.',
+      'Enter a value between {min} and {max} for {field}{unit}.':
+          'Zadejte hodnotu mezi {min} a {max} pro {field}{unit}.',
       'Enter 0 or a positive number for {field}{unit}.':
           'Zadejte 0 nebo kladné číslo pro {field}{unit}.',
       'Enter a whole number between {min} and {max} for {field}{unit}.':
@@ -3260,6 +3262,10 @@ class AppStrings {
       'Pan south': 'Posunout na jih',
       'Pan east': 'Posunout na východ',
       'Pan west': 'Posunout na západ',
+      'Pan up': 'Posunout nahoru',
+      'Pan down': 'Posunout dolů',
+      'Pan left': 'Posunout doleva',
+      'Pan right': 'Posunout doprava',
       'Close pan controls': 'Zavřít ovládání posunu',
       'Inspect territory at center': 'Prozkoumat území ve středu',
       'Set waypoint at map center': 'Nastavit bod ve středu mapy',
@@ -8903,6 +8909,8 @@ class AppStrings {
           'Geben Sie eine Zahl größer als 0 für {field}{unit} ein.',
       'Enter a value between 0 and {max} for {field}{unit}.':
           'Geben Sie einen Wert zwischen 0 und {max} für {field}{unit} ein.',
+      'Enter a value between {min} and {max} for {field}{unit}.':
+          'Geben Sie einen Wert zwischen {min} und {max} für {field}{unit} ein.',
       'Enter 0 or a positive number for {field}{unit}.':
           'Geben Sie 0 oder eine positive Zahl für {field}{unit} ein.',
       'Enter a whole number between {min} and {max} for {field}{unit}.':
@@ -10377,6 +10385,10 @@ class AppStrings {
       'Pan south': 'Nach Süden verschieben',
       'Pan east': 'Nach Osten verschieben',
       'Pan west': 'Nach Westen verschieben',
+      'Pan up': 'Nach oben verschieben',
+      'Pan down': 'Nach unten verschieben',
+      'Pan left': 'Nach links verschieben',
+      'Pan right': 'Nach rechts verschieben',
       'Close pan controls': 'Verschiebesteuerung schließen',
       'Inspect territory at center': 'Gebiet in der Mitte prüfen',
       'Set waypoint at map center': 'Wegpunkt in Kartenmitte setzen',
@@ -16245,6 +16257,8 @@ class AppStrings {
           'Introduce un número mayor que 0 para {field}{unit}.',
       'Enter a value between 0 and {max} for {field}{unit}.':
           'Introduce un valor entre 0 y {max} para {field}{unit}.',
+      'Enter a value between {min} and {max} for {field}{unit}.':
+          'Introduce un valor entre {min} y {max} para {field}{unit}.',
       'Enter 0 or a positive number for {field}{unit}.':
           'Introduce 0 o un número positivo para {field}{unit}.',
       'Enter a whole number between {min} and {max} for {field}{unit}.':
@@ -17729,6 +17743,10 @@ class AppStrings {
       'Pan south': 'Desplazar al sur',
       'Pan east': 'Desplazar al este',
       'Pan west': 'Desplazar al oeste',
+      'Pan up': 'Desplazar arriba',
+      'Pan down': 'Desplazar abajo',
+      'Pan left': 'Desplazar a la izquierda',
+      'Pan right': 'Desplazar a la derecha',
       'Close pan controls': 'Cerrar controles de desplazamiento',
       'Inspect territory at center': 'Inspeccionar territorio en el centro',
       'Set waypoint at map center': 'Fijar punto en el centro del mapa',

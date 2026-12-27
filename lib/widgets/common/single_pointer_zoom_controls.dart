@@ -11,6 +11,11 @@ class SinglePointerZoomControls extends StatelessWidget {
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
   final VoidCallback? onReset;
+  final bool showPanControls;
+  final VoidCallback? onPanUp;
+  final VoidCallback? onPanDown;
+  final VoidCallback? onPanLeft;
+  final VoidCallback? onPanRight;
   final bool dark;
   final Axis axis;
   final double visualSize;
@@ -21,6 +26,11 @@ class SinglePointerZoomControls extends StatelessWidget {
     required this.onZoomIn,
     required this.onZoomOut,
     this.onReset,
+    this.showPanControls = false,
+    this.onPanUp,
+    this.onPanDown,
+    this.onPanLeft,
+    this.onPanRight,
     this.dark = true,
     this.axis = Axis.vertical,
     this.visualSize = 36,
@@ -65,6 +75,30 @@ class SinglePointerZoomControls extends StatelessWidget {
     controller.value = updated;
   }
 
+  /// Translates a zoomed [InteractiveViewer] transform by `(dx, dy)` in logical
+  /// pixels while clamping within `[viewportSize * (1 - scale), 0]` so content
+  /// stays inside the viewport. No-ops when scale is at or below `1.0`.
+  static void panTransformBy(
+    TransformationController controller, {
+    required double dx,
+    required double dy,
+    required Size viewportSize,
+  }) {
+    final current = controller.value.clone();
+    final scale = current.getMaxScaleOnAxis();
+    if (scale <= 1.001) return;
+    final minTx = viewportSize.width > 0
+        ? viewportSize.width * (1.0 - scale)
+        : -double.infinity;
+    final minTy = viewportSize.height > 0
+        ? viewportSize.height * (1.0 - scale)
+        : -double.infinity;
+    final s = current.storage;
+    s[12] = (s[12] + dx).clamp(minTx, 0.0);
+    s[13] = (s[13] + dy).clamp(minTy, 0.0);
+    controller.value = current;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bgColor = dark
@@ -96,6 +130,50 @@ class SinglePointerZoomControls extends StatelessWidget {
         minTargetSize: minTargetSize,
         onTap: onZoomOut,
       ),
+      if (showPanControls && onPanLeft != null)
+        _ZoomIconButton(
+          icon: Icons.keyboard_arrow_left_rounded,
+          label: 'Pan left'.tr(context),
+          bgColor: bgColor,
+          borderColor: borderColor,
+          iconColor: iconColor,
+          visualSize: visualSize,
+          minTargetSize: minTargetSize,
+          onTap: onPanLeft!,
+        ),
+      if (showPanControls && onPanRight != null)
+        _ZoomIconButton(
+          icon: Icons.keyboard_arrow_right_rounded,
+          label: 'Pan right'.tr(context),
+          bgColor: bgColor,
+          borderColor: borderColor,
+          iconColor: iconColor,
+          visualSize: visualSize,
+          minTargetSize: minTargetSize,
+          onTap: onPanRight!,
+        ),
+      if (showPanControls && onPanUp != null)
+        _ZoomIconButton(
+          icon: Icons.keyboard_arrow_up_rounded,
+          label: 'Pan up'.tr(context),
+          bgColor: bgColor,
+          borderColor: borderColor,
+          iconColor: iconColor,
+          visualSize: visualSize,
+          minTargetSize: minTargetSize,
+          onTap: onPanUp!,
+        ),
+      if (showPanControls && onPanDown != null)
+        _ZoomIconButton(
+          icon: Icons.keyboard_arrow_down_rounded,
+          label: 'Pan down'.tr(context),
+          bgColor: bgColor,
+          borderColor: borderColor,
+          iconColor: iconColor,
+          visualSize: visualSize,
+          minTargetSize: minTargetSize,
+          onTap: onPanDown!,
+        ),
       if (onReset != null)
         _ZoomIconButton(
           icon: Icons.restart_alt_rounded,
@@ -110,7 +188,11 @@ class SinglePointerZoomControls extends StatelessWidget {
     ];
 
     if (axis == Axis.horizontal) {
-      return Row(mainAxisSize: MainAxisSize.min, children: buttons);
+      return Wrap(
+        alignment: WrapAlignment.end,
+        runAlignment: WrapAlignment.end,
+        children: buttons,
+      );
     }
     return Column(mainAxisSize: MainAxisSize.min, children: buttons);
   }

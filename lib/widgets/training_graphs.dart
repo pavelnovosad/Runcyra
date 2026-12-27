@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../localization/app_strings.dart';
 import '../services/preferences/unit_preferences_service.dart';
@@ -193,31 +195,14 @@ class _TrainingGraphState extends State<TrainingGraph> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)
-        Align(
-          alignment: Alignment.centerRight,
-          child: SinglePointerZoomControls(
-            axis: Axis.horizontal,
-            visualSize: 28,
-            onZoomIn: () => SinglePointerZoomControls.zoomTransformBy(
-              _transformController,
-              1.4,
-              minScale: 1.0,
-              maxScale: 5.0,
-            ),
-            onZoomOut: () => SinglePointerZoomControls.zoomTransformBy(
-              _transformController,
-              1 / 1.4,
-              minScale: 1.0,
-              maxScale: 5.0,
-            ),
-            onReset: () => _transformController.value = Matrix4.identity(),
-          ),
-        ),
-        // Interactive graph with zoom/pan and keyboard scrubbing
+        // Interactive graph with zoom/pan controls and keyboard scrubbing
         LayoutBuilder(
           builder: (context, outerConstraints) {
             final chartWidth = outerConstraints.maxWidth;
+            const chartHeight = 120.0;
+            final viewportSize = Size(chartWidth, chartHeight);
+            final panStepX = math.max(24.0, chartWidth * 0.2);
+            const panStepY = 30.0;
             final scrub = widget.syncedScrubProgress;
             final effectiveTouchX =
                 _touchX ??
@@ -243,111 +228,174 @@ class _TrainingGraphState extends State<TrainingGraph> {
               return '$xStr: $valStr${unitStr.isNotEmpty ? ' $unitStr' : ''}';
             }
 
-            return AccessibleChartScope(
-              label:
-                  '${widget.type.toUpperCase()} graph, ${displayData.length} samples, '
-                  'range ${minY.toStringAsFixed(widget.metricDecimals)} to ${maxY.toStringAsFixed(widget.metricDecimals)}'
-                  '${widget.metricUnit != null ? ' ${widget.metricUnit}' : ''}',
-              itemCount: displayData.length,
-              activeIndex: _keyboardIndex,
-              valueBuilder: describeSample,
-              borderRadius: 8,
-              onIndexChanged: (idx) {
-                final clamped = idx.clamp(0, displayData.length - 1);
-                final progress = displayData.length <= 1
-                    ? 0.0
-                    : (clamped / (displayData.length - 1)).clamp(0.0, 1.0);
-                setState(() {
-                  _keyboardIndex = clamped;
-                  _touchX = progress * chartWidth;
-                  _touchedPoint = displayData[clamped];
-                });
-                widget.onScrubProgressChanged?.call(progress);
-              },
-              onClear: _clearTouch,
-              child: InteractiveViewer(
-                transformationController: _transformController,
-                minScale: 1.0,
-                maxScale: 5.0,
-                boundaryMargin: const EdgeInsets.all(10),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) =>
-                      _handleTouch(details.localPosition, context),
-                  onPanStart: (details) =>
-                      _handleTouch(details.localPosition, context),
-                  onPanUpdate: (details) =>
-                      _handleTouch(details.localPosition, context),
-                  onPanEnd: (_) => _clearTouch(),
-                  onLongPressStart: (details) =>
-                      _handleTouch(details.localPosition, context),
-                  onLongPressMoveUpdate: (details) =>
-                      _handleTouch(details.localPosition, context),
-                  onLongPressEnd: (_) => _clearTouch(),
-                  child: SizedBox(
-                    height: 120,
-                    child: Stack(
-                      children: [
-                        RepaintBoundary(
-                          child: ExcludeSemantics(
-                            child: CustomPaint(
-                              size: const Size(double.infinity, 120),
-                              painter: _GraphPainter(
-                                data: displayData,
-                                minX: minX,
-                                maxX: maxX,
-                                minY: minY,
-                                maxY: maxY,
-                                color: baseColor,
-                                avgY: widget.avgValue,
-                                zones: widget.zones,
-                                type: widget.type,
-                                isCycling: widget.isCycling,
-                                useTimeXAxis: widget.useTimeXAxis,
-                              ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Single-pointer zoom & pan controls (WCAG 2.2 SC 2.5.1 / 2.5.7)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ValueListenableBuilder<Matrix4>(
+                    valueListenable: _transformController,
+                    builder: (context, matrix, _) {
+                      final isZoomed = matrix.getMaxScaleOnAxis() > 1.01;
+                      return SinglePointerZoomControls(
+                        axis: Axis.horizontal,
+                        visualSize: 28,
+                        showPanControls: isZoomed,
+                        onZoomIn: () =>
+                            SinglePointerZoomControls.zoomTransformBy(
+                              _transformController,
+                              1.4,
+                              minScale: 1.0,
+                              maxScale: 5.0,
                             ),
-                          ),
+                        onZoomOut: () =>
+                            SinglePointerZoomControls.zoomTransformBy(
+                              _transformController,
+                              1 / 1.4,
+                              minScale: 1.0,
+                              maxScale: 5.0,
+                            ),
+                        onPanLeft: () =>
+                            SinglePointerZoomControls.panTransformBy(
+                              _transformController,
+                              dx: panStepX,
+                              dy: 0,
+                              viewportSize: viewportSize,
+                            ),
+                        onPanRight: () =>
+                            SinglePointerZoomControls.panTransformBy(
+                              _transformController,
+                              dx: -panStepX,
+                              dy: 0,
+                              viewportSize: viewportSize,
+                            ),
+                        onPanUp: () => SinglePointerZoomControls.panTransformBy(
+                          _transformController,
+                          dx: 0,
+                          dy: panStepY,
+                          viewportSize: viewportSize,
                         ),
-                        if (effectiveTouchX != null)
-                          IgnorePointer(
-                            child: ExcludeSemantics(
-                              child: CustomPaint(
-                                size: const Size(double.infinity, 120),
-                                painter: _GraphScrubOverlayPainter(
-                                  data: displayData,
-                                  minX: minX,
-                                  maxX: maxX,
-                                  minY: minY,
-                                  maxY: maxY,
-                                  color: baseColor,
-                                  touchX: effectiveTouchX,
-                                  type: widget.type,
+                        onPanDown: () =>
+                            SinglePointerZoomControls.panTransformBy(
+                              _transformController,
+                              dx: 0,
+                              dy: -panStepY,
+                              viewportSize: viewportSize,
+                            ),
+                        onReset: () =>
+                            _transformController.value = Matrix4.identity(),
+                      );
+                    },
+                  ),
+                ),
+                AccessibleChartScope(
+                  label:
+                      '${widget.type.toUpperCase()} graph, ${displayData.length} samples, '
+                      'range ${minY.toStringAsFixed(widget.metricDecimals)} to ${maxY.toStringAsFixed(widget.metricDecimals)}'
+                      '${widget.metricUnit != null ? ' ${widget.metricUnit}' : ''}',
+                  itemCount: displayData.length,
+                  activeIndex: _keyboardIndex,
+                  valueBuilder: describeSample,
+                  borderRadius: 8,
+                  onIndexChanged: (idx) {
+                    final clamped = idx.clamp(0, displayData.length - 1);
+                    final progress = displayData.length <= 1
+                        ? 0.0
+                        : (clamped / (displayData.length - 1)).clamp(0.0, 1.0);
+                    setState(() {
+                      _keyboardIndex = clamped;
+                      _touchX = progress * chartWidth;
+                      _touchedPoint = displayData[clamped];
+                    });
+                    widget.onScrubProgressChanged?.call(progress);
+                  },
+                  onClear: _clearTouch,
+                  child: InteractiveViewer(
+                    transformationController: _transformController,
+                    minScale: 1.0,
+                    maxScale: 5.0,
+                    boundaryMargin: const EdgeInsets.all(10),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) =>
+                          _handleTouch(details.localPosition, context),
+                      onPanStart: (details) =>
+                          _handleTouch(details.localPosition, context),
+                      onPanUpdate: (details) =>
+                          _handleTouch(details.localPosition, context),
+                      onPanEnd: (_) => _clearTouch(),
+                      onLongPressStart: (details) =>
+                          _handleTouch(details.localPosition, context),
+                      onLongPressMoveUpdate: (details) =>
+                          _handleTouch(details.localPosition, context),
+                      onLongPressEnd: (_) => _clearTouch(),
+                      child: SizedBox(
+                        height: 120,
+                        child: Stack(
+                          children: [
+                            RepaintBoundary(
+                              child: ExcludeSemantics(
+                                child: CustomPaint(
+                                  size: const Size(double.infinity, 120),
+                                  painter: _GraphPainter(
+                                    data: displayData,
+                                    minX: minX,
+                                    maxX: maxX,
+                                    minY: minY,
+                                    maxY: maxY,
+                                    color: baseColor,
+                                    avgY: widget.avgValue,
+                                    zones: widget.zones,
+                                    type: widget.type,
+                                    isCycling: widget.isCycling,
+                                    useTimeXAxis: widget.useTimeXAxis,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        // Tooltip overlay
-                        if (effectiveTouchedPoint != null &&
-                            effectiveTouchX != null)
-                          Positioned(
-                            left: (effectiveTouchX - 60).clamp(
-                              0,
-                              double.infinity,
-                            ),
-                            top: 0,
-                            child: _buildTooltip(
-                              baseColor,
-                              isElevation,
-                              isSpeed,
-                              isHR,
-                              effectiveTouchedPoint,
-                            ),
-                          ),
-                      ],
+                            if (effectiveTouchX != null)
+                              IgnorePointer(
+                                child: ExcludeSemantics(
+                                  child: CustomPaint(
+                                    size: const Size(double.infinity, 120),
+                                    painter: _GraphScrubOverlayPainter(
+                                      data: displayData,
+                                      minX: minX,
+                                      maxX: maxX,
+                                      minY: minY,
+                                      maxY: maxY,
+                                      color: baseColor,
+                                      touchX: effectiveTouchX,
+                                      type: widget.type,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            // Tooltip overlay
+                            if (effectiveTouchedPoint != null &&
+                                effectiveTouchX != null)
+                              Positioned(
+                                left: (effectiveTouchX - 60).clamp(
+                                  0,
+                                  double.infinity,
+                                ),
+                                top: 0,
+                                child: _buildTooltip(
+                                  baseColor,
+                                  isElevation,
+                                  isSpeed,
+                                  isHR,
+                                  effectiveTouchedPoint,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             );
           },
         ),

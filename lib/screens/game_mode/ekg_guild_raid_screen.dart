@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
@@ -23,6 +24,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
   final double _bossMaxHp = 10000.0;
   double _bossCurrentHp = 7840.0;
   final String _bossNameKey = 'SMOG DRAGON (CYBERNETIC)';
+  DateTime? _lastCritAnnouncement;
 
   // Guild members list with dynamic telemetry
   final List<Map<String, dynamic>> _guildMembers = [
@@ -150,20 +152,27 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
           final String memberName = member.containsKey('nameKey')
               ? (member['nameKey'] as String).tr()
               : (member['name'] as String);
-          _spawnFloatingHit(
-            '{name} CRIT! -{dmg}'.trWith({
-              'name': memberName,
-              'dmg': dmgDelta.round().toString(),
-            }),
-            _neonPink,
-          );
+          final critText = '{name} CRIT! -{dmg}'.trWith({
+            'name': memberName,
+            'dmg': dmgDelta.round().toString(),
+          });
+          _spawnFloatingHit(critText, _neonPink);
+          final now = DateTime.now();
+          if (_lastCritAnnouncement == null ||
+              now.difference(_lastCritAnnouncement!) >=
+                  const Duration(seconds: 4)) {
+            _lastCritAnnouncement = now;
+            unawaited(AccessibilityAnnouncer.announce(context, critText));
+          }
         }
       }
 
       if (_bossCurrentHp <= 0) {
         HapticService.success();
         _bossCurrentHp = _bossMaxHp; // auto-revive for testing
-        _spawnFloatingHit('BOSS RESET - REVIVED!'.tr(), _neonGold);
+        final revivedText = 'BOSS RESET - REVIVED!'.tr();
+        _spawnFloatingHit(revivedText, _neonGold);
+        unawaited(AccessibilityAnnouncer.announce(context, revivedText));
       }
       _raidTickNotifier.value++;
     });
@@ -194,10 +203,14 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
     _bossCurrentHp -= dmg;
     _guildMembers[0]['damage'] =
         (_guildMembers[0]['damage'] as int) + dmg.round();
-    _spawnFloatingHit(
-      'YOUR RUN STRIKE! -{dmg}'.trWith({'dmg': dmg.round().toString()}),
-      _neonCyan,
-    );
+    final strikeText = 'YOUR RUN STRIKE! -{dmg}'.trWith({
+      'dmg': dmg.round().toString(),
+    });
+    _spawnFloatingHit(strikeText, _neonCyan);
+    if (ModalRoute.of(context)?.isCurrent != false &&
+        !AppMotion.pauseLiveUpdates.value) {
+      unawaited(AccessibilityAnnouncer.announce(context, strikeText));
+    }
   }
 
   Color _getZoneColor(int zone) {
@@ -490,19 +503,23 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
             return Positioned(
               left: hit['x'] as double,
               top: hit['y'] as double,
-              child: Text(
-                hit['text'] as String,
-                style: TextStyle(
-                  color: hit['color'] as Color,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  shadows: const [
-                    Shadow(
-                      color: Colors.black,
-                      blurRadius: 4,
-                      offset: Offset(1, 1),
-                    ),
-                  ],
+              child: Semantics(
+                liveRegion: true,
+                container: true,
+                child: Text(
+                  hit['text'] as String,
+                  style: TextStyle(
+                    color: hit['color'] as Color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    shadows: const [
+                      Shadow(
+                        color: Colors.black,
+                        blurRadius: 4,
+                        offset: Offset(1, 1),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );

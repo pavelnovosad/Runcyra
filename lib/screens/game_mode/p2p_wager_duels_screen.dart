@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
@@ -80,6 +81,15 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
     if (!AppMotion.reduced(context)) {
       _radarAnimationController.repeat();
     }
+    if (ModalRoute.of(context)?.isCurrent != false &&
+        !AppMotion.pauseLiveUpdates.value) {
+      unawaited(
+        AccessibilityAnnouncer.announce(
+          context,
+          'Initializing Enterprise Anti-Cheat Ingestion v1.0.4...',
+        ),
+      );
+    }
 
     final List<String> logsPool = [
       '⚡ Initializing Enterprise Anti-Cheat Ingestion v1.0.4...',
@@ -109,9 +119,13 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
       }
 
       if (logIndex < logsPool.length) {
-        _terminalLogs.add(logsPool[logIndex]);
+        final nextLog = logsPool[logIndex];
+        _terminalLogs.add(nextLog);
         logIndex++;
         _scanningProgress = (logIndex / logsPool.length).clamp(0.0, 1.0);
+        if (logIndex % 4 == 0) {
+          unawaited(AccessibilityAnnouncer.announce(context, nextLog));
+        }
         HapticService.selection();
         _scanTick.value++;
       } else {
@@ -121,6 +135,12 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
         setState(() {
           _uiState = 'verified';
         });
+        unawaited(
+          AccessibilityAnnouncer.announce(
+            context,
+            'DUEL VERIFIED SUCCESSFULLY'.tr(),
+          ),
+        );
       }
     });
   }
@@ -366,22 +386,28 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
                         // Display logs from newest to oldest
                         final logText =
                             _terminalLogs[_terminalLogs.length - 1 - index];
+                        final logWidget = Text(
+                          logText,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 10,
+                            color:
+                                logText.contains('🏆') || logText.contains('✅')
+                                ? _neonCyan
+                                : (logText.contains('⚡')
+                                      ? _neonRed
+                                      : _textWhite),
+                          ),
+                        );
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 6.0),
-                          child: Text(
-                            logText,
-                            style: TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 10,
-                              color:
-                                  logText.contains('🏆') ||
-                                      logText.contains('✅')
-                                  ? _neonCyan
-                                  : (logText.contains('⚡')
-                                        ? _neonRed
-                                        : _textWhite),
-                            ),
-                          ),
+                          child: index == 0
+                              ? Semantics(
+                                  liveRegion: true,
+                                  container: true,
+                                  child: logWidget,
+                                )
+                              : logWidget,
                         );
                       },
                     ),
@@ -403,14 +429,18 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
       children: [
         const Icon(Icons.verified_user_rounded, color: _neonCyan, size: 72),
         const SizedBox(height: 20),
-        Text(
-          'DUEL VERIFIED SUCCESSFULLY'.tr(),
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: _textWhite,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.0,
+        Semantics(
+          liveRegion: true,
+          container: true,
+          child: Text(
+            'DUEL VERIFIED SUCCESSFULLY'.tr(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _textWhite,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.0,
+            ),
           ),
         ),
         const SizedBox(height: 8),
