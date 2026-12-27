@@ -429,6 +429,7 @@ class _FriendTile extends StatelessWidget {
                     ),
                   ),
                   PopupMenuButton<String>(
+                    tooltip: 'Connection options'.tr(context),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: 36,
@@ -460,7 +461,7 @@ class _FriendTile extends StatelessWidget {
                               TextButton(
                                 onPressed: () => Navigator.pop(dlgCtx, true),
                                 style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFFF453A),
+                                  foregroundColor: const Color(0xFFB91C1C),
                                 ),
                                 child: const Text('Přestat sledovat'),
                               ),

@@ -2155,6 +2155,7 @@ class _RecordTile extends StatelessWidget {
             ),
             if (onMenu != null)
               PopupMenuButton<String>(
+                tooltip: 'Record options'.tr(context),
                 onSelected: onMenu,
                 itemBuilder: (context) => [
                   PopupMenuItem(

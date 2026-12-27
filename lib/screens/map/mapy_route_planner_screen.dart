@@ -23,6 +23,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/common/single_pointer_zoom_controls.dart';
 import 'widgets/route_elevation_profile_sheet.dart';
 import 'widgets/route_itinerary_sheet.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 /// Sheet display modes for Mapy.cz / Mapy.com 3-state bottom sheet.
 enum PlannerSheetMode {
@@ -505,95 +506,99 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   // ── Map Canvas ───────────────────────────────────────────────────────────
 
   Widget _buildMapCanvas() {
-    return FlutterMap(
+    return AccessibleMapScope(
+      label: 'Route planner map'.tr(context),
       mapController: _mapController,
-      options: MapOptions(
-        initialCenter: _userLatLng,
-        initialZoom: 15.0,
-        onTap: (tapPosition, latLng) => _handleMapTap(latLng),
-        onPositionChanged: (pos, hasGesture) {
-          final rot = _mapController.camera.rotation;
-          final zm = _mapController.camera.zoom;
-          if ((rot - _mapRotationNotifier.value).abs() > 0.5) {
-            _mapRotationNotifier.value = rot;
-          }
-          if ((zm - _currentZoomNotifier.value).abs() > 0.2) {
-            _currentZoomNotifier.value = zm;
-          }
-        },
-        interactionOptions: const InteractionOptions(
-          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+      child: FlutterMap(
+        mapController: _mapController,
+        options: MapOptions(
+          initialCenter: _userLatLng,
+          initialZoom: 15.0,
+          onTap: (tapPosition, latLng) => _handleMapTap(latLng),
+          onPositionChanged: (pos, hasGesture) {
+            final rot = _mapController.camera.rotation;
+            final zm = _mapController.camera.zoom;
+            if ((rot - _mapRotationNotifier.value).abs() > 0.5) {
+              _mapRotationNotifier.value = rot;
+            }
+            if ((zm - _currentZoomNotifier.value).abs() > 0.2) {
+              _currentZoomNotifier.value = zm;
+            }
+          },
+          interactionOptions: const InteractionOptions(
+            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+          ),
         ),
+        children: [
+          // Mapy.com tiles (Outdoor, Basic, Aerial, Winter)
+          TileLayer(
+            urlTemplate: MapConfig.mapyTileUrl(_activeMapLayer),
+            userAgentPackageName: MapConfig.userAgentPackageName,
+            maxZoom: 19,
+            minZoom: 2,
+            keepBuffer: 4,
+            panBuffer: 1,
+            tileDisplay: const TileDisplay.instantaneous(),
+          ),
+
+          // Route Polyline: Vibrant Mapy.cz blue line with outer casing
+          if (_currentRoute != null && !_isMapPickerMode)
+            PolylineLayer(
+              simplificationTolerance: 0.5,
+              polylines: [
+                // Outer casing for high legibility
+                Polyline(
+                  points: _currentRoute!.fullPolyline,
+                  color: const Color(0x44003399),
+                  strokeWidth: 8.0,
+                  strokeCap: StrokeCap.round,
+                  strokeJoin: StrokeJoin.round,
+                ),
+                // Core vibrant Mapy blue line
+                Polyline(
+                  points: _currentRoute!.fullPolyline,
+                  color: const Color(0xFF0066FF),
+                  strokeWidth: 5.5,
+                  strokeCap: StrokeCap.round,
+                  strokeJoin: StrokeJoin.round,
+                ),
+              ],
+            ),
+
+          // Markers layer
+          MarkerLayer(
+            markers: [
+              // User current location pulsing beacon (Mapy.cz blue beacon)
+              _buildUserLocationMarker(),
+
+              // Initial Start Pin when no route is planned yet (IMG_8078.PNG)
+              if (_currentRoute == null && !_isMapPickerMode)
+                _buildInitialStartPinMarker(),
+
+              // Waypoints & route info when route is active (IMG_8087.PNG)
+              if (_currentRoute != null && !_isMapPickerMode) ...[
+                ..._buildWaypointMarkers(),
+                if (_currentRoute!.fullPolyline.isNotEmpty)
+                  _buildRouteInfoBubbleMarker(),
+                if (_isWeatherActive) ..._buildWeatherWindMarkers(),
+              ],
+
+              // Temporary interactive tap pin
+              if (_interactiveTappedPoint != null && !_isMapPickerMode)
+                _buildInteractiveTapPinMarker(),
+            ],
+          ),
+          // Isolated scrubber marker layer so elevation drags never rebuild FlutterMap
+          if (_currentRoute != null && !_isMapPickerMode)
+            ValueListenableBuilder<RouteElevationPoint?>(
+              valueListenable: _activeScrubPointNotifier,
+              builder: (context, scrubPoint, child) {
+                if (scrubPoint == null) return const SizedBox.shrink();
+                return MarkerLayer(markers: [_buildScrubberMarker(scrubPoint)]);
+              },
+            ),
+        ],
       ),
-      children: [
-        // Mapy.com tiles (Outdoor, Basic, Aerial, Winter)
-        TileLayer(
-          urlTemplate: MapConfig.mapyTileUrl(_activeMapLayer),
-          userAgentPackageName: MapConfig.userAgentPackageName,
-          maxZoom: 19,
-          minZoom: 2,
-          keepBuffer: 4,
-          panBuffer: 1,
-          tileDisplay: const TileDisplay.instantaneous(),
-        ),
-
-        // Route Polyline: Vibrant Mapy.cz blue line with outer casing
-        if (_currentRoute != null && !_isMapPickerMode)
-          PolylineLayer(
-            simplificationTolerance: 0.5,
-            polylines: [
-              // Outer casing for high legibility
-              Polyline(
-                points: _currentRoute!.fullPolyline,
-                color: const Color(0x44003399),
-                strokeWidth: 8.0,
-                strokeCap: StrokeCap.round,
-                strokeJoin: StrokeJoin.round,
-              ),
-              // Core vibrant Mapy blue line
-              Polyline(
-                points: _currentRoute!.fullPolyline,
-                color: const Color(0xFF0066FF),
-                strokeWidth: 5.5,
-                strokeCap: StrokeCap.round,
-                strokeJoin: StrokeJoin.round,
-              ),
-            ],
-          ),
-
-        // Markers layer
-        MarkerLayer(
-          markers: [
-            // User current location pulsing beacon (Mapy.cz blue beacon)
-            _buildUserLocationMarker(),
-
-            // Initial Start Pin when no route is planned yet (IMG_8078.PNG)
-            if (_currentRoute == null && !_isMapPickerMode)
-              _buildInitialStartPinMarker(),
-
-            // Waypoints & route info when route is active (IMG_8087.PNG)
-            if (_currentRoute != null && !_isMapPickerMode) ...[
-              ..._buildWaypointMarkers(),
-              if (_currentRoute!.fullPolyline.isNotEmpty)
-                _buildRouteInfoBubbleMarker(),
-              if (_isWeatherActive) ..._buildWeatherWindMarkers(),
-            ],
-
-            // Temporary interactive tap pin
-            if (_interactiveTappedPoint != null && !_isMapPickerMode)
-              _buildInteractiveTapPinMarker(),
-          ],
-        ),
-        // Isolated scrubber marker layer so elevation drags never rebuild FlutterMap
-        if (_currentRoute != null && !_isMapPickerMode)
-          ValueListenableBuilder<RouteElevationPoint?>(
-            valueListenable: _activeScrubPointNotifier,
-            builder: (context, scrubPoint, child) {
-              if (scrubPoint == null) return const SizedBox.shrink();
-              return MarkerLayer(markers: [_buildScrubberMarker(scrubPoint)]);
-            },
-          ),
-      ],
     );
   }
 
@@ -2781,6 +2786,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       children: [
         // Subtype dropdown: Silniční kolo 🚲 ⌵
         PopupMenuButton<BikeSubtype>(
+          tooltip: 'Bike type'.tr(context),
           onSelected: (val) {
             HapticService.selection();
             _recalculateRoute(newBikeSubtype: val);

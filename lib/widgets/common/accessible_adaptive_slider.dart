@@ -59,6 +59,10 @@ class AccessibleAdaptiveSlider extends StatelessWidget {
     final canDecrease = onChanged != null && value > min + 1e-9;
     final canIncrease = onChanged != null && value < max - 1e-9;
 
+    final clamped = value.clamp(min, max);
+    final formattedValue =
+        semanticFormatterCallback?.call(clamped) ?? clamped.toStringAsFixed(1);
+
     return Row(
       children: [
         IconButton(
@@ -75,18 +79,35 @@ class AccessibleAdaptiveSlider extends StatelessWidget {
         Expanded(
           child: Semantics(
             label: name,
-            child: Slider.adaptive(
-              value: value.clamp(min, max),
-              min: min,
-              max: max,
-              divisions: divisions,
-              onChanged: onChanged,
-              onChangeStart: onChangeStart,
-              onChangeEnd: onChangeEnd,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
-              thumbColor: thumbColor,
-              semanticFormatterCallback: semanticFormatterCallback,
+            value: formattedValue,
+            increasedValue: canIncrease
+                ? (semanticFormatterCallback?.call(
+                        (clamped + _step).clamp(min, max),
+                      ) ??
+                      (clamped + _step).clamp(min, max).toStringAsFixed(1))
+                : null,
+            decreasedValue: canDecrease
+                ? (semanticFormatterCallback?.call(
+                        (clamped - _step).clamp(min, max),
+                      ) ??
+                      (clamped - _step).clamp(min, max).toStringAsFixed(1))
+                : null,
+            onIncrease: canIncrease ? () => _stepBy(_step) : null,
+            onDecrease: canDecrease ? () => _stepBy(-_step) : null,
+            child: ExcludeSemantics(
+              child: Slider.adaptive(
+                value: clamped,
+                min: min,
+                max: max,
+                divisions: divisions,
+                onChanged: onChanged,
+                onChangeStart: onChangeStart,
+                onChangeEnd: onChangeEnd,
+                activeColor: activeColor,
+                inactiveColor: inactiveColor,
+                thumbColor: thumbColor,
+                semanticFormatterCallback: semanticFormatterCallback,
+              ),
             ),
           ),
         ),

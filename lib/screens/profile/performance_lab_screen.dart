@@ -156,6 +156,10 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
           button: true,
           label: 'Back'.tr(context),
           excludeSemantics: true,
+          onTap: () {
+            HapticService.selection();
+            Navigator.of(context).pop();
+          },
           child: Material(
             color: Colors.transparent,
             child: InkWell(

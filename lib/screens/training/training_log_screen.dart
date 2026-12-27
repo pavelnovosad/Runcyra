@@ -3053,7 +3053,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                                     onPressed: () =>
                                         Navigator.pop(dlgCtx, true),
                                     style: TextButton.styleFrom(
-                                      foregroundColor: const Color(0xFFFF453A),
+                                      foregroundColor: const Color(0xFFB91C1C),
                                     ),
                                     child: Text('Delete goal'.tr(context)),
                                   ),
@@ -3066,7 +3066,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                           },
                     child: Text(
                       'Delete goal'.tr(context),
-                      style: const TextStyle(color: Color(0xFFFF453A)),
+                      style: const TextStyle(color: Color(0xFFB91C1C)),
                     ),
                   ),
                   const SizedBox(width: 8),

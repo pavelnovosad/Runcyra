@@ -61,6 +61,7 @@ import 'track_oval_tactics_screen.dart';
 import 'training_session_detail_screen.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/native/watch_connectivity_service.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 Future<SavedRoute?> _parseGpxRouteIsolate(
   ({
@@ -3494,6 +3495,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                       ),
                                     ),
                                     trailing: PopupMenuButton<String>(
+                                      tooltip: 'Saved route options'.tr(
+                                        context,
+                                      ),
                                       color: Colors.white,
                                       icon: const Icon(
                                         Icons.more_horiz_rounded,
@@ -4409,118 +4413,122 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         child: Stack(
           children: [
             RepaintBoundary(
-              child: FlutterMap(
+              child: AccessibleMapScope(
+                label: 'Live run recording map'.tr(context),
                 mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: _getInitialCenter(),
-                  initialZoom: 16.0,
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                child: FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: _getInitialCenter(),
+                    initialZoom: 16.0,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                    ),
+                    onPositionChanged: (position, hasGesture) {
+                      if (hasGesture && _followUser) {
+                        setState(() => _followUser = false);
+                      }
+                    },
                   ),
-                  onPositionChanged: (position, hasGesture) {
-                    if (hasGesture && _followUser) {
-                      setState(() => _followUser = false);
-                    }
-                  },
-                ),
-                children: [
-                  MapTilePresets.outdoor(darkMode: _isDarkMap),
-                  if (territoryPolygons.isNotEmpty)
-                    PolygonLayer(polygons: territoryPolygons),
-                  PolylineLayer(
-                    polylines: [
-                      if (guidedRoutePoints.length >= 2)
+                  children: [
+                    MapTilePresets.outdoor(darkMode: _isDarkMap),
+                    if (territoryPolygons.isNotEmpty)
+                      PolygonLayer(polygons: territoryPolygons),
+                    PolylineLayer(
+                      polylines: [
+                        if (guidedRoutePoints.length >= 2)
+                          Polyline(
+                            points: guidedRoutePoints,
+                            color: const Color(
+                              0xFF38BDF8,
+                            ).withValues(alpha: 0.72),
+                            strokeWidth: 4.5,
+                            borderColor: const Color(
+                              0xFF0A84FF,
+                            ).withValues(alpha: 0.25),
+                            borderStrokeWidth: 2.0,
+                          ),
                         Polyline(
-                          points: guidedRoutePoints,
-                          color: const Color(
-                            0xFF38BDF8,
-                          ).withValues(alpha: 0.72),
+                          points: liveRoutePoints,
+                          color: const Color(0xFFFF5E3A),
                           strokeWidth: 4.5,
-                          borderColor: const Color(
-                            0xFF0A84FF,
-                          ).withValues(alpha: 0.25),
-                          borderStrokeWidth: 2.0,
-                        ),
-                      Polyline(
-                        points: liveRoutePoints,
-                        color: const Color(0xFFFF5E3A),
-                        strokeWidth: 4.5,
-                      ),
-                    ],
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      if (guidedRoutePoints.length >= 2) ...[
-                        Marker(
-                          point: guidedRoutePoints.first,
-                          width: 22,
-                          height: 22,
-                          child: Semantics(
-                            label: 'Start',
-                            child: Container(
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF30D158),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2,
-                                ),
-                              ),
-                              child: const Text(
-                                'S',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  height: 1.0,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Marker(
-                          point: guidedRoutePoints.last,
-                          width: 22,
-                          height: 22,
-                          child: Semantics(
-                            label: 'Finish',
-                            child: Container(
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF38BDF8),
-                                borderRadius: BorderRadius.circular(5),
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2,
-                                ),
-                              ),
-                              child: const Text(
-                                'F',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  height: 1.0,
-                                ),
-                              ),
-                            ),
-                          ),
                         ),
                       ],
-                      if (_recordingService.route.isNotEmpty)
-                        Marker(
-                          point: ll.LatLng(
-                            _recordingService.route.last.latitude,
-                            _recordingService.route.last.longitude,
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        if (guidedRoutePoints.length >= 2) ...[
+                          Marker(
+                            point: guidedRoutePoints.first,
+                            width: 22,
+                            height: 22,
+                            child: Semantics(
+                              label: 'Start',
+                              child: Container(
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF30D158),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'S',
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.0,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          width: 24,
-                          height: 24,
-                          child: const _AppleLocationPuck(),
-                        ),
-                    ],
-                  ),
-                ],
+                          Marker(
+                            point: guidedRoutePoints.last,
+                            width: 22,
+                            height: 22,
+                            child: Semantics(
+                              label: 'Finish',
+                              child: Container(
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF38BDF8),
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'F',
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.0,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (_recordingService.route.isNotEmpty)
+                          Marker(
+                            point: ll.LatLng(
+                              _recordingService.route.last.latitude,
+                              _recordingService.route.last.longitude,
+                            ),
+                            width: 24,
+                            height: 24,
+                            child: const _AppleLocationPuck(),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
             if (livePreview.isClosable)

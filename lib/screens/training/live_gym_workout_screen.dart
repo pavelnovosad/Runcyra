@@ -806,6 +806,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                     accent: const Color(0xFF30D158),
                   ),
                   PopupMenuButton<int>(
+                    tooltip: 'Default rest duration'.tr(context),
                     initialValue: _defaultRestSeconds,
                     onSelected: (v) => setState(() => _defaultRestSeconds = v),
                     color: const Color(0xFF1C1C1E),
@@ -1422,6 +1423,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   SizedBox(
                     width: 44,
                     child: PopupMenuButton<double>(
+                      tooltip: 'Select set RPE'.tr(context),
                       color: const Color(0xFF1C1C1E),
                       onSelected: (v) => _updateSetField(exIdx, setIdx, rpe: v),
                       itemBuilder: (_) =>

@@ -132,31 +132,33 @@ class _CyraBadgeState extends State<CyraBadge>
         fg = AppTheme.ensureContrast(accent, baseSurface, minRatio: 4.5);
         break;
       case CyraBadgeVariant.solid:
-        bg = accent;
+        const darkInk = Color(0xFF1C1C1E);
+        final whiteRatio = AppTheme.contrastRatio(Colors.white, accent);
+        final darkRatio = AppTheme.contrastRatio(darkInk, accent);
+        if (whiteRatio >= 4.5) {
+          bg = accent;
+          fg = Colors.white;
+        } else if (darkRatio >= 4.5) {
+          bg = accent;
+          fg = darkInk;
+        } else {
+          bg = AppTheme.ensureContrast(accent, Colors.white, minRatio: 4.5);
+          fg = Colors.white;
+        }
         border = null;
         shadows = [
           BoxShadow(
-            color: accent.withValues(alpha: 0.4),
+            color: bg.withValues(alpha: 0.35),
             blurRadius: 12,
             offset: const Offset(0, 2),
           ),
         ];
-        const darkInk = Color(0xFF1C1C1E);
-        fg =
-            AppTheme.contrastRatio(Colors.white, accent) >=
-                AppTheme.contrastRatio(darkInk, accent)
-            ? Colors.white
-            : darkInk;
         break;
       case CyraBadgeVariant.subtle:
         bg = accent.withValues(alpha: 0.10);
         final effectiveBg = Color.alphaBlend(bg, baseSurface);
         border = Border.all(
-          color: AppTheme.ensureContrast(
-            accent,
-            baseSurface,
-            minRatio: 3.0,
-          ).withValues(alpha: 0.65),
+          color: AppTheme.ensureContrast(accent, baseSurface, minRatio: 3.0),
           width: 1,
         );
         shadows = null;

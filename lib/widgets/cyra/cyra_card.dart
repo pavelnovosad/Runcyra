@@ -59,8 +59,10 @@ class _CyraCardState extends State<CyraCard> {
         border: Border.all(
           color: _focused && isInteractive
               ? AppTheme.accessibleBlue
-              : Colors.black.withValues(alpha: isInteractive ? 0.16 : 0.08),
-          width: _focused && isInteractive ? 2.0 : 0.8,
+              : (isInteractive
+                    ? const Color(0xFF8A8A8E)
+                    : Colors.black.withValues(alpha: 0.08)),
+          width: _focused && isInteractive ? 2.0 : (isInteractive ? 1.0 : 0.8),
         ),
         boxShadow: widget.elevation == CyraElevation.e0
             ? const <BoxShadow>[]

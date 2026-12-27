@@ -141,6 +141,7 @@ class _Slot extends StatelessWidget {
       button: true,
       label: filled == null ? 'Assign race talent slot' : filled.title,
       excludeSemantics: filled == null,
+      onTap: filled == null ? onTapEmpty : () => onTapFilled(filled),
       child: InkWell(
         onTap: filled == null ? onTapEmpty : () => onTapFilled(filled),
         borderRadius: BorderRadius.circular(12),

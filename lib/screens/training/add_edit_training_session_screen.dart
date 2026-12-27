@@ -23,6 +23,7 @@ import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/cyra/cyra.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 class AddEditTrainingSessionScreen extends StatefulWidget {
   final TrainingSession? session;
@@ -1623,39 +1624,43 @@ class _AddEditTrainingSessionScreenState
                         ),
                         child: Stack(
                           children: [
-                            FlutterMap(
+                            AccessibleMapScope(
+                              label: 'Route preview map'.tr(context),
                               mapController: _routePreviewMapController,
-                              options: MapOptions(
-                                initialCenter: ll.LatLng(
-                                  _route!.first.latitude,
-                                  _route!.first.longitude,
+                              child: FlutterMap(
+                                mapController: _routePreviewMapController,
+                                options: MapOptions(
+                                  initialCenter: ll.LatLng(
+                                    _route!.first.latitude,
+                                    _route!.first.longitude,
+                                  ),
+                                  initialZoom: 14.0,
+                                  interactionOptions: const InteractionOptions(
+                                    flags:
+                                        InteractiveFlag.all &
+                                        ~InteractiveFlag.rotate,
+                                  ),
                                 ),
-                                initialZoom: 14.0,
-                                interactionOptions: const InteractionOptions(
-                                  flags:
-                                      InteractiveFlag.all &
-                                      ~InteractiveFlag.rotate,
-                                ),
+                                children: [
+                                  MapTilePresets.outdoor(darkMode: true),
+                                  PolylineLayer(
+                                    polylines: [
+                                      Polyline(
+                                        points: _route!
+                                            .map(
+                                              (p) => ll.LatLng(
+                                                p.latitude,
+                                                p.longitude,
+                                              ),
+                                            )
+                                            .toList(),
+                                        color: const Color(0xFFFF5A36),
+                                        strokeWidth: 4.0,
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                              children: [
-                                MapTilePresets.outdoor(darkMode: true),
-                                PolylineLayer(
-                                  polylines: [
-                                    Polyline(
-                                      points: _route!
-                                          .map(
-                                            (p) => ll.LatLng(
-                                              p.latitude,
-                                              p.longitude,
-                                            ),
-                                          )
-                                          .toList(),
-                                      color: const Color(0xFFFF5A36),
-                                      strokeWidth: 4.0,
-                                    ),
-                                  ],
-                                ),
-                              ],
                             ),
                             Positioned(
                               bottom: 8,

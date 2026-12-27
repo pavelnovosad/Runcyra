@@ -67,6 +67,7 @@ import '../../services/export/gpx_export_service.dart';
 import '../../services/training/workout_comparison_service.dart';
 import 'workout_comparison_screen.dart';
 import '../../widgets/common/single_pointer_zoom_controls.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 MapConquestContributionSummary _buildConquestSummaryIsolate(
   ({List<GpsRoute> routes, DateTime referenceDate}) args,
@@ -1079,7 +1080,7 @@ class _TrainingSessionDetailScreenState
                                 label: 'Overlay font size',
                                 child: Slider(
                                   semanticFormatterCallback: (double v) =>
-                                      '${v.round()} px',
+                                      '${(v * 100).round()}%',
                                   value: splitsOverlayFontScale,
                                   min: 0.8,
                                   max: 1.15,
@@ -3389,36 +3390,39 @@ class _TrainingSessionDetailScreenState
                           .reduce((a, b) => a + b) /
                       maskedOverlayPoints.length,
                 );
-                return FlutterMap(
-                  options: MapOptions(
-                    initialCameraFit: CameraFit.bounds(
-                      bounds: LatLngBounds.fromPoints(maskedOverlayPoints),
-                      padding: const EdgeInsets.all(28),
-                      maxZoom: 16,
+                return AccessibleMapScope(
+                  label: 'Masked route preview map'.tr(context),
+                  child: FlutterMap(
+                    options: MapOptions(
+                      initialCameraFit: CameraFit.bounds(
+                        bounds: LatLngBounds.fromPoints(maskedOverlayPoints),
+                        padding: const EdgeInsets.all(28),
+                        maxZoom: 16,
+                      ),
+                      initialCenter: overlayCenter,
+                      initialZoom: 13,
+                      backgroundColor: Colors.transparent,
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.none,
+                      ),
                     ),
-                    initialCenter: overlayCenter,
-                    initialZoom: 13,
-                    backgroundColor: Colors.transparent,
-                    interactionOptions: const InteractionOptions(
-                      flags: InteractiveFlag.none,
-                    ),
+                    children: [
+                      PolylineLayer(
+                        polylines: [
+                          Polyline(
+                            points: maskedOverlayPoints,
+                            color: useLightText ? Colors.white : Colors.black,
+                            strokeWidth: 9,
+                          ),
+                          Polyline(
+                            points: maskedOverlayPoints,
+                            color: const Color(0xFFFF6B2C),
+                            strokeWidth: 5,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  children: [
-                    PolylineLayer(
-                      polylines: [
-                        Polyline(
-                          points: maskedOverlayPoints,
-                          color: useLightText ? Colors.white : Colors.black,
-                          strokeWidth: 9,
-                        ),
-                        Polyline(
-                          points: maskedOverlayPoints,
-                          color: const Color(0xFFFF6B2C),
-                          strokeWidth: 5,
-                        ),
-                      ],
-                    ),
-                  ],
                 );
               },
             ),
@@ -3886,62 +3890,70 @@ class _TrainingSessionDetailScreenState
                         borderRadius: BorderRadius.circular(20),
                         child: Stack(
                           children: [
-                            FlutterMap(
+                            AccessibleMapScope(
+                              label: 'Workout route map'.tr(context),
                               mapController: _routeMapController,
-                              options: MapOptions(
-                                initialCameraFit: _buildRouteCameraFit(),
-                                initialCenter: _getRouteCenter(),
-                                initialZoom: 13,
-                                interactionOptions: const InteractionOptions(
-                                  flags:
-                                      InteractiveFlag.all &
-                                      ~InteractiveFlag.rotate,
+                              child: FlutterMap(
+                                mapController: _routeMapController,
+                                options: MapOptions(
+                                  initialCameraFit: _buildRouteCameraFit(),
+                                  initialCenter: _getRouteCenter(),
+                                  initialZoom: 13,
+                                  interactionOptions: const InteractionOptions(
+                                    flags:
+                                        InteractiveFlag.all &
+                                        ~InteractiveFlag.rotate,
+                                  ),
                                 ),
-                              ),
-                              children: [
-                                MapTilePresets.outdoor(darkMode: _isDarkMap),
-                                PolylineLayer(polylines: _getRoutePolylines()),
-                                ValueListenableBuilder<ll.LatLng?>(
-                                  valueListenable: _scrubbedPosition,
-                                  builder: (context, scrubbedPosition, _) {
-                                    if (scrubbedPosition == null) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    return MarkerLayer(
-                                      markers: [
-                                        Marker(
-                                          point: scrubbedPosition,
-                                          width: 36,
-                                          height: 36,
-                                          child: Center(
-                                            child: Container(
-                                              width: 20,
-                                              height: 20,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: const Color(0xFF5AC8FA),
-                                                border: Border.all(
-                                                  color: Colors.white,
-                                                  width: 2.5,
-                                                ),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: const Color(
-                                                      0xFF5AC8FA,
-                                                    ).withValues(alpha: 0.8),
-                                                    blurRadius: 10,
-                                                    spreadRadius: 2,
+                                children: [
+                                  MapTilePresets.outdoor(darkMode: _isDarkMap),
+                                  PolylineLayer(
+                                    polylines: _getRoutePolylines(),
+                                  ),
+                                  ValueListenableBuilder<ll.LatLng?>(
+                                    valueListenable: _scrubbedPosition,
+                                    builder: (context, scrubbedPosition, _) {
+                                      if (scrubbedPosition == null) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return MarkerLayer(
+                                        markers: [
+                                          Marker(
+                                            point: scrubbedPosition,
+                                            width: 36,
+                                            height: 36,
+                                            child: Center(
+                                              child: Container(
+                                                width: 20,
+                                                height: 20,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: const Color(
+                                                    0xFF5AC8FA,
                                                   ),
-                                                ],
+                                                  border: Border.all(
+                                                    color: Colors.white,
+                                                    width: 2.5,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: const Color(
+                                                        0xFF5AC8FA,
+                                                      ).withValues(alpha: 0.8),
+                                                      blurRadius: 10,
+                                                      spreadRadius: 2,
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              ],
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
                             Positioned(
                               top: 8,

@@ -907,6 +907,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             ),
             const SizedBox(width: 8),
             PopupMenuButton<String>(
+              tooltip: 'Sort equipment'.tr(context),
               initialValue: _selectedSort,
               icon: Container(
                 padding: const EdgeInsets.all(9),
@@ -1183,6 +1184,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                 // Actions Menu Button
                 PopupMenuButton<String>(
+                  tooltip: 'Equipment item actions'.tr(context),
                   icon: const Icon(
                     Icons.more_vert_rounded,
                     color: Color(0xFF6C6C70),

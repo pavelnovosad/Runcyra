@@ -12,6 +12,7 @@ import '../common/single_pointer_zoom_controls.dart';
 import '../../services/map/map_config.dart';
 import '../../services/privacy/privacy_geofence_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 /// Modal bottom sheet for configuring up to 3 privacy geofences (Home, Work, School).
 ///
@@ -321,70 +322,76 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         ),
                         child: Stack(
                           children: [
-                            FlutterMap(
+                            AccessibleMapScope(
+                              label: 'Privacy zone map'.tr(context),
                               mapController: _mapController,
-                              options: MapOptions(
-                                initialCenter: _selectedLocation!,
-                                initialZoom: 16.5,
-                                interactionOptions: const InteractionOptions(
-                                  flags:
-                                      InteractiveFlag.pinchZoom |
-                                      InteractiveFlag.drag,
+                              child: FlutterMap(
+                                mapController: _mapController,
+                                options: MapOptions(
+                                  initialCenter: _selectedLocation!,
+                                  initialZoom: 16.5,
+                                  interactionOptions: const InteractionOptions(
+                                    flags:
+                                        InteractiveFlag.pinchZoom |
+                                        InteractiveFlag.drag,
+                                  ),
+                                  onTap: (_, pt) {
+                                    HapticService.selection();
+                                    setState(() => _selectedLocation = pt);
+                                  },
                                 ),
-                                onTap: (_, pt) {
-                                  HapticService.selection();
-                                  setState(() => _selectedLocation = pt);
-                                },
-                              ),
-                              children: [
-                                TileLayer(
-                                  urlTemplate: MapConfig.mapyTileUrl('outdoor'),
-                                  userAgentPackageName:
-                                      MapConfig.userAgentPackageName,
-                                ),
-                                CircleLayer(
-                                  circles: [
-                                    CircleMarker(
-                                      point: _selectedLocation!,
-                                      radius: _radiusMeters,
-                                      useRadiusInMeter: true,
-                                      color: const Color(
-                                        0xFF30D158,
-                                      ).withValues(alpha: 0.22),
-                                      borderColor: const Color(0xFF30D158),
-                                      borderStrokeWidth: 2,
+                                children: [
+                                  TileLayer(
+                                    urlTemplate: MapConfig.mapyTileUrl(
+                                      'outdoor',
                                     ),
-                                  ],
-                                ),
-                                MarkerLayer(
-                                  markers: [
-                                    Marker(
-                                      point: _selectedLocation!,
-                                      width: 32,
-                                      height: 32,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF30D158),
-                                          shape: BoxShape.circle,
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.4,
+                                    userAgentPackageName:
+                                        MapConfig.userAgentPackageName,
+                                  ),
+                                  CircleLayer(
+                                    circles: [
+                                      CircleMarker(
+                                        point: _selectedLocation!,
+                                        radius: _radiusMeters,
+                                        useRadiusInMeter: true,
+                                        color: const Color(
+                                          0xFF30D158,
+                                        ).withValues(alpha: 0.22),
+                                        borderColor: const Color(0xFF30D158),
+                                        borderStrokeWidth: 2,
+                                      ),
+                                    ],
+                                  ),
+                                  MarkerLayer(
+                                    markers: [
+                                      Marker(
+                                        point: _selectedLocation!,
+                                        width: 32,
+                                        height: 32,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF30D158),
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.4,
+                                                ),
+                                                blurRadius: 8,
                                               ),
-                                              blurRadius: 8,
-                                            ),
-                                          ],
-                                        ),
-                                        child: Icon(
-                                          _selectedType.icon,
-                                          color: Colors.white,
-                                          size: 18,
+                                            ],
+                                          ),
+                                          child: Icon(
+                                            _selectedType.icon,
+                                            color: Colors.white,
+                                            size: 18,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                             Positioned(
                               bottom: 6,
@@ -624,7 +631,7 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                       label: 'Privacy zone radius',
                       child: Slider(
                         semanticFormatterCallback: (double v) =>
-                            '${v.round()} px',
+                            '${v.round()} m',
                         value: _radiusMeters,
                         min: 100.0,
                         max: 500.0,

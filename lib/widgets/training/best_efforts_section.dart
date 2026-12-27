@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/best_estimated_effort.dart';
 import '../../services/haptic_service.dart';
 import '../../services/map/map_config.dart';
 import '../common/single_pointer_zoom_controls.dart';
 import 'best_efforts_medal_grid.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 /// Full interactive section for completed workout summaries showcasing
 /// athlete's Best Estimated Efforts and highlighted route on map.
@@ -220,110 +222,116 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                 child: Stack(
                   children: [
                     RepaintBoundary(
-                      child: FlutterMap(
+                      child: AccessibleMapScope(
+                        label: 'Best effort segment map'.tr(context),
                         mapController: _mapController,
-                        options: MapOptions(
-                          initialCenter: highlighted.isNotEmpty
-                              ? highlighted[highlighted.length ~/ 2]
-                              : _cachedFullRoute.first,
-                          initialZoom: 14.5,
-                          interactionOptions: const InteractionOptions(
-                            flags:
-                                InteractiveFlag.pinchZoom |
-                                InteractiveFlag.drag,
+                        child: FlutterMap(
+                          mapController: _mapController,
+                          options: MapOptions(
+                            initialCenter: highlighted.isNotEmpty
+                                ? highlighted[highlighted.length ~/ 2]
+                                : _cachedFullRoute.first,
+                            initialZoom: 14.5,
+                            interactionOptions: const InteractionOptions(
+                              flags:
+                                  InteractiveFlag.pinchZoom |
+                                  InteractiveFlag.drag,
+                            ),
                           ),
-                        ),
-                        children: [
-                          TileLayer(
-                            urlTemplate: MapConfig.mapyTileUrl('outdoor'),
-                            userAgentPackageName:
-                                MapConfig.userAgentPackageName,
-                          ),
-                          // Base full route (faded slate, downsampled)
-                          PolylineLayer(
-                            polylines: [
-                              Polyline(
-                                points: _cachedFullRoute,
-                                color: Colors.white.withValues(alpha: 0.35),
-                                strokeWidth: 3.5,
-                              ),
-                            ],
-                          ),
-                          // Highlighted effort segment (glowing gold)
-                          if (highlighted.isNotEmpty)
+                          children: [
+                            TileLayer(
+                              urlTemplate: MapConfig.mapyTileUrl('outdoor'),
+                              userAgentPackageName:
+                                  MapConfig.userAgentPackageName,
+                            ),
+                            // Base full route (faded slate, downsampled)
                             PolylineLayer(
                               polylines: [
                                 Polyline(
-                                  points: highlighted,
-                                  color: const Color(0xFFFFD60A),
-                                  strokeWidth: 6.0,
-                                  borderColor: const Color(0x66FFD60A),
-                                  borderStrokeWidth: 3.0,
+                                  points: _cachedFullRoute,
+                                  color: Colors.white.withValues(alpha: 0.35),
+                                  strokeWidth: 3.5,
                                 ),
                               ],
                             ),
-                          if (highlighted.isNotEmpty)
-                            MarkerLayer(
-                              markers: [
-                                Marker(
-                                  point: highlighted.first,
-                                  width: 22,
-                                  height: 22,
-                                  child: Semantics(
-                                    label: 'Start',
-                                    child: Container(
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF30D158),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white,
-                                          width: 2,
+                            // Highlighted effort segment (glowing gold)
+                            if (highlighted.isNotEmpty)
+                              PolylineLayer(
+                                polylines: [
+                                  Polyline(
+                                    points: highlighted,
+                                    color: const Color(0xFFFFD60A),
+                                    strokeWidth: 6.0,
+                                    borderColor: const Color(0x66FFD60A),
+                                    borderStrokeWidth: 3.0,
+                                  ),
+                                ],
+                              ),
+                            if (highlighted.isNotEmpty)
+                              MarkerLayer(
+                                markers: [
+                                  Marker(
+                                    point: highlighted.first,
+                                    width: 22,
+                                    height: 22,
+                                    child: Semantics(
+                                      label: 'Start',
+                                      child: Container(
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF30D158),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
                                         ),
-                                      ),
-                                      child: const Text(
-                                        'S',
-                                        style: TextStyle(
-                                          color: Colors.black,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w900,
-                                          height: 1.0,
+                                        child: const Text(
+                                          'S',
+                                          style: TextStyle(
+                                            color: Colors.black,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w900,
+                                            height: 1.0,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                Marker(
-                                  point: highlighted.last,
-                                  width: 22,
-                                  height: 22,
-                                  child: Semantics(
-                                    label: 'Finish',
-                                    child: Container(
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFF453A),
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(
-                                          color: Colors.white,
-                                          width: 2,
+                                  Marker(
+                                    point: highlighted.last,
+                                    width: 22,
+                                    height: 22,
+                                    child: Semantics(
+                                      label: 'Finish',
+                                      child: Container(
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFF453A),
+                                          borderRadius: BorderRadius.circular(
+                                            5,
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
                                         ),
-                                      ),
-                                      child: const Text(
-                                        'F',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w900,
-                                          height: 1.0,
+                                        child: const Text(
+                                          'F',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w900,
+                                            height: 1.0,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                        ],
+                                ],
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                     // Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)

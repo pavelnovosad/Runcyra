@@ -345,7 +345,7 @@ class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFC62828), width: 1.0),
+          borderSide: const BorderSide(color: Color(0xFFC62828), width: 1.5),
         ),
         labelStyle: const TextStyle(color: shellMuted, fontSize: 13.5),
         hintStyle: const TextStyle(color: shellMuted, fontSize: 13.5),
@@ -379,8 +379,8 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: shellSurfaceAlt,
         disabledColor: shellBackground,
-        selectedColor: blueAccent,
-        secondarySelectedColor: blueAccent,
+        selectedColor: accessibleBlue,
+        secondarySelectedColor: accessibleBlue,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         labelStyle: const TextStyle(
@@ -400,33 +400,33 @@ class AppTheme {
         thumbColor: WidgetStateProperty.all(Colors.white),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFF34C759);
+            return const Color(0xFF1D7A32);
           }
-          return const Color(0xFFE5E5EA);
+          return const Color(0xFF8E8E93);
         }),
         trackOutlineColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.focused)) {
             return focusRingColor;
           }
-          return Colors.transparent;
+          return const Color(0xFF636366);
         }),
         trackOutlineWidth: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.focused)) {
             return 2.5;
           }
-          return 0.0;
+          return 1.0;
         }),
       ),
 
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: blueAccent,
+        color: accessibleBlue,
         linearTrackColor: Color(0xFFE5E5EA),
         circularTrackColor: Color(0xFFE5E5EA),
       ),
 
       sliderTheme: SliderThemeData(
-        activeTrackColor: blueAccent,
-        inactiveTrackColor: const Color(0xFFE5E5EA),
+        activeTrackColor: accessibleBlue,
+        inactiveTrackColor: const Color(0xFF8E8E93),
         thumbColor: Colors.white,
         overlayColor: focusRingColor,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),

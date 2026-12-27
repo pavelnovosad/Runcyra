@@ -13,6 +13,7 @@ import '../../widgets/live/live_telemetry_hud.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 /// Fullscreen Apple Minimalist live spectator screen for tracking friends in real time.
 ///
@@ -164,59 +165,63 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
       body: Stack(
         children: [
           // 1. FULLSCREEN MAP CANVAS (Mapy.com Outdoor exclusively)
-          FlutterMap(
+          AccessibleMapScope(
+            label: 'Live spectator tracking map'.tr(context),
             mapController: _mapController,
-            options: MapOptions(
-              initialCenter: effectivePosition,
-              initialZoom: 16.5,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-              ),
-              onMapReady: () {
-                _isMapReady = true;
-              },
-              onPositionChanged: (pos, hasGesture) {
-                if (hasGesture && _followRunner) {
-                  setState(() => _followRunner = false);
-                }
-              },
-            ),
-            children: [
-              // Clean outdoor tiles from Mapy.com
-              TileLayer(
-                urlTemplate: MapConfig.mapyTileUrl('outdoor'),
-                userAgentPackageName: MapConfig.userAgentPackageName,
-                maxZoom: 19,
-                tileDisplay: const TileDisplay.fadeIn(),
-              ),
-
-              // Dynamic Route Polyline Layer (memoized per telemetry packet)
-              PolylineLayer(polylines: _cachedRoutePolylines),
-
-              // Animated Runner Marker Layer isolated from root rebuilds
-              if (_currentState?.isInPrivacyZone != true)
-                RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _interpolationController,
-                    builder: (context, child) {
-                      final pos =
-                          _currentInterpolatedPosition ??
-                          widget.runner.location;
-                      return MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: pos,
-                            width: 72,
-                            height: 72,
-                            alignment: Alignment.center,
-                            child: _buildRunnerMarker(),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: effectivePosition,
+                initialZoom: 16.5,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
-            ],
+                onMapReady: () {
+                  _isMapReady = true;
+                },
+                onPositionChanged: (pos, hasGesture) {
+                  if (hasGesture && _followRunner) {
+                    setState(() => _followRunner = false);
+                  }
+                },
+              ),
+              children: [
+                // Clean outdoor tiles from Mapy.com
+                TileLayer(
+                  urlTemplate: MapConfig.mapyTileUrl('outdoor'),
+                  userAgentPackageName: MapConfig.userAgentPackageName,
+                  maxZoom: 19,
+                  tileDisplay: const TileDisplay.fadeIn(),
+                ),
+
+                // Dynamic Route Polyline Layer (memoized per telemetry packet)
+                PolylineLayer(polylines: _cachedRoutePolylines),
+
+                // Animated Runner Marker Layer isolated from root rebuilds
+                if (_currentState?.isInPrivacyZone != true)
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _interpolationController,
+                      builder: (context, child) {
+                        final pos =
+                            _currentInterpolatedPosition ??
+                            widget.runner.location;
+                        return MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: pos,
+                              width: 72,
+                              height: 72,
+                              alignment: Alignment.center,
+                              child: _buildRunnerMarker(),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
           ),
 
           // 1.5. PRIVACY GEOFENCE BANNER (When runner is inside 100m home zone)

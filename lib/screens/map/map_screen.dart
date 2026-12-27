@@ -28,6 +28,7 @@ import '../training/activity_recording_screen.dart';
 import 'mapy_route_planner_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 enum _MapBaseStyle { outdoor, satellite, terrain }
 
@@ -1301,133 +1302,140 @@ class _MapScreenState extends State<MapScreen> {
       body: Stack(
         children: [
           // 1. Clean Full-Bleed Map
-          FlutterMap(
+          AccessibleMapScope(
+            label: 'Interactive map'.tr(context),
             mapController: _mapController,
-            options: MapOptions(
-              initialCenter: initialCenter,
-              initialZoom: _currentZoom,
-              onTap: (_, latLng) => _handleMapTap(latLng),
-              onMapReady: () {
-                if (mounted) {
-                  setState(() {
-                    _mapReady = true;
-                  });
-                }
-              },
-              onPositionChanged: (pos, hasGesture) {
-                if (!mounted) return;
-                final rot = _mapController.camera.rotation;
-                final zoom = _mapController.camera.zoom;
-                _currentZoom = zoom;
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: initialCenter,
+                initialZoom: _currentZoom,
+                onTap: (_, latLng) => _handleMapTap(latLng),
+                onMapReady: () {
+                  if (mounted) {
+                    setState(() {
+                      _mapReady = true;
+                    });
+                  }
+                },
+                onPositionChanged: (pos, hasGesture) {
+                  if (!mounted) return;
+                  final rot = _mapController.camera.rotation;
+                  final zoom = _mapController.camera.zoom;
+                  _currentZoom = zoom;
 
-                final bool nextCompass = rot.abs() > 2.0;
-                final bool compassFlipped = nextCompass != _showCompassReset;
-                final bool followChanged = hasGesture && _followLocation;
-                final bool territoryTierChanged =
-                    _showTerritories &&
-                    _territorySnapshot != null &&
-                    _territoryZoomTier(zoom) != _cachedTerritoryZoomTier;
-                final bool heatmapZoomChanged =
-                    _showHeatmap && zoom.round() != _cachedHeatmapZoomBucket;
-                final bool routeZoomChanged =
-                    _showRoutes && zoom.round() != _cachedRouteZoomBucket;
+                  final bool nextCompass = rot.abs() > 2.0;
+                  final bool compassFlipped = nextCompass != _showCompassReset;
+                  final bool followChanged = hasGesture && _followLocation;
+                  final bool territoryTierChanged =
+                      _showTerritories &&
+                      _territorySnapshot != null &&
+                      _territoryZoomTier(zoom) != _cachedTerritoryZoomTier;
+                  final bool heatmapZoomChanged =
+                      _showHeatmap && zoom.round() != _cachedHeatmapZoomBucket;
+                  final bool routeZoomChanged =
+                      _showRoutes && zoom.round() != _cachedRouteZoomBucket;
 
-                bool boundsEscaped = false;
-                if (_mapReady &&
-                    (_showTerritories || _showHeatmap || _showRoutes)) {
-                  final visible = _safeVisibleBounds();
-                  if (visible != null) {
-                    if (_showTerritories &&
-                        _territorySnapshot != null &&
-                        (_cachedTerritoryBounds == null ||
-                            !_boundsContains(
-                              _cachedTerritoryBounds!,
-                              visible,
-                            ))) {
-                      boundsEscaped = true;
-                    } else if (_showHeatmap &&
-                        (_cachedHeatmapBounds == null ||
-                            !_boundsContains(_cachedHeatmapBounds!, visible))) {
-                      boundsEscaped = true;
-                    } else if (_showRoutes &&
-                        (_cachedRouteBounds == null ||
-                            !_boundsContains(_cachedRouteBounds!, visible))) {
-                      boundsEscaped = true;
+                  bool boundsEscaped = false;
+                  if (_mapReady &&
+                      (_showTerritories || _showHeatmap || _showRoutes)) {
+                    final visible = _safeVisibleBounds();
+                    if (visible != null) {
+                      if (_showTerritories &&
+                          _territorySnapshot != null &&
+                          (_cachedTerritoryBounds == null ||
+                              !_boundsContains(
+                                _cachedTerritoryBounds!,
+                                visible,
+                              ))) {
+                        boundsEscaped = true;
+                      } else if (_showHeatmap &&
+                          (_cachedHeatmapBounds == null ||
+                              !_boundsContains(
+                                _cachedHeatmapBounds!,
+                                visible,
+                              ))) {
+                        boundsEscaped = true;
+                      } else if (_showRoutes &&
+                          (_cachedRouteBounds == null ||
+                              !_boundsContains(_cachedRouteBounds!, visible))) {
+                        boundsEscaped = true;
+                      }
                     }
                   }
-                }
 
-                if (followChanged ||
-                    compassFlipped ||
-                    territoryTierChanged ||
-                    heatmapZoomChanged ||
-                    routeZoomChanged ||
-                    boundsEscaped) {
-                  setState(() {
-                    if (followChanged) _followLocation = false;
-                    _showCompassReset = nextCompass;
-                  });
-                }
-              },
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-              ),
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: _baseTileUrl,
-                userAgentPackageName: MapConfig.userAgentPackageName,
-                maxZoom: 19,
-                minZoom: 2,
-                tileDisplay: const TileDisplay.instantaneous(),
-                tileBuilder:
-                    (_isDarkMap && _baseStyle != _MapBaseStyle.satellite)
-                    ? MapTilePresets.darkTileBuilder
-                    : null,
-              ),
-              if (_showHikingOverlay)
-                TileLayer(
-                  urlTemplate: MapConfig.hikingOverlayUrl,
-                  userAgentPackageName: MapConfig.userAgentPackageName,
-                  maxZoom: 18,
-                  tileDisplay: const TileDisplay.instantaneous(),
+                  if (followChanged ||
+                      compassFlipped ||
+                      territoryTierChanged ||
+                      heatmapZoomChanged ||
+                      routeZoomChanged ||
+                      boundsEscaped) {
+                    setState(() {
+                      if (followChanged) _followLocation = false;
+                      _showCompassReset = nextCompass;
+                    });
+                  }
+                },
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
-              if (_showCyclingOverlay)
+              ),
+              children: [
                 TileLayer(
-                  urlTemplate: MapConfig.cyclingOverlayUrl,
+                  urlTemplate: _baseTileUrl,
                   userAgentPackageName: MapConfig.userAgentPackageName,
-                  maxZoom: 18,
+                  maxZoom: 19,
+                  minZoom: 2,
                   tileDisplay: const TileDisplay.instantaneous(),
+                  tileBuilder:
+                      (_isDarkMap && _baseStyle != _MapBaseStyle.satellite)
+                      ? MapTilePresets.darkTileBuilder
+                      : null,
                 ),
-              if (territoryPolygons.isNotEmpty)
-                PolygonLayer(polygons: territoryPolygons),
-              if (heatmapPolylines.isNotEmpty)
-                PolylineLayer(polylines: heatmapPolylines),
-              if (routePolylines.isNotEmpty)
-                PolylineLayer(polylines: routePolylines),
-              if (territoryMarkers.isNotEmpty)
-                MarkerLayer(markers: territoryMarkers),
-              if (_currentPosition != null)
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: ll.LatLng(
-                        _currentPosition!.latitude,
-                        _currentPosition!.longitude,
-                      ),
-                      width: 22,
-                      height: 22,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppTheme.trackOrange,
-                          border: Border.all(color: Colors.white, width: 3),
+                if (_showHikingOverlay)
+                  TileLayer(
+                    urlTemplate: MapConfig.hikingOverlayUrl,
+                    userAgentPackageName: MapConfig.userAgentPackageName,
+                    maxZoom: 18,
+                    tileDisplay: const TileDisplay.instantaneous(),
+                  ),
+                if (_showCyclingOverlay)
+                  TileLayer(
+                    urlTemplate: MapConfig.cyclingOverlayUrl,
+                    userAgentPackageName: MapConfig.userAgentPackageName,
+                    maxZoom: 18,
+                    tileDisplay: const TileDisplay.instantaneous(),
+                  ),
+                if (territoryPolygons.isNotEmpty)
+                  PolygonLayer(polygons: territoryPolygons),
+                if (heatmapPolylines.isNotEmpty)
+                  PolylineLayer(polylines: heatmapPolylines),
+                if (routePolylines.isNotEmpty)
+                  PolylineLayer(polylines: routePolylines),
+                if (territoryMarkers.isNotEmpty)
+                  MarkerLayer(markers: territoryMarkers),
+                if (_currentPosition != null)
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: ll.LatLng(
+                          _currentPosition!.latitude,
+                          _currentPosition!.longitude,
+                        ),
+                        width: 22,
+                        height: 22,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.trackOrange,
+                            border: Border.all(color: Colors.white, width: 3),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-            ],
+                    ],
+                  ),
+              ],
+            ),
           ),
 
           // 2. Top Search Bar + Place Autocomplete
@@ -1676,14 +1684,14 @@ class _MapScreenState extends State<MapScreen> {
                 const SizedBox(height: 8),
                 _buildRailButton(
                   icon: Icons.layers_outlined,
-                  tooltip: 'Vrstvy mapy',
+                  tooltip: 'Map layers'.tr(context),
                   onTap: () => _showLayersSheet(context),
                 ),
                 if (_showCompassReset) ...[
                   const SizedBox(height: 8),
                   _buildRailButton(
                     icon: Icons.explore_rounded,
-                    tooltip: 'Srovnat na sever',
+                    tooltip: 'Align north'.tr(context),
                     onTap: _resetNorth,
                     iconColor: AppTheme.trackOrange,
                   ),

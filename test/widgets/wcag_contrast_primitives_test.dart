@@ -1,5 +1,6 @@
 import 'package:athletics_app/theme/app_theme.dart';
 import 'package:athletics_app/widgets/cyra/cyra_badge.dart';
+import 'package:athletics_app/widgets/cyra/cyra_card.dart';
 import 'package:athletics_app/widgets/cyra/cyra_input.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +114,91 @@ void main() {
       expect(
         AppTheme.contrastRatio(focusedColor, Colors.white),
         greaterThanOrEqualTo(4.5),
+      );
+    },
+  );
+
+  testWidgets(
+    'Batch 606: solid #007AFF badge, subtle border, interactive CyraCard, and AppTheme defaults meet WCAG contrast',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getTheme(),
+          home: Scaffold(
+            backgroundColor: Colors.white,
+            body: Column(
+              children: [
+                const CyraBadge(
+                  label: 'New',
+                  accent: Color(0xFF007AFF),
+                  variant: CyraBadgeVariant.solid,
+                ),
+                const CyraBadge(
+                  label: 'Soft',
+                  accent: Color(0xFF34C759),
+                  variant: CyraBadgeVariant.subtle,
+                ),
+                CyraCard(onTap: () {}, child: const Text('Tap card')),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final newText = tester.widget<Text>(find.text('NEW'));
+      final solidBadgeContainer = tester.widget<Container>(
+        find
+            .ancestor(of: find.text('NEW'), matching: find.byType(Container))
+            .first,
+      );
+      final solidBg = (solidBadgeContainer.decoration! as BoxDecoration).color!;
+      expect(
+        AppTheme.contrastRatio(newText.style!.color!, solidBg),
+        greaterThanOrEqualTo(4.5),
+      );
+
+      final subtleContainer = tester.widget<Container>(
+        find
+            .ancestor(of: find.text('SOFT'), matching: find.byType(Container))
+            .first,
+      );
+      final subtleBorder =
+          ((subtleContainer.decoration! as BoxDecoration).border! as Border)
+              .top
+              .color;
+      expect(
+        AppTheme.contrastRatio(subtleBorder, Colors.white),
+        greaterThanOrEqualTo(3.0),
+      );
+
+      final cardContainer = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.text('Tap card'),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final cardBorder =
+          ((cardContainer.decoration! as BoxDecoration).border! as Border)
+              .top
+              .color;
+      expect(
+        AppTheme.contrastRatio(cardBorder, Colors.white),
+        greaterThanOrEqualTo(3.0),
+      );
+
+      final theme = AppTheme.getTheme();
+      expect(
+        AppTheme.contrastRatio(Colors.white, theme.chipTheme.selectedColor!),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        AppTheme.contrastRatio(
+          theme.sliderTheme.inactiveTrackColor!,
+          Colors.white,
+        ),
+        greaterThanOrEqualTo(3.0),
       );
     },
   );

@@ -39,8 +39,8 @@ class CyraSwitch extends StatelessWidget {
               HapticService.selection();
               onChanged!(newValue);
             },
-      activeTrackColor: activeColor ?? const Color(0xFF34C759),
-      inactiveTrackColor: trackColor ?? CupertinoColors.systemFill,
+      activeTrackColor: activeColor ?? const Color(0xFF1D7A32),
+      inactiveTrackColor: trackColor ?? const Color(0xFF8E8E93),
       focusColor: AppTheme.focusRingColor,
     );
     if (semanticLabel == null) return control;

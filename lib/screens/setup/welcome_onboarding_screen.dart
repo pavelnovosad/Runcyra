@@ -893,7 +893,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                           TextButton(
                             onPressed: () => Navigator.pop(dlgCtx, true),
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFFFF453A),
+                              foregroundColor: const Color(0xFFB91C1C),
                             ),
                             child: const Text('Odhlásit'),
                           ),

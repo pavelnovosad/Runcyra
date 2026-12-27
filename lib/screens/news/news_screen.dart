@@ -1340,6 +1340,7 @@ class _NewsScreenState extends State<NewsScreen> {
             ),
           ),
           PopupMenuButton<String>(
+            tooltip: 'Sort news'.tr(context),
             onSelected: (value) => _applyFilterChange(() => _sortMode = value),
             icon: Icon(Icons.tune_rounded, color: Color(0xFF1D4ED8)),
             itemBuilder: (context) => [

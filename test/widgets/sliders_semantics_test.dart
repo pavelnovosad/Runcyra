@@ -21,7 +21,7 @@ void main() {
           if (!pat.hasMatch(lines[i])) continue;
           if (lines[i].contains('const AccessibleAdaptiveSlider(')) continue;
           total++;
-          final prevStart = (i - 8).clamp(0, lines.length);
+          final prevStart = (i - 22).clamp(0, lines.length);
           final prev = lines.sublist(prevStart, i + 1).join('\n');
           final end = (i + 40).clamp(0, lines.length);
           final block = lines.sublist(i, end).join('\n');

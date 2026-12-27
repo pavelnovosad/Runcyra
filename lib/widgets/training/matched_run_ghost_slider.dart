@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/matched_route_cluster.dart';
 import '../../services/haptic_service.dart';
 import '../../services/map/map_config.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/route_fingerprint_matcher.dart';
 import '../common/single_pointer_zoom_controls.dart';
+import '../../widgets/common/accessible_map_scope.dart';
 
 /// Interactive Ghost Duel Map & Scrubber Slider comparing Today's Run with Athlete's Best Historical Run.
 ///
@@ -233,105 +235,111 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
               child: Stack(
                 children: [
                   RepaintBoundary(
-                    child: FlutterMap(
+                    child: AccessibleMapScope(
+                      label: 'Ghost duel comparison map'.tr(context),
                       mapController: _mapController,
-                      options: MapOptions(
-                        initialCenter: initialCp.todayPosition,
-                        initialZoom: 15.0,
-                        onMapReady: () => _isMapReady = true,
-                        interactionOptions: const InteractionOptions(
-                          flags:
-                              InteractiveFlag.pinchZoom | InteractiveFlag.drag,
+                      child: FlutterMap(
+                        mapController: _mapController,
+                        options: MapOptions(
+                          initialCenter: initialCp.todayPosition,
+                          initialZoom: 15.0,
+                          onMapReady: () => _isMapReady = true,
+                          interactionOptions: const InteractionOptions(
+                            flags:
+                                InteractiveFlag.pinchZoom |
+                                InteractiveFlag.drag,
+                          ),
                         ),
+                        children: [
+                          TileLayer(
+                            urlTemplate: MapConfig.mapyTileUrl('outdoor'),
+                            userAgentPackageName:
+                                MapConfig.userAgentPackageName,
+                          ),
+                          // Route path
+                          PolylineLayer(
+                            polylines: [
+                              Polyline(
+                                points: widget.cluster.basePolyline,
+                                color: const Color(
+                                  0xFF007AFF,
+                                ).withValues(alpha: 0.65),
+                                strokeWidth: 4.5,
+                              ),
+                            ],
+                          ),
+                          // Marker Layer: Today (Blue) & Ghost (Purple)
+                          ValueListenableBuilder<int>(
+                            valueListenable: _checkpointIndexNotifier,
+                            builder: (context, idx, _) {
+                              final cp = _checkpointAt(idx);
+                              return MarkerLayer(
+                                markers: [
+                                  // Ghost PR Marker
+                                  Marker(
+                                    point: cp.ghostPosition,
+                                    width: 28,
+                                    height: 28,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFAF52DE),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(
+                                              0xFFAF52DE,
+                                            ).withValues(alpha: 0.5),
+                                            blurRadius: 8,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Center(
+                                        child: Text(
+                                          '👻',
+                                          style: TextStyle(fontSize: 13),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  // Today Runner Marker
+                                  Marker(
+                                    point: cp.todayPosition,
+                                    width: 30,
+                                    height: 30,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF007AFF),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2.5,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(
+                                              0xFF007AFF,
+                                            ).withValues(alpha: 0.6),
+                                            blurRadius: 10,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(
+                                        Icons.directions_run_rounded,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
                       ),
-                      children: [
-                        TileLayer(
-                          urlTemplate: MapConfig.mapyTileUrl('outdoor'),
-                          userAgentPackageName: MapConfig.userAgentPackageName,
-                        ),
-                        // Route path
-                        PolylineLayer(
-                          polylines: [
-                            Polyline(
-                              points: widget.cluster.basePolyline,
-                              color: const Color(
-                                0xFF007AFF,
-                              ).withValues(alpha: 0.65),
-                              strokeWidth: 4.5,
-                            ),
-                          ],
-                        ),
-                        // Marker Layer: Today (Blue) & Ghost (Purple)
-                        ValueListenableBuilder<int>(
-                          valueListenable: _checkpointIndexNotifier,
-                          builder: (context, idx, _) {
-                            final cp = _checkpointAt(idx);
-                            return MarkerLayer(
-                              markers: [
-                                // Ghost PR Marker
-                                Marker(
-                                  point: cp.ghostPosition,
-                                  width: 28,
-                                  height: 28,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFAF52DE),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 2,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(
-                                            0xFFAF52DE,
-                                          ).withValues(alpha: 0.5),
-                                          blurRadius: 8,
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Center(
-                                      child: Text(
-                                        '👻',
-                                        style: TextStyle(fontSize: 13),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                // Today Runner Marker
-                                Marker(
-                                  point: cp.todayPosition,
-                                  width: 30,
-                                  height: 30,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF007AFF),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: 2.5,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(
-                                            0xFF007AFF,
-                                          ).withValues(alpha: 0.6),
-                                          blurRadius: 10,
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Icon(
-                                      Icons.directions_run_rounded,
-                                      color: Colors.white,
-                                      size: 16,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
                     ),
                   ),
                   // Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)

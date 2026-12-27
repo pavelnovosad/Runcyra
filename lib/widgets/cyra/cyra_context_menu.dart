@@ -262,69 +262,14 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                                         return Column(
                                           mainAxisSize: MainAxisSize.min,
                                           children: <Widget>[
-                                            Semantics(
-                                              button: true,
-                                              label: action.label,
-                                              child: InkWell(
-                                                focusColor: const Color(
-                                                  0xFF0055CC,
-                                                ).withValues(alpha: 0.80),
-                                                onTap: () {
-                                                  HapticService.selection();
-                                                  Navigator.of(context).pop();
-                                                  action.onTap();
-                                                },
-                                                child: Container(
-                                                  constraints:
-                                                      const BoxConstraints(
-                                                        minHeight: 48.0,
-                                                      ),
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 16.0,
-                                                        vertical: 10.0,
-                                                      ),
-                                                  alignment: Alignment.center,
-                                                  child: Row(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .spaceBetween,
-                                                    children: <Widget>[
-                                                      Expanded(
-                                                        child: Text(
-                                                          action.label,
-                                                          maxLines:
-                                                              MediaQuery.textScalerOf(
-                                                                    context,
-                                                                  ).scale(1) >
-                                                                  1.3
-                                                              ? 2
-                                                              : 1,
-                                                          style: TextStyle(
-                                                            fontSize: 16.0,
-                                                            fontWeight:
-                                                                FontWeight.w400,
-                                                            color: itemColor,
-                                                            letterSpacing: -0.2,
-                                                          ),
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                        ),
-                                                      ),
-                                                      if (action.trailing !=
-                                                          null)
-                                                        action.trailing!
-                                                      else if (action.icon !=
-                                                          null)
-                                                        Icon(
-                                                          action.icon,
-                                                          size: 20.0,
-                                                          color: itemColor,
-                                                        ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
+                                            _CyraContextMenuActionRow(
+                                              action: action,
+                                              itemColor: itemColor,
+                                              onActivate: () {
+                                                HapticService.selection();
+                                                Navigator.of(context).pop();
+                                                action.onTap();
+                                              },
                                             ),
                                             if (index < actions.length - 1)
                                               Container(
@@ -348,6 +293,79 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                   ),
                 );
               },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CyraContextMenuActionRow extends StatefulWidget {
+  const _CyraContextMenuActionRow({
+    required this.action,
+    required this.itemColor,
+    required this.onActivate,
+  });
+
+  final CyraContextMenuAction action;
+  final Color itemColor;
+  final VoidCallback onActivate;
+
+  @override
+  State<_CyraContextMenuActionRow> createState() =>
+      _CyraContextMenuActionRowState();
+}
+
+class _CyraContextMenuActionRowState extends State<_CyraContextMenuActionRow> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = _focused ? Colors.white : widget.itemColor;
+    final bg = _focused ? const Color(0xFF0055CC) : Colors.transparent;
+
+    return Semantics(
+      button: true,
+      label: widget.action.label,
+      child: Material(
+        color: bg,
+        child: InkWell(
+          onFocusChange: (focused) {
+            if (_focused != focused) setState(() => _focused = focused);
+          },
+          focusColor: const Color(0xFF0055CC),
+          onTap: widget.onActivate,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 10.0,
+            ),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    widget.action.label,
+                    maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                        ? 2
+                        : 1,
+                    style: TextStyle(
+                      fontSize: 16.0,
+                      fontWeight: FontWeight.w400,
+                      color: fg,
+                      letterSpacing: -0.2,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (widget.action.trailing != null)
+                  widget.action.trailing!
+                else if (widget.action.icon != null)
+                  Icon(widget.action.icon, size: 20.0, color: fg),
+              ],
             ),
           ),
         ),

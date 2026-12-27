@@ -850,7 +850,7 @@ class _GlucoseCommandCenterScreenState
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFFF453A),
+              foregroundColor: const Color(0xFFB91C1C),
             ),
             child: Text('Disconnect'.tr(dialogContext)),
           ),
