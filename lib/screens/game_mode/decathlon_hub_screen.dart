@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/effects/effects.dart';
 import '../../localization/app_strings.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Interactive World Athletics Combined Events Scorecard & Simulator Screen.
@@ -106,9 +107,11 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
           ? '${currentMark ~/ 60}:${(currentMark % 60).toStringAsFixed(2).padLeft(5, '0')}'
           : currentMark.toStringAsFixed(2),
     );
+    final focusNode = FocusNode();
 
     double previewMark = currentMark;
     int previewPts = discipline.calculatePoints(previewMark);
+    String? errorText;
 
     showDialog(
       context: context,
@@ -116,23 +119,24 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) {
             void updatePreview(String val) {
-              double? parsed;
-              final clean = val.trim();
-              if (discipline.isTime && clean.contains(':')) {
-                final parts = clean.split(':');
-                if (parts.length == 2) {
-                  final mins = double.tryParse(parts[0]) ?? 0.0;
-                  final secs = double.tryParse(parts[1]) ?? 0.0;
-                  parsed = (mins * 60.0) + secs;
-                }
-              } else {
-                parsed = double.tryParse(clean);
-              }
-
-              if (parsed != null && parsed > 0) {
+              final parsed = NumericFormValidators.parseDecathlonMark(
+                val,
+                isTime: discipline.isTime,
+              );
+              if (parsed != null) {
                 setDialogState(() {
-                  previewMark = parsed!;
+                  errorText = null;
+                  previewMark = parsed;
                   previewPts = discipline.calculatePoints(previewMark);
+                });
+              } else {
+                setDialogState(() {
+                  errorText = NumericFormValidators.decathlonMark(
+                    val,
+                    isTime: discipline.isTime,
+                    unit: discipline.unit,
+                    context: dialogContext,
+                  );
                 });
               }
             }
@@ -198,6 +202,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: textController,
+                    focusNode: focusNode,
                     autofocus: true,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
@@ -215,6 +220,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                       hintText: discipline.isTime
                           ? 'e.g. 10.45 or 4:18.20'.tr()
                           : 'e.g. 7.85'.tr(),
+                      errorText: errorText,
                       hintStyle: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 14,
@@ -300,9 +306,28 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     ),
                   ),
                   onPressed: () {
+                    final err = NumericFormValidators.decathlonMark(
+                      textController.text,
+                      isTime: discipline.isTime,
+                      unit: discipline.unit,
+                      context: dialogContext,
+                    );
+                    if (err != null) {
+                      setDialogState(() => errorText = err);
+                      NumericFormValidators.reportError(
+                        dialogContext,
+                        err,
+                        focusNode: focusNode,
+                      );
+                      return;
+                    }
+                    final validMark = NumericFormValidators.parseDecathlonMark(
+                      textController.text,
+                      isTime: discipline.isTime,
+                    )!;
                     HapticService.medium();
                     setState(() {
-                      _currentMarks[discipline.code] = previewMark;
+                      _currentMarks[discipline.code] = validMark;
                     });
                     Navigator.of(ctx).pop();
                   },

@@ -241,6 +241,7 @@ class BleHeartRateManager(
     private val gattCallback = object : BluetoothGattCallback() {
         @SuppressLint("MissingPermission")
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+            if (gatt != bluetoothGatt) return
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 val deviceName = try {
                     gatt.device?.name
@@ -260,6 +261,7 @@ class BleHeartRateManager(
 
         @SuppressLint("MissingPermission")
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+            if (gatt != bluetoothGatt) return
             if (status != BluetoothGatt.GATT_SUCCESS) return
             val service = gatt.getService(HR_SERVICE_UUID) ?: return
             val hrChar = service.getCharacteristic(HR_MEASUREMENT_UUID) ?: return
@@ -283,6 +285,7 @@ class BleHeartRateManager(
             gatt: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,
         ) {
+            if (gatt != bluetoothGatt) return
             if (characteristic.uuid != HR_MEASUREMENT_UUID) return
             val bytes = characteristic.value ?: return
             emitHeartRateSample(gatt, bytes)
@@ -293,6 +296,7 @@ class BleHeartRateManager(
             characteristic: BluetoothGattCharacteristic,
             value: ByteArray,
         ) {
+            if (gatt != bluetoothGatt) return
             if (characteristic.uuid != HR_MEASUREMENT_UUID) return
             emitHeartRateSample(gatt, value)
         }
@@ -300,6 +304,7 @@ class BleHeartRateManager(
 
     @SuppressLint("MissingPermission")
     private fun emitHeartRateSample(gatt: BluetoothGatt, bytes: ByteArray) {
+        if (gatt != bluetoothGatt) return
         val measurement = parseHeartRateMeasurement(bytes) ?: return
 
         val deviceName = try {

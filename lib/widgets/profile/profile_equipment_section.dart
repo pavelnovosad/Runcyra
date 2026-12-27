@@ -8,6 +8,7 @@ import '../../localization/app_strings.dart';
 import '../../models/equipment_intelligence_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
 import '../cyra/cyra_disclosure_toggle.dart';
 import '../cyra/cyra_focusable_tap.dart';
@@ -2040,7 +2041,15 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
       text: itemToEdit?.notes ?? '',
     );
     final nameFocus = FocusNode();
+    final initialKmFocus = FocusNode();
+    final maxKmFocus = FocusNode();
+    final weightFocus = FocusNode();
+    final dropFocus = FocusNode();
     String? nameError;
+    String? initialKmError;
+    String? maxKmError;
+    String? weightError;
+    String? dropError;
 
     bool isCarbon = itemToEdit?.isCarbonPlated ?? false;
     String selectedRole = itemToEdit?.shoeRole ?? 'daily';
@@ -2469,6 +2478,14 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   _buildFormLabel('POČÁTEČNÍ STAV (KM)'),
                                   TextField(
                                     controller: initialKmController,
+                                    focusNode: initialKmFocus,
+                                    onChanged: (_) {
+                                      if (initialKmError != null) {
+                                        setModalState(
+                                          () => initialKmError = null,
+                                        );
+                                      }
+                                    },
                                     keyboardType:
                                         const TextInputType.numberWithOptions(
                                           decimal: true,
@@ -2478,6 +2495,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                     ),
                                     decoration: InputDecoration(
                                       labelText: 'Počáteční stav (km)',
+                                      errorText: initialKmError,
                                       hintText: '0.0',
                                       hintStyle: const TextStyle(
                                         color: Color(0xFF8E8E93),
@@ -2517,12 +2535,22 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   _buildFormLabel('CÍLOVÝ LIMIT (KM)'),
                                   TextField(
                                     controller: maxKmController,
-                                    keyboardType: TextInputType.number,
+                                    focusNode: maxKmFocus,
+                                    onChanged: (_) {
+                                      if (maxKmError != null) {
+                                        setModalState(() => maxKmError = null);
+                                      }
+                                    },
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
                                     style: const TextStyle(
                                       color: Color(0xFF1C1C1E),
                                     ),
                                     decoration: InputDecoration(
                                       labelText: 'Cílový limit (km)',
+                                      errorText: maxKmError,
                                       hintText: '700',
                                       hintStyle: const TextStyle(
                                         color: Color(0xFF8E8E93),
@@ -2569,12 +2597,24 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                     _buildFormLabel('HMOTNOST (VOLITELNÉ)'),
                                     TextField(
                                       controller: weightController,
-                                      keyboardType: TextInputType.number,
+                                      focusNode: weightFocus,
+                                      onChanged: (_) {
+                                        if (weightError != null) {
+                                          setModalState(
+                                            () => weightError = null,
+                                          );
+                                        }
+                                      },
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
                                       style: const TextStyle(
                                         color: Color(0xFF1C1C1E),
                                       ),
                                       decoration: InputDecoration(
                                         labelText: 'Hmotnost (volitelné)',
+                                        errorText: weightError,
                                         hintText: 'např. 210',
                                         hintStyle: const TextStyle(
                                           color: Color(0xFF8E8E93),
@@ -2618,12 +2658,22 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                     _buildFormLabel('DROP PATA-ŠPIČKA'),
                                     TextField(
                                       controller: dropController,
-                                      keyboardType: TextInputType.number,
+                                      focusNode: dropFocus,
+                                      onChanged: (_) {
+                                        if (dropError != null) {
+                                          setModalState(() => dropError = null);
+                                        }
+                                      },
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
                                       style: const TextStyle(
                                         color: Color(0xFF1C1C1E),
                                       ),
                                       decoration: InputDecoration(
                                         labelText: 'Drop pata-špička',
+                                        errorText: dropError,
                                         hintText: 'např. 8',
                                         hintStyle: const TextStyle(
                                           color: Color(0xFF8E8E93),
@@ -2772,25 +2822,94 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 }
                               }
 
+                              final errInitial =
+                                  NumericFormValidators.nonNegativeDecimal(
+                                    initialKmController.text,
+                                    fieldLabel: 'Počáteční stav (km)',
+                                    unit: 'km',
+                                    context: sheetContext,
+                                  );
+                              final errMax =
+                                  NumericFormValidators.positiveDecimal(
+                                    maxKmController.text,
+                                    fieldLabel: 'Cílový limit (km)',
+                                    unit: 'km',
+                                    context: sheetContext,
+                                  );
+                              final errWeight =
+                                  selectedCategory != EquipmentCategory.bike
+                                  ? NumericFormValidators.optionalPositiveDecimal(
+                                      weightController.text,
+                                      fieldLabel: 'Hmotnost (volitelné)',
+                                      unit: 'g',
+                                      context: sheetContext,
+                                    )
+                                  : null;
+                              final errDrop =
+                                  selectedCategory != EquipmentCategory.bike
+                                  ? NumericFormValidators.optionalNonNegativeDecimal(
+                                      dropController.text,
+                                      fieldLabel: 'Drop pata-špička',
+                                      unit: 'mm',
+                                      context: sheetContext,
+                                    )
+                                  : null;
+                              if (errInitial != null ||
+                                  errMax != null ||
+                                  errWeight != null ||
+                                  errDrop != null) {
+                                setModalState(() {
+                                  initialKmError = errInitial;
+                                  maxKmError = errMax;
+                                  weightError = errWeight;
+                                  dropError = errDrop;
+                                });
+                                if (errInitial != null) {
+                                  NumericFormValidators.reportError(
+                                    sheetContext,
+                                    errInitial,
+                                    focusNode: initialKmFocus,
+                                  );
+                                } else if (errMax != null) {
+                                  NumericFormValidators.reportError(
+                                    sheetContext,
+                                    errMax,
+                                    focusNode: maxKmFocus,
+                                  );
+                                } else if (errWeight != null) {
+                                  NumericFormValidators.reportError(
+                                    sheetContext,
+                                    errWeight,
+                                    focusNode: weightFocus,
+                                  );
+                                } else if (errDrop != null) {
+                                  NumericFormValidators.reportError(
+                                    sheetContext,
+                                    errDrop,
+                                    focusNode: dropFocus,
+                                  );
+                                }
+                                return;
+                              }
+
                               final initialKm =
-                                  double.tryParse(
-                                    initialKmController.text.replaceAll(
-                                      ',',
-                                      '.',
-                                    ),
-                                  ) ??
-                                  0.0;
-                              final maxKm =
-                                  double.tryParse(
-                                    maxKmController.text.replaceAll(',', '.'),
-                                  ) ??
-                                  700.0;
-                              final weight = double.tryParse(
-                                weightController.text.replaceAll(',', '.'),
-                              );
-                              final drop = double.tryParse(
-                                dropController.text.replaceAll(',', '.'),
-                              );
+                                  NumericFormValidators.parseDecimal(
+                                    initialKmController.text,
+                                  )!;
+                              final maxKm = NumericFormValidators.parseDecimal(
+                                maxKmController.text,
+                              )!;
+                              final weight =
+                                  weightController.text.trim().isEmpty
+                                  ? null
+                                  : NumericFormValidators.parseDecimal(
+                                      weightController.text,
+                                    );
+                              final drop = dropController.text.trim().isEmpty
+                                  ? null
+                                  : NumericFormValidators.parseDecimal(
+                                      dropController.text,
+                                    );
 
                               final defaultForType = setAsDefault
                                   ? (selectedCategory == EquipmentCategory.bike
@@ -2999,140 +3118,175 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
   void _showQuickAddDistanceSheet(EquipmentItem item) {
     final stats = _getUsageSummary(item);
     final distanceController = TextEditingController();
+    final distanceFocus = FocusNode();
+    String? distanceError;
 
     showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF2F2F7),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(
-              color: Colors.black.withValues(alpha: 0.06),
-              width: 0.8,
-            ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.add_road_rounded, color: Color(0xFF007AFF)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      headingLevel: 2,
-                      child: Text(
-                        'Přidat kilometry do: ${item.name}',
-                        style: const TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F2F7),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              border: Border.all(
+                color: Colors.black.withValues(alpha: 0.06),
+                width: 0.8,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.add_road_rounded,
+                      color: Color(0xFF007AFF),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        headingLevel: 2,
+                        child: Text(
+                          'Přidat kilometry do: ${item.name}',
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Aktuální stav: ${UnitPreferencesService.instance.formatDistance(stats.displayDistanceKm, decimals: 1)}',
-                style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 13),
-              ),
-              const SizedBox(height: 18),
-
-              // Quick Preset Chips
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [5.0, 10.0, 15.0, 21.1, 42.2].map((km) {
-                  return ActionChip(
-                    label: Text(
-                      '+ ${UnitPreferencesService.instance.formatDistance(km, decimals: km == km.roundToDouble() ? 0 : 1)}',
-                    ),
-                    backgroundColor: Colors.white,
-                    side: BorderSide(
-                      color: const Color(0xFF007AFF).withValues(alpha: 0.25),
-                    ),
-                    labelStyle: const TextStyle(
-                      color: Color(0xFF007AFF),
-                      fontWeight: FontWeight.w700,
-                    ),
-                    onPressed: () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await _profileService.addDistanceToEquipment(item.id, km);
-                      if (!sheetContext.mounted) return;
-                      Navigator.pop(sheetContext);
-                      widget.onReloadProfile();
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Přidáno +${UnitPreferencesService.instance.formatDistance(km, decimals: 0)} do ${item.name}.',
-                          ),
-                          backgroundColor: const Color(0xFF248A3D),
-                        ),
-                      );
-                    },
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 16),
-
-              // Custom Input
-              TextField(
-                controller: distanceController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+                  ],
                 ),
-                style: const TextStyle(color: Color(0xFF1C1C1E)),
-                decoration: InputDecoration(
-                  labelText: 'Vlastní počet km',
-                  hintText: 'Nebo zadejte vlastní počet km',
-                  hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
-                  suffixText: 'km',
-                  suffixStyle: const TextStyle(color: Color(0xFF6C6C70)),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: Colors.black.withValues(alpha: 0.10),
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: Colors.black.withValues(alpha: 0.10),
-                    ),
+                const SizedBox(height: 8),
+                Text(
+                  'Aktuální stav: ${UnitPreferencesService.instance.formatDistance(stats.displayDistanceKm, decimals: 1)}',
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 13,
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('Zrušit'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
+                // Quick Preset Chips
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [5.0, 10.0, 15.0, 21.1, 42.2].map((km) {
+                    return ActionChip(
+                      label: Text(
+                        '+ ${UnitPreferencesService.instance.formatDistance(km, decimals: km == km.roundToDouble() ? 0 : 1)}',
+                      ),
+                      backgroundColor: Colors.white,
+                      side: BorderSide(
+                        color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+                      ),
+                      labelStyle: const TextStyle(
+                        color: Color(0xFF007AFF),
+                        fontWeight: FontWeight.w700,
+                      ),
                       onPressed: () async {
-                        final addKm = double.tryParse(
-                          distanceController.text.replaceAll(',', '.'),
+                        final messenger = ScaffoldMessenger.of(context);
+                        await _profileService.addDistanceToEquipment(
+                          item.id,
+                          km,
                         );
-                        if (addKm != null && addKm > 0) {
+                        if (!sheetContext.mounted) return;
+                        Navigator.pop(sheetContext);
+                        widget.onReloadProfile();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Přidáno +${UnitPreferencesService.instance.formatDistance(km, decimals: 0)} do ${item.name}.',
+                            ),
+                            backgroundColor: const Color(0xFF248A3D),
+                          ),
+                        );
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+
+                // Custom Input
+                TextField(
+                  controller: distanceController,
+                  focusNode: distanceFocus,
+                  onChanged: (_) {
+                    if (distanceError != null) {
+                      setSheetState(() => distanceError = null);
+                    }
+                  },
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  style: const TextStyle(color: Color(0xFF1C1C1E)),
+                  decoration: InputDecoration(
+                    labelText: 'Vlastní počet km',
+                    errorText: distanceError,
+                    hintText: 'Nebo zadejte vlastní počet km',
+                    hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                    suffixText: 'km',
+                    suffixStyle: const TextStyle(color: Color(0xFF6C6C70)),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: Colors.black.withValues(alpha: 0.10),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: Colors.black.withValues(alpha: 0.10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        child: const Text('Zrušit'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () async {
+                          final err = NumericFormValidators.positiveDecimal(
+                            distanceController.text,
+                            fieldLabel: 'Vlastní počet km',
+                            unit: 'km',
+                            context: sheetContext,
+                          );
+                          if (err != null) {
+                            setSheetState(() => distanceError = err);
+                            NumericFormValidators.reportError(
+                              sheetContext,
+                              err,
+                              focusNode: distanceFocus,
+                            );
+                            return;
+                          }
+                          final addKm = NumericFormValidators.parseDecimal(
+                            distanceController.text,
+                          )!;
                           await _profileService.addDistanceToEquipment(
                             item.id,
                             addKm,
@@ -3140,17 +3294,17 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                           if (!sheetContext.mounted) return;
                           Navigator.pop(sheetContext);
                           widget.onReloadProfile();
-                        }
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                        ),
+                        child: const Text('Přičíst km'),
                       ),
-                      child: const Text('Přičíst km'),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

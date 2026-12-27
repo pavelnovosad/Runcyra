@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
@@ -405,52 +406,59 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: _borderColor, width: 0.5),
       ),
-      child: Row(
-        children: options.map((days) {
-          final isSelected = _visibleDays == days;
-          return Expanded(
-            child: CyraFocusableTap(
-              selected: isSelected,
-              inMutuallyExclusiveGroup: true,
-              onTap: () {
-                if (!isSelected) {
-                  HapticFeedback.lightImpact();
-                  setState(() => _visibleDays = days);
-                }
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFFFFFFFF)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: isSelected
-                      ? const <BoxShadow>[
-                          BoxShadow(
-                            color: Color(0x12000000),
-                            blurRadius: 4,
-                            offset: Offset(0, 1),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  '{n} day|{n} days|{n} days'.trPlural(days),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isSelected ? _textPrimary : _textSecondary,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: compact ? 11 : 12,
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: options.map((days) {
+            final isSelected = _visibleDays == days;
+            return Expanded(
+              child: CyraFocusableTap(
+                selected: isSelected,
+                inMutuallyExclusiveGroup: true,
+                onTap: () {
+                  if (!isSelected) {
+                    HapticFeedback.lightImpact();
+                    setState(() => _visibleDays = days);
+                  }
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? const Color(0xFFFFFFFF)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: isSelected
+                        ? const <BoxShadow>[
+                            BoxShadow(
+                              color: Color(0x12000000),
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Text(
+                    '{n} day|{n} days|{n} days'.trPlural(days),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: isSelected ? _textPrimary : _textSecondary,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      fontSize: compact ? 11 : 12,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }

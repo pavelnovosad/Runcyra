@@ -1511,9 +1511,9 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                   ),
                                   const SizedBox(height: 10),
                                   Semantics(
+                                    container: true,
                                     button: true,
                                     enabled: _canCheckout,
-                                    excludeSemantics: true,
                                     onTap: _canCheckout
                                         ? _handlePurchase
                                         : null,
@@ -1528,6 +1528,8 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                   context,
                                                 )),
                                     child: CyraFocusableTap(
+                                      exposeDisabledSemantics: true,
+                                      excludeSemantics: true,
                                       onTap: _canCheckout
                                           ? _handlePurchase
                                           : null,

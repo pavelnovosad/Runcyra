@@ -23,6 +23,7 @@ import '../../widgets/common/single_pointer_zoom_controls.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/common/accessible_map_scope.dart';
 import '../../widgets/common/map_directional_pan_overlay.dart';
@@ -93,6 +94,7 @@ class _AddEditTrainingSessionScreenState
 
   bool _isLoading = false;
   bool _wasImperial = false;
+  bool _advancedMetricsExpanded = false;
   List<EquipmentItem> _equipmentList = [];
   EquipmentIntelligenceSnapshot? _equipmentSnapshot;
   WeatherData? _weatherData;
@@ -299,6 +301,44 @@ class _AddEditTrainingSessionScreenState
     _formKey.currentState?.save();
 
     if (!_formKey.currentState!.validate()) {
+      final hasMetricsError =
+          NumericFormValidators.optionalBoundedInt(
+                _avgHeartRateController.text,
+                fieldLabel: 'Average Heart Rate (bpm)'.tr(),
+                min: 30,
+                max: 240,
+                unit: 'bpm',
+                context: context,
+              ) !=
+              null ||
+          NumericFormValidators.optionalBoundedInt(
+                _maxHeartRateController.text,
+                fieldLabel: 'Max Heart Rate (bpm)'.tr(),
+                min: 30,
+                max: 250,
+                unit: 'bpm',
+                context: context,
+              ) !=
+              null ||
+          NumericFormValidators.optionalPositiveDecimal(
+                _avgPaceController.text,
+                fieldLabel: UnitPreferencesService.instance.isImperial
+                    ? 'Average Pace (min/mi)'.tr()
+                    : 'Average Pace (min/km)'.tr(),
+                context: context,
+              ) !=
+              null ||
+          NumericFormValidators.optionalNonNegativeDecimal(
+                _elevationController.text,
+                fieldLabel: UnitPreferencesService.instance.isImperial
+                    ? 'Elevation Gain (ft)'.tr()
+                    : 'Elevation Gain (m)'.tr(),
+                context: context,
+              ) !=
+              null;
+      if (hasMetricsError && !_advancedMetricsExpanded) {
+        setState(() => _advancedMetricsExpanded = true);
+      }
       return;
     }
 
@@ -316,11 +356,11 @@ class _AddEditTrainingSessionScreenState
     final trainingTagText = _trainingTagController.text.trim();
 
     final units = UnitPreferencesService.instance;
-    final parsedDistance = double.tryParse(distanceText);
-    final parsedAvgHr = double.tryParse(avgHrText);
-    final parsedMaxHr = double.tryParse(maxHrText);
-    final parsedAvgPace = double.tryParse(avgPaceText);
-    final parsedElev = double.tryParse(elevText);
+    final parsedDistance = NumericFormValidators.parseDecimal(distanceText);
+    final parsedAvgHr = NumericFormValidators.parseDecimal(avgHrText);
+    final parsedMaxHr = NumericFormValidators.parseDecimal(maxHrText);
+    final parsedAvgPace = NumericFormValidators.parseDecimal(avgPaceText);
+    final parsedElev = NumericFormValidators.parseDecimal(elevText);
 
     final finalDistance = parsedDistance != null
         ? units.distanceToKm(parsedDistance)
@@ -2138,6 +2178,12 @@ class _AddEditTrainingSessionScreenState
                         context,
                       ).copyWith(dividerColor: Colors.transparent),
                       child: ExpansionTile(
+                        key: ValueKey(
+                          'advanced_metrics_$_advancedMetricsExpanded',
+                        ),
+                        initiallyExpanded: _advancedMetricsExpanded,
+                        onExpansionChanged: (expanded) =>
+                            _advancedMetricsExpanded = expanded,
                         title: Text(
                           'Advanced Metrics'.tr(),
                           style: const TextStyle(
@@ -2160,6 +2206,16 @@ class _AddEditTrainingSessionScreenState
                               children: [
                                 TextFormField(
                                   controller: _avgHeartRateController,
+                                  validator: (v) =>
+                                      NumericFormValidators.optionalBoundedInt(
+                                        v,
+                                        fieldLabel: 'Average Heart Rate (bpm)'
+                                            .tr(),
+                                        min: 30,
+                                        max: 240,
+                                        unit: 'bpm',
+                                        context: context,
+                                      ),
                                   style: const TextStyle(
                                     color: AppTheme.shellText,
                                     fontFeatures: [
@@ -2175,6 +2231,32 @@ class _AddEditTrainingSessionScreenState
                                 const SizedBox(height: 10),
                                 TextFormField(
                                   controller: _maxHeartRateController,
+                                  validator: (v) {
+                                    final err =
+                                        NumericFormValidators.optionalBoundedInt(
+                                          v,
+                                          fieldLabel: 'Max Heart Rate (bpm)'
+                                              .tr(),
+                                          min: 30,
+                                          max: 250,
+                                          unit: 'bpm',
+                                          context: context,
+                                        );
+                                    if (err != null) return err;
+                                    final maxHr =
+                                        NumericFormValidators.parseInt(v);
+                                    final avgHr =
+                                        NumericFormValidators.parseInt(
+                                          _avgHeartRateController.text,
+                                        );
+                                    if (maxHr != null &&
+                                        avgHr != null &&
+                                        maxHr < avgHr) {
+                                      return 'Max heart rate must be greater than or equal to average heart rate.'
+                                          .tr(context);
+                                    }
+                                    return null;
+                                  },
                                   style: const TextStyle(
                                     color: AppTheme.shellText,
                                     fontFeatures: [
@@ -2190,6 +2272,17 @@ class _AddEditTrainingSessionScreenState
                                 const SizedBox(height: 10),
                                 TextFormField(
                                   controller: _avgPaceController,
+                                  validator: (v) =>
+                                      NumericFormValidators.optionalPositiveDecimal(
+                                        v,
+                                        fieldLabel:
+                                            UnitPreferencesService
+                                                .instance
+                                                .isImperial
+                                            ? 'Average Pace (min/mi)'.tr()
+                                            : 'Average Pace (min/km)'.tr(),
+                                        context: context,
+                                      ),
                                   style: const TextStyle(
                                     color: AppTheme.shellText,
                                     fontFeatures: [
@@ -2213,6 +2306,17 @@ class _AddEditTrainingSessionScreenState
                                 const SizedBox(height: 10),
                                 TextFormField(
                                   controller: _elevationController,
+                                  validator: (v) =>
+                                      NumericFormValidators.optionalNonNegativeDecimal(
+                                        v,
+                                        fieldLabel:
+                                            UnitPreferencesService
+                                                .instance
+                                                .isImperial
+                                            ? 'Elevation Gain (ft)'.tr()
+                                            : 'Elevation Gain (m)'.tr(),
+                                        context: context,
+                                      ),
                                   style: const TextStyle(
                                     color: AppTheme.shellText,
                                     fontFeatures: [

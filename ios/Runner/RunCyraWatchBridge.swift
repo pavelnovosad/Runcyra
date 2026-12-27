@@ -673,7 +673,9 @@ final class RunCyraBleHeartRateBridge: NSObject {
     wantScanOnPowerOn = false
     scanTimeoutWorkItem?.cancel()
     centralManager?.stopScan()
+    finishPendingScan(connected: false, deviceName: nil)
     if let peripheral = connectedPeripheral {
+      peripheral.delegate = nil
       centralManager?.cancelPeripheralConnection(peripheral)
     }
     connectedPeripheral = nil
@@ -742,7 +744,7 @@ extension RunCyraBleHeartRateBridge: CBCentralManagerDelegate, CBPeripheralDeleg
   }
 
   func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-    guard error == nil, let services = peripheral.services else { return }
+    guard peripheral === connectedPeripheral, error == nil, let services = peripheral.services else { return }
     for service in services where service.uuid == hrServiceUUID {
       peripheral.discoverCharacteristics([hrMeasurementUUID], for: service)
     }
@@ -753,7 +755,7 @@ extension RunCyraBleHeartRateBridge: CBCentralManagerDelegate, CBPeripheralDeleg
     didDiscoverCharacteristicsFor service: CBService,
     error: Error?
   ) {
-    guard error == nil, let chars = service.characteristics else { return }
+    guard peripheral === connectedPeripheral, error == nil, let chars = service.characteristics else { return }
     for char in chars where char.uuid == hrMeasurementUUID {
       peripheral.setNotifyValue(true, for: char)
     }
@@ -800,6 +802,7 @@ extension RunCyraBleHeartRateBridge: CBCentralManagerDelegate, CBPeripheralDeleg
     error: Error?
   ) {
     guard
+      peripheral === connectedPeripheral,
       error == nil,
       characteristic.uuid == hrMeasurementUUID,
       let data = characteristic.value,

@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_map/flutter_map.dart';
 import '../../localization/app_strings.dart';
 import 'package:geolocator/geolocator.dart';
@@ -549,66 +550,71 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                   const SizedBox(height: 16),
 
                   // Preset Category Chips (Domov, Práce, Škola)
-                  Row(
-                    children: PrivacyZoneType.values.map((type) {
-                      final isSelected = _selectedType == type;
-                      return Expanded(
-                        child: CyraFocusableTap(
-                          selected: isSelected,
-                          inMutuallyExclusiveGroup: true,
-                          onTap: () {
-                            HapticService.selection();
-                            setState(() {
-                              _selectedType = type;
-                              _nameController.text = type.label;
-                            });
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.14)
-                                  : Colors.white.withValues(alpha: 0.04),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
+                  Semantics(
+                    role: SemanticsRole.radioGroup,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Row(
+                      children: PrivacyZoneType.values.map((type) {
+                        final isSelected = _selectedType == type;
+                        return Expanded(
+                          child: CyraFocusableTap(
+                            selected: isSelected,
+                            inMutuallyExclusiveGroup: true,
+                            onTap: () {
+                              HapticService.selection();
+                              setState(() {
+                                _selectedType = type;
+                                _nameController.text = type.label;
+                              });
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
                                 color: isSelected
-                                    ? const Color(0xFF30D158)
-                                    : Colors.white.withValues(alpha: 0.06),
-                                width: isSelected ? 1.5 : 1,
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  type.icon,
-                                  size: 18,
+                                    ? Colors.white.withValues(alpha: 0.14)
+                                    : Colors.white.withValues(alpha: 0.04),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
                                   color: isSelected
                                       ? const Color(0xFF30D158)
-                                      : Colors.white.withValues(alpha: 0.5),
+                                      : Colors.white.withValues(alpha: 0.06),
+                                  width: isSelected ? 1.5 : 1,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  type.label,
-                                  style: TextStyle(
-                                    fontFamily: 'SF Pro Text',
-                                    fontSize: 12,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    type.icon,
+                                    size: 18,
                                     color: isSelected
-                                        ? Colors.white
-                                        : Colors.white.withValues(alpha: 0.6),
+                                        ? const Color(0xFF30D158)
+                                        : Colors.white.withValues(alpha: 0.5),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    type.label,
+                                    style: TextStyle(
+                                      fontFamily: 'SF Pro Text',
+                                      fontSize: 12,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : Colors.white.withValues(alpha: 0.6),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }).toList(),
+                        );
+                      }).toList(),
+                    ),
                   ),
                   const SizedBox(height: 18),
 

@@ -275,16 +275,17 @@ class _ShopItemCardState extends State<ShopItemCard> {
     final reduced = AppMotion.reduced(context);
 
     return Semantics(
+      container: true,
       button: false,
       selected: widget.selected,
       checked: widget.selected,
       inMutuallyExclusiveGroup: true,
       label: _semanticsLabel(),
-      // Bez vyloučení potomků by čtečka přečetla nejdřív souvislý popis
-      // a pak ještě jednou všechny útržky textu z karty.
-      excludeSemantics: true,
       onTap: widget.onTap,
       child: CyraFocusableTap(
+        // Bez vyloučení potomků by čtečka přečetla nejdřív souvislý popis
+        // a pak ještě jednou všechny útržky textu z karty.
+        excludeSemantics: true,
         onTap: widget.onTap,
         onTapDown: (_) => setState(() => _pressed = true),
         onTapUp: (_) => setState(() => _pressed = false),

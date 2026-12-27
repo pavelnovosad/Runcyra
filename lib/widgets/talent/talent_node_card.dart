@@ -68,17 +68,19 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
         (_pressed ? 0.94 : 1.0);
 
     return Semantics(
+      container: true,
       button: true,
       selected: widget.selected,
       enabled: widget.state != TalentNodeState.locked,
       label: _semanticLabel(),
-      excludeSemantics: true,
       onTap: widget.onTap,
       child: Opacity(
         opacity: Curves.easeOut.transform(e),
         child: Transform.scale(
           scale: scale,
           child: CyraFocusableTap(
+            exposeDisabledSemantics: true,
+            excludeSemantics: true,
             behavior: HitTestBehavior.opaque,
             onTapDown: (_) => setState(() => _pressed = true),
             onTapCancel: () => setState(() => _pressed = false),

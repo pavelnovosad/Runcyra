@@ -26,14 +26,16 @@ void main() {
 
     for (final entry in checks.entries) {
       final text = File(entry.key).readAsStringSync();
+      // Batch 689 (b46c6566): outer Semantics uses container: true + onTap:,
+      // while excludeSemantics lives inside CyraFocusableTap so focus survives.
       final matches = RegExp(
-        r'Semantics\([\s\S]{0,400}?excludeSemantics:\s*true[\s\S]{0,300}?onTap:',
+        r'Semantics\([\s\S]{0,400}?container:\s*true[\s\S]{0,300}?onTap:',
       ).allMatches(text);
       expect(
         matches.length,
         greaterThanOrEqualTo(entry.value),
         reason:
-            '${entry.key} missing explicit onTap on excludeSemantics wrapper',
+            '${entry.key} missing explicit onTap on container: true wrapper',
       );
     }
 

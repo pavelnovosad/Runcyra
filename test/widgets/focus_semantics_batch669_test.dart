@@ -67,4 +67,51 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'outer Semantics(container: true) over CyraFocusableTap(excludeSemantics: true) preserves focus and hides child text',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Semantics(
+                container: true,
+                button: true,
+                label: 'Wrapped Card',
+                onTap: () {},
+                child: CyraFocusableTap(
+                  excludeSemantics: true,
+                  onTap: () {},
+                  child: const Text('Hidden decorative text'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.bySemanticsLabel('Hidden decorative text'), findsNothing);
+        final root = tester.getSemantics(find.byType(CyraFocusableTap));
+        var foundFocusable = false;
+        void walk(SemanticsNode node) {
+          final data = node.getSemanticsData();
+          if (data.flagsCollection.isFocused != Tristate.none &&
+              data.hasAction(SemanticsAction.focus)) {
+            foundFocusable = true;
+          }
+          node.visitChildren((child) {
+            walk(child);
+            return true;
+          });
+        }
+
+        walk(root);
+        expect(foundFocusable, isTrue);
+      } finally {
+        handle.dispose();
+      }
+    },
+  );
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../localization/app_strings.dart';
 import '../../models/social/feed_models.dart';
 import '../../services/haptic_service.dart';
@@ -116,73 +117,84 @@ class _FeedScreenState extends State<FeedScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
         children: [
-          ...List.generate(filters.length, (i) {
-            final isSelected = _selectedFilter == i;
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(right: i < filters.length - 1 ? 8 : 0),
-                child: CyraFocusableTap(
-                  selected: isSelected,
-                  inMutuallyExclusiveGroup: true,
-                  onTap: () {
-                    if (isSelected) return;
-                    HapticService.selection();
-                    setState(() => _selectedFilter = i);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? _feedAccent.withValues(alpha: 0.16)
-                          : AppTheme.shellSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? _feedAccent.withValues(alpha: 0.45)
-                            : AppTheme.shellBorder,
+          Expanded(
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: List.generate(filters.length, (i) {
+                  final isSelected = _selectedFilter == i;
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: i < filters.length - 1 ? 8 : 0,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          filters[i].label,
-                          style: TextStyle(
-                            color: isSelected
-                                ? _feedAccent
-                                : AppTheme.shellText,
-                            fontSize: 12,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
+                      child: CyraFocusableTap(
+                        selected: isSelected,
+                        inMutuallyExclusiveGroup: true,
+                        onTap: () {
+                          if (isSelected) return;
+                          HapticService.selection();
+                          setState(() => _selectedFilter = i);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
                           ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '${filters[i].count}',
-                          style: TextStyle(
+                          decoration: BoxDecoration(
                             color: isSelected
-                                ? _feedAccent
-                                : AppTheme.shellMuted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
+                                ? _feedAccent.withValues(alpha: 0.16)
+                                : AppTheme.shellSurface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected
+                                  ? _feedAccent.withValues(alpha: 0.45)
+                                  : AppTheme.shellBorder,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                filters[i].label,
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? _feedAccent
+                                      : AppTheme.shellText,
+                                  fontSize: 12,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                '${filters[i].count}',
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? _feedAccent
+                                      : AppTheme.shellMuted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                }),
               ),
-            );
-          }),
+            ),
+          ),
           if (widget.hideAppBar) ...[
             const SizedBox(width: 8),
             CyraRefreshButton(onRefresh: _handleRefresh, visualSize: 34),

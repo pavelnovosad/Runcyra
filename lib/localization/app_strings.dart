@@ -1779,6 +1779,22 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'Tréninková zátěž je vysoká (>75%). Riziko zranění je zvýšené. Zvaž regenerační trénink.',
       'Traveling to start': 'Přesun na start',
+      'Enter a number greater than 0 for {field}{unit}.':
+          'Zadejte číslo větší než 0 pro {field}{unit}.',
+      'Enter a value between 0 and {max} for {field}{unit}.':
+          'Zadejte hodnotu mezi 0 a {max} pro {field}{unit}.',
+      'Enter 0 or a positive number for {field}{unit}.':
+          'Zadejte 0 nebo kladné číslo pro {field}{unit}.',
+      'Enter a whole number between {min} and {max} for {field}{unit}.':
+          'Zadejte celé číslo mezi {min} a {max} pro {field}{unit}.',
+      'Enter pace as mm:ss between 1:00 and 10:00.':
+          'Zadejte tempo ve formátu mm:ss mezi 1:00 a 10:00.',
+      'Enter a valid time greater than 0 (e.g. 10.45 or 4:18.20) in {unit}.':
+          'Zadejte platný čas větší než 0 (např. 10.45 nebo 4:18.20) v {unit}.',
+      'Enter a valid number greater than 0 (e.g. 7.85) in {unit}.':
+          'Zadejte platné číslo větší než 0 (např. 7.85) v {unit}.',
+      'Max heart rate must be greater than or equal to average heart rate.':
+          'Maximální tep musí být větší nebo roven průměrnému tepu.',
       'Race result': 'Výsledek závodu',
       'Career update': 'Novinka v kariéře',
       'Exporting bio-aura': 'Exportuji bio-auru',
@@ -8875,6 +8891,22 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'Trainingsbelastung ist hoch (>75%). Verletzungsrisiko erhöht. Erwäge eine Recovery-Einheit.',
       'Traveling to start': 'Unterwegs zum Start',
+      'Enter a number greater than 0 for {field}{unit}.':
+          'Geben Sie eine Zahl größer als 0 für {field}{unit} ein.',
+      'Enter a value between 0 and {max} for {field}{unit}.':
+          'Geben Sie einen Wert zwischen 0 und {max} für {field}{unit} ein.',
+      'Enter 0 or a positive number for {field}{unit}.':
+          'Geben Sie 0 oder eine positive Zahl für {field}{unit} ein.',
+      'Enter a whole number between {min} and {max} for {field}{unit}.':
+          'Geben Sie eine ganze Zahl zwischen {min} und {max} für {field}{unit} ein.',
+      'Enter pace as mm:ss between 1:00 and 10:00.':
+          'Geben Sie das Tempo als mm:ss zwischen 1:00 und 10:00 ein.',
+      'Enter a valid time greater than 0 (e.g. 10.45 or 4:18.20) in {unit}.':
+          'Geben Sie eine gültige Zeit größer als 0 (z. B. 10.45 oder 4:18.20) in {unit} ein.',
+      'Enter a valid number greater than 0 (e.g. 7.85) in {unit}.':
+          'Geben Sie eine gültige Zahl größer als 0 (z. B. 7.85) in {unit} ein.',
+      'Max heart rate must be greater than or equal to average heart rate.':
+          'Die maximale Herzfrequenz muss größer oder gleich der durchschnittlichen sein.',
       'Race result': 'Rennergebnis',
       'Career update': 'Karriere-Update',
       'Exporting bio-aura': 'Bio-Aura wird exportiert',
@@ -16197,6 +16229,22 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'La carga de entrenamiento es alta (>75%). Riesgo de lesión elevado. Considera una sesión de recuperación.',
       'Traveling to start': 'En camino a la salida',
+      'Enter a number greater than 0 for {field}{unit}.':
+          'Introduce un número mayor que 0 para {field}{unit}.',
+      'Enter a value between 0 and {max} for {field}{unit}.':
+          'Introduce un valor entre 0 y {max} para {field}{unit}.',
+      'Enter 0 or a positive number for {field}{unit}.':
+          'Introduce 0 o un número positivo para {field}{unit}.',
+      'Enter a whole number between {min} and {max} for {field}{unit}.':
+          'Introduce un número entero entre {min} y {max} para {field}{unit}.',
+      'Enter pace as mm:ss between 1:00 and 10:00.':
+          'Introduce el ritmo como mm:ss entre 1:00 y 10:00.',
+      'Enter a valid time greater than 0 (e.g. 10.45 or 4:18.20) in {unit}.':
+          'Introduce un tiempo válido mayor que 0 (p. ej. 10.45 o 4:18.20) en {unit}.',
+      'Enter a valid number greater than 0 (e.g. 7.85) in {unit}.':
+          'Introduce un número válido mayor que 0 (p. ej. 7.85) en {unit}.',
+      'Max heart rate must be greater than or equal to average heart rate.':
+          'La frecuencia cardíaca máxima debe ser mayor o igual que la media.',
       'Race result': 'Resultado de la carrera',
       'Career update': 'Actualización de carrera',
       'Exporting bio-aura': 'Exportando bio-aura',

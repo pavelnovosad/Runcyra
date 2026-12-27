@@ -379,13 +379,14 @@ class _DealBannerState extends State<DealBanner> with WidgetsBindingObserver {
     final narrow = MediaQuery.sizeOf(context).width < 360;
 
     return Semantics(
+      container: true,
       button: true,
       label:
           'Nabídka dne: ${item.name}, '
           '${widget.owned ? 'už vlastníš' : 'cena ${widget.finalCost} mincí'}',
-      excludeSemantics: true,
       onTap: widget.onTap,
       child: CyraFocusableTap(
+        excludeSemantics: true,
         onTap: widget.onTap,
         child: Container(
           // Výška roste se systémovým písmem, jinak by text vytekl.

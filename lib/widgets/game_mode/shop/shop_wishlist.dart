@@ -83,13 +83,14 @@ class _WishlistRow extends StatelessWidget {
         children: [
           Expanded(
             child: Semantics(
+              container: true,
               button: true,
-              excludeSemantics: true,
               onTap: onTap,
               label: ready
                   ? '${item.name}, na nákup máš dost mincí'
                   : '${item.name}, chybí ${coinsWord(missing)} z ${coinsWord(price)}',
               child: CyraFocusableTap(
+                excludeSemantics: true,
                 onTap: onTap,
                 child: Row(
                   children: [

@@ -784,6 +784,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         Semantics(
+                                          container: true,
                                           button: true,
                                           enabled: canDecreaseWeight,
                                           label:
@@ -792,7 +793,6 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                   .isImperial
                                               ? 'Snížit váhu o 5 lb'
                                               : 'Snížit váhu o 2,5 kg',
-                                          excludeSemantics: true,
                                           onTap: canDecreaseWeight
                                               ? () => _updateSetWeight(
                                                   exIndex,
@@ -809,17 +809,21 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                     -2.5,
                                                   )
                                                 : null,
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(4),
-                                              child: Icon(
-                                                Icons.remove,
-                                                size: 16,
-                                                color: canDecreaseWeight
-                                                    ? AppTheme.cyanAccent
-                                                    : AppTheme.cyanAccent
-                                                          .withValues(
-                                                            alpha: 0.35,
-                                                          ),
+                                            child: ExcludeSemantics(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  4,
+                                                ),
+                                                child: Icon(
+                                                  Icons.remove,
+                                                  size: 16,
+                                                  color: canDecreaseWeight
+                                                      ? AppTheme.cyanAccent
+                                                      : AppTheme.cyanAccent
+                                                            .withValues(
+                                                              alpha: 0.35,
+                                                            ),
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -833,6 +837,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                           ),
                                         ),
                                         Semantics(
+                                          container: true,
                                           button: true,
                                           enabled: canIncreaseWeight,
                                           label:
@@ -841,7 +846,6 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                   .isImperial
                                               ? 'Zvýšit váhu o 5 lb'
                                               : 'Zvýšit váhu o 2,5 kg',
-                                          excludeSemantics: true,
                                           onTap: canIncreaseWeight
                                               ? () => _updateSetWeight(
                                                   exIndex,
@@ -858,17 +862,21 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                     2.5,
                                                   )
                                                 : null,
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(4),
-                                              child: Icon(
-                                                Icons.add,
-                                                size: 16,
-                                                color: canIncreaseWeight
-                                                    ? AppTheme.cyanAccent
-                                                    : AppTheme.cyanAccent
-                                                          .withValues(
-                                                            alpha: 0.35,
-                                                          ),
+                                            child: ExcludeSemantics(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  4,
+                                                ),
+                                                child: Icon(
+                                                  Icons.add,
+                                                  size: 16,
+                                                  color: canIncreaseWeight
+                                                      ? AppTheme.cyanAccent
+                                                      : AppTheme.cyanAccent
+                                                            .withValues(
+                                                              alpha: 0.35,
+                                                            ),
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -919,10 +927,10 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         Semantics(
+                                          container: true,
                                           button: true,
                                           enabled: canDecreaseReps,
                                           label: 'Snížit počet opakování',
-                                          excludeSemantics: true,
                                           onTap: canDecreaseReps
                                               ? () => _updateSetReps(
                                                   exIndex,
@@ -939,17 +947,21 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                     -1,
                                                   )
                                                 : null,
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(4),
-                                              child: Icon(
-                                                Icons.remove,
-                                                size: 16,
-                                                color: canDecreaseReps
-                                                    ? AppTheme.orangeAccent
-                                                    : AppTheme.orangeAccent
-                                                          .withValues(
-                                                            alpha: 0.35,
-                                                          ),
+                                            child: ExcludeSemantics(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  4,
+                                                ),
+                                                child: Icon(
+                                                  Icons.remove,
+                                                  size: 16,
+                                                  color: canDecreaseReps
+                                                      ? AppTheme.orangeAccent
+                                                      : AppTheme.orangeAccent
+                                                            .withValues(
+                                                              alpha: 0.35,
+                                                            ),
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -963,10 +975,10 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                           ),
                                         ),
                                         Semantics(
+                                          container: true,
                                           button: true,
                                           enabled: canIncreaseReps,
                                           label: 'Zvýšit počet opakování',
-                                          excludeSemantics: true,
                                           onTap: canIncreaseReps
                                               ? () => _updateSetReps(
                                                   exIndex,
@@ -983,17 +995,21 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                     1,
                                                   )
                                                 : null,
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(4),
-                                              child: Icon(
-                                                Icons.add,
-                                                size: 16,
-                                                color: canIncreaseReps
-                                                    ? AppTheme.orangeAccent
-                                                    : AppTheme.orangeAccent
-                                                          .withValues(
-                                                            alpha: 0.35,
-                                                          ),
+                                            child: ExcludeSemantics(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  4,
+                                                ),
+                                                child: Icon(
+                                                  Icons.add,
+                                                  size: 16,
+                                                  color: canIncreaseReps
+                                                      ? AppTheme.orangeAccent
+                                                      : AppTheme.orangeAccent
+                                                            .withValues(
+                                                              alpha: 0.35,
+                                                            ),
+                                                ),
                                               ),
                                             ),
                                           ),

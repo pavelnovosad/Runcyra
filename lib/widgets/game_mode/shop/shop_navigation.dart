@@ -36,12 +36,13 @@ class SectionRail extends StatelessWidget {
             final section = kShopSections[i];
             final active = i == activeIndex;
             return Semantics(
+              container: true,
               button: true,
               selected: active,
               label: section.label,
-              excludeSemantics: true,
               onTap: () => onSelect(i),
               child: CyraFocusableTap(
+                excludeSemantics: true,
                 onTap: () => onSelect(i),
                 child: AnimatedContainer(
                   duration: AppMotion.fast,
@@ -281,12 +282,13 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       selected: active,
       label: label,
-      excludeSemantics: true,
       onTap: onTap,
       child: CyraFocusableTap(
+        excludeSemantics: true,
         onTap: onTap,
         child: AnimatedContainer(
           duration: AppMotion.micro,

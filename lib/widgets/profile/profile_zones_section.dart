@@ -3,6 +3,7 @@ import '../cyra/accessible_draggable_sheet.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
@@ -13,6 +14,7 @@ import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/zone_calculation_service.dart';
 import '../../services/training/vo2max_estimation_service.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/zone_visualizer.dart';
 import '../../widgets/profile_vo2_trend_chart.dart';
@@ -770,53 +772,58 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             ],
           ),
           const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: Vo2TrendRange.values.map((range) {
-              final selected = range == selectedRange;
-              return Semantics(
-                button: false,
-                selected: selected,
-                checked: selected,
-                inMutuallyExclusiveGroup: true,
-                child: InkWell(
-                  onTap: () => _selectedVo2Range.value = range,
-                  borderRadius: BorderRadius.circular(10),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFF007AFF)
-                          : const Color(0xFFF2F2F7),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: Vo2TrendRange.values.map((range) {
+                final selected = range == selectedRange;
+                return Semantics(
+                  button: false,
+                  selected: selected,
+                  checked: selected,
+                  inMutuallyExclusiveGroup: true,
+                  child: InkWell(
+                    onTap: () => _selectedVo2Range.value = range,
+                    borderRadius: BorderRadius.circular(10),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
                         color: selected
                             ? const Color(0xFF007AFF)
-                            : Colors.black.withValues(alpha: 0.06),
-                        width: 0.8,
+                            : const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: selected
+                              ? const Color(0xFF007AFF)
+                              : Colors.black.withValues(alpha: 0.06),
+                          width: 0.8,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      range.label,
-                      style: TextStyle(
-                        color: selected
-                            ? Colors.white
-                            : const Color(0xFF6C6C70),
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        fontSize: 13,
+                      child: Text(
+                        range.label,
+                        style: TextStyle(
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF6C6C70),
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
           const SizedBox(height: 16),
           if (!summary.hasData)
@@ -1496,34 +1503,10 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           ),
           Expanded(
-            child: TextField(
-              controller: TextEditingController(text: _formatPace(paceSeconds)),
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              decoration: InputDecoration(
-                labelText: resolvedLabel,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-              onChanged: (value) {
-                final parts = value.split(':'.tr());
-                if (parts.length == 2) {
-                  final mins = int.tryParse(parts[0]);
-                  final secs = int.tryParse(parts[1]);
-                  if (mins != null && secs != null) {
-                    final totalSecs = mins * 60 + secs;
-                    if (totalSecs >= 60 && totalSecs <= 600) {
-                      onUpdate(totalSecs.toDouble());
-                    }
-                  }
-                }
-              },
+            child: _PaceZoneTextField(
+              formattedPace: _formatPace(paceSeconds),
+              label: resolvedLabel,
+              onValidPaceSeconds: (totalSecs) => onUpdate(totalSecs.toDouble()),
             ),
           ),
           IconButton(
@@ -1664,32 +1647,23 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                                 children: [
                                   SizedBox(
                                     width: 110,
-                                    child: TextField(
-                                      keyboardType: TextInputType.number,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
+                                    child: _PositiveIntZoneTextField(
+                                      value: ftp,
+                                      label: 'Critical Power (CP)'.tr(
+                                        sheetContext,
+                                      ),
+                                      suffixText: 'W',
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                            horizontal: 12,
+                                          ),
+                                      borderRadius: 8,
+                                      textStyle: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 18,
                                       ),
-                                      decoration: InputDecoration(
-                                        labelText: 'Critical Power (CP)'.tr(
-                                          sheetContext,
-                                        ),
-                                        suffixText: 'W',
-                                        isDense: true,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                              vertical: 8,
-                                              horizontal: 12,
-                                            ),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                        ),
-                                      ),
-                                      onChanged: (v) =>
-                                          ftp = int.tryParse(v) ?? ftp,
+                                      onValidValue: (val) => ftp = val,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -1849,19 +1823,10 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                   ),
                 ),
                 Expanded(
-                  child: TextField(
-                    controller: TextEditingController(text: '$value'),
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      labelText: resolvedLabel,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.all(8),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    onChanged: (v) => onUpdate(int.tryParse(v) ?? value),
+                  child: _PositiveIntZoneTextField(
+                    value: value,
+                    label: resolvedLabel,
+                    onValidValue: onUpdate,
                   ),
                 ),
                 IconButton(
@@ -2103,6 +2068,198 @@ class _EditHeartRateDialogState extends State<_EditHeartRateDialog> {
           child: Text('Save'.tr(context)),
         ),
       ],
+    );
+  }
+}
+
+class _PaceZoneTextField extends StatefulWidget {
+  const _PaceZoneTextField({
+    required this.formattedPace,
+    required this.label,
+    required this.onValidPaceSeconds,
+  });
+
+  final String formattedPace;
+  final String label;
+  final ValueChanged<int> onValidPaceSeconds;
+
+  @override
+  State<_PaceZoneTextField> createState() => _PaceZoneTextFieldState();
+}
+
+class _PaceZoneTextFieldState extends State<_PaceZoneTextField> {
+  late final TextEditingController _controller;
+  final FocusNode _focusNode = FocusNode();
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.formattedPace);
+  }
+
+  @override
+  void didUpdateWidget(covariant _PaceZoneTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.formattedPace != widget.formattedPace &&
+        !_focusNode.hasFocus) {
+      _controller.text = widget.formattedPace;
+      _errorText = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      keyboardType: TextInputType.datetime,
+      textAlign: TextAlign.center,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        errorText: _errorText,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      onChanged: (value) {
+        final err = NumericFormValidators.paceMmSs(value, context: context);
+        if (err != null) {
+          setState(() => _errorText = err);
+          return;
+        }
+        final secs = NumericFormValidators.parsePaceSeconds(value)!;
+        if (_errorText != null) setState(() => _errorText = null);
+        widget.onValidPaceSeconds(secs);
+      },
+      onEditingComplete: () {
+        final err = NumericFormValidators.paceMmSs(
+          _controller.text,
+          context: context,
+        );
+        if (err != null) {
+          setState(() => _errorText = err);
+          NumericFormValidators.reportError(
+            context,
+            err,
+            focusNode: _focusNode,
+          );
+        }
+      },
+    );
+  }
+}
+
+class _PositiveIntZoneTextField extends StatefulWidget {
+  const _PositiveIntZoneTextField({
+    required this.value,
+    required this.label,
+    required this.onValidValue,
+    this.suffixText,
+    this.contentPadding = const EdgeInsets.all(8),
+    this.borderRadius = 6,
+    this.textStyle,
+  });
+
+  final int value;
+  final String label;
+  final ValueChanged<int> onValidValue;
+  final String? suffixText;
+  final EdgeInsetsGeometry contentPadding;
+  final double borderRadius;
+  final TextStyle? textStyle;
+
+  @override
+  State<_PositiveIntZoneTextField> createState() =>
+      _PositiveIntZoneTextFieldState();
+}
+
+class _PositiveIntZoneTextFieldState extends State<_PositiveIntZoneTextField> {
+  late final TextEditingController _controller;
+  final FocusNode _focusNode = FocusNode();
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '${widget.value}');
+  }
+
+  @override
+  void didUpdateWidget(covariant _PositiveIntZoneTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && !_focusNode.hasFocus) {
+      _controller.text = '${widget.value}';
+      _errorText = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      keyboardType: TextInputType.number,
+      textAlign: TextAlign.center,
+      style: widget.textStyle,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        errorText: _errorText,
+        suffixText: widget.suffixText,
+        isDense: true,
+        contentPadding: widget.contentPadding,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+        ),
+      ),
+      onChanged: (v) {
+        final err = NumericFormValidators.boundedInt(
+          v,
+          fieldLabel: widget.label,
+          min: 1,
+          max: 2500,
+          unit: widget.suffixText,
+          context: context,
+        );
+        if (err != null) {
+          setState(() => _errorText = err);
+          return;
+        }
+        if (_errorText != null) setState(() => _errorText = null);
+        widget.onValidValue(NumericFormValidators.parseInt(v)!);
+      },
+      onEditingComplete: () {
+        final err = NumericFormValidators.boundedInt(
+          _controller.text,
+          fieldLabel: widget.label,
+          min: 1,
+          max: 2500,
+          unit: widget.suffixText,
+          context: context,
+        );
+        if (err != null) {
+          setState(() => _errorText = err);
+          NumericFormValidators.reportError(
+            context,
+            err,
+            focusNode: _focusNode,
+          );
+        }
+      },
     );
   }
 }

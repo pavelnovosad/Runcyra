@@ -66,6 +66,7 @@ class BleHeartRateService {
   final MethodChannel _channel;
   bool _handlerRegistered = false;
   int _resetEpoch = 0;
+  bool _sessionActive = false;
 
   final ValueNotifier<BleHrSensorState> state = ValueNotifier<BleHrSensorState>(
     const BleHrSensorState(),
@@ -75,6 +76,7 @@ class BleHeartRateService {
   /// scan completion so signed-out telemetry cannot leak across accounts.
   void clearCache() {
     _resetEpoch++;
+    _sessionActive = false;
     state.value = const BleHrSensorState(statusMessage: 'Disconnected');
   }
 
@@ -96,6 +98,7 @@ class BleHeartRateService {
 
   Future<void> _onMethodCall(MethodCall call) async {
     if (call.method == 'onHeartRateSample' && call.arguments is Map) {
+      if (!_sessionActive) return;
       final map = Map<Object?, Object?>.from(call.arguments as Map);
       final bpm = (map['bpm'] as num?)?.toInt();
       final rr = (map['rrMs'] as num?)?.toInt();
@@ -118,6 +121,7 @@ class BleHeartRateService {
   Future<bool> scanAndConnect() async {
     ensureListening();
     final epoch = _resetEpoch;
+    _sessionActive = true;
     state.value = state.value.copyWith(
       isScanning: true,
       statusMessage: 'Hledám BLE HR pás (Polar/Garmin)...',
@@ -140,6 +144,7 @@ class BleHeartRateService {
         );
         return true;
       }
+      _sessionActive = false;
       state.value = state.value.copyWith(
         isScanning: false,
         isConnected: false,
@@ -150,6 +155,7 @@ class BleHeartRateService {
       if (epoch != _resetEpoch) {
         return false;
       }
+      _sessionActive = false;
       state.value = state.value.copyWith(
         isScanning: false,
         isConnected: false,
@@ -160,6 +166,7 @@ class BleHeartRateService {
       if (epoch != _resetEpoch) {
         return false;
       }
+      _sessionActive = false;
       unawaited(
         CrashReportingService.instance.recordError(
           e,
@@ -176,8 +183,30 @@ class BleHeartRateService {
     }
   }
 
+  /// Clears in-memory state immediately and attempts a best-effort native
+  /// disconnect for account sign-out without blocking or throwing.
+  Future<void> resetForSignOut() async {
+    clearCache();
+    try {
+      await _channel.invokeMethod<void>('disconnect');
+    } on MissingPluginException {
+      // Safe no-op on platforms/tests without native BLE channel.
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'ble_hr_signout_disconnect_failed',
+        ),
+      );
+    } finally {
+      state.value = const BleHrSensorState(statusMessage: 'Disconnected');
+    }
+  }
+
   Future<void> disconnect() async {
     _resetEpoch++;
+    _sessionActive = false;
     try {
       await _channel.invokeMethod<void>('disconnect');
       state.value = const BleHrSensorState(statusMessage: 'Disconnected');

@@ -596,12 +596,14 @@ class _ShopButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onTap != null;
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: label,
-      excludeSemantics: true,
       onTap: onTap,
       child: CyraFocusableTap(
+        exposeDisabledSemantics: true,
+        excludeSemantics: true,
         onTap: onTap,
         child: Container(
           height: 50,

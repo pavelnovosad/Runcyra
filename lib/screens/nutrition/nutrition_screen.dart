@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/nutrition_models.dart';
@@ -13,6 +14,7 @@ import '../../services/training/training_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../services/nutrition/recommendation_service.dart';
 import '../../utils/calorie_calculator.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../services/aws/aws_backup_service.dart';
 import '../../services/xp_service.dart';
 import '../../services/haptic_service.dart';
@@ -1562,6 +1564,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
 
   void _showEditEntryDialog(FoodEntry entry) {
     double tempAmount = entry.amount;
+    String amountText = entry.amount.toStringAsFixed(0);
+    String? amountError;
+    final amountFocus = FocusNode();
     MealType tempMealType = entry.mealType;
     final accent = _isPerformanceMode
         ? AppTheme.blueAccent
@@ -1621,59 +1626,68 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: MealType.values.map((t) {
-                  final selected = tempMealType == t;
-                  return CyraFocusableTap(
-                    selected: selected,
-                    inMutuallyExclusiveGroup: true,
-                    onTap: () {
-                      if (selected) return;
-                      HapticService.selection();
-                      setDialogState(() => tempMealType = t);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? accent.withValues(alpha: 0.14)
-                            : AppTheme.shellBackground,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
+              Semantics(
+                role: SemanticsRole.radioGroup,
+                container: true,
+                explicitChildNodes: true,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: MealType.values.map((t) {
+                    final selected = tempMealType == t;
+                    return CyraFocusableTap(
+                      selected: selected,
+                      inMutuallyExclusiveGroup: true,
+                      onTap: () {
+                        if (selected) return;
+                        HapticService.selection();
+                        setDialogState(() => tempMealType = t);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
                           color: selected
-                              ? accent
-                              : Colors.black.withValues(alpha: 0.08),
-                          width: selected ? 1.2 : 0.8,
+                              ? accent.withValues(alpha: 0.14)
+                              : AppTheme.shellBackground,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: selected
+                                ? accent
+                                : Colors.black.withValues(alpha: 0.08),
+                            width: selected ? 1.2 : 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          t.displayName.tr(),
+                          style: TextStyle(
+                            color: selected ? accent : AppTheme.shellText,
+                            fontSize: 12.5,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
                         ),
                       ),
-                      child: Text(
-                        t.displayName.tr(),
-                        style: TextStyle(
-                          color: selected ? accent : AppTheme.shellText,
-                          fontSize: 12.5,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
               ),
               const SizedBox(height: 14),
               TextFormField(
-                initialValue: entry.amount.toStringAsFixed(0),
-                keyboardType: TextInputType.number,
+                initialValue: amountText,
+                focusNode: amountFocus,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 style: const TextStyle(color: AppTheme.shellText, fontSize: 15),
                 decoration: InputDecoration(
                   labelText:
                       '${'Quantity'.tr(context)} (${entry.food.servingUnit})',
+                  errorText: amountError,
                   labelStyle: const TextStyle(color: AppTheme.shellMuted),
                   suffixText: entry.food.servingUnit,
                   suffixStyle: const TextStyle(color: AppTheme.shellMuted),
@@ -1697,7 +1711,19 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   ),
                 ),
                 onChanged: (v) => setDialogState(() {
-                  tempAmount = double.tryParse(v) ?? entry.amount;
+                  amountText = v;
+                  final parsed = NumericFormValidators.parseDecimal(v);
+                  if (parsed != null && parsed > 0) {
+                    tempAmount = parsed;
+                    amountError = null;
+                  } else {
+                    amountError = NumericFormValidators.positiveDecimal(
+                      v,
+                      fieldLabel: 'Quantity'.tr(context),
+                      unit: entry.food.servingUnit,
+                      context: context,
+                    );
+                  }
                 }),
               ),
               const SizedBox(height: 14),
@@ -1745,12 +1771,30 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   ),
                 ),
                 onPressed: () async {
+                  final err = NumericFormValidators.positiveDecimal(
+                    amountText,
+                    fieldLabel: 'Quantity'.tr(context),
+                    unit: entry.food.servingUnit,
+                    context: context,
+                  );
+                  if (err != null) {
+                    setDialogState(() => amountError = err);
+                    NumericFormValidators.reportError(
+                      context,
+                      err,
+                      focusNode: amountFocus,
+                    );
+                    return;
+                  }
+                  final validAmount = NumericFormValidators.parseDecimal(
+                    amountText,
+                  )!;
                   HapticService.success();
                   final navigator = Navigator.of(context);
                   final updated = FoodEntry(
                     id: entry.id,
                     food: entry.food,
-                    amount: tempAmount,
+                    amount: validAmount,
                     timestamp: entry.timestamp,
                     mealType: tempMealType,
                   );

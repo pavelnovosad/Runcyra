@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import '../../localization/app_locale_controller.dart';
 import 'package:collection/collection.dart';
@@ -16,6 +17,7 @@ import '../../services/training/training_service.dart';
 import '../../services/training/volume_goal_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
+import '../../utils/numeric_form_validators.dart';
 import '../../widgets/map/mini_route_silhouette.dart';
 import '../../services/training/activity_import_service.dart';
 import '../../services/strava/strava_auth_service.dart';
@@ -841,53 +843,58 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: TrainingSportFilter.values
-                      .map((filter) {
-                        final selected = filter == _sportFilter;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: CyraFocusableTap(
-                            selected: selected,
-                            inMutuallyExclusiveGroup: true,
-                            onTap: () {
-                              HapticService.selection();
-                              setState(() => _sportFilter = filter);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? const Color(0xFFFF5E3A)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
+                child: Semantics(
+                  role: SemanticsRole.radioGroup,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    children: TrainingSportFilter.values
+                        .map((filter) {
+                          final selected = filter == _sportFilter;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: CyraFocusableTap(
+                              selected: selected,
+                              inMutuallyExclusiveGroup: true,
+                              onTap: () {
+                                HapticService.selection();
+                                setState(() => _sportFilter = filter);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
                                   color: selected
                                       ? const Color(0xFFFF5E3A)
-                                      : Colors.black.withValues(alpha: 0.07),
-                                  width: 0.8,
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: selected
+                                        ? const Color(0xFFFF5E3A)
+                                        : Colors.black.withValues(alpha: 0.07),
+                                    width: 0.8,
+                                  ),
                                 ),
-                              ),
-                              child: Text(
-                                filter.label,
-                                style: TextStyle(
-                                  color: selected
-                                      ? Colors.white
-                                      : const Color(0xFF3C3C43),
-                                  fontSize: 12,
-                                  fontWeight: selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
+                                child: Text(
+                                  filter.label,
+                                  style: TextStyle(
+                                    color: selected
+                                        ? Colors.white
+                                        : const Color(0xFF3C3C43),
+                                    fontSize: 12,
+                                    fontWeight: selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      })
-                      .toList(growable: false),
+                          );
+                        })
+                        .toList(growable: false),
+                  ),
                 ),
               ),
             ),
@@ -1029,13 +1036,18 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
           width: 0.6,
         ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildEmbeddedSegmentItem('day', 'Day'.tr()),
-          _buildEmbeddedSegmentItem('week', 'Week'.tr()),
-          _buildEmbeddedSegmentItem('month', 'Month'.tr()),
-        ],
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildEmbeddedSegmentItem('day', 'Day'.tr()),
+            _buildEmbeddedSegmentItem('week', 'Week'.tr()),
+            _buildEmbeddedSegmentItem('month', 'Month'.tr()),
+          ],
+        ),
       ),
     );
   }
@@ -2861,6 +2873,8 @@ class _EditVolumeGoalSheet extends StatefulWidget {
 
 class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
   late final TextEditingController _controller;
+  final FocusNode _focusNode = FocusNode();
+  String? _errorText;
   bool _saving = false;
 
   List<double> get _presets => widget.isMonthly
@@ -2887,6 +2901,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
   @override
   void dispose() {
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -2994,7 +3009,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                     final display = UnitPreferencesService.instance
                         .distanceInPreferredUnit(km);
                     _controller.text = display.toStringAsFixed(0);
-                    setState(() {});
+                    setState(() => _errorText = null);
                   },
                 );
               }).toList(),
@@ -3002,9 +3017,13 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
             const SizedBox(height: 16),
             TextField(
               controller: _controller,
+              focusNode: _focusNode,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
+              onChanged: (_) {
+                if (_errorText != null) setState(() => _errorText = null);
+              },
               style: TextStyle(
                 color: primaryText,
                 fontSize: 18,
@@ -3014,12 +3033,20 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                 labelText: 'Target distance ({unit})'.trWith({
                   'unit': UnitPreferencesService.instance.distanceUnit,
                 }, context),
+                errorText: _errorText,
                 suffixText: UnitPreferencesService.instance.distanceUnit,
                 filled: true,
                 fillColor: chipBg,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide.none,
+                ),
+                errorBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(
+                    color: Color(0xFFB91C1C),
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
@@ -3080,20 +3107,33 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                     onPressed: _saving
                         ? null
                         : () {
-                            final parsed = double.tryParse(
-                              _controller.text.trim().replaceAll(',', '.'),
+                            final unit =
+                                UnitPreferencesService.instance.distanceUnit;
+                            final fieldLabel = 'Target distance ({unit})'
+                                .trWith({'unit': unit}, context);
+                            final err = NumericFormValidators.positiveDecimal(
+                              _controller.text,
+                              fieldLabel: fieldLabel,
+                              unit: unit,
+                              context: context,
                             );
-                            if (parsed == null ||
-                                !parsed.isFinite ||
-                                parsed <= 0) {
-                              _submit(null);
-                            } else {
-                              _submit(
-                                UnitPreferencesService.instance.distanceToKm(
-                                  parsed,
-                                ),
+                            if (err != null) {
+                              setState(() => _errorText = err);
+                              NumericFormValidators.reportError(
+                                context,
+                                err,
+                                focusNode: _focusNode,
                               );
+                              return;
                             }
+                            final parsed = NumericFormValidators.parseDecimal(
+                              _controller.text,
+                            )!;
+                            _submit(
+                              UnitPreferencesService.instance.distanceToKm(
+                                parsed,
+                              ),
+                            );
                           },
                     child: Text(
                       (_saving ? 'Saving...' : 'Save goal').tr(context),

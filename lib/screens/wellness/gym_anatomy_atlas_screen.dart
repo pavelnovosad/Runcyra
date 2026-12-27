@@ -5700,13 +5700,14 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Semantics(
+                  container: true,
                   button: true,
                   enabled: onDecrement != null,
                   label: 'Decrease {label}'.trWith({'label': title}),
-                  excludeSemantics: true,
                   onTap: onDecrement,
                   child: CyraFocusableTap(
                     exposeDisabledSemantics: true,
+                    excludeSemantics: true,
                     onTap: onDecrement,
                     child: Container(
                       padding: const EdgeInsets.all(5),
@@ -5728,13 +5729,14 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 ),
                 const SizedBox(width: 8),
                 Semantics(
+                  container: true,
                   button: true,
                   enabled: onIncrement != null,
                   label: 'Increase {label}'.trWith({'label': title}),
-                  excludeSemantics: true,
                   onTap: onIncrement,
                   child: CyraFocusableTap(
                     exposeDisabledSemantics: true,
+                    excludeSemantics: true,
                     onTap: onIncrement,
                     child: Container(
                       padding: const EdgeInsets.all(5),

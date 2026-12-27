@@ -40,14 +40,15 @@ class BundleCard extends StatelessWidget {
     };
 
     return Semantics(
+      container: true,
       button: true,
       label:
           'Komplet ${bundle.set.name}, chybí '
           '${piecesWord(bundle.missing.length)}, cena '
           '${bundle.bundlePrice} mincí místo ${bundle.fullPrice}',
-      excludeSemantics: true,
       onTap: onTap,
       child: CyraFocusableTap(
+        excludeSemantics: true,
         onTap: onTap,
         child: Container(
           height:
