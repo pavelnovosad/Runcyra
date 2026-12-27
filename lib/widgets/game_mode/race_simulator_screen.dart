@@ -3159,6 +3159,10 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                                   _updateCameraOrbit(const Offset(-24, 0)),
                               onRotateRight: () =>
                                   _updateCameraOrbit(const Offset(24, 0)),
+                              onTiltUp: () =>
+                                  _updateCameraOrbit(const Offset(0, -20)),
+                              onTiltDown: () =>
+                                  _updateCameraOrbit(const Offset(0, 20)),
                               onZoomIn: () => _updateCameraZoom(1.15),
                               onZoomOut: () => _updateCameraZoom(1 / 1.15),
                             ),

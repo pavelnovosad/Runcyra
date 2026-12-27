@@ -141,42 +141,34 @@ class _ZoomIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: label,
-      child: Semantics(
-        button: true,
-        label: label,
+      child: CyraFocusableTap(
+        semanticLabel: label,
         excludeSemantics: true,
+        borderRadius: BorderRadius.circular(minTargetSize / 2),
         onTap: () {
           HapticService.selection();
           onTap();
         },
-        child: CyraFocusableTap(
-          semanticLabel: label,
-          borderRadius: BorderRadius.circular(minTargetSize / 2),
-          onTap: () {
-            HapticService.selection();
-            onTap();
-          },
-          child: SizedBox(
-            width: minTargetSize,
-            height: minTargetSize,
-            child: Center(
-              child: Container(
-                width: visualSize,
-                height: visualSize,
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: borderColor),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x26000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Icon(icon, size: 18, color: iconColor),
+        child: SizedBox(
+          width: minTargetSize,
+          height: minTargetSize,
+          child: Center(
+            child: Container(
+              width: visualSize,
+              height: visualSize,
+              decoration: BoxDecoration(
+                color: bgColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderColor),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x26000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
+              child: Icon(icon, size: 18, color: iconColor),
             ),
           ),
         ),

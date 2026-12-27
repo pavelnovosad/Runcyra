@@ -695,6 +695,10 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
       children: [
         // Re-center / Follow Runner Toggle
         _GlassCircleButton(
+          label: (_followRunner ? 'Stop following runner' : 'Follow runner').tr(
+            context,
+          ),
+          toggled: _followRunner,
           icon: _followRunner
               ? Icons.navigation_rounded
               : Icons.near_me_outlined,
@@ -713,6 +717,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
 
         // Zoom In
         _GlassCircleButton(
+          label: 'Zoom in'.tr(context),
           icon: Icons.add_rounded,
           onTap: () {
             HapticService.selection();
@@ -726,6 +731,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
 
         // Zoom Out
         _GlassCircleButton(
+          label: 'Zoom out'.tr(context),
           icon: Icons.remove_rounded,
           onTap: () {
             HapticService.selection();
@@ -797,11 +803,15 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
 }
 
 class _GlassCircleButton extends StatelessWidget {
+  final String label;
+  final bool? toggled;
   final IconData icon;
   final Color iconColor;
   final VoidCallback onTap;
 
   const _GlassCircleButton({
+    required this.label,
+    this.toggled,
     required this.icon,
     this.iconColor = const Color(0xFF1C1C1E),
     required this.onTap,
@@ -809,12 +819,13 @@ class _GlassCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Live tracking actions'.tr(context),
-      excludeSemantics: true,
-      onTap: onTap,
+    return Tooltip(
+      message: label,
       child: CyraFocusableTap(
+        semanticLabel: label,
+        toggled: toggled,
+        excludeSemantics: true,
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Container(
           width: 40,

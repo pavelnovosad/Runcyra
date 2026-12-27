@@ -6262,6 +6262,20 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           }
                           _cameraRevisionNotifier.value++;
                         },
+                        onTiltUp: () {
+                          _rotationAngleX = (_rotationAngleX - 0.20).clamp(
+                            -math.pi / 2.5,
+                            math.pi / 2.5,
+                          );
+                          _cameraRevisionNotifier.value++;
+                        },
+                        onTiltDown: () {
+                          _rotationAngleX = (_rotationAngleX + 0.20).clamp(
+                            -math.pi / 2.5,
+                            math.pi / 2.5,
+                          );
+                          _cameraRevisionNotifier.value++;
+                        },
                         onZoomIn: () {
                           _cameraScale = (_cameraScale + 0.2).clamp(0.5, 2.2);
                           _cameraRevisionNotifier.value++;

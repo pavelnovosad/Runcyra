@@ -112,46 +112,38 @@ class Spatial3DPauseToggleButton extends StatelessWidget {
 
     return Tooltip(
       message: label,
-      child: Semantics(
-        button: true,
+      child: CyraFocusableTap(
+        semanticLabel: label,
         toggled: isPaused,
-        label: label,
         excludeSemantics: true,
+        borderRadius: BorderRadius.circular(minTargetSize / 2),
         onTap: () {
           HapticService.selection();
           onToggle();
         },
-        child: CyraFocusableTap(
-          semanticLabel: label,
-          borderRadius: BorderRadius.circular(minTargetSize / 2),
-          onTap: () {
-            HapticService.selection();
-            onToggle();
-          },
-          child: SizedBox(
-            width: minTargetSize,
-            height: minTargetSize,
-            child: Center(
-              child: Container(
-                width: visualSize,
-                height: visualSize,
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: borderColor, width: 0.8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                  size: visualSize * 0.62,
-                  color: iconColor,
-                ),
+        child: SizedBox(
+          width: minTargetSize,
+          height: minTargetSize,
+          child: Center(
+            child: Container(
+              width: visualSize,
+              height: visualSize,
+              decoration: BoxDecoration(
+                color: bgColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderColor, width: 0.8),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                size: visualSize * 0.62,
+                color: iconColor,
               ),
             ),
           ),

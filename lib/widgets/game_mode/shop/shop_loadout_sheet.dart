@@ -464,8 +464,8 @@ class _PresetSlot extends StatelessWidget {
           Expanded(
             child: CyraFocusableTap(
               semanticLabel: saved == null
-                  ? 'Uložit současnou výbavu do slotu ${index + 1}'
-                  : 'Nasadit výbavu ${saved.name}',
+                  ? 'Výbava ${index + 1} — uložit současnou výbavu'
+                  : '${saved.name} — nasadit výbavu',
               excludeSemantics: true,
               borderRadius: BorderRadius.circular(10),
               onTap: saved == null ? onSave : onApply,

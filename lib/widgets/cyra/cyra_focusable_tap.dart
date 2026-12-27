@@ -22,6 +22,8 @@ class CyraFocusableTap extends StatefulWidget {
   final GestureTapCancelCallback? onTapCancel;
   final String? semanticLabel;
   final bool? selected;
+  final bool? checked;
+  final bool? toggled;
   final bool? expanded;
   final bool excludeSemantics;
   final bool inMutuallyExclusiveGroup;
@@ -40,6 +42,8 @@ class CyraFocusableTap extends StatefulWidget {
     this.onTapCancel,
     this.semanticLabel,
     this.selected,
+    this.checked,
+    this.toggled,
     this.expanded,
     this.excludeSemantics = false,
     this.inMutuallyExclusiveGroup = false,
@@ -133,13 +137,14 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
     return Semantics(
       role: widget.semanticRole ?? SemanticsRole.none,
       button: !isNamedRole && !isRadioItem,
+      container: true,
       enabled: true,
       selected: widget.selected,
-      checked: isRadioItem ? widget.selected : null,
+      checked: widget.checked ?? (isRadioItem ? widget.selected : null),
+      toggled: widget.toggled,
       expanded: widget.expanded,
       inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
       label: widget.semanticLabel,
-      excludeSemantics: widget.excludeSemantics,
       onTap: _handleActivate,
       onLongPress: widget.onLongPress,
       child: FocusableActionDetector(
@@ -174,7 +179,10 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
             },
           ),
         },
-        child: body,
+        child: ExcludeSemantics(
+          excluding: widget.excludeSemantics,
+          child: body,
+        ),
       ),
     );
   }

@@ -2916,11 +2916,14 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     final emptyLabel = (isCycling ? 'Add bike' : 'Add active shoes').tr(
       context,
     );
+    final visibleGearLabel = isEmpty
+        ? emptyLabel
+        : (gear?.name ?? 'No gear selected'.tr(context));
 
     return CyraFocusableTap(
       semanticLabel: isEmpty
-          ? (isCycling ? 'Add a new bike' : 'Add new running shoes').tr(context)
-          : 'Select active shoes or bike for recording'.tr(context),
+          ? visibleGearLabel
+          : '$visibleGearLabel — ${'Select active shoes or bike for recording'.tr(context)}',
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(12),
       onTap: isEmpty ? _showQuickAddGearSheet : _showGearPickerSheet,
@@ -2955,9 +2958,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                isEmpty
-                    ? emptyLabel
-                    : (gear?.name ?? 'No gear selected'.tr(context)),
+                visibleGearLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -3166,66 +3167,60 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
-              button: true,
-              label: hasActiveRoute
-                  ? 'Active guided route {name}'.trWith({
-                      'name': routeName,
-                    }, context)
-                  : 'Select saved route or import GPX'.tr(context),
+            child: CyraFocusableTap(
+              semanticLabel: hasActiveRoute
+                  ? '$routeName — ${'Active guided route {name}'.trWith({'name': routeName}, context)}'
+                  : 'Vybrat trasu / GPX — ${'Select saved route or import GPX'.tr(context)}',
               excludeSemantics: true,
               onTap: _showSavedRoutesSheet,
-              child: CyraFocusableTap(
-                onTap: _showSavedRoutesSheet,
-                behavior: HitTestBehavior.opaque,
-                child: Row(
-                  children: [
-                    Icon(
-                      hasActiveRoute ? Icons.route_rounded : Icons.map_outlined,
+              behavior: HitTestBehavior.opaque,
+              child: Row(
+                children: [
+                  Icon(
+                    hasActiveRoute ? Icons.route_rounded : Icons.map_outlined,
+                    size: 16,
+                    color: hasActiveRoute
+                        ? const Color(0xFF007AFF)
+                        : const Color(0xFF6C6C70),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      hasActiveRoute ? routeName : 'Vybrat trasu / GPX',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: hasActiveRoute
+                            ? const Color(0xFF1C1C1E)
+                            : const Color(0xFF6C6C70),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (hasActiveRoute) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      UnitPreferencesService.instance.formatDistance(
+                        activeTracker.totalKm,
+                        decimals: 1,
+                      ),
+                      style: const TextStyle(
+                        color: Color(0xFF38BDF8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ] else ...[
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.chevron_right_rounded,
                       size: 16,
-                      color: hasActiveRoute
-                          ? const Color(0xFF007AFF)
-                          : const Color(0xFF6C6C70),
+                      color: Color(0xFF8E8E93),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        hasActiveRoute ? routeName : 'Vybrat trasu / GPX',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: hasActiveRoute
-                              ? const Color(0xFF1C1C1E)
-                              : const Color(0xFF6C6C70),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (hasActiveRoute) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        UnitPreferencesService.instance.formatDistance(
-                          activeTracker.totalKm,
-                          decimals: 1,
-                        ),
-                        style: const TextStyle(
-                          color: Color(0xFF38BDF8),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ] else ...[
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: Color(0xFF8E8E93),
-                      ),
-                    ],
                   ],
-                ),
+                ],
               ),
             ),
           ),
@@ -4020,58 +4015,52 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Semantics(
-            button: true,
-            label: 'Select interval workout'.tr(context),
+          child: CyraFocusableTap(
+            semanticLabel:
+                '${preset?.name ?? 'Intervals'.tr(context)} — ${'Select interval workout'.tr(context)}',
             excludeSemantics: true,
             onTap: _showIntervalPresetSheet,
-            child: CyraFocusableTap(
-              onTap: _showIntervalPresetSheet,
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: preset != null
+                      ? const Color(0xFFE86A42).withValues(alpha: 0.45)
+                      : Colors.black.withValues(alpha: 0.06),
+                  width: 0.8,
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.timer_outlined,
+                    size: 16,
                     color: preset != null
-                        ? const Color(0xFFE86A42).withValues(alpha: 0.45)
-                        : Colors.black.withValues(alpha: 0.06),
-                    width: 0.8,
+                        ? const Color(0xFFE86A42)
+                        : const Color(0xFF6C6C70),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.timer_outlined,
-                      size: 16,
-                      color: preset != null
-                          ? const Color(0xFFE86A42)
-                          : const Color(0xFF6C6C70),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        preset?.name ?? 'Intervals'.tr(context),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      preset?.name ?? 'Intervals'.tr(context),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 16,
-                      color: Color(0xFF8E8E93),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: Color(0xFF8E8E93),
+                  ),
+                ],
               ),
             ),
           ),

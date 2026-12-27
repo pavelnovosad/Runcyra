@@ -1145,6 +1145,26 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                                     );
                                     setModalState(() {});
                                   },
+                                  onTiltUp: () {
+                                    _setAtlasState(
+                                      () => _rotationAngleX =
+                                          (_rotationAngleX - 0.20).clamp(
+                                            -math.pi / 2.5,
+                                            math.pi / 2.5,
+                                          ),
+                                    );
+                                    setModalState(() {});
+                                  },
+                                  onTiltDown: () {
+                                    _setAtlasState(
+                                      () => _rotationAngleX =
+                                          (_rotationAngleX + 0.20).clamp(
+                                            -math.pi / 2.5,
+                                            math.pi / 2.5,
+                                          ),
+                                    );
+                                    setModalState(() {});
+                                  },
                                   onZoomIn: () {
                                     _setAtlasState(
                                       () => _cameraScale = (_cameraScale + 0.2)

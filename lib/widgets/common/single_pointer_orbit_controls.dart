@@ -181,43 +181,35 @@ class _OrbitIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: label,
-      child: Semantics(
-        button: true,
+      child: CyraFocusableTap(
+        semanticLabel: label,
         toggled: toggled,
-        label: label,
         excludeSemantics: true,
+        borderRadius: BorderRadius.circular(minTargetSize / 2),
         onTap: () {
           HapticService.selection();
           onTap();
         },
-        child: CyraFocusableTap(
-          semanticLabel: label,
-          borderRadius: BorderRadius.circular(minTargetSize / 2),
-          onTap: () {
-            HapticService.selection();
-            onTap();
-          },
-          child: SizedBox(
-            width: minTargetSize,
-            height: minTargetSize,
-            child: Center(
-              child: Container(
-                width: visualSize,
-                height: visualSize,
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: borderColor, width: 0.8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Icon(icon, color: iconColor, size: visualSize * 0.54),
+        child: SizedBox(
+          width: minTargetSize,
+          height: minTargetSize,
+          child: Center(
+            child: Container(
+              width: visualSize,
+              height: visualSize,
+              decoration: BoxDecoration(
+                color: bgColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderColor, width: 0.8),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
+              child: Icon(icon, color: iconColor, size: visualSize * 0.54),
             ),
           ),
         ),

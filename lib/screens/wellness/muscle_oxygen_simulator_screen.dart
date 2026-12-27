@@ -2056,6 +2056,20 @@ class _MuscleOxygenSimulatorScreenState
                                 ry: _rotationY,
                               );
                             },
+                            onTiltUp: () {
+                              _rotationX = (_rotationX - 0.20).clamp(-1.2, 1.2);
+                              _rotationNotifier.value = (
+                                rx: _rotationX,
+                                ry: _rotationY,
+                              );
+                            },
+                            onTiltDown: () {
+                              _rotationX = (_rotationX + 0.20).clamp(-1.2, 1.2);
+                              _rotationNotifier.value = (
+                                rx: _rotationX,
+                                ry: _rotationY,
+                              );
+                            },
                             onReset: () {
                               _rotationX = -0.3;
                               _rotationY = 0.3;

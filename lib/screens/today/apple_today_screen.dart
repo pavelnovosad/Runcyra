@@ -1328,8 +1328,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               ),
                               child: CyraFocusableTap(
                                 semanticLabel: spm > 0
-                                    ? 'Metronome $spm SPM'
-                                    : 'Metronome off',
+                                    ? '$spm SPM metronome'
+                                    : '${'Off'.tr(ctx)} — metronome',
                                 selected: selectedMetronome == spm,
                                 excludeSemantics: true,
                                 borderRadius: BorderRadius.circular(12),
@@ -1837,8 +1837,6 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                           if (widget.onOpenCommandDeck != null) ...[
                             const SizedBox(height: 14),
                             CyraFocusableTap(
-                              semanticLabel: 'Command Deck',
-                              excludeSemantics: true,
                               borderRadius: BorderRadius.circular(18),
                               onTap: widget.onOpenCommandDeck,
                               child: Container(
