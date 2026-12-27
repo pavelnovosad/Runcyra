@@ -6,6 +6,7 @@ import '../../localization/app_strings.dart';
 import '../../screens/profile/device_signal_command_screen.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../services/wellness/whoop_biometrics_engine_service.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/juice_metrics.dart';
 import 'whoop_colors.dart';
 import 'habit_impact_journal_sheet.dart';
@@ -203,7 +204,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                 ),
               ),
             ),
-            InkWell(
+            CyraFocusableTap(
+              useMaterialInk: true,
               onTap: () {
                 HapticFeedback.lightImpact();
                 HabitImpactJournalSheet.show(context, onSaved: _loadSnapshot);
@@ -549,7 +551,9 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
         ],
 
         // Habit Impact Analytics Row
-        InkWell(
+        CyraFocusableTap(
+          useMaterialInk: true,
+          expand: true,
           onTap: () {
             HapticFeedback.lightImpact();
             HabitImpactAnalyticsSheet.show(context);

@@ -1044,49 +1044,48 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
   }
 
   Widget _buildBottomJournalAction(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          Navigator.pop(context);
-          HabitImpactJournalSheet.show(context);
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 15),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: const Color(0xFF007AFF).withValues(alpha: 0.25),
-              width: 0.8,
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
+      onTap: () {
+        HapticFeedback.lightImpact();
+        Navigator.pop(context);
+        HabitImpactJournalSheet.show(context);
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+            width: 0.8,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: const [
+            Icon(Icons.edit_note_rounded, color: Color(0xFF007AFF), size: 19),
+            SizedBox(width: 8),
+            Text(
+              'Zaznamenat dnešní check-in návyků →',
+              style: TextStyle(
+                fontFamily: 'SF Pro Text',
+                color: Color(0xFF1C1C1E),
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
               ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              Icon(Icons.edit_note_rounded, color: Color(0xFF007AFF), size: 19),
-              SizedBox(width: 8),
-              Text(
-                'Zaznamenat dnešní check-in návyků →',
-                style: TextStyle(
-                  fontFamily: 'SF Pro Text',
-                  color: Color(0xFF1C1C1E),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

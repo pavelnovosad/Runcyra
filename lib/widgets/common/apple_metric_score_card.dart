@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 import '../../services/haptic_service.dart';
 
@@ -219,7 +220,9 @@ class AppleScoreHeroCard extends StatelessWidget {
     final clampedScore = score.clamp(0, 100);
     final tier = ScoreMotivationTier.fromScore(clampedScore, accent);
 
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       onTap: onTap != null
           ? () {
               HapticService.selection();

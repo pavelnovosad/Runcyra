@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/app_mode_icon.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/semantic_heading.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/effects/liquid_wave_progress.dart';
@@ -519,7 +520,9 @@ class _XPBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = xpNext > 0 ? (xp / xpNext).clamp(0.0, 1.0) : 0.0;
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       borderRadius: BorderRadius.circular(10),
       onTap: () => HapticService.selection(),
       child: Padding(
@@ -824,7 +827,9 @@ class _TotalCell extends StatelessWidget {
   final String label, value;
   final Color colour;
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => CyraFocusableTap(
+    useMaterialInk: true,
+    expand: true,
     borderRadius: BorderRadius.circular(16),
     onTap: () => HapticService.selection(),
     child: Container(

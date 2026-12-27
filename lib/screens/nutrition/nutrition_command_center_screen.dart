@@ -1,6 +1,7 @@
 import '../../widgets/common/apple_metric_score_card.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/nutrition_command_models.dart';
@@ -238,44 +239,40 @@ class _NutritionCommandCenterScreenState
         const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _openClimateHydrationModal,
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 13,
-                  horizontal: 16,
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            expand: true,
+            borderRadius: BorderRadius.circular(16),
+            onTap: _openClimateHydrationModal,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF131722).withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+                  width: 0.8,
                 ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF131722).withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: const Color(0xFF007AFF).withValues(alpha: 0.25),
-                    width: 0.8,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.water_drop_rounded,
+                    color: Color(0xFF007AFF),
+                    size: 18,
                   ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.water_drop_rounded,
-                      color: Color(0xFF007AFF),
-                      size: 18,
+                  const SizedBox(width: 8),
+                  Text(
+                    'Klimatická hydratace & Carb Loading (ACSM)',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      letterSpacing: -0.1,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Klimatická hydratace & Carb Loading (ACSM)',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        letterSpacing: -0.1,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -382,12 +379,16 @@ class _NutritionCommandCenterScreenState
                       child: Row(
                         children: [
                           Expanded(
-                            child: InkWell(
+                            child: CyraFocusableTap(
+                              useMaterialInk: true,
+                              expand: true,
+                              semanticRole: SemanticsRole.tab,
+                              selected: activeTabIndex == 0,
+                              borderRadius: BorderRadius.circular(10),
                               onTap: () {
                                 HapticService.light();
                                 setModalState(() => activeTabIndex = 0);
                               },
-                              borderRadius: BorderRadius.circular(10),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 8,
@@ -421,12 +422,16 @@ class _NutritionCommandCenterScreenState
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: InkWell(
+                            child: CyraFocusableTap(
+                              useMaterialInk: true,
+                              expand: true,
+                              semanticRole: SemanticsRole.tab,
+                              selected: activeTabIndex == 1,
+                              borderRadius: BorderRadius.circular(10),
                               onTap: () {
                                 HapticService.light();
                                 setModalState(() => activeTabIndex = 1);
                               },
-                              borderRadius: BorderRadius.circular(10),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 8,
@@ -783,16 +788,19 @@ class _NutritionCommandCenterScreenState
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 2,
                                           ),
-                                          child: InkWell(
+                                          child: CyraFocusableTap(
+                                            useMaterialInk: true,
+                                            expand: true,
+                                            selected: targetRaceKm == dist.$1,
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                             onTap: () {
                                               HapticService.light();
                                               setModalState(
                                                 () => targetRaceKm = dist.$1,
                                               );
                                             },
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
                                             child: Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
@@ -1267,33 +1275,31 @@ class _NutritionCommandCenterScreenState
     required String label,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppTheme.shellSurface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF7A7A80), width: 1.0),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: AppTheme.shellText, size: 16),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppTheme.shellText,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppTheme.shellSurface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF7A7A80), width: 1.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: AppTheme.shellText, size: 16),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

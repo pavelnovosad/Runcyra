@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
@@ -527,7 +528,9 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
     final Color zoneColor = _getZoneColor(zone);
     final isCritZone = zone == 5;
 
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       borderRadius: BorderRadius.circular(22),
       onTap: () => HapticService.selection(),
       child: CyraCard(

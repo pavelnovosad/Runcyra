@@ -683,7 +683,9 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           ),
         ],
         const SizedBox(height: 12),
-        InkWell(
+        CyraFocusableTap(
+          useMaterialInk: true,
+          expand: true,
           onTap: () {
             HapticService.selection();
             Navigator.of(context).push<void>(

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
@@ -320,7 +321,9 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
                       children: List.generate(8, (idx) {
                         final lane = idx + 1;
                         final isSel = _selectedLane == lane;
-                        return InkWell(
+                        return CyraFocusableTap(
+                          useMaterialInk: true,
+                          selected: isSel,
                           onTap: () {
                             HapticService.selection();
                             setState(() => _selectedLane = lane);

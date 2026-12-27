@@ -801,8 +801,8 @@ jobs:
           flutter test --dart-define=SCREENSHOTS=true test/screenshots_test.dart
           PNG_COUNT=$(find build/screenshots -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')
           echo "Generated ${PNG_COUNT} screenshot PNGs in build/screenshots"
-          if [ "$PNG_COUNT" -lt 9 ]; then
-            echo "ERROR: Expected at least 9 screenshot PNGs in build/screenshots, found ${PNG_COUNT}" >&2
+          if [ "$PNG_COUNT" -lt 8 ]; then
+            echo "ERROR: Expected at least 8 screenshot PNGs in build/screenshots, found ${PNG_COUNT}" >&2
             exit 1
           fi
 

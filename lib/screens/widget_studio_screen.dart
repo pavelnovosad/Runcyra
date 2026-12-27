@@ -794,7 +794,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     final active = _selectedLiveActivityTemplate == templateId;
     return Padding(
       padding: const EdgeInsets.only(right: 8.0),
-      child: InkWell(
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        selected: active,
         onTap: () {
           HapticService.selection();
           setState(() {

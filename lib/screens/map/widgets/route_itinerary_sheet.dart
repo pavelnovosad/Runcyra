@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import '../../../localization/app_strings.dart';
+import '../../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../../widgets/cyra/modal_semantics_scope.dart';
 
 import '../../../models/map/route_planning_models.dart';
@@ -106,12 +107,13 @@ class RouteItinerarySheet extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Tooltip(
                     message: 'Sbalit itinerář',
-                    child: InkWell(
+                    child: CyraFocusableTap(
+                      useMaterialInk: true,
+                      borderRadius: BorderRadius.circular(16),
                       onTap: () {
                         HapticService.selection();
                         onCollapse();
                       },
-                      borderRadius: BorderRadius.circular(16),
                       child: Container(
                         width: 32,
                         height: 32,
@@ -473,12 +475,13 @@ class RouteItinerarySheet extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // + Přidat zastávku
-                InkWell(
+                CyraFocusableTap(
+                  useMaterialInk: true,
+                  borderRadius: BorderRadius.circular(8),
                   onTap: () {
                     HapticService.selection();
                     onAddStop();
                   },
-                  borderRadius: BorderRadius.circular(8),
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                     child: Row(
@@ -505,12 +508,13 @@ class RouteItinerarySheet extends StatelessWidget {
                 // ⇅ Prohodit Start a Cíl
                 Tooltip(
                   message: 'Prohodit start a cíl',
-                  child: InkWell(
+                  child: CyraFocusableTap(
+                    useMaterialInk: true,
+                    borderRadius: BorderRadius.circular(8),
                     onTap: () {
                       HapticService.selection();
                       onReverseRoute();
                     },
-                    borderRadius: BorderRadius.circular(8),
                     child: Container(
                       padding: const EdgeInsets.all(6),
                       child: const Icon(
@@ -603,12 +607,13 @@ class RouteItinerarySheet extends StatelessWidget {
           const SizedBox(width: 14),
 
           // '+' Green Button with leg distance/time
-          InkWell(
+          CyraFocusableTap(
+            useMaterialInk: true,
+            borderRadius: BorderRadius.circular(12),
             onTap: () {
               HapticService.selection();
               onInsertStopBetween(index);
             },
-            borderRadius: BorderRadius.circular(12),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
@@ -712,9 +717,11 @@ class RouteItinerarySheet extends StatelessWidget {
       children: [
         // Subtype Pill: Silniční kolo 🚲 ⌵
         Expanded(
-          child: InkWell(
-            onTap: () => _showSubtypePicker(context),
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            expand: true,
             borderRadius: BorderRadius.circular(12),
+            onTap: () => _showSubtypePicker(context),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
@@ -751,9 +758,11 @@ class RouteItinerarySheet extends StatelessWidget {
 
         // Departure Time Pill: Odjezd nyní ⌵
         Expanded(
-          child: InkWell(
-            onTap: () => _showDepartureTimePicker(context),
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            expand: true,
             borderRadius: BorderRadius.circular(12),
+            onTap: () => _showDepartureTimePicker(context),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
@@ -1252,7 +1261,8 @@ class RouteItinerarySheet extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          InkWell(
+                          CyraFocusableTap(
+                            useMaterialInk: true,
                             onTap: () {
                               HapticService.selection();
                               onCollapse(); // Collapses to show map weather bubbles (IMG_8087.PNG)

@@ -9,6 +9,7 @@ import '../../services/sensors/ble_heart_rate_service.dart';
 import '../../services/training/coach_action_service.dart';
 import '../../services/wellness/hrv_readiness_diagnostic_service.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class HrvReadinessDiagnosticScreen extends StatefulWidget {
   const HrvReadinessDiagnosticScreen({super.key});
@@ -812,7 +813,9 @@ class _HrvReadinessDiagnosticScreenState
     return Row(
       children: [
         Expanded(
-          child: InkWell(
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            expand: true,
             onTap: _start60sDiagnostic,
             borderRadius: BorderRadius.circular(14),
             child: Container(
@@ -845,7 +848,9 @@ class _HrvReadinessDiagnosticScreenState
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: InkWell(
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            expand: true,
             onTap: () async {
               HapticService.selection();
               final messenger = ScaffoldMessenger.of(context);
@@ -980,7 +985,9 @@ class _HrvReadinessDiagnosticScreenState
             ),
           ),
           const SizedBox(height: 14),
-          InkWell(
+          CyraFocusableTap(
+            useMaterialInk: true,
+            expand: true,
             onTap: _applySmartRestPlan,
             borderRadius: BorderRadius.circular(12),
             child: Container(

@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
@@ -268,7 +269,9 @@ class _OfflineProgressScreenState extends State<OfflineProgressScreen>
     required String label,
     required String value,
     required String sub,
-  }) => InkWell(
+  }) => CyraFocusableTap(
+    useMaterialInk: true,
+    expand: true,
     borderRadius: BorderRadius.circular(14),
     onTap: () => HapticService.selection(),
     child: Container(

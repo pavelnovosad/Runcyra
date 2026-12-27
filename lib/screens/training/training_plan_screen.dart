@@ -3201,7 +3201,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                       index,
                                     ) {
                                       final event = events[index];
-                                      return InkWell(
+                                      return CyraFocusableTap(
+                                        useMaterialInk: true,
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
@@ -4248,7 +4249,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        InkWell(
+                        CyraFocusableTap(
+                          useMaterialInk: true,
                           onTap: () => _startCoachWorkout(workout),
                           borderRadius: BorderRadius.circular(999),
                           child: Container(

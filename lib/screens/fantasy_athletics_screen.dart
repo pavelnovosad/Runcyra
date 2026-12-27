@@ -154,7 +154,8 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
   Widget _buildTopBar(BuildContext context) {
     return Row(
       children: <Widget>[
-        InkWell(
+        CyraFocusableTap(
+          useMaterialInk: true,
           onTap: () {
             HapticService.selection();
             Navigator.of(context).pop();

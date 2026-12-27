@@ -1279,7 +1279,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
               onTap: () => _shiftSelectedDay(-1),
             ),
             Expanded(
-              child: InkWell(
+              child: CyraFocusableTap(
+                useMaterialInk: true,
+                expand: true,
                 onTap: () async {
                   HapticService.selection();
                   final date = await showDatePicker(
@@ -1460,36 +1462,35 @@ class _NutritionScreenState extends State<NutritionScreen> {
                     ),
                   ),
                 const SizedBox(width: 8),
-                Material(
-                  color: Colors.transparent,
-                  child: Tooltip(
-                    message: 'Add meal'.tr(context),
-                    child: InkWell(
-                      onTap: () {
-                        HapticService.selection();
-                        _navigateToCategorySelector(preSelectedMeal: type);
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Center(
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: AppTheme.shellBackground,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: Colors.black.withValues(alpha: 0.06),
-                                width: 0.6,
-                              ),
+                Tooltip(
+                  message: 'Add meal'.tr(context),
+                  child: CyraFocusableTap(
+                    useMaterialInk: true,
+                    semanticLabel: 'Add meal'.tr(context),
+                    onTap: () {
+                      HapticService.selection();
+                      _navigateToCategorySelector(preSelectedMeal: type);
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppTheme.shellBackground,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              width: 0.6,
                             ),
-                            child: const Icon(
-                              Icons.add_rounded,
-                              color: AppTheme.shellText,
-                              size: 18,
-                            ),
+                          ),
+                          child: const Icon(
+                            Icons.add_rounded,
+                            color: AppTheme.shellText,
+                            size: 18,
                           ),
                         ),
                       ),
@@ -1524,40 +1525,36 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final accent = _isPerformanceMode
         ? AppTheme.blueAccent
         : AppTheme.greenAccent;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _navigateToCategorySelector(preSelectedMeal: type),
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-          decoration: BoxDecoration(
-            color: AppTheme.shellBackground,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.22),
-              width: 0.7,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.add_circle_outline_rounded, color: accent, size: 16),
-              const SizedBox(width: 8),
-              Text(
-                'Add to {meal}'.trWith(<String, Object?>{
-                  'meal': type.displayName.tr(context),
-                }, context),
-                style: TextStyle(
-                  color: accent,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
-                  letterSpacing: 0.2,
-                ),
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
+      onTap: () => _navigateToCategorySelector(preSelectedMeal: type),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        decoration: BoxDecoration(
+          color: AppTheme.shellBackground,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.22), width: 0.7),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_circle_outline_rounded, color: accent, size: 16),
+            const SizedBox(width: 8),
+            Text(
+              'Add to {meal}'.trWith(<String, Object?>{
+                'meal': type.displayName.tr(context),
+              }, context),
+              style: TextStyle(
+                color: accent,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                letterSpacing: 0.2,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

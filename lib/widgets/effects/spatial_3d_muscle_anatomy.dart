@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
@@ -413,7 +414,8 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
                       final color = _getFatigueColor(data.fatiguePct);
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                        child: InkWell(
+                        child: CyraFocusableTap(
+                          useMaterialInk: true,
                           onTap: () {
                             HapticService.selection();
                             setState(() => _selectedMuscle = mg);

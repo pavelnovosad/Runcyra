@@ -1708,7 +1708,10 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                 const SizedBox(height: 12),
                 const Divider(color: AppTheme.hairline, height: 1),
                 for (final tool in tools) ...[
-                  InkWell(
+                  CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       Navigator.of(sheetCtx).pop();
                       tool.onTap();
@@ -2766,7 +2769,9 @@ class _HeroWorkoutCard extends StatelessWidget {
                     children: [
                       if (onSwitchToRecoveryJog != null)
                         Expanded(
-                          child: InkWell(
+                          child: CyraFocusableTap(
+                            useMaterialInk: true,
+                            expand: true,
                             onTap: onSwitchToRecoveryJog,
                             borderRadius: BorderRadius.circular(9),
                             child: Container(
@@ -2797,7 +2802,9 @@ class _HeroWorkoutCard extends StatelessWidget {
                         const SizedBox(width: 8),
                       if (onActivateShield != null)
                         Expanded(
-                          child: InkWell(
+                          child: CyraFocusableTap(
+                            useMaterialInk: true,
+                            expand: true,
                             onTap: onActivateShield,
                             borderRadius: BorderRadius.circular(9),
                             child: Container(

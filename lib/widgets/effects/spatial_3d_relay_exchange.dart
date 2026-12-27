@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
@@ -457,7 +458,8 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
                 children: RelayCameraPreset.values.map((preset) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6.0),
-                    child: InkWell(
+                    child: CyraFocusableTap(
+                      useMaterialInk: true,
                       onTap: () => _setCameraPreset(preset),
                       borderRadius: BorderRadius.circular(8.0),
                       child: Container(

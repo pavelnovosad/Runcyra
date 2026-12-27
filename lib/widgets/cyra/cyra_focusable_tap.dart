@@ -16,6 +16,7 @@ class CyraFocusableTap extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onActivate;
+  final VoidCallback? onDoubleTap;
   final VoidCallback? onLongPress;
   final GestureTapDownCallback? onTapDown;
   final GestureTapUpCallback? onTapUp;
@@ -29,13 +30,22 @@ class CyraFocusableTap extends StatefulWidget {
   final bool inMutuallyExclusiveGroup;
   final SemanticsRole? semanticRole;
   final BorderRadius borderRadius;
+  final ShapeBorder? customBorder;
   final HitTestBehavior behavior;
+  final bool useMaterialInk;
+  final Color? splashColor;
+  final Color? highlightColor;
+  final Color? hoverColor;
+  final bool exposeDisabledSemantics;
+  final bool enforceMinTargetSize;
+  final bool expand;
 
   const CyraFocusableTap({
     super.key,
     required this.child,
     this.onTap,
     this.onActivate,
+    this.onDoubleTap,
     this.onLongPress,
     this.onTapDown,
     this.onTapUp,
@@ -49,7 +59,15 @@ class CyraFocusableTap extends StatefulWidget {
     this.inMutuallyExclusiveGroup = false,
     this.semanticRole,
     this.borderRadius = const BorderRadius.all(Radius.circular(14)),
+    this.customBorder,
     this.behavior = HitTestBehavior.opaque,
+    this.useMaterialInk = false,
+    this.splashColor,
+    this.highlightColor,
+    this.hoverColor,
+    this.exposeDisabledSemantics = false,
+    this.enforceMinTargetSize = true,
+    this.expand = false,
   });
 
   @override
@@ -84,55 +102,101 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
     final enabled =
         widget.onActivate != null ||
         widget.onTap != null ||
+        widget.onDoubleTap != null ||
         widget.onLongPress != null ||
         widget.onTapDown != null ||
         widget.onTapUp != null;
-    final body = GestureDetector(
-      behavior: widget.behavior,
-      onTap: widget.onTap,
-      onLongPress: widget.onLongPress,
-      onTapDown: widget.onTapDown,
-      onTapUp: widget.onTapUp,
-      onTapCancel: widget.onTapCancel,
-      child: ConstrainedBox(
-        constraints: enabled
-            ? const BoxConstraints(minWidth: 24, minHeight: 24)
-            : const BoxConstraints(),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            borderRadius: widget.borderRadius,
-            border: _focused
-                ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
-                : (_hovered && enabled
-                      ? Border.all(
-                          color: const Color(
-                            0xFF007AFF,
-                          ).withValues(alpha: 0.25),
-                          width: 1.0,
-                        )
-                      : null),
-          ),
-          child: enabled
-              ? Align(
-                  widthFactor: 1.0,
-                  heightFactor: 1.0,
-                  alignment: Alignment.center,
-                  child: widget.child,
-                )
-              : widget.child,
-        ),
+
+    final innerContent = (enabled && !widget.expand)
+        ? Align(
+            widthFactor: 1.0,
+            heightFactor: 1.0,
+            alignment: Alignment.center,
+            child: widget.child,
+          )
+        : widget.child;
+
+    final focusedDecorated = DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: widget.borderRadius,
+        border: _focused
+            ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
+            : (_hovered && enabled
+                  ? Border.all(
+                      color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+                      width: 1.0,
+                    )
+                  : null),
       ),
+      child: innerContent,
     );
 
-    if (!enabled) {
-      return body;
-    }
+    final constrained = ConstrainedBox(
+      constraints: enabled && widget.enforceMinTargetSize
+          ? const BoxConstraints(minWidth: 24, minHeight: 24)
+          : const BoxConstraints(),
+      child: focusedDecorated,
+    );
+
+    final body = widget.useMaterialInk
+        ? Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              canRequestFocus: false,
+              borderRadius: widget.customBorder == null
+                  ? widget.borderRadius
+                  : null,
+              customBorder: widget.customBorder,
+              splashColor: widget.splashColor,
+              highlightColor: widget.highlightColor,
+              hoverColor: widget.hoverColor,
+              onTap: widget.onTap,
+              onDoubleTap: widget.onDoubleTap,
+              onLongPress: widget.onLongPress,
+              onTapDown: widget.onTapDown,
+              onTapUp: widget.onTapUp,
+              onTapCancel: widget.onTapCancel,
+              child: constrained,
+            ),
+          )
+        : GestureDetector(
+            behavior: widget.behavior,
+            onTap: widget.onTap,
+            onDoubleTap: widget.onDoubleTap,
+            onLongPress: widget.onLongPress,
+            onTapDown: widget.onTapDown,
+            onTapUp: widget.onTapUp,
+            onTapCancel: widget.onTapCancel,
+            child: constrained,
+          );
 
     final isNamedRole =
         widget.semanticRole != null &&
         widget.semanticRole != SemanticsRole.none;
     final isRadioItem = widget.inMutuallyExclusiveGroup && !isNamedRole;
+
+    if (!enabled) {
+      if (!widget.exposeDisabledSemantics) {
+        return body;
+      }
+      return Semantics(
+        role: widget.semanticRole ?? SemanticsRole.none,
+        button: !isNamedRole && !isRadioItem,
+        container: true,
+        enabled: false,
+        selected: widget.selected,
+        checked: widget.checked ?? (isRadioItem ? widget.selected : null),
+        toggled: widget.toggled,
+        expanded: widget.expanded,
+        inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
+        label: widget.semanticLabel,
+        child: ExcludeSemantics(
+          excluding: widget.excludeSemantics,
+          child: body,
+        ),
+      );
+    }
 
     return Semantics(
       role: widget.semanticRole ?? SemanticsRole.none,

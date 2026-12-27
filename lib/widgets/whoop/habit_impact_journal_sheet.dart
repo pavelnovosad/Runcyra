@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
@@ -359,34 +360,32 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                           ),
                         ],
                       ),
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            Navigator.pop(context);
-                            HabitImpactAnalyticsSheet.show(context);
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: const [
-                                Text(
-                                  '30denní graf →',
-                                  style: TextStyle(
-                                    fontFamily: 'SF Pro Text',
-                                    color: WhoopColors.iceCyan,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                      CyraFocusableTap(
+                        useMaterialInk: true,
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          Navigator.pop(context);
+                          HabitImpactAnalyticsSheet.show(context);
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Text(
+                                '30denní graf →',
+                                style: TextStyle(
+                                  fontFamily: 'SF Pro Text',
+                                  color: WhoopColors.iceCyan,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

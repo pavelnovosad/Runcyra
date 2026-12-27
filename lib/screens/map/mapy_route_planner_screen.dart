@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -1227,12 +1228,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       left: 0,
       right: 0,
       child: Center(
-        child: InkWell(
+        child: CyraFocusableTap(
+          useMaterialInk: true,
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
             HapticService.selection();
             setState(() => _isWeatherActive = false);
           },
-          borderRadius: BorderRadius.circular(20),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
@@ -1357,12 +1359,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         shape: const CircleBorder(),
         child: Tooltip(
           message: 'Map controls'.tr(context),
-          child: InkWell(
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            customBorder: const CircleBorder(),
             onTap: () {
               HapticService.selection();
               onTap();
             },
-            customBorder: const CircleBorder(),
             child: Center(child: Icon(icon, color: Colors.black87, size: 22)),
           ),
         ),
@@ -1388,13 +1391,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       child: Material(
         color: Colors.transparent,
         shape: const CircleBorder(),
-        child: InkWell(
+        child: CyraFocusableTap(
+          useMaterialInk: true,
+          customBorder: const CircleBorder(),
           onTap: () {
             HapticService.selection();
             _mapController.rotate(0.0);
             _mapRotationNotifier.value = 0.0;
           },
-          customBorder: const CircleBorder(),
           child: Center(
             child: ValueListenableBuilder<double>(
               valueListenable: _mapRotationNotifier,
@@ -1460,12 +1464,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           shape: const CircleBorder(),
           child: Tooltip(
             message: 'Vycentrovat na mou polohu',
-            child: InkWell(
+            child: CyraFocusableTap(
+              useMaterialInk: true,
+              customBorder: const CircleBorder(),
               onTap: () {
                 HapticService.selection();
                 _safeMapMove(_userLatLng, 15.0);
               },
-              customBorder: const CircleBorder(),
               child: Center(
                 child: Icon(
                   Icons.my_location_rounded,
@@ -1903,7 +1908,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // Left: < Vybrat bod z mapy
-            InkWell(
+            CyraFocusableTap(
+              useMaterialInk: true,
               onTap: () {
                 HapticService.selection();
                 setState(() => _isMapPickerMode = false);
@@ -2007,12 +2013,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     alignment: Alignment.centerRight,
                     child: Tooltip(
                       message: 'Close route planner'.tr(context),
-                      child: InkWell(
+                      child: CyraFocusableTap(
+                        useMaterialInk: true,
+                        borderRadius: BorderRadius.circular(16),
                         onTap: () {
                           HapticService.selection();
                           Navigator.of(context).pop();
                         },
-                        borderRadius: BorderRadius.circular(16),
                         child: Container(
                           width: 32,
                           height: 32,
@@ -2130,14 +2137,16 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   Divider(height: 1, color: Colors.grey.shade200),
 
                   // Row 2: Zadat cíl (green text - IMG_8078.PNG)
-                  InkWell(
+                  CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(16),
+                    ),
                     onTap: () {
                       HapticService.selection();
                       _openPlaceSearch(isSelectingStart: false);
                     },
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(16),
-                    ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2243,9 +2252,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             Row(
               children: [
                 Expanded(
-                  child: InkWell(
-                    onTap: _showInitialSubtypePicker,
+                  child: CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
                     borderRadius: BorderRadius.circular(12),
+                    onTap: _showInitialSubtypePicker,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2283,9 +2294,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: InkWell(
-                    onTap: _showInitialDepartureTimePicker,
+                  child: CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
                     borderRadius: BorderRadius.circular(12),
+                    onTap: _showInitialDepartureTimePicker,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2649,7 +2662,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 ),
                 Tooltip(
                   message: 'Close route'.tr(context),
-                  child: InkWell(
+                  child: CyraFocusableTap(
+                    useMaterialInk: true,
+                    borderRadius: BorderRadius.circular(16),
                     onTap: () {
                       HapticService.selection();
                       setState(() {
@@ -2659,7 +2674,6 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       });
                       _safeMapMove(_userLatLng, 15.0);
                     },
-                    borderRadius: BorderRadius.circular(16),
                     child: Container(
                       width: 30,
                       height: 30,
@@ -2734,7 +2748,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             const SizedBox(height: 2),
 
             // Big text: 35 km and 2:27 h (IMG_8087.PNG)
-            InkWell(
+            CyraFocusableTap(
+              useMaterialInk: true,
+              expand: true,
               onTap: () {
                 HapticService.selection();
                 setState(() => _sheetMode = PlannerSheetMode.itinerary);
@@ -2873,12 +2889,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         // Elevation mountain button (opens State C - IMG_8087.PNG)
         Tooltip(
           message: 'Show elevation profile'.tr(context),
-          child: InkWell(
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            borderRadius: BorderRadius.circular(12),
             onTap: () {
               HapticService.selection();
               setState(() => _sheetMode = PlannerSheetMode.elevation);
             },
-            borderRadius: BorderRadius.circular(12),
             child: Container(
               width: 38,
               height: 38,
@@ -3359,12 +3376,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       children: [
                         // "Vybrat bod z mapy" button
                         Expanded(
-                          child: InkWell(
+                          child: CyraFocusableTap(
+                            useMaterialInk: true,
+                            expand: true,
+                            borderRadius: BorderRadius.circular(12),
                             onTap: () {
                               Navigator.pop(ctx);
                               setState(() => _isMapPickerMode = true);
                             },
-                            borderRadius: BorderRadius.circular(12),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 vertical: 8,
@@ -3400,7 +3419,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
                         // "Moje poloha" button
                         Expanded(
-                          child: InkWell(
+                          child: CyraFocusableTap(
+                            useMaterialInk: true,
+                            expand: true,
+                            borderRadius: BorderRadius.circular(12),
                             onTap: () {
                               Navigator.pop(ctx);
                               if (isSelectingStart) {
@@ -3412,7 +3434,6 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                 );
                               }
                             },
-                            borderRadius: BorderRadius.circular(12),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 vertical: 8,

@@ -739,85 +739,82 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
               const SizedBox(height: 8),
 
               // Archive Collapsible Header Button
-              Material(
-                color: Colors.transparent,
-                child: Semantics(
-                  expanded: _isArchiveExpanded,
-                  child: InkWell(
-                    onTap: () {
-                      HapticService.selection();
-                      setState(() {
-                        _isArchiveExpanded = !_isArchiveExpanded;
-                      });
-                    },
+              CyraFocusableTap(
+                useMaterialInk: true,
+                expand: true,
+                expanded: _isArchiveExpanded,
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  HapticService.selection();
+                  setState(() {
+                    _isArchiveExpanded = !_isArchiveExpanded;
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryLightGray,
                     borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryLightGray,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          width: 0.8,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: const Icon(
+                          Icons.science_outlined,
+                          color: Colors.white70,
+                          size: 18,
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.06),
-                              borderRadius: BorderRadius.circular(9),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _isArchiveExpanded
+                                  ? 'Sbalit vědecký archiv'
+                                  : 'Vědecký archiv (${allModules.length} modulů)',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.science_outlined,
-                              color: Colors.white70,
-                              size: 18,
+                            const SizedBox(height: 1.5),
+                            Text(
+                              _isArchiveExpanded
+                                  ? 'Kliknutím skryjete rozšířenou knihovnu'
+                                  : 'Experimentální, kognitivní a doplňkové laboratoře',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.5),
+                                fontSize: 11,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _isArchiveExpanded
-                                      ? 'Sbalit vědecký archiv'
-                                      : 'Vědecký archiv (${allModules.length} modulů)',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.2,
-                                  ),
-                                ),
-                                const SizedBox(height: 1.5),
-                                Text(
-                                  _isArchiveExpanded
-                                      ? 'Kliknutím skryjete rozšířenou knihovnu'
-                                      : 'Experimentální, kognitivní a doplňkové laboratoře',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.5),
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(
-                            _isArchiveExpanded
-                                ? Icons.keyboard_arrow_up_rounded
-                                : Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white54,
-                            size: 22,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                      Icon(
+                        _isArchiveExpanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        color: Colors.white54,
+                        size: 22,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -980,54 +977,52 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
             spacing: 8,
             runSpacing: 8,
             children: actions.map((act) {
-              return Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    HapticService.selection();
-                    Navigator.push(
-                      context,
-                      cyraPageRoute(
-                        routeName:
-                            '/lab_${act.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}',
-                        title: act.title,
-                        builder: act.builder,
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+              return CyraFocusableTap(
+                useMaterialInk: true,
+                onTap: () {
+                  HapticService.selection();
+                  Navigator.push(
+                    context,
+                    cyraPageRoute(
+                      routeName:
+                          '/lab_${act.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}',
+                      title: act.title,
+                      builder: act.builder,
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.22),
-                        width: 0.6,
-                      ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.04),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: accent.withValues(alpha: 0.22),
+                      width: 0.6,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(act.icon, size: 12, color: accent),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            act.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(act.icon, size: 12, color: accent),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          act.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               );

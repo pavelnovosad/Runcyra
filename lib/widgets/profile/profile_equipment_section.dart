@@ -1872,7 +1872,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
   }
 
   Widget _buildBottomAddButton() {
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       onTap: _showAddEquipmentSheet,
       borderRadius: BorderRadius.circular(16),
       child: Container(

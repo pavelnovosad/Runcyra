@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:intl/intl.dart';
 
@@ -732,25 +733,22 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
   }
 
   Widget _logChip(String label, int flowLevel, {bool positive = false}) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _logCycle(label, flowLevel, positive: positive),
-        borderRadius: BorderRadius.circular(999),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color:
-                (positive ? const Color(0xFF22C55E) : const Color(0xFFF97316))
-                    .withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-            ),
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      onTap: () => _logCycle(label, flowLevel, positive: positive),
+      borderRadius: BorderRadius.circular(999),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: (positive ? const Color(0xFF22C55E) : const Color(0xFFF97316))
+              .withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

@@ -1164,7 +1164,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       typeLabel = 'Intervaly';
     }
 
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       onTap: () => _showEditDayModal(index),
       borderRadius: BorderRadius.circular(18),
       child: Container(
@@ -1647,59 +1649,58 @@ class _WatchExportModalState extends State<_WatchExportModal> {
     required IconData icon,
     required Color color,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _export(ecosystem),
-        borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppTheme.shellSurfaceAlt,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.shellBorder),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 22),
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
+      onTap: () => _export(ecosystem),
+      borderRadius: BorderRadius.circular(16),
+      child: Ink(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppTheme.shellSurfaceAlt,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppTheme.shellBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      description,
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 11,
-                      ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 11,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 14,
-                color: AppTheme.shellMuted,
-              ),
-            ],
-          ),
+            ),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 14,
+              color: AppTheme.shellMuted,
+            ),
+          ],
         ),
       ),
     );

@@ -2430,7 +2430,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       child: Material(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
+                        child: CyraFocusableTap(
+                          useMaterialInk: true,
+                          borderRadius: BorderRadius.circular(12),
                           onTap: () {
                             HapticFeedback.mediumImpact();
                             WorkoutIngestionPickerSheet.show(
@@ -2438,7 +2440,6 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                               initialMode: IngestionMode.gymWorkout,
                             );
                           },
-                          borderRadius: BorderRadius.circular(12),
                           child: Container(
                             width: 40,
                             height: 40,
@@ -5897,7 +5898,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           subMuscles.contains(_searchQuery);
                     })
                     .map((e) {
-                      return InkWell(
+                      return CyraFocusableTap(
+                        useMaterialInk: true,
+                        expand: true,
                         onTap: () {
                           setState(() {
                             _selectMuscle(e.key);
@@ -6101,7 +6104,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   ),
                 ),
               ),
-              InkWell(
+              CyraFocusableTap(
+                useMaterialInk: true,
+                borderRadius: BorderRadius.circular(6),
                 onTap: () {
                   setState(() {
                     _selectedMuscleKey = hotspot['muscleKey'] as String;
@@ -6302,7 +6307,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     Positioned(
                       top: 12,
                       right: 12,
-                      child: InkWell(
+                      child: CyraFocusableTap(
+                        useMaterialInk: true,
+                        borderRadius: BorderRadius.circular(8),
                         onTap: () {
                           setState(() {
                             _rotationAngle = 0.0;
@@ -7579,7 +7586,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 Row(
                   children: [
                     // Cinematic orbit button
-                    InkWell(
+                    CyraFocusableTap(
+                      useMaterialInk: true,
+                      toggled: _cinematicOrbit,
+                      borderRadius: BorderRadius.circular(8),
                       onTap: () {
                         setState(() {
                           _cinematicOrbit = !_cinematicOrbit;
@@ -8339,7 +8349,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   Widget _buildDetailTabButton(int index, String label) {
     final active = _activeDetailTab == index;
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      semanticRole: SemanticsRole.tab,
+      selected: active,
+      borderRadius: BorderRadius.circular(8),
       onTap: () => setState(() => _activeDetailTab = index),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -8401,7 +8415,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        InkWell(
+                        CyraFocusableTap(
+                          useMaterialInk: true,
+                          borderRadius: BorderRadius.circular(4),
                           onTap: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -8530,7 +8546,11 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             const SizedBox(height: 10),
             ...((details['subMuscles'] as List<dynamic>?)?.map((sub) {
                   final isSubSelected = _selectedSubMuscleName == sub['name']!;
-                  return InkWell(
+                  return CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
+                    selected: isSubSelected,
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       setState(() {
                         if (isSubSelected) {

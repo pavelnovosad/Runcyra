@@ -12,6 +12,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/effects/particle_explosion_painter.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class AudioAdventureStory {
   final String id;
@@ -907,7 +908,9 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           Row(
             children: [
               Expanded(
-                child: InkWell(
+                child: CyraFocusableTap(
+                  useMaterialInk: true,
+                  expand: true,
                   onTap: _isPlaying ? () => _stopAdventure() : _startAdventure,
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
@@ -1025,7 +1028,8 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
                 ),
-                InkWell(
+                CyraFocusableTap(
+                  useMaterialInk: true,
                   onTap: _tapSprintBurst,
                   borderRadius: BorderRadius.circular(10),
                   child: Container(

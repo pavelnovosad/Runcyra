@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 import '../../models/talent_projection.dart';
 import '../../models/talent_resonance.dart';
@@ -238,38 +239,37 @@ class TalentCameraButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(13),
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: highlight
-                    ? palette.core.withValues(alpha: 0.55)
-                    : Colors.white.withValues(alpha: 0.10),
-              ),
-              boxShadow: highlight
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: palette.glow.withValues(alpha: 0.18),
-                        blurRadius: 12,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Icon(
-              icon,
-              size: 17,
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        semanticLabel: tooltip,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
               color: highlight
-                  ? palette.spark
-                  : Colors.white.withValues(alpha: 0.7),
+                  ? palette.core.withValues(alpha: 0.55)
+                  : Colors.white.withValues(alpha: 0.10),
             ),
+            boxShadow: highlight
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: palette.glow.withValues(alpha: 0.18),
+                      blurRadius: 12,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Icon(
+            icon,
+            size: 17,
+            color: highlight
+                ? palette.spark
+                : Colors.white.withValues(alpha: 0.7),
           ),
         ),
       ),

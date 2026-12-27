@@ -626,7 +626,9 @@ class _RecipeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
-      child: InkWell(
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        expand: true,
         borderRadius: BorderRadius.circular(20),
         onTap: () {
           HapticService.selection();

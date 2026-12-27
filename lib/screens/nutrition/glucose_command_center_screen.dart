@@ -865,35 +865,33 @@ class _GlucoseCommandCenterScreenState
     required String label,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticService.selection();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppTheme.shellSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF64748B)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: AppTheme.shellText, size: 18),
-              const SizedBox(width: 8),
-              Text(
-                label.tr(),
-                style: const TextStyle(
-                  color: AppTheme.shellText,
-                  fontWeight: FontWeight.w700,
-                ),
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      onTap: () {
+        HapticService.selection();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.shellSurface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF64748B)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: AppTheme.shellText, size: 18),
+            const SizedBox(width: 8),
+            Text(
+              label.tr(),
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontWeight: FontWeight.w700,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

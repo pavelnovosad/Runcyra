@@ -1674,7 +1674,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   }) {
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        semanticLabel: tooltip,
         onTap: isLoading
             ? null
             : () {

@@ -540,7 +540,8 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     required String label,
     required VoidCallback onTap,
   }) {
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
@@ -838,42 +839,38 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     required Color accent,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticService.selection();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: AppTheme.shellBackground,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.22),
-              width: 0.8,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: accent, size: 20),
-              const SizedBox(height: 5),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppTheme.shellText,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                  letterSpacing: -0.1,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
+      onTap: () {
+        HapticService.selection();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.shellBackground,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.22), width: 0.8),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: accent, size: 20),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                letterSpacing: -0.1,
               ),
-            ],
-          ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );
@@ -1198,173 +1195,170 @@ class _AddFoodScreenState extends State<AddFoodScreen>
             ),
           ],
         ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () {
-              HapticService.selection();
-              _showLogDialog(food);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.25),
-                        width: 0.7,
-                      ),
-                    ),
-                    child: Icon(widget.category.icon, color: accent, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          food.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.shellText,
-                            fontSize: 14.5,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          _subtitle(food),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 12,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.goldAccent.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                              child: Text(
-                                '${food.calories.toStringAsFixed(0)} kcal',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.goldAccent,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            _buildMicroMacro(
-                              'P',
-                              food.protein,
-                              const Color(0xFFFF6B6B),
-                            ),
-                            const SizedBox(width: 4),
-                            _buildMicroMacro(
-                              'S',
-                              food.carbs,
-                              const Color(0xFF38BDF8),
-                            ),
-                            const SizedBox(width: 4),
-                            _buildMicroMacro(
-                              'T',
-                              food.fat,
-                              const Color(0xFFFBBF24),
-                            ),
-                          ],
-                        ),
-                      ],
+        child: CyraFocusableTap(
+          useMaterialInk: true,
+          expand: true,
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            HapticService.selection();
+            _showLogDialog(food);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: accent.withValues(alpha: 0.25),
+                      width: 0.7,
                     ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Icon(widget.category.icon, color: accent, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        tooltip: 'Quick add'.tr(),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
+                      Text(
+                        food.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.shellText,
+                          fontSize: 14.5,
+                          letterSpacing: -0.2,
                         ),
-                        icon: Icon(
-                          Icons.add_circle_rounded,
-                          color: accent,
-                          size: 22,
-                        ),
-                        onPressed: () => _quickLogFood(food),
                       ),
-                      IconButton(
-                        tooltip: 'Favourite'.tr(),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
+                      const SizedBox(height: 3),
+                      Text(
+                        _subtitle(food),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 12,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
                         ),
-                        icon: Icon(
-                          isFavorite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: isFavorite
-                              ? const Color(0xFFEF4444)
-                              : AppTheme.shellMuted,
-                          size: 18,
-                        ),
-                        onPressed: () {
-                          HapticService.light();
-                          _toggleFavorite(food);
-                        },
                       ),
-                      IconButton(
-                        tooltip: 'Bookmark'.tr(),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        icon: Icon(
-                          isInLibrary
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          color: isInLibrary
-                              ? const Color(0xFFF59E0B)
-                              : AppTheme.shellMuted,
-                          size: 18,
-                        ),
-                        onPressed: () {
-                          HapticService.light();
-                          _toggleLibrary(food);
-                        },
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.goldAccent.withValues(
+                                alpha: 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              '${food.calories.toStringAsFixed(0)} kcal',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.goldAccent,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          _buildMicroMacro(
+                            'P',
+                            food.protein,
+                            const Color(0xFFFF6B6B),
+                          ),
+                          const SizedBox(width: 4),
+                          _buildMicroMacro(
+                            'S',
+                            food.carbs,
+                            const Color(0xFF38BDF8),
+                          ),
+                          const SizedBox(width: 4),
+                          _buildMicroMacro(
+                            'T',
+                            food.fat,
+                            const Color(0xFFFBBF24),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Quick add'.tr(),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      icon: Icon(
+                        Icons.add_circle_rounded,
+                        color: accent,
+                        size: 22,
+                      ),
+                      onPressed: () => _quickLogFood(food),
+                    ),
+                    IconButton(
+                      tooltip: 'Favourite'.tr(),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      icon: Icon(
+                        isFavorite
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: isFavorite
+                            ? const Color(0xFFEF4444)
+                            : AppTheme.shellMuted,
+                        size: 18,
+                      ),
+                      onPressed: () {
+                        HapticService.light();
+                        _toggleFavorite(food);
+                      },
+                    ),
+                    IconButton(
+                      tooltip: 'Bookmark'.tr(),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      icon: Icon(
+                        isInLibrary
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        color: isInLibrary
+                            ? const Color(0xFFF59E0B)
+                            : AppTheme.shellMuted,
+                        size: 18,
+                      ),
+                      onPressed: () {
+                        HapticService.light();
+                        _toggleLibrary(food);
+                      },
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),

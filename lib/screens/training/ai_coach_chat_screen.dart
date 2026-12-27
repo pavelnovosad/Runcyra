@@ -897,7 +897,10 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                 const SizedBox(height: 24),
                 const Divider(color: AppTheme.hairline, height: 1),
                 for (final item in prompts) ...[
-                  InkWell(
+                  CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       HapticService.selection();
                       _sendMessage(item.query);
@@ -972,7 +975,8 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
           final text = _suggestions[index].tr(context);
           return Padding(
             padding: const EdgeInsets.only(right: 8.0),
-            child: InkWell(
+            child: CyraFocusableTap(
+              useMaterialInk: true,
               onTap: () {
                 HapticService.selection();
                 _sendMessage(text);
@@ -1188,7 +1192,8 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        InkWell(
+                        CyraFocusableTap(
+                          useMaterialInk: true,
                           onTap: () => _copyMessage(msg),
                           borderRadius: BorderRadius.circular(999),
                           child: Container(

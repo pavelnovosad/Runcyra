@@ -715,7 +715,9 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                   fontFamily: 'monospace',
                 ),
               ),
-              InkWell(
+              CyraFocusableTap(
+                useMaterialInk: true,
+                borderRadius: BorderRadius.circular(8),
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: jsonStr));
                   ScaffoldMessenger.of(context).showSnackBar(

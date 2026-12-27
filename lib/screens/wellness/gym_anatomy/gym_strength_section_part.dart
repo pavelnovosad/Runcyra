@@ -2122,7 +2122,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
                 return Column(
                   children: [
-                    InkWell(
+                    CyraFocusableTap(
+                      useMaterialInk: true,
+                      expand: true,
                       borderRadius: BorderRadius.circular(10),
                       onTap: () {
                         HapticFeedback.selectionClick();

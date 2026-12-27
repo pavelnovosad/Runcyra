@@ -61,312 +61,305 @@ class WellnessCockpitCard extends StatelessWidget {
             ? math.max((constraints.maxWidth - 10) / 2, 0).toDouble()
             : 120.0;
 
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              onOpenDetails();
-            },
-            borderRadius: BorderRadius.circular(22),
-            child: Ink(
-              decoration: BoxDecoration(
-                color: _cardBg,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: _borderColor, width: 0.5),
-                boxShadow: const <BoxShadow>[
-                  BoxShadow(
-                    color: Color(0x33000000),
-                    blurRadius: 18,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Top header row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: scoreColor,
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Text(
-                              'TELEMETRIE REGENERACE'.tr(),
-                              style: const TextStyle(
-                                color: _textSecondary,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 3.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.soft,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: scoreColor.withValues(alpha: 0.25),
-                              width: 0.5,
-                            ),
-                          ),
-                          child: Text(
-                            palette.label.toUpperCase(),
-                            style: TextStyle(
-                              color: scoreColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Main score & summary lockup
-                    if (compact)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+        return CyraFocusableTap(
+          useMaterialInk: true,
+          expand: true,
+          onTap: () {
+            HapticFeedback.lightImpact();
+            onOpenDetails();
+          },
+          borderRadius: BorderRadius.circular(22),
+          child: Ink(
+            decoration: BoxDecoration(
+              color: _cardBg,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: _borderColor, width: 0.5),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top header row
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                '${snapshot.readinessScore}',
-                                style: TextStyle(
-                                  color: scoreColor,
-                                  fontSize: 48,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -1.5,
-                                  height: 1.0,
-                                  fontFeatures: const [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Text(
-                                '/100',
-                                style: TextStyle(
-                                  color: _textSecondary,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                              const Spacer(),
-                              _heroReadinessOrb(
-                                score: snapshot.readinessScore,
-                                scoreColor: scoreColor,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            snapshot.readinessTitle,
-                            style: const TextStyle(
-                              color: _textPrimary,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.3,
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: scoreColor,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(width: 7),
                           Text(
-                            snapshot.morningBrief,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            'TELEMETRIE REGENERACE'.tr(),
                             style: const TextStyle(
                               color: _textSecondary,
-                              fontSize: 13,
-                              height: 1.4,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
                             ),
-                          ),
-                        ],
-                      )
-                    else
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.baseline,
-                                  textBaseline: TextBaseline.alphabetic,
-                                  children: [
-                                    Text(
-                                      '${snapshot.readinessScore}',
-                                      style: TextStyle(
-                                        color: scoreColor,
-                                        fontSize: 48,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -1.5,
-                                        height: 1.0,
-                                        fontFeatures: const [
-                                          ui.FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    const Text(
-                                      '/100',
-                                      style: TextStyle(
-                                        color: _textSecondary,
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures: [
-                                          ui.FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  snapshot.readinessTitle,
-                                  style: const TextStyle(
-                                    color: _textPrimary,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  snapshot.morningBrief,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: _textSecondary,
-                                    fontSize: 13,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          _heroReadinessOrb(
-                            score: snapshot.readinessScore,
-                            scoreColor: scoreColor,
                           ),
                         ],
                       ),
-                    const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.soft,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: scoreColor.withValues(alpha: 0.25),
+                            width: 0.5,
+                          ),
+                        ),
+                        child: Text(
+                          palette.label.toUpperCase(),
+                          style: TextStyle(
+                            color: scoreColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
 
-                    // Biometrics summary chips
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                  // Main score & summary lockup
+                  if (compact)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (ageInsight != null)
-                          SizedBox(
-                            width: chipWidth,
-                            child: _summaryChip(
-                              title: 'Functional age'.tr(),
-                              value: ageInsight.functionalAge.toString(),
-                              subtitle: ageInsight.statusLabel,
-                              scoreColor: scoreColor,
-                            ),
-                          ),
-                        ...topMetrics.map(
-                          (metric) => SizedBox(
-                            width: chipWidth,
-                            child: _summaryChip(
-                              title: metric.label,
-                              value: metric.unit.isEmpty
-                                  ? metric.value
-                                  : '${metric.value} ${metric.unit}',
-                              scoreColor: scoreColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Action footer row
-                    Row(
-                      children: [
-                        Text(
-                          'Open the full recovery dashboard'.tr(),
-                          style: const TextStyle(
-                            color: _colorSky,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          color: _colorSky,
-                          size: 11,
-                        ),
-                        const Spacer(),
-                        CyraFocusableTap(
-                          onTap: onOpenSources,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _cardElevated,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: _borderColor,
-                                width: 0.5,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              '${snapshot.readinessScore}',
+                              style: TextStyle(
+                                color: scoreColor,
+                                fontSize: 48,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -1.5,
+                                height: 1.0,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.link_rounded,
-                                  size: 13,
-                                  color: _textSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Sources'.tr(),
-                                  style: const TextStyle(
-                                    color: _textSecondary,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(width: 4),
+                            const Text(
+                              '/100',
+                              style: TextStyle(
+                                color: _textSecondary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
                             ),
+                            const Spacer(),
+                            _heroReadinessOrb(
+                              score: snapshot.readinessScore,
+                              scoreColor: scoreColor,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          snapshot.readinessTitle,
+                          style: const TextStyle(
+                            color: _textPrimary,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          snapshot.morningBrief,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: _textSecondary,
+                            fontSize: 13,
+                            height: 1.4,
                           ),
                         ),
                       ],
+                    )
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    '${snapshot.readinessScore}',
+                                    style: TextStyle(
+                                      color: scoreColor,
+                                      fontSize: 48,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -1.5,
+                                      height: 1.0,
+                                      fontFeatures: const [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Text(
+                                    '/100',
+                                    style: TextStyle(
+                                      color: _textSecondary,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                snapshot.readinessTitle,
+                                style: const TextStyle(
+                                  color: _textPrimary,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                snapshot.morningBrief,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _textSecondary,
+                                  fontSize: 13,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        _heroReadinessOrb(
+                          score: snapshot.readinessScore,
+                          scoreColor: scoreColor,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  const SizedBox(height: 16),
+
+                  // Biometrics summary chips
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (ageInsight != null)
+                        SizedBox(
+                          width: chipWidth,
+                          child: _summaryChip(
+                            title: 'Functional age'.tr(),
+                            value: ageInsight.functionalAge.toString(),
+                            subtitle: ageInsight.statusLabel,
+                            scoreColor: scoreColor,
+                          ),
+                        ),
+                      ...topMetrics.map(
+                        (metric) => SizedBox(
+                          width: chipWidth,
+                          child: _summaryChip(
+                            title: metric.label,
+                            value: metric.unit.isEmpty
+                                ? metric.value
+                                : '${metric.value} ${metric.unit}',
+                            scoreColor: scoreColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Action footer row
+                  Row(
+                    children: [
+                      Text(
+                        'Open the full recovery dashboard'.tr(),
+                        style: const TextStyle(
+                          color: _colorSky,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        color: _colorSky,
+                        size: 11,
+                      ),
+                      const Spacer(),
+                      CyraFocusableTap(
+                        onTap: onOpenSources,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _cardElevated,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: _borderColor, width: 0.5),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.link_rounded,
+                                size: 13,
+                                color: _textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Sources'.tr(),
+                                style: const TextStyle(
+                                  color: _textSecondary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -1614,7 +1607,8 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
     String? body,
   }) {
     final pct = (percent.clamp(0.0, 1.0) * 100).round();
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
       borderRadius: BorderRadius.circular(16),
       onTap: () {
         HapticFeedback.lightImpact();
@@ -2118,7 +2112,8 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
     bool dark = false,
     String? body,
   }) {
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
       borderRadius: BorderRadius.circular(16),
       onTap: () {
         HapticFeedback.lightImpact();

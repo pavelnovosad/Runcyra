@@ -405,60 +405,57 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
   Widget _buildPresetBadge(GraphicsQualityPreset preset) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.72),
-        child: InkWell(
-          onTap: () {
-            HapticService.selection();
-            final next =
-                GraphicsQualityPreset.values[(preset.index + 1) %
-                    GraphicsQualityPreset.values.length];
-            GraphicsQualityService.instance.setPreset(next);
-          },
-          child: Container(
-            height: 42,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          HapticService.selection();
+          final next = GraphicsQualityPreset
+              .values[(preset.index + 1) % GraphicsQualityPreset.values.length];
+          GraphicsQualityService.instance.setPreset(next);
+        },
+        child: Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: switch (preset) {
+                GraphicsQualityPreset.batterySaver => const Color(0xFF00FF66),
+                GraphicsQualityPreset.balanced => const Color(0xFF38BDF8),
+                GraphicsQualityPreset.ultra => const Color(0xFFA855F7),
+              }.withValues(alpha: 0.4),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                switch (preset) {
+                  GraphicsQualityPreset.batterySaver =>
+                    Icons.battery_saver_rounded,
+                  GraphicsQualityPreset.balanced => Icons.speed_rounded,
+                  GraphicsQualityPreset.ultra => Icons.bolt_rounded,
+                },
+                size: 16,
                 color: switch (preset) {
                   GraphicsQualityPreset.batterySaver => const Color(0xFF00FF66),
                   GraphicsQualityPreset.balanced => const Color(0xFF38BDF8),
                   GraphicsQualityPreset.ultra => const Color(0xFFA855F7),
-                }.withValues(alpha: 0.4),
+                },
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  switch (preset) {
-                    GraphicsQualityPreset.batterySaver =>
-                      Icons.battery_saver_rounded,
-                    GraphicsQualityPreset.balanced => Icons.speed_rounded,
-                    GraphicsQualityPreset.ultra => Icons.bolt_rounded,
-                  },
-                  size: 16,
-                  color: switch (preset) {
-                    GraphicsQualityPreset.batterySaver => const Color(
-                      0xFF00FF66,
-                    ),
-                    GraphicsQualityPreset.balanced => const Color(0xFF38BDF8),
-                    GraphicsQualityPreset.ultra => const Color(0xFFA855F7),
-                  },
+              const SizedBox(width: 6),
+              Text(
+                '${preset.targetFps} FPS',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  '${preset.targetFps} FPS',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

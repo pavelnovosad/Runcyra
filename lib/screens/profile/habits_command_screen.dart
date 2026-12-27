@@ -698,41 +698,39 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
     required VoidCallback onTap,
     bool isPrimary = false,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: isPrimary ? _accentBlue.withValues(alpha: 0.12) : _bgGrouped,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isPrimary
-                  ? const Color(0xFF005FC6)
-                  : const Color(0xFF7A7A80),
-              width: 1.0,
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: isPrimary ? _accentBlue.withValues(alpha: 0.12) : _bgGrouped,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isPrimary
+                ? const Color(0xFF005FC6)
+                : const Color(0xFF7A7A80),
+            width: 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: isPrimary ? const Color(0xFF005FC6) : _inkPrimary,
+              size: 18,
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                color: isPrimary ? const Color(0xFF005FC6) : _inkPrimary,
-                size: 18,
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: isPrimary ? _accentBlue : _inkPrimary,
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isPrimary ? _accentBlue : _inkPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

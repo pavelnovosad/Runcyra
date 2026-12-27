@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import 'package:intl/intl.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/common/accessible_visual_encoding.dart';
@@ -845,7 +846,9 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
     double baselineTime,
     double adjustedTime,
   ) {
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       onTap: () => _openTacticalRaceStrategizer(
         distanceKm: distanceKm,
         distanceLabel: distanceLabel,

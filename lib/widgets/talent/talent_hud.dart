@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import 'package:flutter/semantics.dart';
 
 import 'talent_tree_layout.dart';
@@ -486,62 +487,60 @@ class _SaveButton extends StatelessWidget {
       animation: ambient,
       builder: (BuildContext context, Widget? child) {
         final double pulse = 0.5 + 0.5 * math.sin(ambient.value * 2 * math.pi);
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(14),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: dirty
-                      ? const <Color>[Color(0xFF34D399), Color(0xFF059669)]
-                      : <Color>[
-                          Colors.white.withValues(alpha: 0.07),
-                          Colors.white.withValues(alpha: 0.04),
-                        ],
-                ),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: dirty
-                      ? Colors.transparent
-                      : Colors.white.withValues(alpha: 0.12),
-                ),
-                boxShadow: dirty
-                    ? <BoxShadow>[
-                        BoxShadow(
-                          color: const Color(
-                            0xFF10B981,
-                          ).withValues(alpha: 0.22 + 0.18 * pulse),
-                          blurRadius: 16,
-                          spreadRadius: 1,
-                        ),
-                      ]
-                    : null,
+        return CyraFocusableTap(
+          useMaterialInk: true,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 260),
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: dirty
+                    ? const <Color>[Color(0xFF34D399), Color(0xFF059669)]
+                    : <Color>[
+                        Colors.white.withValues(alpha: 0.07),
+                        Colors.white.withValues(alpha: 0.04),
+                      ],
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(
-                    dirty ? Icons.save_rounded : Icons.check_rounded,
-                    size: 16,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: dirty
+                    ? Colors.transparent
+                    : Colors.white.withValues(alpha: 0.12),
+              ),
+              boxShadow: dirty
+                  ? <BoxShadow>[
+                      BoxShadow(
+                        color: const Color(
+                          0xFF10B981,
+                        ).withValues(alpha: 0.22 + 0.18 * pulse),
+                        blurRadius: 16,
+                        spreadRadius: 1,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  dirty ? Icons.save_rounded : Icons.check_rounded,
+                  size: 16,
+                  color: dirty ? Colors.white : Colors.white38,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  dirty ? 'ULOŽIT' : 'ULOŽENO',
+                  style: TextStyle(
                     color: dirty ? Colors.white : Colors.white38,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6,
                   ),
-                  const SizedBox(width: 7),
-                  Text(
-                    dirty ? 'ULOŽIT' : 'ULOŽENO',
-                    style: TextStyle(
-                      color: dirty ? Colors.white : Colors.white38,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );

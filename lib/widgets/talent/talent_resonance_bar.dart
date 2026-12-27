@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 import '../../models/talent_resonance.dart';
 import 'talent_tree_theme.dart';
@@ -150,7 +151,10 @@ class _ResonanceSegment extends StatelessWidget {
 
     return Tooltip(
       message: '${resonance.title}\n${resonance.description}',
-      child: InkWell(
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        expand: true,
+        semanticLabel: resonance.title,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Column(

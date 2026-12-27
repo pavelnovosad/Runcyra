@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:athletics_app/widgets/app_shell_navigation.dart';
 import 'package:athletics_app/widgets/cyra/cyra_button.dart';
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
@@ -250,6 +252,67 @@ void main() {
         expect(activatedCount, 2);
         expect(cancelledCount, 0);
         semanticsHandle.dispose();
+      },
+    );
+
+    testWidgets(
+      'CyraFocusableTap supports useMaterialInk, expand, and exposeDisabledSemantics',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        var taps = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
+                    semanticLabel: 'Ink action',
+                    onTap: () => taps++,
+                    child: const SizedBox(
+                      width: double.infinity,
+                      height: 40,
+                      child: Text('Ink'),
+                    ),
+                  ),
+                  const CyraFocusableTap(
+                    exposeDisabledSemantics: true,
+                    semanticLabel: 'Locked action',
+                    onTap: null,
+                    child: SizedBox(height: 40, child: Text('Locked')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final inkSemantics = tester.getSemantics(
+          find.bySemanticsLabel('Ink action'),
+        );
+        expect(inkSemantics.flagsCollection.isButton, isTrue);
+        expect(inkSemantics.flagsCollection.isEnabled, Tristate.isTrue);
+        // Full-width expand skips shrink-wrapping Align.
+        final inkSize = tester.getSize(find.byType(CyraFocusableTap).first);
+        expect(inkSize.width, equals(800.0));
+
+        // Single Tab stop: InkWell has canRequestFocus: false.
+        final inkWell = tester.widget<InkWell>(find.byType(InkWell));
+        expect(inkWell.canRequestFocus, isFalse);
+
+        await tester.tap(find.text('Ink'));
+        await tester.pump();
+        expect(taps, 1);
+
+        final lockedSemantics = tester.getSemantics(
+          find.bySemanticsLabel(RegExp('Locked action')),
+        );
+        expect(lockedSemantics.flagsCollection.isButton, isTrue);
+        expect(lockedSemantics.flagsCollection.isEnabled, Tristate.isFalse);
+
+        handle.dispose();
       },
     );
   });

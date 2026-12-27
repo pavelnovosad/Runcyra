@@ -9,6 +9,7 @@ import '../../models/talent_build.dart';
 import '../../models/talent_node.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import 'talent_glyph.dart';
 import 'talent_loadout_bar.dart';
 import 'talent_tree_theme.dart';
@@ -478,56 +479,56 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
   /// Equip / unequip an owned ultimate.
   Widget _slotToggle(TalentPalette p) {
     final bool blocked = !widget.isEquipped && !widget.canEquip;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: blocked ? null : widget.onToggleEquipped,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
+      exposeDisabledSemantics: true,
+      borderRadius: BorderRadius.circular(12),
+      onTap: blocked ? null : widget.onToggleEquipped,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: widget.isEquipped
+              ? const Color(0xFFFF6B6B).withValues(alpha: 0.12)
+              : Colors.white.withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
             color: widget.isEquipped
-                ? const Color(0xFFFF6B6B).withValues(alpha: 0.12)
-                : Colors.white.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: widget.isEquipped
-                  ? const Color(0xFFFF6B6B).withValues(alpha: 0.5)
-                  : Colors.white.withValues(alpha: 0.09),
-            ),
+                ? const Color(0xFFFF6B6B).withValues(alpha: 0.5)
+                : Colors.white.withValues(alpha: 0.09),
           ),
-          child: Row(
-            children: <Widget>[
-              Icon(
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              widget.isEquipped
+                  ? Icons.bolt_rounded
+                  : Icons.add_circle_outline_rounded,
+              size: 15,
+              color: widget.isEquipped
+                  ? const Color(0xFFFF6B6B)
+                  : (blocked ? Colors.white24 : Colors.white70),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
                 widget.isEquipped
-                    ? Icons.bolt_rounded
-                    : Icons.add_circle_outline_rounded,
-                size: 15,
-                color: widget.isEquipped
-                    ? const Color(0xFFFF6B6B)
-                    : (blocked ? Colors.white24 : Colors.white70),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  widget.isEquipped
-                      ? 'VE SLOTU · KLEPNUTÍM SUNDÁŠ'
-                      : blocked
-                      ? 'SLOTY JSOU PLNÉ ($kMaxEquippedSkills/$kMaxEquippedSkills)'
-                      : 'VLOŽIT DO ZÁVODNÍHO SLOTU',
-                  style: TextStyle(
-                    color: widget.isEquipped
-                        ? const Color(0xFFFF6B6B)
-                        : (blocked ? Colors.white24 : Colors.white),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.7,
-                  ),
+                    ? 'VE SLOTU · KLEPNUTÍM SUNDÁŠ'
+                    : blocked
+                    ? 'SLOTY JSOU PLNÉ ($kMaxEquippedSkills/$kMaxEquippedSkills)'
+                    : 'VLOŽIT DO ZÁVODNÍHO SLOTU',
+                style: TextStyle(
+                  color: widget.isEquipped
+                      ? const Color(0xFFFF6B6B)
+                      : (blocked ? Colors.white24 : Colors.white),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.7,
                 ),
               ),
-              if (widget.isEquipped) EquippedBadge(ambient: widget.ambient),
-            ],
-          ),
+            ),
+            if (widget.isEquipped) EquippedBadge(ambient: widget.ambient),
+          ],
         ),
       ),
     );
@@ -536,49 +537,49 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
   /// Hand one rank back for coins.
   Widget _refundRow() {
     final bool allowed = widget.refund.allowed;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: allowed ? widget.onRefund : null,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: allowed
-                  ? Colors.white.withValues(alpha: 0.14)
-                  : Colors.white.withValues(alpha: 0.05),
-            ),
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
+      exposeDisabledSemantics: true,
+      borderRadius: BorderRadius.circular(10),
+      onTap: allowed ? widget.onRefund : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: allowed
+                ? Colors.white.withValues(alpha: 0.14)
+                : Colors.white.withValues(alpha: 0.05),
           ),
-          child: Row(
-            children: <Widget>[
-              Icon(
-                Icons.undo_rounded,
-                size: 13,
-                color: allowed ? Colors.white54 : Colors.white24,
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  allowed
-                      ? 'Vrátit hodnost · ${coinsWord(widget.refund.coinCost)}, '
-                            '+${pointsWord(widget.refund.refundedPoints)}'
-                      : widget.refund.blockedBy ?? 'Vrácení není možné',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: allowed
-                        ? Colors.white.withValues(alpha: 0.65)
-                        : Colors.white.withValues(alpha: 0.3),
-                    fontSize: 9.5,
-                    height: 1.3,
-                    fontWeight: FontWeight.w700,
-                  ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              Icons.undo_rounded,
+              size: 13,
+              color: allowed ? Colors.white54 : Colors.white24,
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                allowed
+                    ? 'Vrátit hodnost · ${coinsWord(widget.refund.coinCost)}, '
+                          '+${pointsWord(widget.refund.refundedPoints)}'
+                    : widget.refund.blockedBy ?? 'Vrácení není možné',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: allowed
+                      ? Colors.white.withValues(alpha: 0.65)
+                      : Colors.white.withValues(alpha: 0.3),
+                  fontSize: 9.5,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -589,63 +590,63 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
     final bool affordable = widget.pathCost <= widget.availablePoints;
     final int missing = widget.pathCost - widget.availablePoints;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: affordable ? widget.onUnlockPath : null,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
+      exposeDisabledSemantics: true,
+      borderRadius: BorderRadius.circular(12),
+      onTap: affordable ? widget.onUnlockPath : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: affordable
+              ? p.core.withValues(alpha: 0.10)
+              : Colors.white.withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
             color: affordable
-                ? p.core.withValues(alpha: 0.10)
-                : Colors.white.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: affordable
-                  ? p.core.withValues(alpha: 0.45)
-                  : Colors.white.withValues(alpha: 0.07),
+                ? p.core.withValues(alpha: 0.45)
+                : Colors.white.withValues(alpha: 0.07),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              affordable ? Icons.route_rounded : Icons.timeline_rounded,
+              size: 15,
+              color: affordable ? p.spark : Colors.white24,
             ),
-          ),
-          child: Row(
-            children: <Widget>[
-              Icon(
-                affordable ? Icons.route_rounded : Icons.timeline_rounded,
-                size: 15,
-                color: affordable ? p.spark : Colors.white24,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      affordable
-                          ? 'ODEMKNOUT CELOU CESTU'
-                          : 'CELÁ CESTA · CHYBÍ $missing',
-                      style: TextStyle(
-                        color: affordable ? Colors.white : Colors.white30,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.8,
-                      ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    affordable
+                        ? 'ODEMKNOUT CELOU CESTU'
+                        : 'CELÁ CESTA · CHYBÍ $missing',
+                    style: TextStyle(
+                      color: affordable ? Colors.white : Colors.white30,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
                     ),
-                    const SizedBox(height: 1),
-                    Text(
-                      '${nodesWord(widget.pathLength)} · ${pointsWord(widget.pathCost)}',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.45),
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    '${nodesWord(widget.pathLength)} · ${pointsWord(widget.pathCost)}',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.45),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              if (affordable)
-                Icon(Icons.arrow_forward_ios_rounded, size: 12, color: p.spark),
-            ],
-          ),
+            ),
+            if (affordable)
+              Icon(Icons.arrow_forward_ios_rounded, size: 12, color: p.spark),
+          ],
         ),
       ),
     );

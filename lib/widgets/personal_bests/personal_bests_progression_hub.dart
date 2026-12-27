@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -380,65 +381,65 @@ class _PersonalBestsProgressionHubState
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
+            child: CyraFocusableTap(
+              useMaterialInk: true,
+              expand: true,
               expanded: _isSectionExpanded,
-              child: InkWell(
-                onTap: () {
-                  setState(() {
-                    _isSectionExpanded = !_isSectionExpanded;
-                  });
-                },
-                borderRadius: BorderRadius.circular(24),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.emoji_events_outlined,
-                        color: Color(0xFF111111),
-                        size: 24,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Semantics(
-                              header: true,
-                              headingLevel: 2,
-                              child: const Text(
-                                'Osobní rekordy',
-                                style: TextStyle(
-                                  color: Color(0xFF111111),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                ),
+              borderRadius: BorderRadius.circular(24),
+              onTap: () {
+                setState(() {
+                  _isSectionExpanded = !_isSectionExpanded;
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.emoji_events_outlined,
+                      color: Color(0xFF111111),
+                      size: 24,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            headingLevel: 2,
+                            child: const Text(
+                              'Osobní rekordy',
+                              style: TextStyle(
+                                color: Color(0xFF111111),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              strongest == null
-                                  ? 'Sleduj své rekordy podle disciplín a posouvej limity.'
-                                  : '$trackedCount sledovaných · nejlepší ${strongest.record.discipline} · další cíl ${closestUpgrade?.record.discipline ?? '--'}',
-                              style: const TextStyle(
-                                color: Color(0xFF6C6C70),
-                                fontSize: 12.5,
-                              ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            strongest == null
+                                ? 'Sleduj své rekordy podle disciplín a posouvej limity.'
+                                : '$trackedCount sledovaných · nejlepší ${strongest.record.discipline} · další cíl ${closestUpgrade?.record.discipline ?? '--'}',
+                            style: const TextStyle(
+                              color: Color(0xFF6C6C70),
+                              fontSize: 12.5,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      AnimatedRotation(
-                        duration: const Duration(milliseconds: 220),
-                        turns: _isSectionExpanded ? 0.0 : 0.5,
-                        child: const Icon(
-                          Icons.keyboard_arrow_up_rounded,
-                          color: Color(0xFF6C6C70),
-                          size: 28,
-                        ),
+                    ),
+                    AnimatedRotation(
+                      duration: const Duration(milliseconds: 220),
+                      turns: _isSectionExpanded ? 0.0 : 0.5,
+                      child: const Icon(
+                        Icons.keyboard_arrow_up_rounded,
+                        color: Color(0xFF6C6C70),
+                        size: 28,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1720,7 +1721,9 @@ class _PersonalBestsProgressionHubState
   }
 
   Widget _buildAddCard(BuildContext context) {
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       onTap: widget.onAddRecord,
       borderRadius: BorderRadius.circular(24),
       child: Ink(

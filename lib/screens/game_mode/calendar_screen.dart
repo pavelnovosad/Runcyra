@@ -245,7 +245,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               width: isCurrent ? 1.2 : 0.8,
             ),
           ),
-          child: InkWell(
+          child: CyraFocusableTap(
+            useMaterialInk: true,
+            expand: true,
             borderRadius: BorderRadius.circular(14),
             onTap: isTappable
                 ? () {

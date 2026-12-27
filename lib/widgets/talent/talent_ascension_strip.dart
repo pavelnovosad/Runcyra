@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 import '../../models/talent_ascension.dart';
 import 'talent_tree_theme.dart';
@@ -146,7 +147,10 @@ class _Tier extends StatelessWidget {
 
     return Tooltip(
       message: '${ascension.title}\n${ascension.description}',
-      child: InkWell(
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        expand: true,
+        semanticLabel: ascension.title,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Column(

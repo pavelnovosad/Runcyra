@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../widgets/cyra/cyra_focusable_tap.dart';
 
 import '../../../models/map/route_planning_models.dart';
 import '../../../services/haptic_service.dart';
@@ -118,7 +119,9 @@ class _RouteElevationProfileSheetState
                 // Circular close button (IMG_8085.PNG)
                 Tooltip(
                   message: 'Zpět na itinerář',
-                  child: InkWell(
+                  child: CyraFocusableTap(
+                    useMaterialInk: true,
+                    semanticLabel: 'Zpět na itinerář',
                     onTap: () {
                       HapticService.selection();
                       widget.onBackToItinerary();

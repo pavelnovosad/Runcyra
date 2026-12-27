@@ -372,7 +372,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
   }
 
   Widget _buildAnatomyAtlasBanner(BuildContext context) {
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       borderRadius: BorderRadius.circular(16),
       onTap: () {
         HapticService.selection();
@@ -469,7 +471,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
   }
 
   Widget _buildStartBlockBanner(BuildContext context) {
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       borderRadius: BorderRadius.circular(16),
       onTap: () {
         HapticService.selection();

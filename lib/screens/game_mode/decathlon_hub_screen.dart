@@ -567,7 +567,9 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
             const SizedBox(height: 16),
 
             // 3D Jump Dynamics & Flight Trajectory Banner
-            InkWell(
+            CyraFocusableTap(
+              useMaterialInk: true,
+              expand: true,
               onTap: () {
                 HapticService.selection();
                 final hjEntry = [...day1Entries, ...day2Entries].firstWhere(
@@ -978,7 +980,9 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
     CombinedEventScoreEntry entry,
     Color accent,
   ) {
-    return InkWell(
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      expand: true,
       onTap: () => _editDisciplineMark(entry.discipline, entry.mark),
       borderRadius: BorderRadius.circular(10),
       child: Container(

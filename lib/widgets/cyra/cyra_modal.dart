@@ -5,6 +5,7 @@ import 'modal_semantics_scope.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import 'cyra_button.dart';
+import 'cyra_focusable_tap.dart';
 
 class CyraActionSheetItem<T> {
   const CyraActionSheetItem({
@@ -133,53 +134,51 @@ class CyraModal {
                                     thickness: 0.5,
                                     color: Colors.black.withValues(alpha: 0.08),
                                   ),
-                                Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () {
-                                      HapticService.selection();
-                                      Navigator.of(
-                                        context,
-                                      ).pop(actions[i].value);
-                                    },
-                                    child: Container(
-                                      constraints: const BoxConstraints(
-                                        minHeight: 54,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 20,
-                                        vertical: 14,
-                                      ),
-                                      child: Row(
-                                        children: <Widget>[
-                                          if (actions[i].icon !=
-                                              null) ...<Widget>[
-                                            Icon(
-                                              actions[i].icon,
-                                              size: 20,
+                                CyraFocusableTap(
+                                  useMaterialInk: true,
+                                  expand: true,
+                                  borderRadius: BorderRadius.zero,
+                                  onTap: () {
+                                    HapticService.selection();
+                                    Navigator.of(context).pop(actions[i].value);
+                                  },
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 54,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 14,
+                                    ),
+                                    child: Row(
+                                      children: <Widget>[
+                                        if (actions[i].icon !=
+                                            null) ...<Widget>[
+                                          Icon(
+                                            actions[i].icon,
+                                            size: 20,
+                                            color: actions[i].isDestructive
+                                                ? const Color(0xFFFF3B30)
+                                                : AppTheme.shellText,
+                                          ),
+                                          const SizedBox(width: 14),
+                                        ],
+                                        Expanded(
+                                          child: Text(
+                                            actions[i].label,
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w500,
                                               color: actions[i].isDestructive
                                                   ? const Color(0xFFFF3B30)
                                                   : AppTheme.shellText,
+                                              letterSpacing: -0.2,
                                             ),
-                                            const SizedBox(width: 14),
-                                          ],
-                                          Expanded(
-                                            child: Text(
-                                              actions[i].label,
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w500,
-                                                color: actions[i].isDestructive
-                                                    ? const Color(0xFFFF3B30)
-                                                    : AppTheme.shellText,
-                                                letterSpacing: -0.2,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
-                                              maxLines: 2,
-                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                            maxLines: 2,
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -194,33 +193,33 @@ class CyraModal {
                   // Cancel button
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 54),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
+                    child: CyraFocusableTap(
+                      useMaterialInk: true,
+                      expand: true,
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 54),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.96),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            width: 0.6,
                           ),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.96),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              width: 0.6,
-                            ),
-                          ),
-                          child: Text(
-                            cancelLabel,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.blueAccent,
-                              letterSpacing: -0.2,
-                            ),
+                        ),
+                        child: Text(
+                          cancelLabel,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.blueAccent,
+                            letterSpacing: -0.2,
                           ),
                         ),
                       ),

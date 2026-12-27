@@ -107,7 +107,12 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
   Widget _buildMyGrowthSubTab(int tabIndex, String label) {
     final bool active = _myGrowthTab == tabIndex;
     return Expanded(
-      child: InkWell(
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        expand: true,
+        semanticRole: SemanticsRole.tab,
+        selected: active,
+        borderRadius: BorderRadius.circular(8),
         onTap: () => _setAtlasState(() => _myGrowthTab = tabIndex),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 7),
@@ -153,7 +158,10 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
               final Color col = item['accent'] as Color;
               return Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: InkWell(
+                child: CyraFocusableTap(
+                  useMaterialInk: true,
+                  selected: isSel,
+                  borderRadius: BorderRadius.circular(10),
                   onTap: () {
                     _setAtlasState(() {
                       _activeLessonIndex = idx;
@@ -348,7 +356,9 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                 children: [
                   // Previous button
                   if (_activeLessonStep > 0)
-                    InkWell(
+                    CyraFocusableTap(
+                      useMaterialInk: true,
+                      borderRadius: BorderRadius.circular(8),
                       onTap: () {
                         _setAtlasState(() => _activeLessonStep--);
                       },
@@ -389,7 +399,9 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                   Row(
                     children: [
                       // Focus 3D Model button
-                      InkWell(
+                      CyraFocusableTap(
+                        useMaterialInk: true,
+                        borderRadius: BorderRadius.circular(8),
                         onTap: () {
                           _setAtlasState(() {
                             _selectedMuscleKey =
@@ -441,7 +453,9 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                       const SizedBox(width: 8),
 
                       // Next / Finish button
-                      InkWell(
+                      CyraFocusableTap(
+                        useMaterialInk: true,
+                        borderRadius: BorderRadius.circular(8),
                         onTap: () {
                           _setAtlasState(() {
                             if (_activeLessonStep < slides.length - 1) {
@@ -742,7 +756,9 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // Highlight in 3D
-                InkWell(
+                CyraFocusableTap(
+                  useMaterialInk: true,
+                  borderRadius: BorderRadius.circular(8),
                   onTap: () {
                     _setAtlasState(() {
                       _selectedMuscleKey = question['targetMuscle'] as String;
@@ -1950,7 +1966,12 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                                         'JÁDRO',
                                       ].map((cat) {
                                         final active = selectedCategory == cat;
-                                        return InkWell(
+                                        return CyraFocusableTap(
+                                          useMaterialInk: true,
+                                          selected: active,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                           onTap: () => setSheetState(
                                             () => selectedCategory = cat,
                                           ),
@@ -2347,7 +2368,12 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
   Widget _buildPlannerTabButton(int index, String label) {
     final active = _aiPlannerTab == index;
     return Expanded(
-      child: InkWell(
+      child: CyraFocusableTap(
+        useMaterialInk: true,
+        expand: true,
+        semanticRole: SemanticsRole.tab,
+        selected: active,
+        borderRadius: BorderRadius.circular(8),
         onTap: () => _setAtlasState(() => _aiPlannerTab = index),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 6),

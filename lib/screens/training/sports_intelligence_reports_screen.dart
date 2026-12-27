@@ -287,51 +287,46 @@ class _SportsIntelligenceReportsScreenState
           ),
           const SizedBox(height: 16),
           // Drivers Dropdown
-          Semantics(
+          CyraFocusableTap(
+            useMaterialInk: true,
+            expand: true,
             expanded: _showDrivers,
-            child: InkWell(
-              onTap: () {
-                HapticService.selection();
-                setState(() {
-                  _showDrivers = !_showDrivers;
-                });
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.03),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () {
+              HapticService.selection();
+              setState(() {
+                _showDrivers = !_showDrivers;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.03),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Show calculation factors ({count})'.trWith({
+                      'count': _analysis!.readinessDrivers.length.toString(),
+                    }),
+                    style: const TextStyle(
+                      color: _textWhite,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Show calculation factors ({count})'.trWith({
-                        'count': _analysis!.readinessDrivers.length.toString(),
-                      }),
-                      style: const TextStyle(
-                        color: _textWhite,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    Icon(
-                      _showDrivers
-                          ? Icons.keyboard_arrow_up
-                          : Icons.keyboard_arrow_down,
-                      color: _neonCyan,
-                      size: 16,
-                    ),
-                  ],
-                ),
+                  Icon(
+                    _showDrivers
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: _neonCyan,
+                    size: 16,
+                  ),
+                ],
               ),
             ),
           ),

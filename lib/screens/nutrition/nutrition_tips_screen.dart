@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/accessible_draggable_sheet.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import '../../models/nutrition_models.dart';
@@ -1244,7 +1245,9 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
 
               return AspectRatio(
                 aspectRatio: aspectRatio,
-                child: InkWell(
+                child: CyraFocusableTap(
+                  useMaterialInk: true,
+                  expand: true,
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => _showEducationModule(module),
                   child: Container(
