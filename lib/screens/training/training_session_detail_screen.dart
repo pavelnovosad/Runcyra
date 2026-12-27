@@ -68,6 +68,7 @@ import '../../services/training/workout_comparison_service.dart';
 import 'workout_comparison_screen.dart';
 import '../../widgets/common/single_pointer_zoom_controls.dart';
 import '../../widgets/common/accessible_map_scope.dart';
+import '../../widgets/common/map_directional_pan_overlay.dart';
 
 MapConquestContributionSummary _buildConquestSummaryIsolate(
   ({List<GpsRoute> routes, DateTime referenceDate}) args,
@@ -3953,6 +3954,14 @@ class _TrainingSessionDetailScreenState
                                     },
                                   ),
                                 ],
+                              ),
+                            ),
+                            Positioned(
+                              top: 8,
+                              left: 8,
+                              child: MapDirectionalPanOverlay(
+                                mapController: _routeMapController,
+                                darkMode: _isDarkMap,
                               ),
                             ),
                             Positioned(

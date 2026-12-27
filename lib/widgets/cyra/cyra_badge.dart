@@ -94,7 +94,7 @@ class _CyraBadgeState extends State<CyraBadge>
     final bool reduced = AppMotion.reduced(context);
     final Color baseSurface = Theme.of(context).brightness == Brightness.dark
         ? const Color(0xFF1C1C1E)
-        : Colors.white;
+        : AppTheme.shellBackground;
 
     Color bg;
     Border? border;

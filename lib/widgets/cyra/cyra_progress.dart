@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
@@ -35,7 +34,7 @@ class CyraProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveAccent = accent ?? AppElevation.defaultGlow;
+    final effectiveAccent = accent ?? const Color(0xFF005F8F);
     final clampedProgress = progress.clamp(0.0, 1.0);
     final radius = borderRadius ?? BorderRadius.circular(height / 2);
     final bool reduced = AppMotion.reduced(context);
@@ -51,7 +50,7 @@ class CyraProgressBar extends StatelessWidget {
         return Container(
           height: height,
           decoration: BoxDecoration(
-            color: backgroundColor ?? const Color(0xFFE5E5EA),
+            color: backgroundColor ?? const Color(0xFF76767A),
             borderRadius: radius,
           ),
           child: LayoutBuilder(

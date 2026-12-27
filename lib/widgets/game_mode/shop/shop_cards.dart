@@ -282,6 +282,7 @@ class _ShopItemCardState extends State<ShopItemCard> {
       // Bez vyloučení potomků by čtečka přečetla nejdřív souvislý popis
       // a pak ještě jednou všechny útržky textu z karty.
       excludeSemantics: true,
+      onTap: widget.onTap,
       child: CyraFocusableTap(
         onTap: widget.onTap,
         onTapDown: (_) => setState(() => _pressed = true),

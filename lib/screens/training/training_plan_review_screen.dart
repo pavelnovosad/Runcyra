@@ -81,7 +81,11 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Plán "${_plan.title}" byl úspěšně zařazen do kalendáře (${_plan.days.length} naplánovaných tréninků)',
+                  'Plan "{title}" added to calendar ({count} scheduled workouts)'
+                      .trWith({
+                        'title': _plan.title,
+                        'count': _plan.days.length,
+                      }, context),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -101,7 +105,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Chyba při ukládání plánu: $e'),
+          content: Text(
+            'Error saving plan: {error}'.trWith({'error': '$e'}, context),
+          ),
           backgroundColor: AppTheme.danger,
         ),
       );
@@ -185,8 +191,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   const SizedBox(height: 14),
 
                   // Training Type selector chips
-                  const Text(
-                    'TYP TRÉNINKU:',
+                  Text(
+                    'WORKOUT TYPE:'.tr(context),
                     style: TextStyle(
                       color: AppTheme.shellMuted,
                       fontSize: 11,
@@ -201,7 +207,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                     children: [
                       _buildTypeChip(
                         type: TrainingType.easyRun,
-                        label: 'Volný běh',
+                        label: 'Easy Run'.tr(context),
                         isSelected: selectedType == TrainingType.easyRun,
                         onTap: () => setModalState(
                           () => selectedType = TrainingType.easyRun,
@@ -225,7 +231,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       ),
                       _buildTypeChip(
                         type: TrainingType.longRun,
-                        label: 'Dlouhý běh',
+                        label: 'Long Run'.tr(context),
                         isSelected: selectedType == TrainingType.longRun,
                         onTap: () => setModalState(
                           () => selectedType = TrainingType.longRun,
@@ -249,7 +255,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       ),
                       _buildTypeChip(
                         type: TrainingType.race,
-                        label: 'Závod',
+                        label: 'Race'.tr(context),
                         isSelected: selectedType == TrainingType.race,
                         onTap: () => setModalState(
                           () => selectedType = TrainingType.race,
@@ -283,7 +289,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       fontSize: 14,
                     ),
                     decoration: InputDecoration(
-                      labelText: 'Název tréninku',
+                      labelText: 'Workout name'.tr(context),
                       labelStyle: const TextStyle(color: AppTheme.shellMuted),
                       filled: true,
                       fillColor: AppTheme.shellBackground,
@@ -330,7 +336,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     IconButton(
-                                      tooltip: 'Snížit vzdálenost',
+                                      tooltip: 'Decrease distance'.tr(context),
                                       icon: const Icon(
                                         Icons.remove,
                                         size: 18,
@@ -358,7 +364,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'Zvýšit vzdálenost',
+                                      tooltip: 'Increase distance'.tr(context),
                                       icon: const Icon(
                                         Icons.add,
                                         size: 18,
@@ -385,9 +391,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Čas (minut)',
-                                style: TextStyle(
+                              Text(
+                                'Time (min)'.tr(context),
+                                style: const TextStyle(
                                   color: AppTheme.shellMuted,
                                   fontSize: 11,
                                 ),
@@ -410,7 +416,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     IconButton(
-                                      tooltip: 'Snížit délku',
+                                      tooltip: 'Decrease duration'.tr(context),
                                       icon: const Icon(
                                         Icons.remove,
                                         size: 18,
@@ -435,7 +441,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'Zvýšit délku',
+                                      tooltip: 'Increase duration'.tr(context),
                                       icon: const Icon(
                                         Icons.add,
                                         size: 18,
@@ -471,7 +477,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       fontSize: 13,
                     ),
                     decoration: InputDecoration(
-                      labelText: 'Poznámka / Popis tréninku',
+                      labelText: 'Notes / Workout description'.tr(context),
                       labelStyle: const TextStyle(color: AppTheme.shellMuted),
                       filled: true,
                       fillColor: AppTheme.shellBackground,
@@ -517,8 +523,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
 
                       Navigator.of(ctx).pop();
                     },
-                    child: const Text(
-                      'Uložit úpravy dne',
+                    child: Text(
+                      'Save day edits'.tr(context),
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -603,8 +609,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       date: nextDate,
       dayName: _getCzechDayName(nextDate.weekday),
       trainingType: TrainingType.easyRun,
-      title: 'Nový běžecký trénink',
-      description: '8 km volný běh',
+      title: 'New running workout'.tr(context),
+      description: '8 km easy run'.tr(context),
       targetDistanceKm: 8.0,
       targetDurationMinutes: 45,
     );
@@ -620,20 +626,20 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
   String _getCzechDayName(int weekday) {
     switch (weekday) {
       case DateTime.monday:
-        return 'Pondělí';
+        return 'Monday'.tr();
       case DateTime.tuesday:
-        return 'Úterý';
+        return 'Tuesday'.tr();
       case DateTime.wednesday:
-        return 'Středa';
+        return 'Wednesday'.tr();
       case DateTime.thursday:
-        return 'Čtvrtek';
+        return 'Thursday'.tr();
       case DateTime.friday:
-        return 'Pátek';
+        return 'Friday'.tr();
       case DateTime.saturday:
-        return 'Sobota';
+        return 'Saturday'.tr();
       case DateTime.sunday:
       default:
-        return 'Neděle';
+        return 'Sunday'.tr();
     }
   }
 
@@ -675,8 +681,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
             Semantics(
               header: true,
               headingLevel: 2,
-              child: const Text(
-                'Původní rozpoznaný text plánu',
+              child: Text(
+                'Original scanned plan text'.tr(context),
                 style: TextStyle(
                   color: AppTheme.shellText,
                   fontSize: 17,
@@ -685,8 +691,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Můžete opravit chyby v textu z fotky a nechat plán znovu přepočítat.',
+            Text(
+              'You can fix OCR errors from the photo and re-analyze the plan.'
+                  .tr(context),
               style: TextStyle(color: AppTheme.shellMuted, fontSize: 12),
             ),
             const SizedBox(height: 14),
@@ -699,7 +706,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                 fontFamily: 'monospace',
               ),
               decoration: InputDecoration(
-                labelText: 'Text plánu',
+                labelText: 'Plan text'.tr(context),
                 filled: true,
                 fillColor: AppTheme.shellBackground,
                 border: OutlineInputBorder(
@@ -718,8 +725,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                 ),
               ),
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text(
-                'Znovu analyzovat a přepočítat',
+              label: Text(
+                'Re-analyze and recalculate'.tr(context),
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               onPressed: () {
@@ -754,8 +761,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.shellSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text(
-          'Přejmenovat plán',
+        title: Text(
+          'Rename plan'.tr(context),
           style: TextStyle(
             color: AppTheme.shellText,
             fontSize: 17,
@@ -767,7 +774,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
           autofocus: true,
           style: const TextStyle(color: AppTheme.shellText),
           decoration: InputDecoration(
-            labelText: 'Název plánu',
+            labelText: 'Plan title'.tr(context),
             filled: true,
             fillColor: AppTheme.shellBackground,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -776,8 +783,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text(
-              'Zrušit',
+            child: Text(
+              'Cancel'.tr(context),
               style: TextStyle(color: AppTheme.shellMuted),
             ),
           ),
@@ -795,7 +802,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               }
               Navigator.of(ctx).pop();
             },
-            child: const Text('Uložit'),
+            child: Text('Save'.tr(context)),
           ),
         ],
       ),
@@ -810,7 +817,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
         backgroundColor: AppTheme.shellSurface,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Zpět',
+          tooltip: 'Back'.tr(context),
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
             color: AppTheme.shellText,
@@ -850,7 +857,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                 ],
               ),
               Text(
-                'Zaměření: ${_plan.specialization.displayName}',
+                'Focus: {focus}'.trWith({
+                  'focus': _plan.specialization.displayName,
+                }, context),
                 style: const TextStyle(
                   color: AppTheme.cyanAccent,
                   fontSize: 11,
@@ -866,7 +875,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               color: AppTheme.cyanAccent,
               size: 22,
             ),
-            tooltip: 'Zobrazit původní text',
+            tooltip: 'Show original text'.tr(context),
             onPressed: _showRawOcrEditModal,
           ),
         ],
@@ -889,9 +898,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'HARMONOGRAM TÝDNE (KLEPNUTÍM UPRAVTE)',
-                        style: TextStyle(
+                      Text(
+                        'WEEKLY SCHEDULE (TAP TO EDIT)'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -945,8 +954,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       Icons.add_circle_outline_rounded,
                       size: 18,
                     ),
-                    label: const Text(
-                      '+ Přidat další den do plánu',
+                    label: Text(
+                      '+ Add another day to plan'.tr(context),
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -986,14 +995,14 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                           ),
                         ),
                       )
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.event_available_rounded, size: 20),
-                          SizedBox(width: 8),
+                          const Icon(Icons.event_available_rounded, size: 20),
+                          const SizedBox(width: 8),
                           Text(
-                            'Uložit do tréninkového kalendáře',
-                            style: TextStyle(
+                            'Save to training calendar'.tr(context),
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                             ),
@@ -1013,7 +1022,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       children: [
         Expanded(
           child: _buildMetricTile(
-            label: 'BĚH CELKEM',
+            label: 'TOTAL RUNNING'.tr(context),
             value: UnitPreferencesService.instance.formatDistance(
               _plan.totalRunningKm,
               decimals: 1,
@@ -1024,7 +1033,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _buildMetricTile(
-            label: 'BĚŽECKÉ DNY',
+            label: 'RUNNING DAYS'.tr(context),
             value: '${_plan.runningSessionsCount}x',
             color: AppTheme.blueAccent,
           ),
@@ -1099,7 +1108,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
 
     Color badgeColor = AppTheme.cyanAccent;
     IconData typeIcon = Icons.directions_run_rounded;
-    String typeLabel = 'Běh';
+    String typeLabel = 'Run'.tr(context);
 
     if (isRest) {
       badgeColor = AppTheme.greenAccent;
@@ -1112,7 +1121,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     } else if (isRace) {
       badgeColor = Colors.amber;
       typeIcon = Icons.emoji_events_rounded;
-      typeLabel = 'Závod';
+      typeLabel = 'Race'.tr(context);
     } else if (isCross) {
       badgeColor = Colors.purpleAccent;
       typeIcon = Icons.pedal_bike_rounded;
@@ -1230,7 +1239,12 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Cíl: ${UnitPreferencesService.instance.formatDistance(day.targetDistanceKm!, decimals: 1)}',
+                    'Target: {dist}'.trWith({
+                      'dist': UnitPreferencesService.instance.formatDistance(
+                        day.targetDistanceKm!,
+                        decimals: 1,
+                      ),
+                    }, context),
                     style: const TextStyle(
                       color: AppTheme.cyanAccent,
                       fontSize: 12,
@@ -1291,8 +1305,8 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                 color: AppTheme.magentaAccent,
               ),
               const SizedBox(width: 6),
-              const Text(
-                'Strukturované fáze intervalu:',
+              Text(
+                'Structured interval phases:'.tr(context),
                 style: TextStyle(
                   color: AppTheme.magentaAccent,
                   fontSize: 12,
@@ -1355,7 +1369,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
           if (workout.cooldown != null)
             _buildStepRow(
               icon: Icons.sports_score_rounded,
-              label: 'Výklus',
+              label: 'Cooldown'.tr(context),
               value: workout.cooldown!.displayGoal,
               target: workout.cooldown!.target.formattedDescription,
               color: AppTheme.blueAccent,
@@ -1482,7 +1496,9 @@ class _WatchExportModalState extends State<_WatchExportModal> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Chyba při exportu: $e'),
+          content: Text(
+            'Export error: {error}'.trWith({'error': '$e'}, context),
+          ),
           backgroundColor: AppTheme.danger,
         ),
       );
@@ -1524,8 +1540,8 @@ class _WatchExportModalState extends State<_WatchExportModal> {
                 Semantics(
                   header: true,
                   headingLevel: 2,
-                  child: const Text(
-                    'Export intervalů do hodinek',
+                  child: Text(
+                    'Export intervals to watch'.tr(context),
                     style: TextStyle(
                       color: AppTheme.shellText,
                       fontSize: 17,
@@ -1537,7 +1553,8 @@ class _WatchExportModalState extends State<_WatchExportModal> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Odešli ${widget.workout.name} přímo do Garmin Connect, COROS nebo Apple Watch.',
+              'Send {name} directly to Garmin Connect, COROS, or Apple Watch.'
+                  .trWith({'name': widget.workout.name}, context),
               style: const TextStyle(color: AppTheme.shellMuted, fontSize: 12),
             ),
             const SizedBox(height: 20),
@@ -1560,7 +1577,9 @@ class _WatchExportModalState extends State<_WatchExportModal> {
                 ecosystem: WatchEcosystem.garmin,
                 title: 'Garmin (.FIT Workout)',
                 description:
-                    'Pro Forerunner, Fénix, Epix. Otevře se v Garmin Connect.',
+                    'For Forerunner, Fenix, Epix. Opens in Garmin Connect.'.tr(
+                      context,
+                    ),
                 icon: Icons.speed_rounded,
                 color: AppTheme.cyanAccent,
               ),
@@ -1568,7 +1587,7 @@ class _WatchExportModalState extends State<_WatchExportModal> {
               _buildEcosystemTile(
                 ecosystem: WatchEcosystem.appleWatch,
                 title: 'Apple Watch (WorkoutKit)',
-                description: 'watchOS 10+ strukturovaný tréninkový soubor.',
+                description: 'watchOS 10+ structured workout file.'.tr(context),
                 icon: Icons.apple_rounded,
                 color: Colors.white,
               ),
@@ -1576,8 +1595,9 @@ class _WatchExportModalState extends State<_WatchExportModal> {
               _buildEcosystemTile(
                 ecosystem: WatchEcosystem.coros,
                 title: 'COROS (.FIT Workout)',
-                description:
-                    'Pro Pace, Apex, Vertix. Synchronizace přes COROS aplikaci.',
+                description: 'For Pace, Apex, Vertix. Syncs via COROS app.'.tr(
+                  context,
+                ),
                 icon: Icons.navigation_rounded,
                 color: AppTheme.orangeAccent,
               ),

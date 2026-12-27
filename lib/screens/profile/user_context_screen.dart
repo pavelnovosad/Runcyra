@@ -789,7 +789,15 @@ class _UserContextScreenState extends State<UserContextScreen>
     required List<int> selectedDays,
     required ValueChanged<List<int>> onChanged,
   }) {
-    final dayNames = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
+    final dayNames = [
+      'Mon'.tr(context),
+      'Tue'.tr(context),
+      'Wed'.tr(context),
+      'Thu'.tr(context),
+      'Fri'.tr(context),
+      'Sat'.tr(context),
+      'Sun'.tr(context),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -857,32 +865,32 @@ class _UserContextScreenState extends State<UserContextScreen>
       padding: const EdgeInsets.only(bottom: 80),
       children: [
         _card(
-          title: 'Daily & Circadian Patterns (Circadiánní rytmus)',
+          title: 'Daily & Circadian Patterns'.tr(context),
           children: [
             _choiceChips<String>(
-              title: 'Chronotype (Ranní ptáče / Sova)',
+              title: 'Chronotype'.tr(context),
               options: ['morning', 'neutral', 'evening'],
               selected: _chronotype,
               labelBuilder: (c) => c == 'morning'
-                  ? 'Morning (Ranní)'
-                  : (c == 'evening' ? 'Owl (Sova)' : 'Neutral (Střední)'),
+                  ? 'Morning'.tr(context)
+                  : (c == 'evening'
+                        ? 'Owl'.tr(context)
+                        : 'Neutral'.tr(context)),
               onSelected: (val) => setState(() => _chronotype = val),
             ),
             _choiceChips<String>(
-              title: 'Shift Work (Směnný provoz)',
+              title: 'Shift Work'.tr(context),
               options: ['none', 'rotating', 'night', 'custom'],
               selected: _shiftWorkPattern,
               labelBuilder: (s) => s == 'none'
-                  ? 'None (Standardní)'
+                  ? 'None'.tr(context)
                   : (s == 'rotating'
-                        ? 'Rotating (Směny)'
-                        : (s == 'night' ? 'Night (Noční)' : 'Custom')),
+                        ? 'Rotating'.tr(context)
+                        : (s == 'night' ? 'Night'.tr(context) : 'Custom')),
               onSelected: (val) => setState(() => _shiftWorkPattern = val),
             ),
             _choiceChips<String>(
-              title: 'Preferred Workout Time (Preferovaný čas tréninku)'.tr(
-                context,
-              ),
+              title: 'Preferred Workout Time'.tr(context),
               options: [
                 'earlyMorning',
                 'morning',
@@ -896,28 +904,28 @@ class _UserContextScreenState extends State<UserContextScreen>
               onSelected: (val) => setState(() => _preferredTrainingTime = val),
             ),
             _slider(
-              title: 'Work Stress Score (Stres v práci)',
+              title: 'Work Stress Score'.tr(context),
               value: _workStressScore,
               min: 1,
               max: 10,
               onChanged: (val) => setState(() => _workStressScore = val),
               lowLabel: 'Low stress (Klid)'.tr(context),
-              highLabel: 'Burnout alert (Extrém)',
+              highLabel: 'Burnout alert'.tr(context),
             ),
           ],
         ),
         _card(
-          title: 'Constraints & Flexibility (Časová flexibilita)',
+          title: 'Constraints & Flexibility'.tr(context),
           children: [
             _textField(
-              title: 'Number of Kids (Počet dětí)',
+              title: 'Number of Kids'.tr(context),
               hint: '0',
               initialValue: '$_numberOfKids',
               isNumeric: true,
               onChanged: (val) => _numberOfKids = int.tryParse(val) ?? 0,
             ),
             _textField(
-              title: 'Daily Commute (Dojíždění minuty)',
+              title: 'Daily Commute (min)'.tr(context),
               hint: '30',
               initialValue: '$_dailyCommuteMinutes',
               isNumeric: true,
@@ -925,25 +933,25 @@ class _UserContextScreenState extends State<UserContextScreen>
                   _dailyCommuteMinutes = int.tryParse(val) ?? 30,
             ),
             _slider(
-              title: 'Weekend Flexibility (Víkendová flexibilita)',
+              title: 'Weekend Flexibility'.tr(context),
               value: _weekendFlexibility,
               min: 1,
               max: 10,
               onChanged: (val) => setState(() => _weekendFlexibility = val),
-              lowLabel: 'Rigid schedule (Pevný)',
-              highLabel: 'Highly flexible (Volný)',
+              lowLabel: 'Rigid schedule'.tr(context),
+              highLabel: 'Highly flexible'.tr(context),
             ),
             _slider(
-              title: 'Early Wakeup Willingness (Ochota vstávat)',
+              title: 'Early Wakeup Willingness'.tr(context),
               value: _earlyWakeUpWillingness,
               min: 1,
               max: 10,
               onChanged: (val) => setState(() => _earlyWakeUpWillingness = val),
               lowLabel: 'Sleep-first (Neochota)'.tr(context),
-              highLabel: 'Willing (Bez problému)',
+              highLabel: 'Willing'.tr(context),
             ),
             _choiceChips<String>(
-              title: 'Double-Day Tolerance (Dvojfázové tréninky)',
+              title: 'Double-Day Tolerance'.tr(context),
               options: ['high', 'medium', 'low'],
               selected: _doubleSessionTolerance,
               labelBuilder: (t) => t.toUpperCase(),
@@ -953,23 +961,23 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Work Peaks & Travel (Cestování & Směny)',
+          title: 'Work Peaks & Travel'.tr(context),
           children: [
             _textField(
-              title: 'Work Peak Periods (Pracovní špičky)',
+              title: 'Work Peak Periods'.tr(context),
               hint: 'E.g. Q4 closing, exams, summer peaks',
               initialValue: _workPeakPeriods,
               onChanged: (val) => _workPeakPeriods = val,
             ),
             _choiceChips<String>(
-              title: 'Travel Frequency (Cestování)',
+              title: 'Travel Frequency'.tr(context),
               options: ['high', 'medium', 'low'],
               selected: _travelFrequency,
               labelBuilder: (t) => t.toUpperCase(),
               onSelected: (val) => setState(() => _travelFrequency = val),
             ),
             _switchTile(
-              title: 'Frequent Jetlag Period (Častý jetlag)',
+              title: 'Frequent Jetlag Period'.tr(context),
               description:
                   'Adjust targets due to systemic fatigue from timezone jumps.'
                       .tr(context),
@@ -977,16 +985,14 @@ class _UserContextScreenState extends State<UserContextScreen>
               onChanged: (val) => setState(() => _frequentJetlag = val),
             ),
             _textField(
-              title: 'Bad Sleep Days Per Week (Dny se špatným spánkem)'.tr(
-                context,
-              ),
+              title: 'Bad Sleep Days Per Week'.tr(context),
               hint: '1',
               initialValue: '$_badSleepDaysPerWeek',
               isNumeric: true,
               onChanged: (val) => _badSleepDaysPerWeek = int.tryParse(val) ?? 1,
             ),
             _textField(
-              title: 'Weekly Auto Commute Hours (Autem týdně)',
+              title: 'Weekly Auto Commute Hours'.tr(context),
               hint: '2.0',
               initialValue: '$_carCommuteHours',
               isNumeric: true,
@@ -994,7 +1000,7 @@ class _UserContextScreenState extends State<UserContextScreen>
                   _carCommuteHours = double.tryParse(val) ?? 2.0,
             ),
             _textField(
-              title: 'Weekly Flight Hours (Letadlem týdně)',
+              title: 'Weekly Flight Hours'.tr(context),
               hint: '0.0',
               initialValue: '$_flightCommuteHours',
               isNumeric: true,
@@ -1004,24 +1010,20 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Temporal Structures (Struktura týdne)',
+          title: 'Temporal Structures'.tr(context),
           children: [
             _daySelector(
-              title: 'Specific High-Work Days (Náročné pracovní dny)'.tr(
-                context,
-              ),
+              title: 'Specific High-Work Days'.tr(context),
               selectedDays: _specificWorkDays,
               onChanged: (list) => setState(() => _specificWorkDays = list),
             ),
             _daySelector(
-              title: 'Specific Family Days (Rodinné/Sociální dny)',
+              title: 'Specific Family Days'.tr(context),
               selectedDays: _specificFamilyDays,
               onChanged: (list) => setState(() => _specificFamilyDays = list),
             ),
             _daySelector(
-              title: 'Mandatory Rest Days (Povinné dny bez tréninku)'.tr(
-                context,
-              ),
+              title: 'Mandatory Rest Days'.tr(context),
               selectedDays: _mandatoryRestDays,
               onChanged: (list) => setState(() => _mandatoryRestDays = list),
             ),
@@ -1049,7 +1051,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               onChanged: (val) => setState(() => _gymAvailability = val),
             ),
             _switchTile(
-              title: 'Athletic Track Available (Ovál)',
+              title: 'Athletic Track Available'.tr(context),
               description: 'Enables high-precision interval execution.'.tr(
                 context,
               ),
@@ -1057,16 +1059,14 @@ class _UserContextScreenState extends State<UserContextScreen>
               onChanged: (val) => setState(() => _trackAvailability = val),
             ),
             _switchTile(
-              title: 'Hills Nearby (Kopce v okolí)',
+              title: 'Hills Nearby'.tr(context),
               description: 'Whether you have climbing terrain for hill repeats.'
                   .tr(context),
               value: _hillsAvailability,
               onChanged: (val) => setState(() => _hillsAvailability = val),
             ),
             _switchTile(
-              title: 'Treadmill / Trainer Access (Běžecký trenažer)'.tr(
-                context,
-              ),
+              title: 'Treadmill / Trainer Access'.tr(context),
               description:
                   'Enables indoor workouts during bad weather or air quality.'
                       .tr(context),
@@ -1074,7 +1074,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               onChanged: (val) => setState(() => _treadmillAccess = val),
             ),
             _switchTile(
-              title: 'Safe Routes Nearby (Bezpečné trasy)',
+              title: 'Safe Routes Nearby'.tr(context),
               description: 'Allows quiet, uninterrupted outdoor running.'.tr(
                 context,
               ),
@@ -1084,10 +1084,10 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Sensitivities & Altitudes (Sensitivita a Výška)',
+          title: 'Sensitivities & Altitudes'.tr(context),
           children: [
             _choiceChips<String>(
-              title: 'Seasonal Allergies (Sezónní alergie)',
+              title: 'Seasonal Allergies'.tr(context),
               options: ['none', 'spring', 'summer', 'autumn', 'winter'],
               selected: _seasonalAllergies,
               labelBuilder: (a) => a.toUpperCase(),
@@ -1112,16 +1112,14 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Shivers early'.tr(context),
             ),
             _textField(
-              title: 'Residence Altitude (Bydliště nadmořská výška m)'.tr(
-                context,
-              ),
+              title: 'Residence Altitude (m)'.tr(context),
               hint: '100',
               initialValue: '$_residenceAltitude',
               isNumeric: true,
               onChanged: (val) => _residenceAltitude = int.tryParse(val) ?? 100,
             ),
             _textField(
-              title: 'Race Altitude (Závod nadmořská výška m)',
+              title: 'Race Altitude (m)'.tr(context),
               hint: '100',
               initialValue: '$_raceAltitude',
               isNumeric: true,
@@ -1130,7 +1128,7 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Preferences & Surface (Běžecké preference)',
+          title: 'Preferences & Surface'.tr(context),
           children: [
             _choiceChips<String>(
               title: 'Surface Preference (Povrch preference)'.tr(context),
@@ -1140,9 +1138,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               onSelected: (val) => setState(() => _surfacePreference = val),
             ),
             _choiceChips<String>(
-              title: 'Trail Technical Difficulty (Technická náročnost)'.tr(
-                context,
-              ),
+              title: 'Trail Technical Difficulty'.tr(context),
               options: [
                 'none',
                 'beginner',
@@ -1169,11 +1165,11 @@ class _UserContextScreenState extends State<UserContextScreen>
               min: 1,
               max: 10,
               onChanged: (val) => setState(() => _volumeTolerance = val),
-              lowLabel: 'Fragile (Náchylný)',
-              highLabel: 'Ultra-tank (Vysoká)',
+              lowLabel: 'Fragile'.tr(context),
+              highLabel: 'Ultra-tank'.tr(context),
             ),
             _slider(
-              title: 'Sprint Tolerance (Tolerance sprintů)',
+              title: 'Sprint Tolerance'.tr(context),
               value: _sprintTolerance,
               min: 1,
               max: 10,
@@ -1182,7 +1178,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Power powerhouse'.tr(context),
             ),
             _slider(
-              title: 'Downhill Tolerance (Běh z kopce)',
+              title: 'Downhill Tolerance'.tr(context),
               value: _downhillTolerance,
               min: 1,
               max: 10,
@@ -1191,7 +1187,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Gravity-proof (Sjezd)'.tr(context),
             ),
             _slider(
-              title: 'Strength Tolerance (Silový trénink)',
+              title: 'Strength Tolerance'.tr(context),
               value: _strengthTolerance,
               min: 1,
               max: 10,
@@ -1202,12 +1198,10 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Race Condition Readiness (Připravenost na počasí)'.tr(
-            context,
-          ),
+          title: 'Race Condition Readiness'.tr(context),
           children: [
             _slider(
-              title: 'Race in Rain Readiness (Závod v dešti)',
+              title: 'Race in Rain Readiness'.tr(context),
               value: _raceInRainReadiness,
               min: 1,
               max: 10,
@@ -1216,7 +1210,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Storm chaser'.tr(context),
             ),
             _slider(
-              title: 'Race in Heat Readiness (Závod v horku)',
+              title: 'Race in Heat Readiness'.tr(context),
               value: _raceInHeatReadiness,
               min: 1,
               max: 10,
@@ -1225,7 +1219,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Desert racer'.tr(context),
             ),
             _slider(
-              title: 'Race in Wind Readiness (Závod ve větru)',
+              title: 'Race in Wind Readiness'.tr(context),
               value: _raceInWindReadiness,
               min: 1,
               max: 10,
@@ -1245,10 +1239,10 @@ class _UserContextScreenState extends State<UserContextScreen>
       padding: const EdgeInsets.only(bottom: 80),
       children: [
         _card(
-          title: 'Active / Past Injury Map (Zranění & Bolesti)',
+          title: 'Active / Past Injury Map'.tr(context),
           children: [
             _choiceChips<String>(
-              title: 'Ankle History (Kotník)',
+              title: 'Ankle History'.tr(context),
               options: ['none', 'past', 'active'],
               selected: _injuryAnkle,
               labelBuilder: (i) => i.toUpperCase(),
@@ -1276,14 +1270,14 @@ class _UserContextScreenState extends State<UserContextScreen>
               onSelected: (val) => setState(() => _injuryAchilles = val),
             ),
             _choiceChips<String>(
-              title: 'Low-Back History (Záda / Lumbar)',
+              title: 'Low-Back History'.tr(context),
               options: ['none', 'past', 'active'],
               selected: _injuryBack,
               labelBuilder: (i) => i.toUpperCase(),
               onSelected: (val) => setState(() => _injuryBack = val),
             ),
             _choiceChips<String>(
-              title: 'Hip History (Kyčle)',
+              title: 'Hip History'.tr(context),
               options: ['none', 'past', 'active'],
               selected: _injuryHip,
               labelBuilder: (i) => i.toUpperCase(),
@@ -1292,14 +1286,10 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Adherence & Willingness (Ochota cvičit & Logovat)'.tr(
-            context,
-          ),
+          title: 'Adherence & Willingness'.tr(context),
           children: [
             _slider(
-              title: 'Mobility Willingness (Ochota cvičit mobilitu)'.tr(
-                context,
-              ),
+              title: 'Mobility Willingness'.tr(context),
               value: _mobilityWillingness,
               min: 1,
               max: 10,
@@ -1308,7 +1298,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Yoga master'.tr(context),
             ),
             _slider(
-              title: 'Gym Aversion (Odpor k posilovně)',
+              title: 'Gym Aversion'.tr(context),
               value: _gymAversion,
               min: 1,
               max: 10,
@@ -1317,7 +1307,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Hates gym'.tr(context),
             ),
             _slider(
-              title: 'Data Logging Willingness (Logování dat)',
+              title: 'Data Logging Willingness'.tr(context),
               value: _logDataWillingness,
               min: 1,
               max: 10,
@@ -1326,7 +1316,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Log-maniac'.tr(context),
             ),
             _slider(
-              title: 'Sensor Willingness (Nošení senzorů)',
+              title: 'Sensor Willingness'.tr(context),
               value: _wearSensorWillingness,
               min: 1,
               max: 10,
@@ -1335,9 +1325,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Wearable geek'.tr(context),
             ),
             _slider(
-              title: 'Willingness to Cross-Train (Alternativní trénink)'.tr(
-                context,
-              ),
+              title: 'Willingness to Cross-Train'.tr(context),
               value: _crossTrainWillingness,
               min: 1,
               max: 10,
@@ -1357,10 +1345,10 @@ class _UserContextScreenState extends State<UserContextScreen>
       padding: const EdgeInsets.only(bottom: 80),
       children: [
         _card(
-          title: 'Dietary & Fasting Styles (Stravování & Půsty)',
+          title: 'Dietary & Fasting Styles'.tr(context),
           children: [
             _switchTile(
-              title: 'Vegetarian Diet (Vegetarián)',
+              title: 'Vegetarian Diet'.tr(context),
               description:
                   'Restricts meat; needs plant-protein recovery targets.'.tr(
                     context,
@@ -1377,7 +1365,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               onChanged: (val) => setState(() => _veganDiet = val),
             ),
             _switchTile(
-              title: 'Religious Fasting (Náboženský půst)',
+              title: 'Religious Fasting'.tr(context),
               description:
                   'Adjusts intensity blocks due to caloric restriction periods.'
                       .tr(context),
@@ -1392,7 +1380,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               onSelected: (val) => setState(() => _caffeineSensitivity = val),
             ),
             _choiceChips<String>(
-              title: 'GI Sensitivity (Zažívací citlivost)',
+              title: 'GI Sensitivity'.tr(context),
               options: ['low', 'medium', 'high'],
               selected: _giSensitivity,
               labelBuilder: (g) => g.toUpperCase(),
@@ -1401,12 +1389,10 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Metabolic & Medical (Metabolický & Zdravotní kontext)'.tr(
-            context,
-          ),
+          title: 'Metabolic & Medical'.tr(context),
           children: [
             _choiceChips<String>(
-              title: 'Weight Trend (Tělesná hmotnost)',
+              title: 'Weight Trend'.tr(context),
               options: ['stable', 'losing', 'gaining'],
               selected: _weightTrend,
               labelBuilder: (w) => w.toUpperCase(),
@@ -1430,13 +1416,13 @@ class _UserContextScreenState extends State<UserContextScreen>
               onChanged: (val) => setState(() => _asthmaContext = val),
             ),
             _textField(
-              title: 'Medication context (Užívané léky)',
+              title: 'Medication context'.tr(context),
               hint: 'E.g. beta-blockers, asthma inhalers',
               initialValue: _medicationContext,
               onChanged: (val) => _medicationContext = val,
             ),
             _textField(
-              title: 'Blood Pressure context (Krevní tlak)',
+              title: 'Blood Pressure context'.tr(context),
               hint: 'E.g. slightly high, medicated',
               initialValue: _bloodPressureContext,
               onChanged: (val) => _bloodPressureContext = val,
@@ -1444,19 +1430,17 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Hormonal & Gender Context (Hormonální kontext)',
+          title: 'Hormonal & Gender Context'.tr(context),
           children: [
             _choiceChips<String>(
-              title: 'Menstrual Cycle Tracking (Menstruační cyklus)'.tr(
-                context,
-              ),
+              title: 'Menstrual Cycle Tracking'.tr(context),
               options: ['na', 'yes', 'no'],
               selected: _menstrualTracking,
               labelBuilder: (m) => m.toUpperCase(),
               onSelected: (val) => setState(() => _menstrualTracking = val),
             ),
             _textField(
-              title: 'Hormonal Context Notes (Hormonální poznámky)',
+              title: 'Hormonal Context Notes'.tr(context),
               hint: 'E.g. HRT, perimenopause, custom phase rules',
               initialValue: _hormonalContext,
               onChanged: (val) => _hormonalContext = val,
@@ -1473,31 +1457,31 @@ class _UserContextScreenState extends State<UserContextScreen>
       padding: const EdgeInsets.only(bottom: 80),
       children: [
         _card(
-          title: 'Coaching Voice & Tone (Komunikace & Tón)',
+          title: 'Coaching Voice & Tone'.tr(context),
           children: [
             _choiceChips<String>(
-              title: 'Coaching Tone (Tón trenéra)',
+              title: 'Coaching Tone'.tr(context),
               options: ['supportive', 'direct', 'elite', 'calm', 'minimalist'],
               selected: _coachingTone,
               labelBuilder: (t) => t.toUpperCase(),
               onSelected: (val) => setState(() => _coachingTone = val),
             ),
             _choiceChips<String>(
-              title: 'Instruction Length (Délka instrukcí)',
+              title: 'Instruction Length'.tr(context),
               options: ['short', 'medium', 'long'],
               selected: _instructionLength,
               labelBuilder: (i) => i.toUpperCase(),
               onSelected: (val) => setState(() => _instructionLength = val),
             ),
             _choiceChips<String>(
-              title: 'Expertise Mode (Úroveň jargonu)',
+              title: 'Expertise Mode'.tr(context),
               options: ['simple', 'expert', 'scientific'],
               selected: _expertiseMode,
               labelBuilder: (e) => e.toUpperCase(),
               onSelected: (val) => setState(() => _expertiseMode = val),
             ),
             _choiceChips<String>(
-              title: 'Health vs Performance (Zdraví vs Výkon)',
+              title: 'Health vs Performance'.tr(context),
               options: ['balanced', 'health_100', 'performance_100'],
               selected: _healthVsPerformance,
               labelBuilder: (h) => h.toUpperCase(),
@@ -1509,7 +1493,7 @@ class _UserContextScreenState extends State<UserContextScreen>
           title: 'Motivation & Mindset (Psychologie & Motivace)'.tr(context),
           children: [
             _slider(
-              title: 'Performance Motivation (Výkonová motivace)',
+              title: 'Performance Motivation'.tr(context),
               value: _motivationPerformance,
               min: 1,
               max: 10,
@@ -1518,7 +1502,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Win-at-all-cost'.tr(context),
             ),
             _slider(
-              title: 'Health Motivation (Zdravotní motivace)',
+              title: 'Health Motivation'.tr(context),
               value: _motivationHealth,
               min: 1,
               max: 10,
@@ -1527,7 +1511,7 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Longevity first'.tr(context),
             ),
             _slider(
-              title: 'Variety Need (Potřeba variability)',
+              title: 'Variety Need'.tr(context),
               value: _varietyNeed,
               min: 1,
               max: 10,
@@ -1536,14 +1520,14 @@ class _UserContextScreenState extends State<UserContextScreen>
               highLabel: 'Bored quickly'.tr(context),
             ),
             _choiceChips<String>(
-              title: 'Race Psychology (Psychologie závodu)',
+              title: 'Race Psychology'.tr(context),
               options: ['process', 'outcome', 'anxious', 'confident'],
               selected: _racePsychology,
               labelBuilder: (r) => r.toUpperCase(),
               onSelected: (val) => setState(() => _racePsychology = val),
             ),
             _choiceChips<String>(
-              title: 'Reaction to Failure (Reakce na neúspěch)',
+              title: 'Reaction to Failure'.tr(context),
               options: ['resilient', 'discouraged', 'analytical'],
               selected: _reactionToFailure,
               labelBuilder: (r) => r.toUpperCase(),
@@ -1552,36 +1536,34 @@ class _UserContextScreenState extends State<UserContextScreen>
           ],
         ),
         _card(
-          title: 'Training History & Goals (Historie & Cíle)',
+          title: 'Training History & Goals'.tr(context),
           children: [
             _textField(
-              title: 'Seasonal Goal A (Hlavní sezónní cíl A)',
+              title: 'Seasonal Goal A'.tr(context),
               hint: 'E.g. Marathon sub 3h, Autumn trail 50k',
               initialValue: _seasonalGoalA,
               onChanged: (val) => _seasonalGoalA = val,
             ),
             _textField(
-              title: 'Seasonal Goal B (Cíl B)',
+              title: 'Seasonal Goal B'.tr(context),
               hint: 'E.g. Improve VO2max, 10k PB',
               initialValue: _seasonalGoalB,
               onChanged: (val) => _seasonalGoalB = val,
             ),
             _textField(
-              title: 'Best Past Training Block (Co fungovalo skvěle)'.tr(
-                context,
-              ),
+              title: 'Best Past Training Block'.tr(context),
               hint: 'Describe your best training block and why it worked...',
               initialValue: _bestTrainingBlock,
               onChanged: (val) => _bestTrainingBlock = val,
             ),
             _textField(
-              title: 'Worst Past Training Block (Co vůbec nešlo)',
+              title: 'Worst Past Training Block'.tr(context),
               hint: 'Describe what caused burnouts or injury...',
               initialValue: _worstTrainingBlock,
               onChanged: (val) => _worstTrainingBlock = val,
             ),
             _textField(
-              title: 'Home Gym Equipment (Doma dostupné vybavení)',
+              title: 'Home Gym Equipment'.tr(context),
               hint: 'E.g. dumbbells, kettlebell, pullup bar',
               initialValue: _homeEquipmentConstraints,
               onChanged: (val) => _homeEquipmentConstraints = val,

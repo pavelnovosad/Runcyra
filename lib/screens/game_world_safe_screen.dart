@@ -579,6 +579,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
       button: true,
       excludeSemantics: true,
       label: 'SPUSTIT ZÁVOD V ARÉNĚ',
+      onTap: _openArenaRace,
       child: Material(
         color: const Color(0xFF111111),
         borderRadius: BorderRadius.circular(18),
@@ -847,6 +848,7 @@ class _ZoneTile extends StatelessWidget {
       button: true,
       excludeSemantics: true,
       label: title,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(

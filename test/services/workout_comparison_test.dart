@@ -243,9 +243,9 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Porovnání tréninků'), findsOneWidget);
+      expect(find.text('Workout comparison'), findsOneWidget);
       expect(find.text('-12 s/km'), findsOneWidget);
-      expect(find.text('SPLITY PO KILOMETRECH'), findsOneWidget);
+      expect(find.text('SPLITS PER KILOMETER'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

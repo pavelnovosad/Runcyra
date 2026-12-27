@@ -66,20 +66,22 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
   // Notification Log
   final List<Map<String, dynamic>> _notificationLog = [
     {
-      'time': 'Před 20 min',
+      'time': '20 min ago'.tr(),
       'icon': Icons.warning_amber_rounded,
       'color': const Color(0xFFFF2A85),
-      'title': 'Vysoké zatížení u obrazovky',
+      'title': 'High screen load'.tr(),
       'body':
-          'Dnes trávíte u displeje 5.0x více času než aktivním pohybem. Regenerace CNS je snížena o 15%.',
+          'Today you spent 5.0x more time on screens than active movement. CNS recovery is reduced by 15%.'
+              .tr(),
     },
     {
       'time': 'Dnes v 11:30',
       'icon': Icons.check_circle_rounded,
       'color': const Color(0xFF39FF14),
-      'title': 'Focus session úspěšně dokončena',
+      'title': 'Focus session completed'.tr(),
       'body':
-          'Relace "Dopaminový Detox" proběhla bez vyrušení. Připsáno +80 GET Coinů.',
+          'Dopamine Detox session finished without interruption. Credited +80 GET Coins.'
+              .tr(),
     },
   ];
   bool _isSendingNotification = false;
@@ -118,10 +120,12 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
           HapticService.heavy();
           CelebrationService.instance.trigger(CelebrationType.personalRecord);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               backgroundColor: _neonCyan,
               content: Text(
-                '⚡ ENERGETICKÁ FÚZE DOKONČENA: Získáno +5 Focus Points (FP)!',
+                '⚡ ENERGY FUSION COMPLETE: Earned +5 Focus Points (FP)!'.tr(
+                  context,
+                ),
                 style: TextStyle(
                   color: Colors.black,
                   fontWeight: FontWeight.bold,
@@ -194,9 +198,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
   // Returns textual biofeedback classification
   String _getRatioStatus() {
     final ratio = _focusRatio;
-    if (ratio > 4.5) return 'DIGITÁLNÍ OVERLOAD ⚠️';
-    if (ratio > 2.0) return 'ZATÍŽENÁ ROVNOVÁHA ⚖️';
-    return 'OPTIMÁLNÍ STAV ✅';
+    if (ratio > 4.5) return 'DIGITAL OVERLOAD ⚠️'.tr();
+    if (ratio > 2.0) return 'STRAINED BALANCE ⚖️'.tr();
+    return 'OPTIMAL STATE ✅'.tr();
   }
 
   Color _getRatioColor() {
@@ -209,11 +213,14 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
   String _getBiofeedbackAdvice() {
     final ratio = _focusRatio;
     if (ratio > 4.5) {
-      return 'Váš nervový systém je přetížen modrým světlem a dopaminovými smyčkami z aplikací. Vaše regenerace bude výrazně omezena. Doporučujeme ihned odložit telefon a jít na 30 minut lehkého regeneračního kardia v Zóně 2.';
+      return 'Your nervous system is overloaded by blue light and app dopamine loops. Recovery will be significantly reduced. Put the phone away and take 30 minutes of easy Zone 2 recovery cardio.'
+          .tr();
     } else if (ratio > 2.0) {
-      return 'Poměr u telefonu je zvýšený. Pro zachování optimálního kognitivního výkonu a hormonální balance doporučujeme zařadit 25minutový Dopaminový Detox (Focus Session) během příští hodiny.';
+      return 'Your screen-to-movement ratio is elevated. For optimal cognitive performance and hormonal balance, schedule a 25-minute Dopamine Detox (Focus Session) within the next hour.'
+          .tr();
     }
-    return 'Vynikající balance! Čas strávený u telefonu plně kompenzujete vysokou dávkou svalového pohybu. Vaše tělo je v optimální biochemické rovnováze.';
+    return 'Excellent balance! You fully offset screen time with high physical activity. Your body is in optimal biochemical balance.'
+        .tr();
   }
 
   // Starts or pauses the Dopamine Detox session
@@ -225,10 +232,12 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
         _isFocusActive = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           backgroundColor: _neonPink,
           content: Text(
-            '🛑 Focus relace byla přerušena. Žádné RPG odměny nebyly uděleny.',
+            '🛑 Focus session cancelled. No RPG rewards were awarded.'.tr(
+              context,
+            ),
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
           ),
         ),
@@ -281,12 +290,13 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
     setState(() {
       _focusPoints += fpReward;
       _notificationLog.insert(0, {
-        'time': 'Nyní',
+        'time': 'Now'.tr(),
         'icon': Icons.check_circle_rounded,
         'color': _neonGreen,
-        'title': 'Dopaminový Detox dokončen!',
+        'title': 'Dopamine Detox complete!'.tr(),
         'body':
-            'Uspěli jste v digitální očistě. Připsáno +$coinReward GET Coinů a +$fpReward Focus Points.',
+            'Digital reset complete. Credited +{coins} GET Coins and +{fp} Focus Points.'
+                .trWith({'coins': coinReward, 'fp': fpReward}),
       });
     });
     await _saveTalentData();
@@ -311,7 +321,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
       });
       await UnityBridge.instance.send('request_state', {});
     } catch (e) {
-      debugPrint('Chyba při zápisu RPG odměn: $e');
+      debugPrint('Error saving RPG rewards: $e');
     }
 
     if (!mounted) return;
@@ -325,12 +335,12 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
           side: const BorderSide(color: AppTheme.shellBorder),
         ),
         title: Row(
-          children: const [
-            Icon(Icons.spa_rounded, color: _neonGreen, size: 28),
-            SizedBox(width: 10),
+          children: [
+            const Icon(Icons.spa_rounded, color: _neonGreen, size: 28),
+            const SizedBox(width: 10),
             Text(
-              'DETOX ÚSPĚŠNÝ!',
-              style: TextStyle(
+              'DETOX SUCCESSFUL!'.tr(context),
+              style: const TextStyle(
                 color: AppTheme.shellText,
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
@@ -342,8 +352,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Dokončili jste celou focus relaci bez vyrušení. Váš mozek snížil hladinu stresu a zvýšil citlivost dopaminových receptorů!',
+            Text(
+              'You completed the entire focus session without distraction. Your brain lowered stress and boosted dopamine receptor sensitivity!'
+                  .tr(context),
               style: TextStyle(
                 color: AppTheme.shellMuted,
                 fontSize: 13,
@@ -405,8 +416,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                   ),
                   Column(
                     children: [
-                      const Text(
-                        'PRESTIŽ',
+                      Text(
+                        'PRESTIGE'.tr(context),
                         style: TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 9,
@@ -439,8 +450,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text(
-              'VYNIKAJÍCÍ',
+            child: Text(
+              'EXCELLENT'.tr(context),
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
@@ -486,21 +497,26 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
       IconData warnIcon = Icons.check_circle_rounded;
 
       if (ratio > 4.5) {
-        title = '🚨 DIGITÁLNÍ KRIZE (Overload)';
+        title = '🚨 DIGITAL CRISIS (Overload)'.tr(context);
         body =
-            'Čas u displeje (${_screenTimeHours.toStringAsFixed(1)} hod) kriticky zatěžuje regeneraci. Snížen anabolický rebound o 15%!';
+            'Screen time ({hours} h) critically strains recovery. Anabolic rebound reduced by 15%!'
+                .trWith({
+                  'hours': _screenTimeHours.toStringAsFixed(1),
+                }, context);
         warnColor = _neonPink;
         warnIcon = Icons.warning_amber_rounded;
       } else if (ratio > 2.0) {
-        title = '⚖️ Zatížená rovnováha';
+        title = '⚖️ Strained balance'.tr(context);
         body =
-            'U telefonu trávíte ${ratio.toStringAsFixed(1)}x více času než tréninkem. Zkuste 25min focus detox!';
+            'You spend {ratio}x more time on screens than training. Try a 25 min focus detox!'
+                .trWith({'ratio': ratio.toStringAsFixed(1)}, context);
         warnColor = _neonGold;
         warnIcon = Icons.hourglass_top_rounded;
       } else {
-        title = '🔋 Perfektní balance!';
+        title = '🔋 Perfect balance!'.tr(context);
         body =
-            'Vaše kognitivní zatížení je vyvážené s fyzickým pohybem. Pokračujte ve skvělé regeneraci!';
+            'Your cognitive load is balanced with physical movement. Keep up the great recovery!'
+                .tr(context);
         warnColor = _neonGreen;
         warnIcon = Icons.check_circle_rounded;
       }
@@ -508,7 +524,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
       setState(() {
         _isSendingNotification = false;
         _notificationLog.insert(0, {
-          'time': 'Nyní',
+          'time': 'Now'.tr(),
           'icon': warnIcon,
           'color': warnColor,
           'title': title,
@@ -522,7 +538,10 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
         SnackBar(
           backgroundColor: warnColor,
           content: Text(
-            '🔔 Odesláno: $title - $body',
+            '🔔 Sent: {title} - {body}'.trWith({
+              'title': title,
+              'body': body,
+            }, context),
             style: const TextStyle(
               color: _darkBg,
               fontWeight: FontWeight.bold,
@@ -541,8 +560,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
     return AppSectionScaffold(
       variant: AppBackgroundVariant.neural,
       hueShift: 0.22,
-      title: const Text(
-        'Digitální Wellness',
+      title: Text(
+        'Digital Wellness'.tr(context),
         style: TextStyle(
           color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
@@ -557,8 +576,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header description
-              const Text(
-                'DIGITÁLNÍ ROVNOVÁHA & FOCUS SYNC',
+              Text(
+                'DIGITAL BALANCE & FOCUS SYNC'.tr(context),
                 style: TextStyle(
                   color: _neonCyan,
                   fontSize: 11,
@@ -567,8 +586,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Monitorování času u displeje a kognitivního zatížení v poměru k vašemu fyzickému tréninku. Udržujte optimální hormonální balance a podpořte produktivitu.',
+              Text(
+                'Track screen time and cognitive load relative to physical training. Maintain optimal hormonal balance and boost productivity.'
+                    .tr(context),
                 style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 16),
@@ -580,8 +600,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'STRUKTURA DIGITÁLNÍHO ČASU',
+                        Text(
+                          'DIGITAL TIME BREAKDOWN'.tr(context),
                           style: TextStyle(
                             color: _textWhite,
                             fontSize: 11,
@@ -615,8 +635,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Podržte prst na jádru pro energetické nabití sféry',
+                    Text(
+                      'Hold the core to charge the sphere'.tr(context),
                       style: TextStyle(color: _textMuted, fontSize: 8.5),
                     ),
                     const SizedBox(height: 15),
@@ -735,8 +755,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                                                       color: _neonCyan,
                                                     ),
                                                   ),
-                                                  const Text(
-                                                    'FÚZE...',
+                                                  Text(
+                                                    'FUSING...'.tr(context),
                                                     style: TextStyle(
                                                       color: Colors.white70,
                                                       fontSize: 8,
@@ -765,7 +785,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                       alignment: WrapAlignment.center,
                       children: [
                         _buildLegendItem(
-                          'Sociální sítě (${(_socialPct * 100).toStringAsFixed(0)}%)',
+                          'Social media ({pct}%)'.trWith({
+                            'pct': (_socialPct * 100).toStringAsFixed(0),
+                          }, context),
                           _neonPink,
                         ),
                         _buildLegendItem(
@@ -792,8 +814,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'KOMPENZAČNÍ BIOLOGICKÝ POMĚR (FOCUS RATIO)',
+                    Text(
+                      'COMPENSATORY FOCUS RATIO'.tr(context),
                       style: TextStyle(
                         color: _textWhite,
                         fontSize: 11,
@@ -809,8 +831,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'POMĚR DISPLEJ VS. POHYB',
+                            Text(
+                              'SCREEN VS. MOVEMENT RATIO'.tr(context),
                               style: TextStyle(
                                 color: _textMuted,
                                 fontSize: 8,
@@ -853,8 +875,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     ),
                     const SizedBox(height: 12),
 
-                    const Text(
-                      'SIMULACE DENNÍHO DISPLEJOVÉHO ČASU (HODINY)',
+                    Text(
+                      'DAILY SCREEN TIME SIMULATION (HOURS)'.tr(context),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 8,
@@ -892,8 +914,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Dnešní aktivní sportovní trénink:',
+                        Text(
+                          'Today active training:'.tr(context),
                           style: TextStyle(
                             color: _textWhite,
                             fontSize: 11,
@@ -901,7 +923,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                           ),
                         ),
                         Semantics(
-                          label: 'Dnešní aktivní sportovní trénink',
+                          label: 'Today active training'.tr(context),
                           child: DropdownButton<double>(
                             value: _dailyTrainingHours,
                             dropdownColor: const Color(0xFF0D121F),
@@ -911,22 +933,26 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
-                            items: const [
+                            items: [
                               DropdownMenuItem(
                                 value: 0.0,
-                                child: Text('Žádný trénink (0.0 hod)'),
+                                child: Text('No workout (0.0 h)'.tr(context)),
                               ),
                               DropdownMenuItem(
                                 value: 0.5,
-                                child: Text('Lehký běh (0.5 hod)'),
+                                child: Text('Easy run (0.5 h)'.tr(context)),
                               ),
                               DropdownMenuItem(
                                 value: 1.1,
-                                child: Text('Standardní kardio (1.1 hod)'),
+                                child: Text(
+                                  'Standard cardio (1.1 h)'.tr(context),
+                                ),
                               ),
                               DropdownMenuItem(
                                 value: 2.2,
-                                child: Text('Intenzivní trénink (2.2 hod)'),
+                                child: Text(
+                                  'Intense workout (2.2 h)'.tr(context),
+                                ),
                               ),
                             ],
                             onChanged: (val) {
@@ -976,16 +1002,16 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.hourglass_top_rounded,
                           color: _neonGreen,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'DOPAMINOVÝ DETOX (FOCUS TIMER)',
-                          style: TextStyle(
+                          'DOPAMINE DETOX (FOCUS TIMER)'.tr(context),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -1008,8 +1034,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                         ),
                         child: Column(
                           children: [
-                            const Text(
-                              'BLOKOVÁNÍ RUŠIVÝCH APLIKACÍ AKTIVNÍ',
+                            Text(
+                              'DISTRACTION BLOCKING ACTIVE'.tr(context),
                               style: TextStyle(
                                 color: _neonGreen,
                                 fontSize: 8,
@@ -1055,8 +1081,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                                             fontWeight: FontWeight.w900,
                                           ),
                                         ),
-                                        const Text(
-                                          'ZBÝVÁ',
+                                        Text(
+                                          'REMAINING'.tr(context),
                                           style: TextStyle(
                                             color: _textMuted,
                                             fontSize: 7,
@@ -1070,8 +1096,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                               },
                             ),
                             const SizedBox(height: 14),
-                            const Text(
-                              'Telefon je uzamčen pro Deep Work / Aktivní regeneraci.',
+                            Text(
+                              'Phone is locked for Deep Work / Active Recovery.'
+                                  .tr(context),
                               textAlign: TextAlign.center,
                               style: TextStyle(color: _textMuted, fontSize: 10),
                             ),
@@ -1082,12 +1109,12 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Délka trvání relace:',
+                          Text(
+                            'Session duration:'.tr(context),
                             style: TextStyle(color: _textMuted, fontSize: 11),
                           ),
                           Semantics(
-                            label: 'Délka trvání relace',
+                            label: 'Session duration'.tr(context),
                             child: DropdownButton<int>(
                               value: _focusDurationMinutes,
                               dropdownColor: const Color(0xFF0D121F),
@@ -1144,8 +1171,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                       ),
                       label: Text(
                         _isFocusActive
-                            ? 'PŘERUŠIT RELACI DETOXU'
-                            : 'SPUSTIT DOPAMINOVÝ DETOX (+80 🪙)',
+                            ? 'CANCEL DETOX SESSION'.tr(context)
+                            : 'START DOPAMINE DETOX (+80 🪙)'.tr(context),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 11,
@@ -1170,16 +1197,16 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
-                          children: const [
-                            Icon(
+                          children: [
+                            const Icon(
                               Icons.notifications_active_rounded,
                               color: _neonCyan,
                               size: 20,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
-                              'CENTRUM INTELIGENTNÍCH UPOZORNĚNÍ',
-                              style: TextStyle(
+                              'SMART NOTIFICATION CENTER'.tr(context),
+                              style: const TextStyle(
                                 color: _textWhite,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -1220,8 +1247,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                           ? null
                           : _triggerSimulatedNotification,
                       icon: const Icon(Icons.send_rounded, size: 14),
-                      label: const Text(
-                        'TESTOVAT OKAMŽITÉ UPOZORNĚNÍ',
+                      label: Text(
+                        'TEST INSTANT ALERT'.tr(context),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -1330,8 +1357,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
             ),
             child: Row(
               children: [
-                _buildTabButton('Dopaminový Audit', 0),
-                _buildTabButton('Kognitivní Zátěž', 1),
+                _buildTabButton('Dopamine Audit'.tr(context), 0),
+                _buildTabButton('Cognitive Load'.tr(context), 1),
                 _buildTabButton('Biorytmy 24h', 2),
               ],
             ),
@@ -1342,53 +1369,63 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
           if (_selectedDetailTab == 0) ...[
             // Dopaminový audit content
             _buildDetailRow(
-              'Sociální sítě na mobilu',
-              '2.3 hod (Vysoká)',
+              'Mobile social media'.tr(context),
+              '2.3 h (High)'.tr(context),
               _neonPink,
             ),
             _buildDetailRow(
               'Fitness & Regenerace',
-              '1.1 hod (Optimální)',
+              '1.1 h (Optimal)'.tr(context),
               _neonCyan,
             ),
             _buildDetailRow(
-              'Hry a dopaminové cykly',
-              '1.0 hod (Střední)',
+              'Games & dopamine loops'.tr(context),
+              '1.0 h (Moderate)'.tr(context),
               _neonPurple,
             ),
             _buildDetailRow(
               'Produktivita & Deep work',
-              '0.8 hod (Ke zvýšení)',
+              '0.8 h (Increase)'.tr(context),
               _neonGreen,
             ),
             const SizedBox(height: 10),
-            const Text(
-              '* Audit je generován na základě reálného skenu aktivity vašeho iOS zařízení a zapsaných focus relací.',
+            Text(
+              '* Audit is generated from your device activity scan and logged focus sessions.'
+                  .tr(context),
               style: TextStyle(color: _textMuted, fontSize: 7.5),
             ),
           ] else if (_selectedDetailTab == 1) ...[
             // Kognitivní zátěž content
-            _buildDetailRow('Index CNS vyhoření', '42% (Mírný)', _neonGreen),
             _buildDetailRow(
-              'Hormonální napětí (Kortizol)',
-              '68% (Zvýšené)',
+              'CNS burnout index'.tr(context),
+              '42% (Mild)'.tr(context),
+              _neonGreen,
+            ),
+            _buildDetailRow(
+              'Hormonal stress (Cortisol)'.tr(context),
+              '68% (Elevated)'.tr(context),
               _neonGold,
             ),
             _buildDetailRow(
-              'Synaptická clearance',
-              '1.2x (Vyvážená)',
+              'Synaptic clearance'.tr(context),
+              '1.2x (Balanced)'.tr(context),
               _neonCyan,
             ),
-            _buildDetailRow('Stabilita dopaminu', '35% (Snížená)', _neonPink),
+            _buildDetailRow(
+              'Dopamine stability'.tr(context),
+              '35% (Reduced)'.tr(context),
+              _neonPink,
+            ),
             const SizedBox(height: 10),
-            const Text(
-              '* Index CNS vyhoření reflektuje celkovou duševní námahu a nedostatek pomalovlnného Delta spánku.',
+            Text(
+              '* CNS burnout index reflects overall mental strain and slow-wave Delta sleep debt.'
+                  .tr(context),
               style: TextStyle(color: _textMuted, fontSize: 7.5),
             ),
           ] else ...[
             // 24h AI predictive neurotransmitter curve
-            const Text(
-              '24H PŘEDPOVĚĎ ROVNOVÁHY NEUROTRANSMITERŮ',
+            Text(
+              '24H NEUROTRANSMITTER BALANCE FORECAST'.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: _neonCyan,
@@ -1422,7 +1459,10 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildChartLegendItem('Dopamin (Energie)', _neonCyan),
-                _buildChartLegendItem('Adenosin (Spánek)', _neonGold),
+                _buildChartLegendItem(
+                  'Adenosine (Sleep)'.tr(context),
+                  _neonGold,
+                ),
                 _buildChartLegendItem('Kortizol (Stres)', _neonPink),
               ],
             ),
@@ -1524,12 +1564,12 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
-                children: const [
-                  Icon(Icons.hub_rounded, color: _neonCyan, size: 20),
-                  SizedBox(width: 8),
+                children: [
+                  const Icon(Icons.hub_rounded, color: _neonCyan, size: 20),
+                  const SizedBox(width: 8),
                   Text(
-                    'KOGNITIVNÍ UPGRADE STROM v2.0',
-                    style: TextStyle(
+                    'COGNITIVE UPGRADE TREE v2.0'.tr(context),
+                    style: const TextStyle(
                       color: _textWhite,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -1557,8 +1597,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Zvyšujte kognitivní a metabolickou efektivitu atleta. Vyšší Tier vyžaduje odemčené předchozí talenty.',
+          Text(
+            'Boost cognitive and metabolic efficiency. Higher tiers require unlocking previous talents.'
+                .tr(context),
             style: TextStyle(color: _textMuted, fontSize: 9.5, height: 1.35),
           ),
           const SizedBox(height: 14),
@@ -1573,7 +1614,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                   Expanded(
                     child: _buildTalentTile(
                       title: 'Neuro-Resilience',
-                      desc: 'Snižuje Focus Ratio o 15%. Ochrana CNS.',
+                      desc: 'Lowers Focus Ratio by 15%. CNS protection.'.tr(
+                        context,
+                      ),
                       cost: 40,
                       isActive: _talentResilience,
                       isLocked: false,
@@ -1583,8 +1626,10 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildTalentTile(
-                      title: 'Zóna 2 Booster',
-                      desc: 'Zvyšuje zisk prestiže z detoxu na +40.',
+                      title: 'Zone 2 Booster'.tr(context),
+                      desc: 'Boosts prestige gain from detox to +40.'.tr(
+                        context,
+                      ),
                       cost: 80,
                       isActive: _talentBooster,
                       isLocked: false,
@@ -1602,7 +1647,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                   Expanded(
                     child: _buildTalentTile(
                       title: 'Delta Synchron',
-                      desc: 'Urychluje proplach spánku o 20%.',
+                      desc: 'Accelerates sleep clearance by 20%.'.tr(context),
                       cost: 120,
                       isActive: _talentSleepSync,
                       isLocked: !_talentResilience,
@@ -1612,8 +1657,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildTalentTile(
-                      title: 'Synaptická Plast.',
-                      desc: 'Zvyšuje mince z Pomodoro detoxu o 30%.',
+                      title: 'Synaptic Plast.'.tr(context),
+                      desc: 'Boosts Pomodoro detox coins by 30%.'.tr(context),
                       cost: 100,
                       isActive: _talentPlasticity,
                       isLocked: !_talentBooster,
@@ -1630,8 +1675,10 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                 children: [
                   Expanded(
                     child: _buildTalentTile(
-                      title: 'Dopaminový Reset',
-                      desc: 'Umožňuje detox bez cooldownu únavy.',
+                      title: 'Dopamine Reset'.tr(context),
+                      desc: 'Enables detox without fatigue cooldown.'.tr(
+                        context,
+                      ),
                       cost: 150,
                       isActive: _talentDopamineReset,
                       isLocked: !_talentSleepSync && !_talentPlasticity,
@@ -1641,8 +1688,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildTalentTile(
-                      title: 'Orexinový Supr.',
-                      desc: 'Pasivně generuje focus body z hodin spánku.',
+                      title: 'Orexin Supr.'.tr(context),
+                      desc: 'Passively generates focus points from sleep hours.'
+                          .tr(context),
                       cost: 200,
                       isActive: _talentOrexinSup,
                       isLocked: !_talentSleepSync && !_talentPlasticity,
@@ -1729,8 +1777,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                 color: _neonGreen.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Text(
-                'ODEMČENO',
+              child: Text(
+                'UNLOCKED'.tr(context),
                 style: TextStyle(
                   color: _neonGreen,
                   fontSize: 7,
@@ -1746,8 +1794,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                 color: Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Text(
-                'ZAMČENO',
+              child: Text(
+                'LOCKED'.tr(context),
                 style: TextStyle(
                   color: Colors.white30,
                   fontSize: 7,
@@ -1805,7 +1853,9 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
       SnackBar(
         backgroundColor: _neonGreen,
         content: Text(
-          '🧬 Talent úspěšně aktivován: $talentKey uloženo.',
+          '🧬 Talent activated: {key} saved.'.trWith({
+            'key': talentKey,
+          }, context),
           style: const TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -1848,10 +1898,10 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
 
   void _showFpError() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         backgroundColor: _neonPink,
         content: Text(
-          '🔒 Nedostatek Focus bodů (FP) pro odemčení tohoto vylepšení.',
+          '🔒 Not enough Focus Points (FP) to unlock this upgrade.'.tr(context),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
       ),

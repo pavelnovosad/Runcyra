@@ -62,6 +62,7 @@ import 'training_session_detail_screen.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/native/watch_connectivity_service.dart';
 import '../../widgets/common/accessible_map_scope.dart';
+import '../../widgets/common/map_directional_pan_overlay.dart';
 
 Future<SavedRoute?> _parseGpxRouteIsolate(
   ({
@@ -4636,6 +4637,17 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   ),
                 ),
               ),
+            Positioned(
+              top: 10,
+              left: 8,
+              child: MapDirectionalPanOverlay(
+                mapController: _mapController,
+                darkMode: _isDarkMap,
+                onBeforePan: () {
+                  if (_followUser) setState(() => _followUser = false);
+                },
+              ),
+            ),
             Positioned(
               bottom: 10,
               left: 8,

@@ -29,6 +29,7 @@ import 'mapy_route_planner_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/common/accessible_map_scope.dart';
+import '../../widgets/common/map_directional_pan_overlay.dart';
 
 enum _MapBaseStyle { outdoor, satellite, terrain }
 
@@ -1736,6 +1737,29 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                     ],
                   ),
+                ),
+                if (_showTerritories) ...[
+                  const SizedBox(height: 8),
+                  _buildRailButton(
+                    icon: Icons.center_focus_strong_rounded,
+                    tooltip: 'Inspect territory at center'.tr(context),
+                    onTap: () {
+                      if (!_mapReady) return;
+                      try {
+                        _handleMapTap(_mapController.camera.center);
+                      } catch (_) {}
+                    },
+                  ),
+                ],
+                const SizedBox(height: 8),
+                MapDirectionalPanOverlay(
+                  mapController: _mapController,
+                  darkMode: _isDarkMap,
+                  onBeforePan: () {
+                    if (_followLocation) {
+                      setState(() => _followLocation = false);
+                    }
+                  },
                 ),
                 const SizedBox(height: 8),
                 _buildRailButton(

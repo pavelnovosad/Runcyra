@@ -243,10 +243,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                       borderRadius: BorderRadius.circular(4),
                       child: Stack(
                         children: [
-                          Container(
-                            height: 5,
-                            color: Colors.black.withValues(alpha: 0.08),
-                          ),
+                          Container(height: 5, color: const Color(0xFF76767A)),
                           FractionallySizedBox(
                             widthFactor: wearRatio,
                             child: Container(
@@ -275,17 +272,21 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                             fontFeatures: [ui.FontFeature.tabularFigures()],
                           ),
                         ),
-                        Text(
-                          remainingKm > 0
-                              ? 'Zbývá ${UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0)}'
-                              : statusLabel,
-                          style: TextStyle(
-                            color: statusColor,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                        Flexible(
+                          child: Text(
+                            remainingKm > 0
+                                ? '$statusLabel · Zbývá ${UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0)}'
+                                : statusLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -556,7 +557,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                                     Text(
                                       '${UnitPreferencesService.instance.distanceInPreferredUnit(dist).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(maxDist, decimals: 0)} • ${_formatShoeRole(shoe)}',
                                       style: const TextStyle(
-                                        color: _textSecondary,
+                                        color: Color(0xFF98989F),
                                         fontSize: 11.5,
                                         fontFeatures: [
                                           ui.FontFeature.tabularFigures(),

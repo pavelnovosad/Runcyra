@@ -1001,18 +1001,30 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'Nenalezeny žádné odpovídající moduly.',
-                      style: TextStyle(
-                        color: Color(0xFF1C1C1E),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                    Semantics(
+                      liveRegion: true,
+                      container: true,
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Nenalezeny žádné odpovídající moduly.',
+                            style: TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Zkus upravit hledaný výraz nebo procházet kategorie níže.',
+                            style: TextStyle(
+                              color: Color(0xFF6E6E73),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Zkus upravit hledaný výraz nebo procházet kategorie níže.',
-                      style: TextStyle(color: Color(0xFF6E6E73), fontSize: 12),
                     ),
                     const SizedBox(height: 14),
                     CyraFocusableTap(

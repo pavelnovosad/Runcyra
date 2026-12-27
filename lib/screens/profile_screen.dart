@@ -309,23 +309,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        Text(
-                          'Failed to load profile'.tr(context),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Check your connection or try reloading your profile.'
-                              .tr(context),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 13,
+                        Semantics(
+                          liveRegion: true,
+                          container: true,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Failed to load profile'.tr(context),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppTheme.shellText,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Check your connection or try reloading your profile.'
+                                    .tr(context),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppTheme.shellMuted,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 16),

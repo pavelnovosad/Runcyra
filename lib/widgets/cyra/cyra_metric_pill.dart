@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_elevation.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
 import 'cyra_focusable_tap.dart';
@@ -31,7 +30,7 @@ class CyraMetricPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveAccent = accent ?? AppElevation.defaultGlow;
+    final effectiveAccent = accent ?? const Color(0xFF005F8F);
 
     Widget pill = Container(
       padding: EdgeInsets.symmetric(

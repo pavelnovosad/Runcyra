@@ -660,8 +660,10 @@ class _BranchTab extends StatelessWidget {
     final TalentPalette p = constellation.palette;
     return Semantics(
       role: SemanticsRole.tab,
+      container: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),

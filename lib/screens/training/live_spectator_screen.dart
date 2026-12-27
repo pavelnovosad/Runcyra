@@ -14,6 +14,7 @@ import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
 import '../../widgets/common/accessible_map_scope.dart';
+import '../../widgets/common/map_directional_pan_overlay.dart';
 
 /// Fullscreen Apple Minimalist live spectator screen for tracking friends in real time.
 ///
@@ -243,6 +244,17 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
 
           // 3. MAP CONTROLS (Center Runner & Zoom)
           Positioned(right: 16, bottom: 270, child: _buildMapControls()),
+          Positioned(
+            left: 16,
+            bottom: 270,
+            child: MapDirectionalPanOverlay(
+              mapController: _mapController,
+              darkMode: false,
+              onBeforePan: () {
+                if (_followRunner) setState(() => _followRunner = false);
+              },
+            ),
+          ),
 
           // 4. FLOATING TELEMETRIC HUD (Bottom card with structured plan & cheers)
           Positioned(

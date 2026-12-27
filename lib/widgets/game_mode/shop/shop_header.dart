@@ -384,6 +384,7 @@ class _DealBannerState extends State<DealBanner> with WidgetsBindingObserver {
           'Nabídka dne: ${item.name}, '
           '${widget.owned ? 'už vlastníš' : 'cena ${widget.finalCost} mincí'}',
       excludeSemantics: true,
+      onTap: widget.onTap,
       child: CyraFocusableTap(
         onTap: widget.onTap,
         child: Container(

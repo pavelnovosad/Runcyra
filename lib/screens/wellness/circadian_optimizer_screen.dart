@@ -25,7 +25,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
 
   // Dynamic Calculations (Topic 4 points)
   double _alignmentScore = 78.0; // Circadian Phase Alignment Score
-  String _circadianStress = 'NÍZKÝ STRES'; // Circadian stress level
+  String _circadianStress = 'LOW STRESS'.tr(); // Circadian stress level
   double _hrvSleepBaseline = 65.0; // HRV Sleep Baseline (ms)
   bool _bonusClaimed = false; // Spánkový energetický bonus
   bool _raceAdapterActive = false; // Závodní časový adaptér
@@ -75,7 +75,10 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '📊 HRV Biofeedback dokončen! Kalibrovaná ranní baseline: ${_hrvSleepBaseline.toStringAsFixed(0)} ms (Vysoká koherence).',
+                '📊 HRV biofeedback complete! Calibrated morning baseline: {ms} ms (High coherence).'
+                    .trWith({
+                      'ms': _hrvSleepBaseline.toStringAsFixed(0),
+                    }, context),
               ),
               backgroundColor: _neonCyan,
             ),
@@ -142,7 +145,13 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '🧬 Váš chronotyp byl analyzován jako: ${_chronotype == "LARK" ? "SKŘIVAN" : (_chronotype == "OWL" ? "SOVA" : "DELFÍN")}!',
+              '🧬 Your chronotype was analyzed as: {type}!'.trWith({
+                'type':
+                    (_chronotype == 'LARK'
+                            ? 'LARK'
+                            : (_chronotype == 'OWL' ? 'OWL' : 'DOLPHIN'))
+                        .tr(context),
+              }, context),
             ),
             backgroundColor: _neonAmber,
           ),
@@ -158,11 +167,11 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
         .clamp(15.0, 100.0);
 
     if (_alignmentScore < 50.0) {
-      _circadianStress = 'KRITICKÉ NARUŠENÍ (HIGH STRESS)';
+      _circadianStress = 'CRITICAL DISRUPTION (HIGH STRESS)'.tr();
     } else if (_alignmentScore < 80.0) {
-      _circadianStress = 'STŘEDNÍ DESYNCHRONIZACE';
+      _circadianStress = 'MODERATE DESYNC'.tr();
     } else {
-      _circadianStress = 'VYNIKAJÍCÍ SYNCHRONIZACE';
+      _circadianStress = 'EXCELLENT SYNC'.tr();
     }
 
     // HRV Baseline is lower when desynchronized
@@ -180,8 +189,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
       title: Semantics(
         header: true,
         headingLevel: 1,
-        child: const Text(
-          'Chronobiologický Plánovač',
+        child: Text(
+          'Circadian Planner'.tr(context),
           style: TextStyle(
             color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
@@ -199,8 +208,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
               const SimulatedLabBanner(),
               const SizedBox(height: 12),
               // Header description
-              const Text(
-                'CIRKADIÁNNÍ JET LAG ENGINE & SLEEP HYGIENE',
+              Text(
+                'CIRCADIAN JET LAG ENGINE & SLEEP HYGIENE'.tr(context),
                 style: TextStyle(
                   color: _neonAmber,
                   fontSize: 11,
@@ -209,8 +218,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Upravte svůj vnitřní chronobiologický rytmus při přeletu časových pásem. Systém určí přesná okna pro světelnou terapii, kompenzaci melatoninu, tréninková maxima a optimalizuje spánkovou architekturu.',
+              Text(
+                'Adjust your internal circadian rhythm across time zones. Calculates light therapy windows, melatonin timing, training peaks, and sleep architecture.'
+                    .tr(context),
                 style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 16),
@@ -220,8 +230,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'NASTAVENÍ TRANS-KONTINENTÁLNÍCH VSTUPŮ',
+                    Text(
+                      'CROSS-TIMEZONE INPUTS'.tr(context),
                       style: TextStyle(
                         color: _textWhite,
                         fontSize: 11,
@@ -237,8 +247,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'ČASOVÝ POSUN (JET LAG DIAL)',
+                              Text(
+                                'TIME ZONE SHIFT (JET LAG DIAL)'.tr(context),
                                 style: TextStyle(
                                   color: _textMuted,
                                   fontSize: 10,
@@ -292,7 +302,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Západ (-12h)',
+                          'West (-12h)'.tr(context),
                           style: TextStyle(
                             color: _textMuted,
                             fontSize: 8,
@@ -308,7 +318,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                           ),
                         ),
                         Text(
-                          'Východ (+12h)',
+                          'East (+12h)'.tr(context),
                           style: TextStyle(
                             color: _textMuted,
                             fontSize: 8,
@@ -324,9 +334,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                       children: [
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text(
-                              'CHRONOTYP UŽIVATELE',
+                              'USER CHRONOTYPE'.tr(context),
                               style: TextStyle(
                                 color: _textMuted,
                                 fontSize: 10,
@@ -335,7 +345,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Určuje biologické okno aktivity',
+                              'Sets your biological peak window'.tr(context),
                               style: TextStyle(color: _textMuted, fontSize: 8),
                             ),
                           ],
@@ -343,8 +353,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                         Row(
                           children: [
                             ChoiceChip(
-                              label: const Text(
-                                'SKŘIVAN',
+                              label: Text(
+                                'LARK'.tr(context),
                                 style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w900,
@@ -425,8 +435,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                             size: 14,
                             color: _neonAmber,
                           ),
-                          label: const Text(
-                            'SPUSTIT INTERAKTIVNÍ KVIZ CHRONOTYPU',
+                          label: Text(
+                            'START CHRONOTYPE QUIZ'.tr(context),
                             style: TextStyle(
                               color: _neonAmber,
                               fontSize: 9,
@@ -454,7 +464,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'CHRONO-KVÍZ: KROK ${_quizStep + 1} Z 3',
+                                  'CHRONO QUIZ: STEP {step} OF 3'.trWith({
+                                    'step': _quizStep + 1,
+                                  }, context),
                                   style: const TextStyle(
                                     color: _neonAmber,
                                     fontSize: 8,
@@ -484,8 +496,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                             ),
                             const SizedBox(height: 8),
                             if (_quizStep == 0) ...[
-                              const Text(
-                                'Kdy se ráno budíte bez budíku úplně nejpřirozeněji?',
+                              Text(
+                                'When do you wake up most naturally without an alarm?'
+                                    .tr(context),
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 10,
@@ -494,17 +507,21 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               ),
                               const SizedBox(height: 8),
                               _buildQuizOption(
-                                'Před 6:30 (Velmi rané ptáče)',
+                                'Before 6:30 (Early bird)'.tr(context),
                                 1,
                               ),
                               _buildQuizOption(
-                                'Mezi 7:00 a 8:30 (Běžný průměr)',
+                                'Between 7:00 and 8:30 (Average)'.tr(context),
                                 2,
                               ),
-                              _buildQuizOption('Po 9:30 (Pozdní sova)', 3),
+                              _buildQuizOption(
+                                'After 9:30 (Night owl)'.tr(context),
+                                3,
+                              ),
                             ] else if (_quizStep == 1) ...[
-                              const Text(
-                                'Která denní doba je pro vás nejlepší na těžký intervalový běh?',
+                              Text(
+                                'What time of day feels best for hard intervals?'
+                                    .tr(context),
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 10,
@@ -512,15 +529,19 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              _buildQuizOption('Brzy ráno (do 9:00)', 1),
+                              _buildQuizOption(
+                                'Early morning (before 9:00)'.tr(context),
+                                1,
+                              ),
                               _buildQuizOption('Odpoledne (14:00 - 17:00)', 2),
                               _buildQuizOption(
-                                'Večer po setmění (po 20:00)',
+                                'Evening after dark (after 20:00)'.tr(context),
                                 3,
                               ),
                             ] else ...[
-                              const Text(
-                                'Kdy začínáte večer pociťovat přirozenou únavu a ospalost?',
+                              Text(
+                                'When do you naturally feel sleepy in the evening?'
+                                    .tr(context),
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 10,
@@ -528,9 +549,15 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              _buildQuizOption('Už kolem 21:30 - 22:00', 1),
+                              _buildQuizOption(
+                                'Around 21:30 - 22:00'.tr(context),
+                                1,
+                              ),
                               _buildQuizOption('Kolem 23:00 - 23:30', 2),
-                              _buildQuizOption('Dlouho po půlnoci (01:00+)', 3),
+                              _buildQuizOption(
+                                'Well past midnight (01:00+)'.tr(context),
+                                3,
+                              ),
                             ],
                           ],
                         ),
@@ -544,8 +571,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'CELKOVÁ DÉLKA SPÁNKU',
+                              Text(
+                                'TOTAL SLEEP DURATION'.tr(context),
                                 style: TextStyle(
                                   color: _textMuted,
                                   fontSize: 10,
@@ -591,8 +618,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
               const SizedBox(height: 16),
 
               // NEW CARD: Circadian Alignment & Stress Telemetry (Item 31, 37, 39)
-              const Text(
-                'TELEMETRIE CIRKADIÁNNÍ SHODY',
+              Text(
+                'CIRCADIAN ALIGNMENT TELEMETRY'.tr(context),
                 style: TextStyle(
                   color: _neonAmber,
                   fontSize: 11,
@@ -607,33 +634,37 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                   child: Column(
                     children: [
                       _buildMetricRow(
-                        title: 'Cirkadiánní soulad (Phase Alignment)',
+                        title: 'Phase Alignment'.tr(context),
                         value: '${_alignmentScore.toStringAsFixed(0)} %',
                         color: _alignmentScore > 80.0
                             ? _neonCyan
                             : (_alignmentScore > 50.0 ? _neonAmber : _neonPink),
-                        subtitle:
-                            'Skóre synchronizace vnitřních buněčných hodin',
+                        subtitle: 'Internal cellular clock sync score'.tr(
+                          context,
+                        ),
                       ),
                       const Divider(color: Colors.white10),
                       // Item 39: Circadian Stress Detector
                       _buildMetricRow(
-                        title: 'Cirkadiánní stres organismu',
+                        title: 'Circadian Stress'.tr(context),
                         value: _circadianStress,
                         color: _alignmentScore > 80.0
                             ? _neonCyan
                             : (_alignmentScore > 50.0 ? _neonAmber : _neonPink),
-                        subtitle:
-                            'Zvýšení tepové frekvence vlivem časového posunu',
+                        subtitle: 'Heart-rate elevation from timezone shift'.tr(
+                          context,
+                        ),
                       ),
                       const Divider(color: Colors.white10),
                       // Item 37: Morning Readiness HRV Baseline
                       _buildMetricRow(
-                        title: 'Spánková HRV baseline',
+                        title: 'Sleep HRV Baseline'.tr(context),
                         value: '${_hrvSleepBaseline.toStringAsFixed(0)} ms',
                         color: _hrvSleepBaseline > 60.0 ? _neonCyan : _neonPink,
                         subtitle:
-                            'Korekce připravenosti autonomního nervového systému',
+                            'Autonomic nervous system readiness adjustment'.tr(
+                              context,
+                            ),
                       ),
                     ],
                   ),
@@ -650,16 +681,16 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
-                          children: const [
-                            Icon(
+                          children: [
+                            const Icon(
                               Icons.favorite_rounded,
                               color: _neonPink,
                               size: 18,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
-                              'MĚŘENÍ COHERENCE HRV (READINESS)',
-                              style: TextStyle(
+                              'HRV COHERENCE SCAN (READINESS)'.tr(context),
+                              style: const TextStyle(
                                 color: _textWhite,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -672,7 +703,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               ? null
                               : _startHrvCoherenceScan,
                           child: Text(
-                            _hrvScannerActive ? 'PROBÍHÁ' : 'MĚŘIT',
+                            _hrvScannerActive
+                                ? 'SCANNING'.tr(context)
+                                : 'SCAN'.tr(context),
                             style: TextStyle(
                               color: _hrvScannerActive ? _textMuted : _neonCyan,
                               fontSize: 9,
@@ -683,8 +716,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Položte prst na kameru telefonu pro 10sekundový zkušební scan coherence autonomního systému a kalibraci ranního HRV.',
+                    Text(
+                      'Place a finger over the camera for a 10-second autonomic coherence scan to calibrate morning HRV.'
+                          .tr(context),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 9,
@@ -759,16 +793,18 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
-                              children: const [
-                                Icon(
+                              children: [
+                                const Icon(
                                   Icons.flight_takeoff_rounded,
                                   color: _neonAmber,
                                   size: 18,
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
-                                  'DENNÍ PROTOKOL OBNOVY (JET LAG)',
-                                  style: TextStyle(
+                                  'DAILY RECOVERY PROTOCOL (JET LAG)'.tr(
+                                    context,
+                                  ),
+                                  style: const TextStyle(
                                     color: _textWhite,
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
@@ -779,8 +815,10 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                             const SizedBox(height: 12),
                             Text(
                               _timezoneShift > 0
-                                  ? '✈️ LET NA VÝCHOD: Fáze buněčných hodin musí být POSUNUTA DOPŘEDU.'
-                                  : '✈️ LET NA ZÁPAD: Fáze buněčných hodin musí být ZPOŽDĚNA.',
+                                  ? '✈️ EASTBOUND: Advance your circadian clock forward.'
+                                        .tr(context)
+                                  : '✈️ WESTBOUND: Delay your circadian clock backward.'
+                                        .tr(context),
                               style: const TextStyle(
                                 color: _neonAmber,
                                 fontSize: 9,
@@ -790,25 +828,30 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                             const SizedBox(height: 8),
                             _buildJetLagStep(
                               day: 'DEN 1',
-                              title: 'Světelné okno & lehký běh',
+                              title: 'Light window & easy run'.tr(context),
                               desc: _timezoneShift > 0
-                                  ? 'Ranní intenzivní světelná terapie (slunce nebo 10k luxů) od 7:30. Odpoledne lehký 30minutový klus v Zóně 1 k prokrvení svalů po letu.'
-                                  : 'Odpolední a večerní vystavení se světlu pro potlačení spánku do 22:00. Běh zařaďte až pozdě odpoledne.',
+                                  ? 'Bright morning light (sun or 10k lux) from 7:30. Afternoon easy 30 min Zone 1 shakeout jog.'
+                                        .tr(context)
+                                  : 'Afternoon/evening light exposure to stay awake until 22:00. Run late afternoon.'
+                                        .tr(context),
                             ),
                             const Divider(color: Colors.white10),
                             _buildJetLagStep(
                               day: 'DEN 2',
-                              title: 'Hormonální re-sync',
+                              title: 'Hormonal re-sync'.tr(context),
                               desc: _timezoneShift > 0
-                                  ? 'Užití melatoninu (0.5 mg) v 22:00 místního času. Hlavní trénink zařaďte kolem 16:00 (vnitřní odpolední maximum).'
-                                  : 'Melatonin není nutný, pokud nebudíte příliš brzy ráno. Běh v zóně 2 kolem poledne pro zvýšení tělesné teploty.',
+                                  ? 'Melatonin (0.5 mg) at 22:00 local time. Schedule main workout around 16:00.'
+                                        .tr(context)
+                                  : 'Melatonin optional unless waking too early. Zone 2 run around midday to raise core temp.'
+                                        .tr(context),
                             ),
                             const Divider(color: Colors.white10),
                             _buildJetLagStep(
                               day: 'DEN 3',
-                              title: 'Plná synchronizace',
+                              title: 'Full sync'.tr(context),
                               desc:
-                                  'Běžný tréninkový režim s plnou intenzitou. Ranní HRV baseline by se měla vrátit do standardního rozptylu.',
+                                  'Normal training at full intensity. Morning HRV baseline should return to normal range.'
+                                      .tr(context),
                             ),
                           ],
                         ),
@@ -824,8 +867,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '24HODINOVÝ BIOLOGICKÝ CYKLUS',
+                    Text(
+                      '24-HOUR BIOLOGICAL CYCLE'.tr(context),
                       style: TextStyle(
                         color: _textWhite,
                         fontSize: 11,
@@ -902,9 +945,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildLegendItem('Spánek', _neonPurple),
-                        _buildLegendItem('Sluneční světlo', _neonAmber),
-                        _buildLegendItem('Sportovní vrchol', _neonCyan),
+                        _buildLegendItem('Sleep'.tr(context), _neonPurple),
+                        _buildLegendItem('Sunlight'.tr(context), _neonAmber),
+                        _buildLegendItem('Peak window'.tr(context), _neonCyan),
                       ],
                     ),
                   ],
@@ -913,8 +956,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
               const SizedBox(height: 16),
 
               // NEW CARD: Sleep Spectrogram & Sleep Architecture (Item 34)
-              const Text(
-                'ARCHITEKTURA SPÁNKU (SPECTROGRAM)',
+              Text(
+                'SLEEP ARCHITECTURE (SPECTROGRAM)'.tr(context),
                 style: TextStyle(
                   color: _neonAmber,
                   fontSize: 11,
@@ -930,8 +973,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'SPÁNKOVÉ CYKLY A REGENERACE CNS',
+                        Text(
+                          'SLEEP CYCLES & CNS RECOVERY'.tr(context),
                           style: TextStyle(
                             color: _textWhite,
                             fontSize: 11,
@@ -983,8 +1026,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Cyklus 1 a 2 dominuje hluboký spánek (fyzická obnova). Cykly 3 a 4 vykazují prodloužený REM spánek (kognitivní regenerace a paměťová syntéza).',
+                    Text(
+                      'Cycles 1-2 feature deep sleep (physical repair). Cycles 3-4 emphasize REM sleep (cognitive recovery & memory).'
+                          .tr(context),
                       style: TextStyle(
                         color: _textMuted,
                         fontSize: 8,
@@ -1002,16 +1046,16 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.lightbulb_outline,
                           color: _neonAmber,
                           size: 18,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'AI CHRONOBIOLOGICKÝ PLÁN',
-                          style: TextStyle(
+                          'AI CIRCADIAN PLAN'.tr(context),
+                          style: const TextStyle(
                             color: _neonAmber,
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
@@ -1045,26 +1089,35 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                             _buildAdviceTile(
                               time:
                                   '${_formatHour(lightStart)} - ${_formatHour(lightEnd)}',
-                              title: 'Světelná terapie (Melatonin Shift)',
+                              title: 'Light therapy (Melatonin shift)'.tr(
+                                context,
+                              ),
                               desc:
-                                  'Vystavte se jasnému slunečnímu světlu (min 10 000 luxů). To potlačí produkci melatoninu a urychlí posun hodin o 1.5 hodiny za den.',
+                                  'Get bright sunlight (10,000+ lux) to suppress melatonin and shift your clock up to 1.5h/day.'
+                                      .tr(context),
                               color: _neonAmber,
                             ),
                             const Divider(color: Colors.white10, height: 24),
                             _buildAdviceTile(
                               time:
                                   '${_formatHour(peakStart)} - ${_formatHour(peakEnd)}',
-                              title: 'Tréninkové maximum (Cortisol & Temp)',
+                              title: 'Training peak (Cortisol & temp)'.tr(
+                                context,
+                              ),
                               desc:
-                                  'Doporučený čas pro hlavní trénink. Svalová teplota, reaktivita a hladina kortizolu jsou na maximu. Ideální pro intervalové a VO2 Max zatížení.',
+                                  'Recommended window for key workouts. Muscle temp and reactivity peak — ideal for intervals and VO2 max.'
+                                      .tr(context),
                               color: _neonCyan,
                             ),
                             const Divider(color: Colors.white10, height: 24),
                             _buildAdviceTile(
                               time: _formatHour((sleepStart - 1.0) % 24),
-                              title: 'Podání melatoninu (0.5 - 1.0 mg)',
+                              title: 'Melatonin timing (0.5-1.0 mg)'.tr(
+                                context,
+                              ),
                               desc:
-                                  'Užijte malou dávku melatoninu hodinu před spánkem pro ulehčení usnutí a signalizaci zklidnění organismu do centrálního nervového systému.',
+                                  'Take a low dose one hour before bedtime to ease sleep onset and signal recovery to the CNS.'
+                                      .tr(context),
                               color: _neonPurple,
                             ),
                           ],
@@ -1077,8 +1130,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
               const SizedBox(height: 16),
 
               // NEW CARD: RPG Status & Social / Race Adapter (Item 38, 40)
-              const Text(
-                'HERNÍ RPG & PŘÍPRAVA ZÁVODU',
+              Text(
+                'RPG & RACE PREPARATION'.tr(context),
                 style: TextStyle(
                   color: _neonAmber,
                   fontSize: 11,
@@ -1098,9 +1151,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
+                            children: [
                               Text(
-                                'SPÁNKOVÝ ENERGETICKÝ BONUS',
+                                'SLEEP ENERGY BONUS'.tr(context),
                                 style: TextStyle(
                                   color: _textWhite,
                                   fontSize: 10,
@@ -1109,7 +1162,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               ),
                               SizedBox(height: 2),
                               Text(
-                                'Bonus za stabilní spánkovou hygienu (odchylka do 15 min).',
+                                'Bonus for consistent sleep hygiene (within 15 min).'
+                                    .tr(context),
                                 style: TextStyle(
                                   color: _textMuted,
                                   fontSize: 8,
@@ -1127,8 +1181,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               SnackBar(
                                 content: Text(
                                   _bonusClaimed
-                                      ? 'Spánkový energetický bonus vyzvednut! (+15 GET Coiny)'
-                                      : 'Bonus zrušen.',
+                                      ? 'Sleep energy bonus claimed! (+15 GET Coins)'
+                                            .tr(context)
+                                      : 'Bonus cancelled.'.tr(context),
                                 ),
                                 backgroundColor: _neonAmber.withValues(
                                   alpha: 0.8,
@@ -1155,7 +1210,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                             ),
                           ),
                           child: Text(
-                            _bonusClaimed ? 'VYBRÁNO' : 'VYBRAT',
+                            _bonusClaimed
+                                ? 'CLAIMED'.tr(context)
+                                : 'CLAIM'.tr(context),
                             style: const TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.w900,
@@ -1173,9 +1230,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
+                            children: [
                               Text(
-                                'ZÁVODNÍ ČASOVÝ ADAPTÉR',
+                                'RACE TIME ADAPTER'.tr(context),
                                 style: TextStyle(
                                   color: _textWhite,
                                   fontSize: 10,
@@ -1184,7 +1241,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               ),
                               SizedBox(height: 2),
                               Text(
-                                'Třítýdenní příprava spánkového rytmu na ranní start maratonu.',
+                                'Three-week sleep shift plan for an early marathon start.'
+                                    .tr(context),
                                 style: TextStyle(
                                   color: _textMuted,
                                   fontSize: 8,
@@ -1194,7 +1252,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                           ),
                         ),
                         Semantics(
-                          label: 'Závodní časový adaptér',
+                          label: 'Race time adapter'.tr(context),
                           child: Switch.adaptive(
                             value: _raceAdapterActive,
                             activeThumbColor: _neonCyan,
@@ -1207,8 +1265,9 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                                 SnackBar(
                                   content: Text(
                                     _raceAdapterActive
-                                        ? 'Závodní časový adaptér aktivován! Spánek bude posouván o -15 minut denně.'
-                                        : 'Závodní adaptér vypnut.',
+                                        ? 'Race time adapter active! Bedtime shifts -15 min/day.'
+                                              .tr(context)
+                                        : 'Race adapter disabled.'.tr(context),
                                   ),
                                   backgroundColor: _neonCyan,
                                 ),
@@ -1244,7 +1303,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                     SnackBar(
                       backgroundColor: _neonAmber,
                       content: Text(
-                        '✈️ Cirkadiánní cestovní plán aplikován. Cílový spánek synchronizován na ${_formatHour(sleepStart)}.',
+                        '✈️ Circadian travel plan applied. Target bedtime synced to {time}.'
+                            .trWith({'time': _formatHour(sleepStart)}, context),
                         style: const TextStyle(
                           color: Color(0xFF040609),
                           fontWeight: FontWeight.bold,
@@ -1254,8 +1314,8 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                   );
                   Navigator.of(context).pop();
                 },
-                child: const Text(
-                  'APLIKOVAT CESTOVNÍ PLÁN',
+                child: Text(
+                  'APPLY TRAVEL PLAN'.tr(context),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,

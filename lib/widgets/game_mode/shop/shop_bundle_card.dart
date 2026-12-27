@@ -46,6 +46,7 @@ class BundleCard extends StatelessWidget {
           '${piecesWord(bundle.missing.length)}, cena '
           '${bundle.bundlePrice} mincí místo ${bundle.fullPrice}',
       excludeSemantics: true,
+      onTap: onTap,
       child: CyraFocusableTap(
         onTap: onTap,
         child: Container(

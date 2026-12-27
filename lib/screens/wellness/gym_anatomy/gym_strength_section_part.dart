@@ -1111,12 +1111,16 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   color: AppTheme.shellMuted,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Žádný cvik neodpovídá filtru.',
-                  style: TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                Semantics(
+                  liveRegion: true,
+                  container: true,
+                  child: const Text(
+                    'Žádný cvik neodpovídá filtru.',
+                    style: TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),

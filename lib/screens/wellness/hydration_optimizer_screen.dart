@@ -453,9 +453,8 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                             label: 'Workout intensity',
                             child: AccessibleAdaptiveSlider(
                               label: 'Workout intensity',
-                              semanticFormatterCallback: (double v) => v <= 1.0
-                                  ? '${(v * 100).round()}%'
-                                  : '${v.round()}%',
+                              semanticFormatterCallback: (double v) =>
+                                  '${v.toStringAsFixed(1)} / 10',
                               activeColor: _neonCyan,
                               inactiveColor: Colors.white.withValues(
                                 alpha: 0.05,

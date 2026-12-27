@@ -259,8 +259,47 @@ class MetabolicRampTestService {
   void cancelTest() {
     _status = RampTestStatus.cancelled;
     _tickerTimer?.cancel();
+    _tickerTimer = null;
     unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
     _emitTick();
+  }
+
+  /// Synchronously resets all ramp test state, timers, athlete metrics, HR
+  /// buffers, completed stages, and certificates for account sign-out.
+  void resetForSignOut() {
+    _tickerTimer?.cancel();
+    _tickerTimer = null;
+    _status = RampTestStatus.idle;
+    _totalElapsedSeconds = 0;
+    _stageElapsedSeconds = 0;
+    _currentStageIndex = 0;
+
+    _warmupSpeedKmh = 7.5;
+    _warmupDurationSeconds = 180;
+    _initialRampSpeedKmh = 8.5;
+    _speedStepKmh = 0.5;
+    _stageDurationSeconds = 90;
+    _maxStages = 9;
+
+    _runnerHeightCm = 180.0;
+    _runnerAgeYears = 28;
+    _runnerWeightKg = 72.0;
+    _runnerGender = 'MALE';
+    _restingHeartRateBpm = 45.0;
+    _maxHeartRateBpm = 190.0;
+
+    _liveHeartRateBpm = 110.0;
+    _liveRrIntervals.clear();
+    _stageHeartRates.clear();
+    _stageRrIntervals.clear();
+    _completedStages.clear();
+
+    _latestCoachCue = 'Ready to start test.';
+    _certificate = null;
+    unawaited(AiPaceAudioCoachService.instance.stopSpeaking());
+    if (!_tickController.isClosed && _tickController.hasListener) {
+      _emitTick();
+    }
   }
 
   // --- Internal State Machine & Countdown Timer ---

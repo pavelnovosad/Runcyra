@@ -161,6 +161,39 @@ void main() {
       final int refunded = before.refund.refundedPoints;
 
       await tester.tap(find.textContaining('Vrátit hodnost'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextButton),
+            )
+            .first,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        tester
+            .widget<TalentDetailPanel>(find.byType(TalentDetailPanel))
+            .node
+            .rank,
+        2,
+      );
+
+      await tester.tap(find.textContaining('Vrátit hodnost'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextButton),
+            )
+            .last,
+      );
       await tester.pump(const Duration(milliseconds: 400));
 
       final TalentDetailPanel after = tester.widget(

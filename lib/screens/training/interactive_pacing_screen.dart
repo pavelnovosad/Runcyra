@@ -301,9 +301,10 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
                             label: 'Slope percentage',
                             child: AccessibleAdaptiveSlider(
                               label: 'Slope percentage',
-                              semanticFormatterCallback: (double v) => v <= 1.0
-                                  ? '${(v * 100).round()}%'
-                                  : '${v.round()}%',
+                              semanticFormatterCallback: (double v) =>
+                                  v.abs() < 0.05
+                                  ? '0.0%'
+                                  : '${v > 0 ? '+' : ''}${v.toStringAsFixed(1)}%',
                               activeColor: _slopePct >= 0
                                   ? _neonPurple
                                   : _neonCyan,

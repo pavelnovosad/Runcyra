@@ -40,7 +40,7 @@ class CyraSwitch extends StatelessWidget {
               onChanged!(newValue);
             },
       activeTrackColor: activeColor ?? const Color(0xFF1D7A32),
-      inactiveTrackColor: trackColor ?? const Color(0xFF8E8E93),
+      inactiveTrackColor: trackColor ?? const Color(0xFF76767A),
       focusColor: AppTheme.focusRingColor,
     );
     if (semanticLabel == null) return control;

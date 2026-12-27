@@ -550,9 +550,8 @@ class _SupercompensationTaperScreenState
                         label: 'Current fatigue ATL',
                         child: AccessibleAdaptiveSlider(
                           label: 'Current fatigue ATL',
-                          semanticFormatterCallback: (double v) => v <= 1.0
-                              ? '${(v * 100).round()}%'
-                              : '${v.round()}%',
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} TSS/d',
                           activeColor: _neonPink,
                           inactiveColor: Colors.white.withValues(alpha: 0.05),
                           min: 20.0,

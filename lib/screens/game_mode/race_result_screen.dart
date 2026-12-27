@@ -205,6 +205,14 @@ class _RaceResultScreenState extends State<RaceResultScreen>
     );
   }
 
+  String _formatTimelineOffsetMs(double v) {
+    final deltaMs = (v - 0.5) * 80.0;
+    if (deltaMs.abs() < 0.2) return '0.0 ms';
+    return deltaMs > 0
+        ? '+${deltaMs.toStringAsFixed(1)} ms'
+        : '${deltaMs.toStringAsFixed(1)} ms';
+  }
+
   PreferredSizeWidget _buildAppBar(RaceResultData r) {
     return AppBar(
       backgroundColor: _panel,
@@ -1237,8 +1245,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                     builder: (context, scrub, _) => Semantics(
                       label: 'Photo finish timeline scrub',
                       child: Slider(
-                        semanticFormatterCallback: (double v) =>
-                            '${v.round()} min',
+                        semanticFormatterCallback: _formatTimelineOffsetMs,
                         value: scrub,
                         min: 0.0,
                         max: 1.0,
@@ -1423,8 +1430,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                       builder: (context, scrub, _) => Semantics(
                         label: 'Race replay timeline scrub',
                         child: Slider(
-                          semanticFormatterCallback: (double v) =>
-                              '${v.round()} min',
+                          semanticFormatterCallback: _formatTimelineOffsetMs,
                           value: scrub,
                           min: 0.0,
                           max: 1.0,

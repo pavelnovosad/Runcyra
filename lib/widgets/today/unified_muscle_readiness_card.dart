@@ -68,12 +68,20 @@ class _UnifiedMuscleReadinessCardState
     final onTap = widget.onTap;
 
     final Color statusColor;
+    final IconData statusIcon;
+    final String statusLabel;
     if (lowerPct >= 70) {
-      statusColor = const Color(0xFFFF453A);
+      statusColor = const Color(0xFFB91C1C);
+      statusIcon = Icons.warning_amber_rounded;
+      statusLabel = 'Vysoká';
     } else if (lowerPct >= 50) {
-      statusColor = const Color(0xFFFF9F0A);
+      statusColor = const Color(0xFF92400E);
+      statusIcon = Icons.info_outline_rounded;
+      statusLabel = 'Střední';
     } else {
-      statusColor = const Color(0xFF30D158);
+      statusColor = const Color(0xFF166534);
+      statusIcon = Icons.check_circle_outline_rounded;
+      statusLabel = 'Nízká';
     }
 
     return CyraFocusableTap(
@@ -106,11 +114,7 @@ class _UnifiedMuscleReadinessCardState
                     color: statusColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(
-                    Icons.accessibility_new_rounded,
-                    color: statusColor,
-                    size: 18,
-                  ),
+                  child: Icon(statusIcon, color: statusColor, size: 18),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
@@ -146,7 +150,7 @@ class _UnifiedMuscleReadinessCardState
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '$lowerPct %',
+                    '$statusLabel · $lowerPct %',
                     style: TextStyle(
                       color: statusColor,
                       fontSize: 12,

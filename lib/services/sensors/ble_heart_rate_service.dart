@@ -65,10 +65,18 @@ class BleHeartRateService {
 
   final MethodChannel _channel;
   bool _handlerRegistered = false;
+  int _resetEpoch = 0;
 
   final ValueNotifier<BleHrSensorState> state = ValueNotifier<BleHrSensorState>(
     const BleHrSensorState(),
   );
+
+  /// Synchronously clears in-memory sensor state and invalidates any in-flight
+  /// scan completion so signed-out telemetry cannot leak across accounts.
+  void clearCache() {
+    _resetEpoch++;
+    state.value = const BleHrSensorState(statusMessage: 'Disconnected');
+  }
 
   void ensureListening() {
     if (_handlerRegistered) return;
@@ -109,6 +117,7 @@ class BleHeartRateService {
 
   Future<bool> scanAndConnect() async {
     ensureListening();
+    final epoch = _resetEpoch;
     state.value = state.value.copyWith(
       isScanning: true,
       statusMessage: 'Hledám BLE HR pás (Polar/Garmin)...',
@@ -117,6 +126,9 @@ class BleHeartRateService {
       final result = await _channel.invokeMapMethod<Object?, Object?>(
         'scanAndConnect',
       );
+      if (epoch != _resetEpoch) {
+        return false;
+      }
       final connected = result?['connected'] == true;
       final name = result?['deviceName']?.toString();
       if (connected) {
@@ -135,6 +147,9 @@ class BleHeartRateService {
       );
       return false;
     } on MissingPluginException {
+      if (epoch != _resetEpoch) {
+        return false;
+      }
       state.value = state.value.copyWith(
         isScanning: false,
         isConnected: false,
@@ -142,6 +157,9 @@ class BleHeartRateService {
       );
       return false;
     } catch (e, st) {
+      if (epoch != _resetEpoch) {
+        return false;
+      }
       unawaited(
         CrashReportingService.instance.recordError(
           e,
@@ -159,6 +177,7 @@ class BleHeartRateService {
   }
 
   Future<void> disconnect() async {
+    _resetEpoch++;
     try {
       await _channel.invokeMethod<void>('disconnect');
       state.value = const BleHrSensorState(statusMessage: 'Disconnected');
@@ -172,7 +191,7 @@ class BleHeartRateService {
           reason: 'ble_hr_disconnect_failed',
         ),
       );
-      state.value = state.value.copyWith(
+      state.value = const BleHrSensorState(
         statusMessage: 'BLE disconnect failed',
       );
     }

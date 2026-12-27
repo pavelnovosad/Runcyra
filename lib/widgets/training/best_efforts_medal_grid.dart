@@ -73,12 +73,16 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 20),
             alignment: Alignment.center,
-            child: Text(
-              'V této kategorii nebyly zaznamenány žádné úseky.',
-              style: TextStyle(
-                fontFamily: 'SF Pro Text',
-                fontSize: 13,
-                color: Colors.white.withValues(alpha: 0.4),
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              child: Text(
+                'V této kategorii nebyly zaznamenány žádné úseky.',
+                style: TextStyle(
+                  fontFamily: 'SF Pro Text',
+                  fontSize: 13,
+                  color: Colors.white.withValues(alpha: 0.4),
+                ),
               ),
             ),
           )

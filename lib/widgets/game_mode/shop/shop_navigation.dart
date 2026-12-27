@@ -40,6 +40,7 @@ class SectionRail extends StatelessWidget {
               selected: active,
               label: section.label,
               excludeSemantics: true,
+              onTap: () => onSelect(i),
               child: CyraFocusableTap(
                 onTap: () => onSelect(i),
                 child: AnimatedContainer(
@@ -285,6 +286,7 @@ class _Chip extends StatelessWidget {
       selected: active,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: CyraFocusableTap(
         onTap: onTap,
         child: AnimatedContainer(
@@ -464,23 +466,32 @@ class ShopEmptyState extends StatelessWidget {
         children: [
           const Icon(Icons.search_off, size: 42, color: ShopTokens.grey),
           const SizedBox(height: 12),
-          const Text(
-            'Tomuhle filtru nic neodpovídá',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: ShopTokens.text,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Zkus jiný pult, zrušit filtry nebo hledat jinak.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: ShopTokens.sub,
-              fontSize: 12.5,
-              height: 1.5,
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Tomuhle filtru nic neodpovídá',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: ShopTokens.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Zkus jiný pult, zrušit filtry nebo hledat jinak.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: ShopTokens.sub,
+                    fontSize: 12.5,
+                    height: 1.5,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),

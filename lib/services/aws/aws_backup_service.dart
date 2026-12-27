@@ -55,8 +55,11 @@ import '../meet_calendar_service.dart';
 import '../monetization/athlete_wealth_service.dart';
 import '../monetization/monetization_service.dart';
 import '../native_surface_export_service.dart';
+import '../analytics/metabolic_ramp_test_service.dart';
+import '../native/metrickit_telemetry_service.dart';
 import '../native/watch_connectivity_service.dart';
 import '../native/widgetkit_sync_service.dart';
+import '../sensors/ble_heart_rate_service.dart';
 import '../live/live_activity_service.dart';
 import '../live/live_beacon_service.dart';
 import '../live/live_broadcast_service.dart';
@@ -1285,6 +1288,8 @@ class AwsBackupService {
     AthleteAcademyService.clearCache();
     TeamChallengeService.instance.clearCache();
     BestEffortsCalculator.clearCache();
+    BleHeartRateService.instance.clearCache();
+    MetabolicRampTestService.instance.resetForSignOut();
     CrashReportingService.instance.clearInMemoryReports();
   }
 
@@ -1343,6 +1348,8 @@ class AwsBackupService {
       LiveBeaconService.instance.resetForSignOut(),
       LiveBroadcastService.instance.resetForSignOut(),
       LiveActivityService.instance.resetForSignOut(),
+      BleHeartRateService.instance.disconnect(),
+      MetricKitTelemetryService.instance.clearOutbox(),
       WatchConnectivityService.instance.clearUserContextOnSignOut(),
       WatchExportBridge.clearExportedFiles(),
       clearUnityLocalSaves(),

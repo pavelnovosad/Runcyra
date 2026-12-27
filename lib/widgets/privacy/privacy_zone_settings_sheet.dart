@@ -13,6 +13,7 @@ import '../../services/map/map_config.dart';
 import '../../services/privacy/privacy_geofence_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../widgets/common/accessible_map_scope.dart';
+import '../../widgets/common/map_directional_pan_overlay.dart';
 
 /// Modal bottom sheet for configuring up to 3 privacy geofences (Home, Work, School).
 ///
@@ -395,6 +396,14 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                             ),
                             Positioned(
                               bottom: 6,
+                              left: 6,
+                              child: MapDirectionalPanOverlay(
+                                mapController: _mapController,
+                                darkMode: true,
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 6,
                               right: 6,
                               child: SinglePointerZoomControls(
                                 axis: Axis.horizontal,
@@ -447,6 +456,30 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                       ),
                     ),
                   const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        HapticService.selection();
+                        try {
+                          setState(
+                            () => _selectedLocation =
+                                _mapController.camera.center,
+                          );
+                        } catch (_) {}
+                      },
+                      icon: const Icon(
+                        Icons.center_focus_strong_rounded,
+                        size: 16,
+                      ),
+                      label: Text('Set privacy zone at map center'.tr(context)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF30D158),
+                        side: const BorderSide(color: Color(0xFF30D158)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
 
                   // Quick Action: "Zde jsem doma"
                   SizedBox(

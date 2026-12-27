@@ -245,8 +245,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Header title
-            const Text(
-              'AERODYNAMICKÝ TUNEL A HMOTNOST VÝSTROJE',
+            Text(
+              'WIND TUNNEL & GEAR WEIGHT'.tr(context),
               style: TextStyle(
                 color: _neonCyan,
                 fontSize: 11,
@@ -255,8 +255,9 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Simulujte vliv odporu vzduchu (CdA) a hmotnosti běžecké obuvi na spotřebu kyslíku. Optimalizujte svoji energetickou účinnost (Running Economy) pro závody.',
+            Text(
+              'Simulate aerodynamic drag (CdA) and shoe weight impact on oxygen cost. Optimize running economy for race day.'
+                  .tr(context),
               style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
             ),
             const SizedBox(height: 16),
@@ -268,8 +269,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'SIMULACE PROUDĚNÍ VĚTRU (AERO TUNEL)',
+                      Text(
+                        'AIRFLOW SIMULATION (AERO TUNNEL)'.tr(context),
                         style: TextStyle(
                           color: _textWhite,
                           fontSize: 11,
@@ -296,7 +297,9 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                             ),
                           ),
                           child: Text(
-                            'RYCHLOST VĚTRU: ${_headwindSpeed.toStringAsFixed(0)} KM/H',
+                            'WIND SPEED: {speed} KM/H'.trWith({
+                              'speed': _headwindSpeed.toStringAsFixed(0),
+                            }, context),
                             style: TextStyle(
                               color: _headwindSpeed > 30
                                   ? _neonPink
@@ -360,11 +363,11 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               children: [
                 _buildAeroButton(
                   profile: 'SLIM',
-                  label: '🦾 Slim-Fit Kombinéza (CdA: 0.28)',
+                  label: '🦾 Slim-Fit Suit (CdA: 0.28)'.tr(context),
                 ),
                 _buildAeroButton(
                   profile: 'LOOSE',
-                  label: '👕 Volné Oblečení (CdA: 0.36)',
+                  label: '👕 Loose Apparel (CdA: 0.36)'.tr(context),
                 ),
               ],
             ),
@@ -375,8 +378,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'PARAMETRY HMOTNOSTI A PROTIVĚTRU',
+                  Text(
+                    'WEIGHT & HEADWIND PARAMETERS'.tr(context),
                     style: TextStyle(
                       color: _textWhite,
                       fontSize: 11,
@@ -396,7 +399,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Rychlost protivětru (${UnitPreferencesService.instance.speedUnit})',
+                              'Headwind speed ({unit})'.trWith({
+                                'unit':
+                                    UnitPreferencesService.instance.speedUnit,
+                              }, context),
                               style: const TextStyle(
                                 color: _textWhite,
                                 fontSize: 11,
@@ -436,8 +442,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Hmotnost jedné běžecké boty (g)',
+                            Text(
+                              'Single shoe weight (g)'.tr(context),
                               style: TextStyle(
                                 color: _textWhite,
                                 fontSize: 11,
@@ -489,8 +495,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'ÚSPORA ENERGIE',
+                          Text(
+                            'ENERGY SAVINGS'.tr(context),
                             style: TextStyle(
                               color: _textMuted,
                               fontSize: 9,
@@ -507,8 +513,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Ušetřená práce (aero)',
+                          Text(
+                            'Saved work (aero)'.tr(context),
                             style: TextStyle(color: _neonCyan, fontSize: 8),
                           ),
                         ],
@@ -521,8 +527,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'ZLEPŠENÍ VO2 MAX EKIV.',
+                          Text(
+                            'VO2 MAX EQUIV. GAIN'.tr(context),
                             style: TextStyle(
                               color: _textMuted,
                               fontSize: 9,
@@ -539,8 +545,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Běžecká ekonomika',
+                          Text(
+                            'Running economy'.tr(context),
                             style: TextStyle(color: _neonGold, fontSize: 8),
                           ),
                         ],
@@ -558,11 +564,11 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    children: const [
+                    children: [
                       Icon(Icons.biotech_rounded, color: _neonCyan, size: 20),
                       SizedBox(width: 8),
                       Text(
-                        'VĚDECKÝ MATERIÁLOVÝ POSUDEK (CZ)',
+                        'SCIENTIFIC GEAR ASSESSMENT'.tr(context),
                         style: TextStyle(
                           color: _neonCyan,
                           fontSize: 11,
@@ -573,8 +579,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Analýza mechanické a aerodynamické efektivity:',
+                  Text(
+                    'Mechanical and aerodynamic efficiency analysis:'.tr(
+                      context,
+                    ),
                     style: TextStyle(
                       color: _textWhite,
                       fontSize: 12,
@@ -586,8 +594,27 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     valueListenable: _controlsTick,
                     builder: (context, _, _) => Text(
                       _shoeWeightGrams < 200.0
-                          ? 'Vynikající volba obuvi! Hmotnost boty ${_shoeWeightGrams.toStringAsFixed(0)}g (odpovídající karbonovým závodním speciálům) snižuje Tvou celkovou kyslíkovou spotřebu o ${((300.0 - _shoeWeightGrams) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max ekvivalentu oproti standardní tréninkové botě. Při protivětru ${UnitPreferencesService.instance.speedInPreferredUnit(_headwindSpeed).toStringAsFixed(0)} ${UnitPreferencesService.instance.speedUnit} a slim-fit oblečení dosahuješ celkového energetického zlepšení o ${_runningEconomyImprovement.toStringAsFixed(2)}%. Tato kombinace maximalizuje tuhost odrazu (Energy Return) a je ideální pro pokusy o osobní rekordy.'
-                          : 'Standardní hmotnost obuvi. Obuv o hmotnosti ${_shoeWeightGrams.toStringAsFixed(0)}g nabízí výborné tlumení rázů a ochranu kloubů, avšak zvyšuje mechanickou práci dolních končetin o cca ${((_shoeWeightGrams - 200.0) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max oproti odlehčeným karbonovým modelům. Využijte tuto kombinaci pro dlouhé objemové tréninky na zpevnění šlach a šetřete lehké modely výhradně pro dny závodů.',
+                          ? 'Excellent shoe choice! At {weight}g (carbon racer class), oxygen cost drops ~{vo2}% VO2 max vs. daily trainers. Into a {wind} {unit} headwind in slim-fit apparel, total economy improves by {gain}%. Ideal for PR attempts.'
+                                .trWith({
+                                  'weight': _shoeWeightGrams.toStringAsFixed(0),
+                                  'vo2':
+                                      ((300.0 - _shoeWeightGrams) / 100.0 * 1.0)
+                                          .toStringAsFixed(1),
+                                  'wind': UnitPreferencesService.instance
+                                      .speedInPreferredUnit(_headwindSpeed)
+                                      .toStringAsFixed(0),
+                                  'unit':
+                                      UnitPreferencesService.instance.speedUnit,
+                                  'gain': _runningEconomyImprovement
+                                      .toStringAsFixed(2),
+                                }, context)
+                          : 'Standard shoe weight. At {weight}g, cushioning and joint protection excel, though lower-leg work rises ~{vo2}% VO2 max vs. lightweight carbon racers. Best for high-volume training; save light racers for race day.'
+                                .trWith({
+                                  'weight': _shoeWeightGrams.toStringAsFixed(0),
+                                  'vo2':
+                                      ((_shoeWeightGrams - 200.0) / 100.0 * 1.0)
+                                          .toStringAsFixed(1),
+                                }, context),
                       style: const TextStyle(
                         color: _textMuted,
                         fontSize: 11,
@@ -640,7 +667,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               ),
               const SizedBox(height: 16),
               Text(
-                'LOCKER JE PRÁZDNÝ',
+                'LOCKER IS EMPTY'.tr(context),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
@@ -649,7 +676,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               ),
               const SizedBox(height: 8),
               Text(
-                'Přidejte si boty a výstroj ve svém Profilu, abyste mohli využívat chytrou analýzu životnosti a doporučení pro rotaci.',
+                'Add shoes and gear in your Profile to unlock lifespan analysis and rotation recommendations.'
+                    .tr(context),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: _textMuted,
@@ -673,8 +701,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'CHYTRÁ ANALÝZA A ROTACE VÝSTROJE',
+            Text(
+              'SMART GEAR ANALYSIS & ROTATION'.tr(context),
               style: TextStyle(
                 color: _neonCyan,
                 fontSize: 11,
@@ -683,8 +711,9 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Sledujte opotřebení tlumení, životní cykly svých bot a získejte personalizovaná doporučení k rotaci pro prevenci zranění a dekompresi pěny.',
+            Text(
+              'Track cushioning wear, shoe lifecycles, and personalized rotation advice to prevent injury.'
+                  .tr(context),
               style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
             ),
             const SizedBox(height: 16),
@@ -700,8 +729,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               children: [
                 _buildStatMiniCard(
                   label: UnitPreferencesService.instance.isImperial
-                      ? 'Nalétané mi'
-                      : 'Nalétané km',
+                      ? 'Logged mi'.tr(context)
+                      : 'Logged km'.tr(context),
                   value: UnitPreferencesService.instance.formatDistance(
                     totalTrackedDistance,
                     decimals: 1,
@@ -710,7 +739,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   accent: _neonCyan,
                 ),
                 _buildStatMiniCard(
-                  label: 'Aktivní výbava',
+                  label: 'Active gear'.tr(context),
                   value: '${activeEquipment.length}',
                   icon: Icons.inventory_2_rounded,
                   accent: _neonGold,
@@ -722,7 +751,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   accent: _neonPink,
                 ),
                 _buildStatMiniCard(
-                  label: 'Výchozí nastavení',
+                  label: 'Default setup'.tr(context),
                   value: '$defaultsCount',
                   icon: Icons.star_rounded,
                   accent: const Color(0xFFA855F7),
@@ -753,7 +782,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${'AKTIVNÍ BĚŽECKÁ OBUV'} (${activeEquipment.length})',
+                  '{label} ({count})'.trWith({
+                    'label': 'ACTIVE RUNNING SHOES'.tr(context),
+                    'count': activeEquipment.length,
+                  }, context),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -793,7 +825,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '${'VYŘAZENÁ VÝSTROJ'} (${retiredEquipment.length})',
+                    '{label} ({count})'.trWith({
+                      'label': 'RETIRED GEAR'.tr(context),
+                      'count': retiredEquipment.length,
+                    }, context),
                     style: const TextStyle(
                       color: _textMuted,
                       fontSize: 12,
@@ -921,8 +956,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     _showRotationGuidelines = !_showRotationGuidelines;
                   });
                 },
-                child: const Text(
-                  'VAROVÁNÍ A DOPORUČENÍ LOCKERU',
+                child: Text(
+                  'LOCKER ALERTS & RECOMMENDATIONS'.tr(context),
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 11,
@@ -948,23 +983,26 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                 children: [
                   _buildGuidelineItem(
                     icon: Icons.shield_outlined,
-                    title: 'Prevence zranění',
+                    title: 'Injury prevention'.tr(context),
                     detail:
-                        'Střídání 2+ párů obuvi mění biomechanické zatížení nohy a snižuje riziko běžeckých zranění až o 39%.',
+                        'Rotating 2+ pairs varies foot loading and lowers running injury risk by up to 39%.'
+                            .tr(context),
                   ),
                   const SizedBox(height: 8),
                   _buildGuidelineItem(
                     icon: Icons.hourglass_empty_rounded,
-                    title: 'Dekomprese pěny',
+                    title: 'Foam decompression'.tr(context),
                     detail:
-                        'Běžecké pěny (EVA/PEBAX) potřebují 24–48 hodin na dekompresi buněk po stlačení. Tím se obnoví tlumivost a pružnost.',
+                        'Running foams (EVA/PEBAX) need 24-48 hours to decompress after a run, restoring bounce and cushioning.'
+                            .tr(context),
                   ),
                   const SizedBox(height: 8),
                   _buildGuidelineItem(
                     icon: Icons.bolt_outlined,
                     title: 'Polarizace obuvi'.tr(),
                     detail:
-                        'Kombinujte tlumivé boty na dlouhé běhy s lehkými modely na tempové tréninky a karbonové modely šetřete na závody.',
+                        'Pair cushioned shoes for long runs with lightweight tempo models, and save carbon racers for race day.'
+                            .tr(context),
                   ),
                 ],
               ),
@@ -974,9 +1012,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
           const SizedBox(height: 12),
           if (signals.isEmpty)
             _buildSignalRow(
-              title: 'Locker je stabilní',
+              title: 'Locker is healthy'.tr(context),
               detail:
-                  'Všechny vaše boty mají dostatečné tlumení a jsou správně střídány. Pokračujte v nastoleném režimu!',
+                  'All your shoes have healthy cushioning and rotation. Keep up the routine!'
+                      .tr(context),
               accent: _neonCyan,
               icon: Icons.verified_outlined,
             )
@@ -1123,11 +1162,11 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children: [
               Icon(Icons.healing_rounded, color: _neonPink, size: 18),
               SizedBox(width: 8),
               Text(
-                'PREVENCE ZRANĚNÍ & KLOUBNÍ ZÁTĚŽ',
+                'INJURY PREVENTION & JOINT LOAD'.tr(context),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 11,
@@ -1138,8 +1177,9 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Vyberte své aktuální zatížení nebo bolestivou oblast. Locker vám doporučí nejvhodnější obuv pro zmírnění tlaku na klouby a šlachy.',
+          Text(
+            'Pick your current strain or painful area. Locker recommends footwear that reduces joint and tendon load.'
+                .tr(context),
             style: TextStyle(color: _textMuted, fontSize: 11, height: 1.4),
           ),
           const SizedBox(height: 12),
@@ -1158,7 +1198,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                 child: DropdownButton<String>(
                   value: _selectedInjury,
                   hint: Text(
-                    'Žádné zranění (Optimální běh)',
+                    'No injury (Optimal)'.tr(context),
                     style: const TextStyle(color: _textWhite, fontSize: 12),
                   ),
                   dropdownColor: AppTheme.primaryLightGray,
@@ -1170,7 +1210,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     DropdownMenuItem<String>(
                       value: null,
                       child: Text(
-                        'Žádné zranění (Optimální běh)',
+                        'No injury (Optimal)'.tr(context),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
@@ -1200,7 +1240,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     DropdownMenuItem<String>(
                       value: 'ankle',
                       child: Text(
-                        'Nestabilita kotníku (Ankle Instability)',
+                        'Ankle Instability'.tr(context),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
@@ -1210,7 +1250,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     DropdownMenuItem<String>(
                       value: 'hip',
                       child: Text(
-                        'Tuhost kyčlí (Hip Stiffness)',
+                        'Hip Stiffness'.tr(context),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
@@ -1263,7 +1303,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
       case 'knee':
         injuryTitle = 'Bolest kolene (Knee Strain)'.tr();
         recommendationText =
-            'Při bolesti kolen je klíčová vysoká míra tlumení pro pohlcení nárazů z tvrdého povrchu. Vyhněte se botám s plochým a opotřebovaným tlumením.';
+            'For knee pain, high cushioning absorbs hard-surface impact. Avoid flat or worn-out midsoles.'
+                .tr(context);
         for (final shoe in activeShoes) {
           final stats = _equipmentStats[shoe.id];
           if (stats != null) {
@@ -1278,7 +1319,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
       case 'achilles':
         injuryTitle = 'Bolest achilovky (Achilles Soreness)'.tr();
         recommendationText =
-            'Achilovky jsou extrémně namáhány v karbonových botách s vysokou tuhostí desky a při běhu v lehkých botách s nízkým dropem. Doporučujeme boty s klasickým vyšším dropem a měkkou patou.';
+            'Achilles tendons take high load in stiff carbon plates and low-drop flats. Prefer higher-drop shoes with a soft heel.'
+                .tr(context);
         for (final shoe in activeShoes) {
           final stats = _equipmentStats[shoe.id];
           if (stats != null) {
@@ -1292,9 +1334,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         }
         break;
       case 'ankle':
-        injuryTitle = 'Nestabilita kotníku (Ankle Instability)';
+        injuryTitle = 'Ankle Instability'.tr(context);
         recommendationText =
-            'Pro stabilizaci kotníku se vyhněte botám s extrémně vysokou mezipodešví (oversized foam) a měkkou nestabilní platformou. Zvolte spíše pevnější tréninkové modely.';
+            'For ankle stability, avoid oversized unstable high-stack foams. Pick firmer, stable daily trainers.'
+                .tr(context);
         for (final shoe in activeShoes) {
           final stats = _equipmentStats[shoe.id];
           if (stats != null) {
@@ -1308,9 +1351,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         }
         break;
       case 'hip':
-        injuryTitle = 'Tuhost kyčlí (Hip Stiffness)';
+        injuryTitle = 'Hip Stiffness'.tr(context);
         recommendationText =
-            'Při potížích s kyčlemi pomáhá obuv podporující přirozenou koordinaci a odraz, případně modely s vyváženým tlumením. Střídání obuvi je zde zásadní pro změnu biomechanického úhlu odrazu.';
+            'For hip stiffness, balanced cushioning and natural toe-off help. Rotating pairs varies biomechanical push-off angles.'
+                .tr(context);
         for (final shoe in activeShoes) {
           final stats = _equipmentStats[shoe.id];
           if (stats != null) {
@@ -1343,7 +1387,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               ),
               const SizedBox(width: 6),
               Text(
-                '${'Lékařské doporučení pro'}: $injuryTitle',
+                '{label}: {title}'.trWith({
+                  'label': 'Guidance for'.tr(context),
+                  'title': injuryTitle,
+                }, context),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11,
@@ -1366,8 +1413,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '⚠️ NEDOPORUČENO: ',
+                Text(
+                  '⚠️ AVOID: '.tr(context),
                   style: TextStyle(
                     color: _neonPink,
                     fontSize: 9,
@@ -1388,8 +1435,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '✅ VHODNÉ MODELY: ',
+                Text(
+                  '✅ RECOMMENDED: '.tr(context),
                   style: TextStyle(
                     color: _neonCyan,
                     fontSize: 9,
@@ -1424,11 +1471,11 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children: [
               Icon(Icons.cached_rounded, color: _neonCyan, size: 18),
               SizedBox(width: 8),
               Text(
-                'INTERAKTIVNÍ ROTACE OBUVI (SIMULÁTOR)',
+                'INTERACTIVE SHOE ROTATION SIMULATOR'.tr(context),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 11,
@@ -1439,8 +1486,9 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Zvolte dva páry běžeckých bot z lockeru a nastavte svůj plánovaný týdenní objem. Zjistěte, jak střídání obou párů prodlouží jejich životnost a sníží riziko zranění.',
+          Text(
+            'Pick two pairs from your locker and set weekly mileage to see how rotation extends lifespan and reduces injury risk.'
+                .tr(context),
             style: TextStyle(color: _textMuted, fontSize: 11, height: 1.4),
           ),
           const SizedBox(height: 12),
@@ -1463,7 +1511,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Pro simulaci rotace musíte mít v lockeru alespoň 2 aktivní běžecké boty. Přidejte si další pár v profilu.',
+                      'You need at least 2 active running shoes in your locker to simulate rotation. Add another pair in your profile.'
+                          .tr(context),
                       style: const TextStyle(
                         color: _textWhite,
                         fontSize: 10,
@@ -1625,7 +1674,9 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Plánovaný týdenní objem (${UnitPreferencesService.instance.distanceUnit})',
+                        'Planned weekly volume ({unit})'.trWith({
+                          'unit': UnitPreferencesService.instance.distanceUnit,
+                        }, context),
                         style: const TextStyle(
                           color: _textWhite,
                           fontSize: 11,
@@ -1633,7 +1684,13 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                         ),
                       ),
                       Text(
-                        '${UnitPreferencesService.instance.formatDistance(_simulatedWeeklyMileage, decimals: 0)}/týden',
+                        '{dist}/wk'.trWith({
+                          'dist': UnitPreferencesService.instance
+                              .formatDistance(
+                                _simulatedWeeklyMileage,
+                                decimals: 0,
+                              ),
+                        }, context),
                         style: const TextStyle(
                           color: _neonGold,
                           fontSize: 11,
@@ -1692,11 +1749,11 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children: [
               Icon(Icons.query_stats_rounded, color: _neonCyan, size: 16),
               SizedBox(width: 6),
               Text(
-                'VÝSLEDKY SIMULACE ROTACE',
+                'ROTATION SIMULATION RESULTS'.tr(context),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 11,
@@ -1711,10 +1768,16 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
           _buildSimResultRow(
             icon: Icons.add_circle_outline_rounded,
             color: _neonCyan,
-            title:
-                '${'Prodloužení celkové životnosti'}: +${UnitPreferencesService.instance.formatDistance(totalLifespanExtension, decimals: 0)}',
+            title: '{label}: +{dist}'.trWith({
+              'label': 'Total lifespan gain'.tr(context),
+              'dist': UnitPreferencesService.instance.formatDistance(
+                totalLifespanExtension,
+                decimals: 0,
+              ),
+            }, context),
             subtitle:
-                'Střídání dává mezipodešvi čas na úplné narovnání a dekompresi pěnových buněk.',
+                'Rotation gives midsoles time to rebound and decompress foam cells.'
+                    .tr(context),
           ),
           const SizedBox(height: 8),
 
@@ -1722,9 +1785,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
           _buildSimResultRow(
             icon: Icons.shield_outlined,
             color: _neonPink,
-            title: '${'Snížení rizika zranění'}: -39%',
+            title: 'Injury risk reduction: -39%'.tr(context),
             subtitle:
-                'Střídání různých konstrukcí obuvi mění tlakový úhel na vaše klouby a šlachy.',
+                'Alternating constructions varies load angles across joints and tendons.'
+                    .tr(context),
           ),
           const SizedBox(height: 8),
 
@@ -1732,10 +1796,14 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
           _buildSimResultRow(
             icon: Icons.timer_outlined,
             color: _neonGold,
-            title:
-                '${'Regenerace materiálu'}: ${daysBetweenUse.toStringAsFixed(1)} ${'dne'.tr()}',
+            title: '{label}: {days} {unit}'.trWith({
+              'label': 'Material recovery'.tr(context),
+              'days': daysBetweenUse.toStringAsFixed(1),
+              'unit': 'days'.tr(context),
+            }, context),
             subtitle:
-                'Doporučené minimum je 24 hodin dekomprese. Vaše rotace dává obuvi dostatek času.',
+                'Recommended minimum is 24 hours of decompression. Your rotation gives ample time.'
+                    .tr(context),
           ),
         ],
       ),
@@ -2012,7 +2080,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'PODROBNÁ TELEMETRIE LOCKERU',
+                    'DETAILED LOCKER TELEMETRY'.tr(context),
                     style: const TextStyle(
                       color: _neonCyan,
                       fontSize: 9,
@@ -2027,7 +2095,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     children: [
                       Expanded(
                         child: _buildDetailMetric(
-                          label: 'Integrita tlumení',
+                          label: 'Cushion integrity'.tr(context),
                           value:
                               '${(stats.cushioningIntegrity * 100).toStringAsFixed(0)}%',
                           color: stats.cushioningIntegrity < 0.40
@@ -2037,7 +2105,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                       ),
                       Expanded(
                         child: _buildDetailMetric(
-                          label: 'Koeficient únavy pěny',
+                          label: 'Foam fatigue factor'.tr(context),
                           value:
                               '${stats.decayRateModifier.toStringAsFixed(2)}x',
                           color: stats.decayRateModifier > 1.15
@@ -2052,8 +2120,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     children: [
                       Expanded(
                         child: _buildDetailMetric(
-                          label:
-                              'Efektivní zátěž (${UnitPreferencesService.instance.distanceUnit})',
+                          label: 'Effective load ({unit})'.trWith({
+                            'unit':
+                                UnitPreferencesService.instance.distanceUnit,
+                          }, context),
                           value: UnitPreferencesService.instance.formatDistance(
                             stats.effectiveDistanceKm,
                             decimals: 1,
@@ -2063,7 +2133,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                       ),
                       Expanded(
                         child: _buildDetailMetric(
-                          label: 'Mokré tréninky',
+                          label: 'Wet sessions'.tr(context),
                           value: '${stats.wetRunCount}',
                           color: stats.wetRunCount > 0
                               ? const Color(0xFF3B82F6)
@@ -2088,7 +2158,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                         ),
                         Expanded(
                           child: _buildDetailMetric(
-                            label: 'Počet tréninků',
+                            label: 'Workouts'.tr(context),
                             value: '${stats.activityCount}',
                             color: _textWhite,
                           ),
@@ -2101,14 +2171,14 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                       children: [
                         Expanded(
                           child: _buildDetailMetric(
-                            label: 'Počet tréninků',
+                            label: 'Workouts'.tr(context),
                             value: '${stats.activityCount}',
                             color: _textWhite,
                           ),
                         ),
                         Expanded(
                           child: _buildDetailMetric(
-                            label: 'Poslední použití',
+                            label: 'Last used'.tr(context),
                             value: stats.lastUsedAt != null
                                 ? _dfLastUsed.format(stats.lastUsedAt!)
                                 : 'Nikdy'.tr(),
@@ -2124,7 +2194,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   if (stats.activityBreakdown.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'ROZDĚLENÍ AKTIVIT',
+                      'ACTIVITY BREAKDOWN'.tr(context),
                       style: const TextStyle(
                         color: _textMuted,
                         fontSize: 8,
@@ -2212,28 +2282,28 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
     return Row(
       children: [
         _buildLifespanSegmentIndicator(
-          label: 'Záběh',
+          label: 'Break-in'.tr(context),
           range: '0-150',
           isActive: activeIndex == 0,
           color: const Color(0xFF0EA5E9),
         ),
         const SizedBox(width: 4),
         _buildLifespanSegmentIndicator(
-          label: 'Optimální',
+          label: 'Optimal'.tr(context),
           range: '150-500',
           isActive: activeIndex == 1,
           color: const Color(0xFF10B981),
         ),
         const SizedBox(width: 4),
         _buildLifespanSegmentIndicator(
-          label: 'Opotřebení',
+          label: 'Wearing'.tr(context),
           range: '500-700',
           isActive: activeIndex == 2,
           color: const Color(0xFFF59E0B),
         ),
         const SizedBox(width: 4),
         _buildLifespanSegmentIndicator(
-          label: 'Důchod',
+          label: 'Retire'.tr(context),
           range: '700+',
           isActive: activeIndex == 3,
           color: const Color(0xFFEF4444),
@@ -2317,21 +2387,30 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
     if (item.category == EquipmentCategory.bike) {
       if (distance >= threshold) {
         return _LockerHealthMeta(
-          label: 'Servisní okno',
-          value: 'Prověřit servis',
+          label: 'Service window'.tr(context),
+          value: 'Check service'.tr(context),
           caption:
-              'Kolem ${units.formatDistance(threshold, decimals: 0)} je vhodný čas na revizi řetězu, plášťů a brzd.',
+              'Around {dist} is a good time to check chain, tires, and brakes.'
+                  .trWith({
+                    'dist': units.formatDistance(threshold, decimals: 0),
+                  }, context),
           color: const Color(0xFFEF4444),
           icon: Icons.build_circle_outlined,
           progress: progress,
         );
       }
       return _LockerHealthMeta(
-        label: 'Servisní cyklus',
-        value:
-            '${units.formatDistance((threshold - distance).clamp(0, threshold), decimals: 0)} zbývá',
-        caption:
-            'Cílový servisní limit je ${units.formatDistance(threshold, decimals: 0)} pro zachování stoprocentní bezpečnosti.',
+        label: 'Service cycle'.tr(context),
+        value: '{dist} left'.trWith({
+          'dist': units.formatDistance(
+            (threshold - distance).clamp(0, threshold),
+            decimals: 0,
+          ),
+        }, context),
+        caption: 'Target service interval is {dist} to keep peak safety.'
+            .trWith({
+              'dist': units.formatDistance(threshold, decimals: 0),
+            }, context),
         color: const Color(0xFF10B981),
         icon: Icons.tune,
         progress: progress,
@@ -2340,10 +2419,13 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
 
     if (progress >= 1.0) {
       return _LockerHealthMeta(
-        label: 'Limit opotřebení',
-        value: 'Zralé na výměnu',
+        label: 'Wear limit'.tr(context),
+        value: 'Due for replacement'.tr(context),
         caption:
-            'Překročili jste doporučený limit ${units.formatDistance(threshold, decimals: 0)}. Tlumení je již značně vyčerpané.',
+            'You exceeded the {dist} guideline. Cushioning is heavily depleted.'
+                .trWith({
+                  'dist': units.formatDistance(threshold, decimals: 0),
+                }, context),
         color: const Color(0xFFEF4444),
         icon: Icons.warning_amber_rounded,
         progress: progress,
@@ -2351,10 +2433,13 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
     }
     if (progress >= 0.75) {
       return _LockerHealthMeta(
-        label: 'Stav tlumení',
-        value: 'Blíží se limit',
+        label: 'Cushion status'.tr(context),
+        value: 'Nearing limit'.tr(context),
         caption:
-            'Blížíte se k hranici ${units.formatDistance(threshold, decimals: 0)}. Doporučujeme sledovat vlastnosti pěny a začít střídat.',
+            'Approaching {dist}. Monitor foam feel and start rotating a fresh pair.'
+                .trWith({
+                  'dist': units.formatDistance(threshold, decimals: 0),
+                }, context),
         color: const Color(0xFFF59E0B),
         icon: Icons.timelapse,
         progress: progress,
@@ -2362,10 +2447,12 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
     }
 
     return _LockerHealthMeta(
-      label: 'Skvělý stav',
-      value: 'V pořádku',
-      caption:
-          'Struktura a tlumení fungují optimálně v doporučeném limitu ${units.formatDistance(threshold, decimals: 0)}.',
+      label: 'Great condition'.tr(context),
+      value: 'Healthy'.tr(context),
+      caption: 'Structure and cushioning perform optimally within {dist}.'
+          .trWith({
+            'dist': units.formatDistance(threshold, decimals: 0),
+          }, context),
       color: const Color(0xFF10B981),
       icon: Icons.verified_outlined,
       progress: progress,

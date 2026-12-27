@@ -68,107 +68,118 @@ class _WishlistRow extends StatelessWidget {
     final progress = price == 0 ? 1.0 : (coins / price).clamp(0.0, 1.0);
     final missing = price - coins;
 
-    return Semantics(
-      button: true,
-      excludeSemantics: true,
-      label: ready
-          ? '${item.name}, na nákup máš dost mincí'
-          : '${item.name}, chybí ${coinsWord(missing)} z ${coinsWord(price)}',
-      child: CyraFocusableTap(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: ready
-                  ? ShopTokens.good.withValues(alpha: 0.5)
-                  : rarity.withValues(alpha: 0.25),
-            ),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: EquipmentItemArt(item: item),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: ready
+              ? ShopTokens.good.withValues(alpha: 0.5)
+              : rarity.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              excludeSemantics: true,
+              onTap: onTap,
+              label: ready
+                  ? '${item.name}, na nákup máš dost mincí'
+                  : '${item.name}, chybí ${coinsWord(missing)} z ${coinsWord(price)}',
+              child: CyraFocusableTap(
+                onTap: onTap,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: ShopTokens.text,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          ready
-                              ? 'READY TO BUY'.tr()
-                              : 'need {coins} more'.trWith({
-                                  'coins': groupedNumber(missing),
-                                }),
-                          style: TextStyle(
-                            color: ready ? ShopTokens.good : ShopTokens.sub,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: EquipmentItemArt(item: item),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: ShopTokens.text,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                ready
+                                    ? 'READY TO BUY'.tr()
+                                    : 'need {coins} more'.trWith({
+                                        'coins': groupedNumber(missing),
+                                      }),
+                                style: TextStyle(
+                                  color: ready
+                                      ? ShopTokens.good
+                                      : ShopTokens.sub,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 4,
-                        backgroundColor: Colors.white.withValues(alpha: 0.06),
-                        valueColor: AlwaysStoppedAnimation(
-                          ready ? ShopTokens.good : rarity,
-                        ),
-                        semanticsLabel: item.name,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${groupedNumber(coins)} / ${coinsWordGrouped(price)}',
-                      style: const TextStyle(
-                        color: ShopTokens.sub,
-                        fontSize: 10,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 4,
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.06,
+                              ),
+                              valueColor: AlwaysStoppedAnimation(
+                                ready ? ShopTokens.good : rarity,
+                              ),
+                              semanticsLabel: item.name,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${groupedNumber(coins)} / ${coinsWordGrouped(price)}',
+                            style: const TextStyle(
+                              color: ShopTokens.sub,
+                              fontSize: 10,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Unfollow'.tr(),
-                onPressed: () {
-                  HapticService.selection();
-                  onRemove();
-                },
-                icon: const Icon(Icons.close, size: 15, color: ShopTokens.sub),
-              ),
-            ],
+            ),
           ),
-        ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Unfollow'.tr(),
+            onPressed: () {
+              HapticService.selection();
+              onRemove();
+            },
+            icon: const Icon(Icons.close, size: 15, color: ShopTokens.sub),
+          ),
+        ],
       ),
     );
   }

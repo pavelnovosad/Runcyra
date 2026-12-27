@@ -1567,9 +1567,13 @@ class _TalentTreeScreenLoaderState extends State<TalentTreeScreenLoader> {
       return Scaffold(
         backgroundColor: Colors.black,
         body: Center(
-          child: Text(
-            'Error loading athlete'.tr(context),
-            style: const TextStyle(color: Colors.white),
+          child: Semantics(
+            liveRegion: true,
+            container: true,
+            child: Text(
+              'Error loading athlete'.tr(context),
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ),
       );

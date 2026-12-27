@@ -816,12 +816,16 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Text(
-                o.injured ? 'INJURY!'.tr() : 'SESSION COMPLETE'.tr(),
-                style: TextStyle(
-                  color: colour,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
+              Semantics(
+                liveRegion: true,
+                container: true,
+                child: Text(
+                  o.injured ? 'INJURY!'.tr() : 'SESSION COMPLETE'.tr(),
+                  style: TextStyle(
+                    color: colour,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
                 ),
               ),
               const Spacer(),
@@ -843,41 +847,55 @@ class _TrainingScreenState extends State<TrainingScreen> {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            o.feedback,
-            style: const TextStyle(color: _text, fontSize: 12, height: 1.4),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                '+${o.xpGained} XP',
-                style: const TextStyle(
-                  color: _cyan,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  o.feedback,
+                  style: const TextStyle(
+                    color: _text,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Energy: {energy}%'.trWith({'energy': o.energyAfter}),
-                style: const TextStyle(
-                  color: _sub,
-                  fontSize: 12,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      '+${o.xpGained} XP',
+                      style: const TextStyle(
+                        color: _cyan,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Energy: {energy}%'.trWith({'energy': o.energyAfter}),
+                      style: const TextStyle(
+                        color: _sub,
+                        fontSize: 12,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Load: {load}%'.trWith({'load': o.trainingLoadAfter}),
+                      style: const TextStyle(
+                        color: _sub,
+                        fontSize: 12,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Load: {load}%'.trWith({'load': o.trainingLoadAfter}),
-                style: const TextStyle(
-                  color: _sub,
-                  fontSize: 12,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

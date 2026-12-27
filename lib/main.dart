@@ -1483,6 +1483,13 @@ class _PrivacyShieldOverlayState extends State<_PrivacyShieldOverlay>
                             ),
                             if (isLockedOut) ...<Widget>[
                               const SizedBox(height: 12),
+                              Semantics(
+                                liveRegion: true,
+                                container: true,
+                                label:
+                                    'Too many failed attempts. Try again later.',
+                                child: const SizedBox.shrink(),
+                              ),
                               Text(
                                 'Too many failed attempts. Try again in {seconds} s.'
                                     .tr()
@@ -1499,13 +1506,17 @@ class _PrivacyShieldOverlayState extends State<_PrivacyShieldOverlay>
                             ],
                             if (widget.errorMessage != null) ...<Widget>[
                               const SizedBox(height: 12),
-                              Text(
-                                widget.errorMessage!,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Color(0xFFFF453A),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
+                              Semantics(
+                                liveRegion: true,
+                                container: true,
+                                child: Text(
+                                  widget.errorMessage!,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFF453A),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ],

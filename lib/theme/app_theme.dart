@@ -420,13 +420,13 @@ class AppTheme {
 
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: accessibleBlue,
-        linearTrackColor: Color(0xFFE5E5EA),
-        circularTrackColor: Color(0xFFE5E5EA),
+        linearTrackColor: Color(0xFF76767A),
+        circularTrackColor: Color(0xFF76767A),
       ),
 
       sliderTheme: SliderThemeData(
         activeTrackColor: accessibleBlue,
-        inactiveTrackColor: const Color(0xFF8E8E93),
+        inactiveTrackColor: const Color(0xFF76767A),
         thumbColor: Colors.white,
         overlayColor: focusRingColor,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),

@@ -10,6 +10,7 @@ import '../../services/map/map_config.dart';
 import '../common/single_pointer_zoom_controls.dart';
 import 'best_efforts_medal_grid.dart';
 import '../../widgets/common/accessible_map_scope.dart';
+import '../../widgets/common/map_directional_pan_overlay.dart';
 
 /// Full interactive section for completed workout summaries showcasing
 /// athlete's Best Estimated Efforts and highlighted route on map.
@@ -332,6 +333,15 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                               ),
                           ],
                         ),
+                      ),
+                    ),
+                    // Single-pointer pan controls (WCAG 2.2 SC 2.5.7)
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: MapDirectionalPanOverlay(
+                        mapController: _mapController,
+                        darkMode: true,
                       ),
                     ),
                     // Single-pointer zoom controls (WCAG 2.2 SC 2.5.1)

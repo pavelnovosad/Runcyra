@@ -25,6 +25,7 @@ import '../../widgets/common/single_pointer_zoom_controls.dart';
 import 'widgets/route_elevation_profile_sheet.dart';
 import 'widgets/route_itinerary_sheet.dart';
 import '../../widgets/common/accessible_map_scope.dart';
+import '../../widgets/common/map_directional_pan_overlay.dart';
 
 /// Sheet display modes for Mapy.cz / Mapy.com 3-state bottom sheet.
 enum PlannerSheetMode {
@@ -75,7 +76,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   // Transport modes & sub-types
   RouteTransportMode _selectedTransportMode = RouteTransportMode.foot;
   BikeSubtype _selectedBikeSubtype = BikeSubtype.road;
-  String _selectedDepartureTime = 'Odjezd nyní';
+  String _selectedDepartureTime = 'Depart now';
 
   // Map layer: outdoor (default), basic, aerial, winter
   String _activeMapLayer = 'outdoor';
@@ -92,7 +93,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
   // Interactive tap point when route already exists (offering Change Goal vs Add Stop)
   LatLng? _interactiveTappedPoint;
-  String _interactiveTappedName = 'Pozice na mapě';
+  String _interactiveTappedName = 'Map location'.tr();
 
   // Athletic / Premium toggles
   bool _isWeatherActive = false;
@@ -149,7 +150,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   Future<void> _locateUserAndCenter() async {
     if (widget.initialLocation != null) {
       _plannerService.reverseGeocode(widget.initialLocation!).then((name) {
-        if (mounted && name != 'Pozice na mapě') {
+        if (mounted && name != 'Map location'.tr()) {
           setState(() => _startPlaceName = 'Moje poloha ($name)');
         }
       });
@@ -167,7 +168,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         });
         _safeMapMove(pt, 15.0);
         _plannerService.reverseGeocode(pt).then((name) {
-          if (mounted && name != 'Pozice na mapě') {
+          if (mounted && name != 'Map location'.tr()) {
             setState(() => _startPlaceName = 'Moje poloha ($name)');
           }
         });
@@ -208,7 +209,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           _safeMapMove(pt, 15.0);
 
           _plannerService.reverseGeocode(pt).then((placeName) {
-            if (mounted && placeName != 'Pozice na mapě') {
+            if (mounted && placeName != 'Map location'.tr()) {
               setState(() => _startPlaceName = 'Moje poloha ($placeName)');
             }
           });
@@ -257,7 +258,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     HapticService.selection();
 
     final startPoint = _userLatLng;
-    final initialDestName = destinationName ?? 'Pozice na mapě';
+    final initialDestName = destinationName ?? 'Map location'.tr();
 
     final tempStops = [
       PlannerStop(
@@ -270,7 +271,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       ),
       PlannerStop(
         id: 'dest_${DateTime.now().millisecondsSinceEpoch}',
-        title: 'Cíl',
+        title: 'Destination'.tr(),
         placeName: initialDestName,
         point: destination,
         isDestination: true,
@@ -283,7 +284,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     if (destinationName == null) {
       _plannerService.reverseGeocode(destination).then((resolvedName) {
         if (mounted &&
-            resolvedName != 'Pozice na mapě' &&
+            resolvedName != 'Map location'.tr() &&
             _currentRoute != null) {
           final updatedStops = List<PlannerStop>.from(_currentRoute!.stops);
           if (updatedStops.isNotEmpty && updatedStops.last.isDestination) {
@@ -613,13 +614,13 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       HapticService.selection();
       setState(() {
         _interactiveTappedPoint = point;
-        _interactiveTappedName = 'Pozice na mapě';
+        _interactiveTappedName = 'Map location'.tr();
       });
 
       _plannerService.reverseGeocode(point).then((name) {
         if (mounted &&
             _interactiveTappedPoint == point &&
-            name != 'Pozice na mapě') {
+            name != 'Map location'.tr()) {
           setState(() => _interactiveTappedName = name);
         }
       });
@@ -1245,14 +1246,18 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 ),
               ],
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.close_rounded, size: 14, color: Colors.black54),
-                SizedBox(width: 4),
+                const Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: Colors.black54,
+                ),
+                const SizedBox(width: 4),
                 Text(
-                  'Zavřít počasí',
-                  style: TextStyle(
+                  'Close weather'.tr(context),
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: Colors.black87,
@@ -1286,6 +1291,23 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             onZoomOut: () =>
                 SinglePointerZoomControls.zoomMapBy(_mapController, -1.0),
           ),
+          const SizedBox(height: 10),
+          MapDirectionalPanOverlay(
+            mapController: _mapController,
+            darkMode: false,
+          ),
+          if (!_isMapPickerMode) ...[
+            const SizedBox(height: 10),
+            _buildFloatingWhiteButton(
+              icon: Icons.add_location_alt_outlined,
+              tooltip: 'Set waypoint at map center'.tr(context),
+              onTap: () {
+                try {
+                  _handleMapTap(_mapController.camera.center);
+                } catch (_) {}
+              },
+            ),
+          ],
           const SizedBox(height: 10),
 
           // 1. Layer Picker Button (white circular with overlapping diamonds)
@@ -1334,7 +1356,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         color: Colors.transparent,
         shape: const CircleBorder(),
         child: Tooltip(
-          message: 'Ovládání mapy',
+          message: 'Map controls'.tr(context),
           child: InkWell(
             onTap: () {
               HapticService.selection();
@@ -1493,8 +1515,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   child: Semantics(
                     header: true,
                     headingLevel: 2,
-                    child: const Text(
-                      'Mapové podklady',
+                    child: Text(
+                      'Map layers'.tr(context),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -1508,8 +1530,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     Icons.terrain_rounded,
                     color: Color(0xFF00A300),
                   ),
-                  title: const Text(
-                    'Turistická (Outdoor)',
+                  title: Text(
+                    'Outdoor'.tr(context),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   trailing: _activeMapLayer == 'outdoor'
@@ -1528,8 +1550,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     Icons.map_rounded,
                     color: Color(0xFF5C6BC0),
                   ),
-                  title: const Text(
-                    'Základní (Basic)',
+                  title: Text(
+                    'Basic'.tr(context),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   trailing: _activeMapLayer == 'basic'
@@ -1548,8 +1570,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     Icons.satellite_alt_rounded,
                     color: Color(0xFF0066FF),
                   ),
-                  title: const Text(
-                    'Letecká (Aerial)',
+                  title: Text(
+                    'Aerial'.tr(context),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   trailing: _activeMapLayer == 'aerial'
@@ -1568,8 +1590,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     Icons.ac_unit_rounded,
                     color: Color(0xFF64D2FF),
                   ),
-                  title: const Text(
-                    'Zimní (Winter)',
+                  title: Text(
+                    'Winter'.tr(context),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   trailing: _activeMapLayer == 'winter'
@@ -1649,7 +1671,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                               header: true,
                               headingLevel: 2,
                               child: Text(
-                                _userProfile?.name ?? 'Běžec Runcyra',
+                                _userProfile?.name ??
+                                    'Runcyra Runner'.tr(context),
                                 style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
@@ -1659,7 +1682,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Účet propojen s Mapy.com',
+                              'Connected to Mapy.com'.tr(context),
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey.shade600,
@@ -1682,14 +1705,16 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       color: const Color(0xFF00A300),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Text('👑', style: TextStyle(fontSize: 18)),
-                        SizedBox(width: 10),
+                        const Text('👑', style: TextStyle(fontSize: 18)),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Runcyra Pro: Všechny prémiové funkce odemčeny',
-                            style: TextStyle(
+                            'Runcyra Pro: All premium features unlocked'.tr(
+                              context,
+                            ),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
@@ -1706,21 +1731,21 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     icon: Icons.flag_outlined,
                     iconColor: const Color(0xFFE53935),
                     title: 'Moje Mapy',
-                    subtitle: 'Místa, trasy a sportovní aktivity',
+                    subtitle: 'Places, routes, and workouts'.tr(context),
                     onTap: () => Navigator.pop(ctx),
                   ),
                   _buildMenuItem(
                     icon: Icons.alt_route_rounded,
                     iconColor: const Color(0xFF0066FF),
                     title: 'Trasa',
-                    subtitle: 'Plánování běžeckých a cyklistických tras',
+                    subtitle: 'Plan running and cycling routes'.tr(context),
                     onTap: () => Navigator.pop(ctx),
                   ),
                   _buildMenuItem(
                     icon: Icons.loop_rounded,
                     iconColor: const Color(0xFFEF5350),
-                    title: 'Výlet po okolí',
-                    subtitle: 'Generátor okruhů dle požadované vzdálenosti',
+                    title: 'Nearby loop'.tr(context),
+                    subtitle: 'Loop generator by target distance'.tr(context),
                     onTap: () {
                       Navigator.pop(ctx);
                       _showLoopGeneratorModal();
@@ -1730,7 +1755,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     icon: Icons.download_for_offline_rounded,
                     iconColor: const Color(0xFF5C6BC0),
                     title: 'Offline mapy',
-                    subtitle: 'Správa a stahování mapových koridorů',
+                    subtitle: 'Manage and download offline map corridors'.tr(
+                      context,
+                    ),
                     onTap: () {
                       Navigator.pop(ctx);
                       _showOfflineDownloadModal();
@@ -1739,8 +1766,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   _buildMenuItem(
                     icon: Icons.share_location_rounded,
                     iconColor: const Color(0xFF00ACC1),
-                    title: 'Sdílení polohy',
-                    subtitle: 'Živé sdílení trasy s rodinou v reálném čase',
+                    title: 'Location sharing'.tr(context),
+                    subtitle: 'Share your live route with family'.tr(context),
                     onTap: () {
                       Navigator.pop(ctx);
                       _showLiveTrackingModal();
@@ -1749,8 +1776,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   _buildMenuItem(
                     icon: Icons.timer_outlined,
                     iconColor: const Color(0xFF00A300),
-                    title: 'Spustit Stopaře',
-                    subtitle: 'Záznam tréninku s GPS telemetrií',
+                    title: 'Start tracker'.tr(context),
+                    subtitle: 'Record workout with GPS telemetry'.tr(context),
                     onTap: () {
                       Navigator.pop(ctx);
                       Navigator.pop(context); // returns to main run recorder
@@ -1979,7 +2006,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   Align(
                     alignment: Alignment.centerRight,
                     child: Tooltip(
-                      message: 'Zavřít plánovač trasy',
+                      message: 'Close route planner'.tr(context),
                       child: InkWell(
                         onTap: () {
                           HapticService.selection();
@@ -2140,8 +2167,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                             ),
                           ),
                           const SizedBox(width: 10),
-                          const Text(
-                            'Zadat cíl',
+                          Text(
+                            'Enter destination'.tr(context),
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
@@ -2301,7 +2328,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             // Helpful bottom hint
             Center(
               child: Text(
-                'Klepnutím kamkoliv do mapy zvolíte cíl trasy',
+                'Tap anywhere on the map to set your destination'.tr(context),
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
@@ -2402,11 +2429,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
   void _showInitialDepartureTimePicker() {
     final times = [
-      'Odjezd nyní',
+      'Depart now'.tr(context),
       'Za 15 min',
       'Za 30 min',
       'Za 1 hodinu',
-      'Zítra ráno (8:00)',
+      'Tomorrow morning (8:00)'.tr(context),
     ];
     showModalBottomSheet(
       context: context,
@@ -2440,8 +2467,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   child: Semantics(
                     header: true,
                     headingLevel: 2,
-                    child: const Text(
-                      'Čas odjezdu',
+                    child: Text(
+                      'Departure time'.tr(context),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -2621,7 +2648,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                 ),
                 Tooltip(
-                  message: 'Zavřít trasu',
+                  message: 'Close route'.tr(context),
                   child: InkWell(
                     onTap: () {
                       HapticService.selection();
@@ -2845,7 +2872,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
         // Elevation mountain button (opens State C - IMG_8087.PNG)
         Tooltip(
-          message: 'Zobrazit výškový profil',
+          message: 'Show elevation profile'.tr(context),
           child: InkWell(
             onTap: () {
               HapticService.selection();
@@ -2996,8 +3023,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       ),
                     ),
                     icon: const Icon(Icons.flag_rounded, size: 16),
-                    label: const Text(
-                      'Změnit cíl',
+                    label: Text(
+                      'Change destination'.tr(context),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 12.5,
@@ -3036,8 +3063,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           title: i == 0
                               ? 'Start'
                               : (i == stops.length - 1
-                                    ? 'Cíl'
-                                    : 'Bod ${i + 1}'),
+                                    ? 'Destination'.tr()
+                                    : 'Point {num}'.trWith({'num': i + 1})),
                           orderIndex: i,
                         );
                       }
@@ -3051,8 +3078,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       ),
                     ),
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text(
-                      'Přidat zastávku',
+                    label: Text(
+                      'Add stop'.tr(context),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 12.5,
@@ -3100,7 +3127,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               ),
               const SizedBox(width: 8),
               Text(
-                'Mapy.com plánují trasu...',
+                'Mapy.com is planning your route...'.tr(context),
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 11.5,
@@ -3136,55 +3163,55 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             ? [
                 {
                   'name': 'Moje poloha',
-                  'label': 'Aktuální GPS souřadnice',
+                  'label': 'Current GPS coordinates'.tr(),
                   'point': _userLatLng,
                   'isGps': true,
                 },
                 {
                   'name': 'Stromovka, Praha',
-                  'label': 'Královská obora',
+                  'label': 'Royal game reserve'.tr(),
                   'point': const LatLng(50.1052, 14.4172),
                 },
                 {
                   'name': 'Vyšehrad, Praha',
-                  'label': 'Národní kulturní památka',
+                  'label': 'National cultural monument'.tr(),
                   'point': const LatLng(50.0645, 14.4195),
                 },
                 {
                   'name': 'Karlův most, Praha',
-                  'label': 'Historické centrum',
+                  'label': 'Historic center'.tr(),
                   'point': const LatLng(50.0865, 14.4114),
                 },
                 {
                   'name': 'Ladronka, Praha',
-                  'label': 'Běžecký a in-line okruh',
+                  'label': 'Running & skating loop'.tr(),
                   'point': const LatLng(50.0795, 14.3592),
                 },
               ]
             : [
                 {
                   'name': 'Divoká Šárka, Praha',
-                  'label': 'Přírodní rezervace a trail',
+                  'label': 'Nature reserve & trail'.tr(),
                   'point': const LatLng(50.1008, 14.3292),
                 },
                 {
                   'name': 'Státní hrad Karlštejn',
-                  'label': 'Gotický hrad',
+                  'label': 'Gothic castle'.tr(),
                   'point': const LatLng(49.9391, 14.1884),
                 },
                 {
                   'name': 'Průhonický park',
-                  'label': 'Zámecký park UNESCO',
+                  'label': 'UNESCO chateau park'.tr(),
                   'point': const LatLng(49.9995, 14.5574),
                 },
                 {
                   'name': 'Praděd (1491 m n. m.)',
-                  'label': 'Nejvyšší vrchol Moravy',
+                  'label': 'Highest peak of Moravia'.tr(),
                   'point': const LatLng(50.0831, 17.2308),
                 },
                 {
                   'name': 'Sněžka (1603 m n. m.)',
-                  'label': 'Nejvyšší vrchol ČR',
+                  'label': 'Highest peak of Czechia'.tr(),
                   'point': const LatLng(50.7360, 15.7397),
                 },
               ];
@@ -3252,7 +3279,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         child: Text(
                           isSelectingStart
                               ? 'Vybrat start'
-                              : 'Vybrat cíl / zastávku',
+                              : 'Choose destination / stop'.tr(context),
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -3276,15 +3303,15 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         Expanded(
                           child: Semantics(
                             label: isSelectingStart
-                                ? 'Hledat začátek'
-                                : 'Hledat cíl trasy',
+                                ? 'Search start'.tr(context)
+                                : 'Search destination'.tr(context),
                             textField: true,
                             child: TextField(
                               autofocus: true,
                               decoration: InputDecoration(
                                 hintText: isSelectingStart
-                                    ? 'Hledat začátek...'
-                                    : 'Hledat cíl trasy...',
+                                    ? 'Search start...'.tr(context)
+                                    : 'Search destination...'.tr(context),
                                 prefixIcon: Icon(
                                   Icons.search_rounded,
                                   color: isSelectingStart
@@ -3438,7 +3465,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                     child: Padding(
                                       padding: const EdgeInsets.all(20),
                                       child: Text(
-                                        'Žádné výsledky nenalezeny',
+                                        'No results found'.tr(context),
                                         style: TextStyle(
                                           color: Colors.grey.shade500,
                                         ),
@@ -3544,7 +3571,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                               itemBuilder: (context, index) {
                                 final item = searchResults[index];
                                 final name =
-                                    item['name'] as String? ?? 'Neznámé místo';
+                                    item['name'] as String? ??
+                                    'Unknown place'.tr();
                                 final label = item['label'] as String? ?? '';
                                 final location =
                                     item['location'] as String? ?? '';
@@ -3643,7 +3671,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       reversedStops[i] = reversedStops[i].copyWith(
         title: i == 0
             ? 'Start'
-            : (i == reversedStops.length - 1 ? 'Cíl' : 'Bod ${i + 1}'),
+            : (i == reversedStops.length - 1
+                  ? 'Destination'.tr()
+                  : 'Point {num}'.trWith({'num': i + 1})),
         isStart: i == 0,
         isDestination: i == reversedStops.length - 1,
         orderIndex: i,
@@ -3661,8 +3691,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     stops.add(
       PlannerStop(
         id: 'stop_${DateTime.now().millisecondsSinceEpoch}',
-        title: 'Cíl',
-        placeName: 'Pozice na mapě',
+        title: 'Destination'.tr(),
+        placeName: 'Map location'.tr(),
         point: newPt,
         isDestination: true,
         orderIndex: stops.length,
@@ -3694,7 +3724,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       PlannerStop(
         id: 'stop_${DateTime.now().millisecondsSinceEpoch}',
         title: 'Bod ${index + 2}',
-        placeName: 'Vložená zastávka',
+        placeName: 'Added stop'.tr(),
         point: midpoint,
         orderIndex: index + 1,
       ),
@@ -3704,7 +3734,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       stops[i] = stops[i].copyWith(
         title: i == 0
             ? 'Start'
-            : (i == stops.length - 1 ? 'Cíl' : 'Bod ${i + 1}'),
+            : (i == stops.length - 1
+                  ? 'Destination'.tr()
+                  : 'Point {num}'.trWith({'num': i + 1})),
         orderIndex: i,
       );
     }
@@ -3719,9 +3751,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     if (route == null) return;
     if (route.fullPolyline.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nejprve vyber trasu s alespoň dvěma body.'),
-          backgroundColor: Color(0xFF1C1C1E),
+        SnackBar(
+          content: Text(
+            'First pick a route with at least two points.'.tr(context),
+          ),
+          backgroundColor: const Color(0xFF1C1C1E),
         ),
       );
       return;
@@ -3754,9 +3788,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     if (route == null || route.fullPolyline.length < 2) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Color(0xFF1C1C1E),
-          content: Text('Nejprve naplánuj trasu s alespoň dvěma body.'),
+        SnackBar(
+          backgroundColor: const Color(0xFF1C1C1E),
+          content: Text(
+            'First plan a route with at least two points.'.tr(context),
+          ),
         ),
       );
       return;
@@ -3775,7 +3811,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       id: 'planner_${now.microsecondsSinceEpoch}',
       name: route.routePathSubtitle.trim().isNotEmpty
           ? route.routePathSubtitle.trim()
-          : 'Plánovaná trasa ${route.formattedDistance}',
+          : 'Planned route {dist}'.trWith({
+              'dist': route.formattedDistance,
+            }, context),
       distanceKm: route.totalDistanceKm,
       elevationGainMeters: route.elevationExtremes.totalAscentM,
       activityType: activityType,
@@ -3797,7 +3835,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Trasa „${saved.name}“ uložena do knihovny tras.',
+                'Route "{name}" saved to route library.'.trWith({
+                  'name': saved.name,
+                }, context),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -3811,9 +3851,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   void _shareRouteSummary() {
     if (_currentRoute == null) return;
     Share.share(
-      '🗺️ Runcyra Plánovač Tras: ${_currentRoute!.formattedDistance} za ${_currentRoute!.formattedDuration}\n'
-      'Převýšení: +${_currentRoute!.elevationExtremes.totalAscentM.round()} m / -${_currentRoute!.elevationExtremes.totalDescentM.round()} m\n'
-      'Trasa: ${_currentRoute!.routePathSubtitle}',
+      '🗺️ Runcyra Route Planner: {dist} in {dur}\nElevation: +{asc} m / -{desc} m\nRoute: {sub}'
+          .trWith({
+            'dist': _currentRoute!.formattedDistance,
+            'dur': _currentRoute!.formattedDuration,
+            'asc': _currentRoute!.elevationExtremes.totalAscentM.round(),
+            'desc': _currentRoute!.elevationExtremes.totalDescentM.round(),
+            'sub': _currentRoute!.routePathSubtitle,
+          }),
     );
   }
 
@@ -3848,7 +3893,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         ),
       ],
       subject: 'FIT Course Runcyra',
-      text: 'Binární FIT Course pro hodinky Garmin s odbočkami.',
+      text: 'Binary FIT Course for Garmin watches with turn guidance.'.tr(),
     );
   }
 
@@ -3892,8 +3937,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   Semantics(
                     header: true,
                     headingLevel: 2,
-                    child: const Text(
-                      'Předpověď opotřebení bot',
+                    child: Text(
+                      'Shoe wear forecast'.tr(context),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
@@ -3930,7 +3975,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 ),
               ),
               Text(
-                'Značka: ${shoe.brand} | Karbonový plát: ${shoe.hasCarbonPlate ? "ANO" : "NE"}',
+                'Brand: {brand} | Carbon plate: {plate}'.trWith({
+                  'brand': shoe.brand,
+                  'plate': (shoe.hasCarbonPlate ? 'YES' : 'NO').tr(context),
+                }, context),
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 12),
@@ -3957,7 +4005,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text('Rozumím'),
+                  child: Text('Got it'.tr(context)),
                 ),
               ),
             ],
@@ -4011,8 +4059,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       Semantics(
                         header: true,
                         headingLevel: 2,
-                        child: const Text(
-                          'Offline stažení koridoru',
+                        child: Text(
+                          'Offline corridor download'.tr(context),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
@@ -4023,8 +4071,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Uloží dlaždice Outdoor mapy v koridoru ${UnitPreferencesService.instance.formatDistance(2, decimals: 0)} podél trasy (${_currentRoute!.formattedDistance}) '
-                    'pro bezproblémovou navigaci v horách bez signálu.',
+                    'Saves Outdoor map tiles within {corridor} along the route ({dist}) for offline navigation without signal.'
+                        .trWith({
+                          'corridor': UnitPreferencesService.instance
+                              .formatDistance(2, decimals: 0),
+                          'dist': _currentRoute!.formattedDistance,
+                        }, context),
                     style: TextStyle(
                       fontSize: 13,
                       color: Colors.grey.shade700,
@@ -4038,17 +4090,17 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       color: const Color(0xFFF7F8FA),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.storage_rounded,
                           size: 20,
                           color: Colors.black54,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'Odhadovaná velikost: ~18.4 MB (64 dlaždic)',
-                          style: TextStyle(
+                          'Estimated size: ~18.4 MB (64 tiles)'.tr(context),
+                          style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -4074,15 +4126,16 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                content: const Row(
+                                content: Row(
                                   children: [
-                                    Icon(
+                                    const Icon(
                                       Icons.check_circle_rounded,
                                       color: Colors.white,
                                     ),
-                                    SizedBox(width: 8),
+                                    const SizedBox(width: 8),
                                     Text(
-                                      'Koridor trasy byl úspěšně stažen offline!',
+                                      'Route corridor downloaded for offline use!'
+                                          .tr(),
                                     ),
                                   ],
                                 ),
@@ -4107,7 +4160,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                               color: Colors.white,
                             ),
                       label: Text(
-                        downloaded ? 'Hotovo!' : 'Stáhnout do paměti',
+                        downloaded
+                            ? 'Done!'.tr(context)
+                            : 'Download to device'.tr(context),
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ),
@@ -4164,8 +4219,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       Semantics(
                         header: true,
                         headingLevel: 2,
-                        child: const Text(
-                          'Generátor okruhů („Výlet po okolí“)',
+                        child: Text(
+                          'Loop generator (Nearby loop)'.tr(context),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
@@ -4176,7 +4231,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Cílová vzdálenost: ${UnitPreferencesService.instance.formatDistance(loopDist, decimals: 0)}',
+                    'Target distance: {dist}'.trWith({
+                      'dist': UnitPreferencesService.instance.formatDistance(
+                        loopDist,
+                        decimals: 0,
+                      ),
+                    }, context),
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -4199,15 +4259,16 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      'Preferovat měkký povrch',
+                    title: Text(
+                      'Prefer soft surfaces'.tr(context),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    subtitle: const Text(
-                      'Lesní pěšiny, parky a cyklostezky namísto silnic',
+                    subtitle: Text(
+                      'Forest trails, parks, and bike paths instead of roads'
+                          .tr(context),
                       style: TextStyle(fontSize: 11),
                     ),
                     value: trailPreference,
@@ -4271,8 +4332,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
     HapticService.selection();
 
     Share.share(
-      'Sleduj můj běh v reálném čase na Mapy.com Outdoor podkladu:\n$liveUrl',
-      subject: 'Živé sledování Runcyra',
+      'Follow my run live on Mapy.com Outdoor:\n{url}'.trWith({'url': liveUrl}),
+      subject: 'Runcyra Live Tracking'.tr(),
     );
   }
 }

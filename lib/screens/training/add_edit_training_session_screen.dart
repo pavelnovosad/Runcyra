@@ -24,6 +24,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/common/accessible_map_scope.dart';
+import '../../widgets/common/map_directional_pan_overlay.dart';
 
 class AddEditTrainingSessionScreen extends StatefulWidget {
   final TrainingSession? session;
@@ -1660,6 +1661,14 @@ class _AddEditTrainingSessionScreenState
                                     ],
                                   ),
                                 ],
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 8,
+                              left: 8,
+                              child: MapDirectionalPanOverlay(
+                                mapController: _routePreviewMapController,
+                                darkMode: true,
                               ),
                             ),
                             Positioned(

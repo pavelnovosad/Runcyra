@@ -4,6 +4,7 @@ import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart' hide Split;
 import 'package:intl/intl.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -102,9 +103,9 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                   Semantics(
                     header: true,
                     headingLevel: 2,
-                    child: const Text(
-                      'Vybrat trénink B k porovnání',
-                      style: TextStyle(
+                    child: Text(
+                      'Select workout B to compare'.tr(context),
+                      style: const TextStyle(
                         color: _inkPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -222,7 +223,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Zpět',
+          tooltip: 'Back'.tr(context),
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
             color: _inkPrimary,
@@ -232,9 +233,9 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
         title: Semantics(
           header: true,
           headingLevel: 1,
-          child: const Text(
-            'Porovnání tréninků',
-            style: TextStyle(
+          child: Text(
+            'Workout comparison'.tr(context),
+            style: const TextStyle(
               color: _inkPrimary,
               fontSize: 17,
               fontWeight: FontWeight.w700,
@@ -243,7 +244,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Prohodit A ↔ B',
+            tooltip: 'Swap A ↔ B'.tr(context),
             icon: const Icon(Icons.swap_horiz_rounded, color: _accentBlue),
             onPressed: _swapSessions,
           ),
@@ -339,7 +340,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildDeltaTile(
-                  label: 'VZDÁLENOST & ČAS',
+                  label: 'DISTANCE & TIME'.tr(context),
                   primary: () {
                     final isImp = UnitPreferencesService.instance.isImperial;
                     final d = isImp
@@ -348,8 +349,10 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                         : report.distanceDeltaKm;
                     return '${d >= 0 ? '+' : ''}${d.toStringAsFixed(2)} ${isImp ? 'mi' : 'km'}';
                   }(),
-                  subtitle:
-                      'Čas ${_formatSignedDurationDelta(report.durationDelta)}',
+                  subtitle: '{label} {delta}'.trWith({
+                    'label': 'Time'.tr(context),
+                    'delta': _formatSignedDurationDelta(report.durationDelta),
+                  }, context),
                   accent: _accentBlue,
                 ),
               ),
@@ -360,14 +363,14 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
             children: [
               Expanded(
                 child: _buildDeltaTile(
-                  label: 'PRŮMĚRNÝ TEP',
+                  label: 'AVERAGE HR'.tr(context),
                   primary: _formatSignedDeltaSeconds(
                     report.avgHrDelta,
                     unit: ' bpm',
                   ),
                   subtitle: report.avgHrA != null && report.avgHrB != null
                       ? '${report.avgHrA!.round()} vs ${report.avgHrB!.round()} bpm'
-                      : 'Bez kompletních dat tepu',
+                      : 'Incomplete HR data'.tr(context),
                   accent: report.avgHrDelta == null
                       ? _inkTertiary
                       : (hrBetter ? _accentGreen : _accentAmber),
@@ -376,7 +379,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildDeltaTile(
-                  label: 'EFEKTIVITA (EF)',
+                  label: 'EFFICIENCY (EF)'.tr(context),
                   primary: report.efficiencyDeltaPct != null
                       ? '${report.efficiencyDeltaPct! >= 0 ? '+' : ''}${report.efficiencyDeltaPct!.toStringAsFixed(1)} %'
                       : '—',
@@ -384,7 +387,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                       report.efficiencyFactorA != null &&
                           report.efficiencyFactorB != null
                       ? '${report.efficiencyFactorA!.toStringAsFixed(2)} vs ${report.efficiencyFactorB!.toStringAsFixed(2)}'
-                      : 'Vyžaduje tep obou běhů',
+                      : 'Requires HR on both runs'.tr(context),
                   accent: report.efficiencyDeltaPct == null
                       ? _inkTertiary
                       : (efBetter ? _accentGreen : _accentAmber),
@@ -414,9 +417,9 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'SPLITY PO KILOMETRECH',
-                    style: TextStyle(
+                  Text(
+                    'SPLITS PER KILOMETER'.tr(context),
+                    style: const TextStyle(
                       color: _inkSecondary,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -424,9 +427,9 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Row(
+                  Row(
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: 42,
                         child: Text(
                           'KM',
@@ -439,8 +442,8 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          'TRÉNINK A',
-                          style: TextStyle(
+                          'WORKOUT A'.tr(context),
+                          style: const TextStyle(
                             color: _trackOrange,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -449,15 +452,15 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                       ),
                       Expanded(
                         child: Text(
-                          'TRÉNINK B',
-                          style: TextStyle(
+                          'WORKOUT B'.tr(context),
+                          style: const TextStyle(
                             color: _accentBlue,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      SizedBox(
+                      const SizedBox(
                         width: 64,
                         child: Text(
                           'DELTA',

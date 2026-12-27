@@ -489,7 +489,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     side: BorderSide(
                       color: option == selected
                           ? AppTheme.accessibleBlue
-                          : AppTheme.shellBorder,
+                          : const Color(0xFF76767A),
                     ),
                     showCheckmark: false,
                   ),

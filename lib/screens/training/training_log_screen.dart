@@ -2127,13 +2127,17 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   color: Color(0xFF8E8E93),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  'No activities match the filter'.tr(context),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                Semantics(
+                  liveRegion: true,
+                  container: true,
+                  child: Text(
+                    'No activities match the filter'.tr(context),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),

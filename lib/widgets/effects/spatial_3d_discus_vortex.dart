@@ -443,7 +443,7 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
                               label: 'Discus throw timeline',
                               child: Slider(
                                 semanticFormatterCallback: (double v) =>
-                                    '${v.round()} min',
+                                    '${(v * 100).round()}%',
                                 value: _animController.value,
                                 onChanged: (val) {
                                   if (_isPlaying) {

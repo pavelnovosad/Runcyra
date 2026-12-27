@@ -1092,11 +1092,15 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Center(
-                child: Text(
-                  'Pro tento filtr nejsou zaznamenána žádná kritická rizika.',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontSize: 11,
+                child: Semantics(
+                  liveRegion: true,
+                  container: true,
+                  child: Text(
+                    'Pro tento filtr nejsou zaznamenána žádná kritická rizika.',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.5),
+                      fontSize: 11,
+                    ),
                   ),
                 ),
               ),
