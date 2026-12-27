@@ -9,6 +9,7 @@ import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/cyra/cyra.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class RelayRaceScreen extends StatefulWidget {
   const RelayRaceScreen({super.key});
@@ -478,7 +479,11 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
                         child: Semantics(
                           label: 'Rival Teams'.tr(context),
                           value: '$rivalTeams',
-                          child: Slider.adaptive(
+                          child: AccessibleAdaptiveSlider(
+                            semanticFormatterCallback: (double v) =>
+                                v == v.roundToDouble()
+                                ? '${v.round()}'
+                                : v.toStringAsFixed(1),
                             value: rivalTeams.toDouble(),
                             min: 1,
                             max: 4,

@@ -361,28 +361,33 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                           ),
                         ],
                       ),
-                      Slider(
-                        value: active.targetWakeMinutes.toDouble(),
-                        min: 300.0,
-                        max: 540.0,
-                        divisions: 48,
-                        activeColor: const Color(0xFFF59E0B),
-                        inactiveColor: Colors.white.withValues(alpha: 0.12),
-                        onChanged: (value) {
-                          _settings = SleepCommandSettings(
-                            targetWakeMinutes: value.toInt(),
-                            flexibilityMinutes: active.flexibilityMinutes,
-                          );
-                          _anchorTick.value += 1;
-                        },
-                        onChangeEnd: (value) {
-                          _saveSettings(
-                            SleepCommandSettings(
+                      Semantics(
+                        label: 'Wake anchor time',
+                        child: Slider(
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} min',
+                          value: active.targetWakeMinutes.toDouble(),
+                          min: 300.0,
+                          max: 540.0,
+                          divisions: 48,
+                          activeColor: const Color(0xFFF59E0B),
+                          inactiveColor: Colors.white.withValues(alpha: 0.12),
+                          onChanged: (value) {
+                            _settings = SleepCommandSettings(
                               targetWakeMinutes: value.toInt(),
                               flexibilityMinutes: active.flexibilityMinutes,
-                            ),
-                          );
-                        },
+                            );
+                            _anchorTick.value += 1;
+                          },
+                          onChangeEnd: (value) {
+                            _saveSettings(
+                              SleepCommandSettings(
+                                targetWakeMinutes: value.toInt(),
+                                flexibilityMinutes: active.flexibilityMinutes,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Row(
@@ -406,28 +411,33 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                           ),
                         ],
                       ),
-                      Slider(
-                        value: active.flexibilityMinutes.toDouble(),
-                        min: 10.0,
-                        max: 60.0,
-                        divisions: 10,
-                        activeColor: const Color(0xFFEF4444),
-                        inactiveColor: Colors.white.withValues(alpha: 0.12),
-                        onChanged: (value) {
-                          _settings = SleepCommandSettings(
-                            targetWakeMinutes: active.targetWakeMinutes,
-                            flexibilityMinutes: value.toInt(),
-                          );
-                          _anchorTick.value += 1;
-                        },
-                        onChangeEnd: (value) {
-                          _saveSettings(
-                            SleepCommandSettings(
+                      Semantics(
+                        label: 'Smart wake flexibility',
+                        child: Slider(
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} min',
+                          value: active.flexibilityMinutes.toDouble(),
+                          min: 10.0,
+                          max: 60.0,
+                          divisions: 10,
+                          activeColor: const Color(0xFFEF4444),
+                          inactiveColor: Colors.white.withValues(alpha: 0.12),
+                          onChanged: (value) {
+                            _settings = SleepCommandSettings(
                               targetWakeMinutes: active.targetWakeMinutes,
                               flexibilityMinutes: value.toInt(),
-                            ),
-                          );
-                        },
+                            );
+                            _anchorTick.value += 1;
+                          },
+                          onChangeEnd: (value) {
+                            _saveSettings(
+                              SleepCommandSettings(
+                                targetWakeMinutes: active.targetWakeMinutes,
+                                flexibilityMinutes: value.toInt(),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ],
                   );

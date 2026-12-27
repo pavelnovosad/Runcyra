@@ -522,22 +522,26 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               overlayColor: _brandOrange.withValues(alpha: 0.2),
               trackHeight: 4,
             ),
-            child: Slider(
-              value: _targetMinutes.toDouble(),
-              min: math
-                  .max(12.0, (_selectedPreset.distanceKm * 2.8))
-                  .toDouble(),
-              max: math
-                  .min(360.0, (_selectedPreset.distanceKm * 8.5))
-                  .toDouble(),
-              divisions: 80,
-              onChanged: (val) {
-                final next = val.round();
-                if (_targetMinutes == next) return;
-                _targetMinutes = next;
-                _ensurePlanComputed();
-                _targetTick.value++;
-              },
+            child: Semantics(
+              label: 'Target finish time',
+              child: Slider(
+                semanticFormatterCallback: (double v) => '${v.round()} min',
+                value: _targetMinutes.toDouble(),
+                min: math
+                    .max(12.0, (_selectedPreset.distanceKm * 2.8))
+                    .toDouble(),
+                max: math
+                    .min(360.0, (_selectedPreset.distanceKm * 8.5))
+                    .toDouble(),
+                divisions: 80,
+                onChanged: (val) {
+                  final next = val.round();
+                  if (_targetMinutes == next) return;
+                  _targetMinutes = next;
+                  _ensurePlanComputed();
+                  _targetTick.value++;
+                },
+              ),
             ),
           ),
         ],

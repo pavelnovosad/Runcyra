@@ -147,53 +147,87 @@ void main() {
     },
   );
 
-  test(
-    'all e9079313 icon-only sites and 16b7bd3c live-region sites are covered',
-    () {
-      const iconFiles = <String>[
-        'lib/screens/unity_world_screen.dart',
-        'lib/screens/news/news_screen.dart',
-        'lib/widgets/whoop/habit_impact_analytics_sheet.dart',
-        'lib/widgets/whoop/habit_impact_journal_sheet.dart',
-        'lib/widgets/profile/profile_zones_section.dart',
-        'lib/screens/map/mapy_route_planner_screen.dart',
-        'lib/widgets/effects/spatial_3d_jump_trajectory.dart',
-        'lib/widgets/effects/spatial_3d_exploded_shoe.dart',
-        'lib/widgets/effects/spatial_3d_cardio_matrix.dart',
-        'lib/widgets/effects/spatial_3d_stadium_track.dart',
-        'lib/widgets/spotlight_command_bar.dart',
-        'lib/widgets/lab/genome_ring.dart',
-      ];
-      for (final path in iconFiles) {
-        final src = File(path).readAsStringSync();
-        expect(
-          src.contains('Tooltip(') ||
-              src.contains('semanticLabel:') ||
-              src.contains('onTap: activate'),
-          isTrue,
-          reason: '$path is missing accessible icon/control naming or role',
-        );
-      }
+  test('all e9079313 icon-only sites and 16b7bd3c live-region sites are covered', () {
+    const iconFiles = <String>[
+      'lib/screens/unity_world_screen.dart',
+      'lib/screens/news/news_screen.dart',
+      'lib/widgets/whoop/habit_impact_analytics_sheet.dart',
+      'lib/widgets/whoop/habit_impact_journal_sheet.dart',
+      'lib/widgets/profile/profile_zones_section.dart',
+      'lib/screens/map/mapy_route_planner_screen.dart',
+      'lib/widgets/effects/spatial_3d_jump_trajectory.dart',
+      'lib/widgets/effects/spatial_3d_exploded_shoe.dart',
+      'lib/widgets/effects/spatial_3d_cardio_matrix.dart',
+      'lib/widgets/effects/spatial_3d_stadium_track.dart',
+      'lib/widgets/spotlight_command_bar.dart',
+      'lib/widgets/lab/genome_ring.dart',
+      'lib/screens/profile/performance_lab_screen.dart',
+      'lib/widgets/talent/talent_loadout_bar.dart',
+    ];
+    for (final path in iconFiles) {
+      final src = File(path).readAsStringSync();
+      expect(
+        src.contains('Tooltip(') ||
+            src.contains('semanticLabel:') ||
+            src.contains('onTap: activate') ||
+            (src.contains('button: true') && src.contains('label:')),
+        isTrue,
+        reason: '$path is missing accessible icon/control naming or role',
+      );
+    }
 
-      const liveRegionFiles = <String>[
-        'lib/widgets/spotlight_command_bar.dart',
-        'lib/screens/nutrition/recipe_hub_screen.dart',
-        'lib/widgets/privacy/privacy_zone_settings_sheet.dart',
-        'lib/screens/news/news_screen.dart',
-        'lib/screens/training/chronic_load_screen.dart',
-        'lib/screens/social/feed_screen.dart',
-        'lib/screens/event_hub_screen.dart',
-        'lib/screens/wellness/scientific_labs_screen.dart',
-        'lib/screens/profile/settings_screen.dart',
-      ];
-      for (final path in liveRegionFiles) {
-        expect(
-          File(path).readAsStringSync(),
-          contains('liveRegion: true'),
-          reason:
-              '$path must expose liveRegion: true for dynamic status updates',
-        );
-      }
-    },
-  );
+    // Verify the exact 2 previously-unlabeled InkWell icon buttons (Batch 598).
+    final perfLab = File(
+      'lib/screens/profile/performance_lab_screen.dart',
+    ).readAsStringSync();
+    expect(
+      perfLab,
+      contains(
+        "final backButton = Semantics(\n          button: true,\n          label: 'Back'.tr(context),",
+      ),
+    );
+    final loadoutBar = File(
+      'lib/widgets/talent/talent_loadout_bar.dart',
+    ).readAsStringSync();
+    expect(loadoutBar, contains("'Assign race talent slot'"));
+
+    // Verify the exact 3 previously-unannounced live-region sites (Batch 598).
+    expect(
+      File('lib/screens/profile/settings_screen.dart').readAsStringSync(),
+      contains(
+        "Semantics(\n                liveRegion: true,\n                child: Text(\n                  'No section matches",
+      ),
+    );
+    expect(
+      File('lib/screens/nutrition/recipe_hub_screen.dart').readAsStringSync(),
+      contains(
+        "Semantics(\n                liveRegion: true,\n                child: Text(\n                  '\${_filteredRecipes.length}",
+      ),
+    );
+    expect(
+      File('lib/screens/training/chronic_load_screen.dart').readAsStringSync(),
+      contains(
+        'Widget _buildEmptyStateCard() {\n    return Semantics(\n      liveRegion: true,',
+      ),
+    );
+
+    const liveRegionFiles = <String>[
+      'lib/widgets/spotlight_command_bar.dart',
+      'lib/screens/nutrition/recipe_hub_screen.dart',
+      'lib/widgets/privacy/privacy_zone_settings_sheet.dart',
+      'lib/screens/news/news_screen.dart',
+      'lib/screens/training/chronic_load_screen.dart',
+      'lib/screens/social/feed_screen.dart',
+      'lib/screens/event_hub_screen.dart',
+      'lib/screens/wellness/scientific_labs_screen.dart',
+      'lib/screens/profile/settings_screen.dart',
+    ];
+    for (final path in liveRegionFiles) {
+      expect(
+        File(path).readAsStringSync(),
+        contains('liveRegion: true'),
+        reason: '$path must expose liveRegion: true for dynamic status updates',
+      );
+    }
+  });
 }

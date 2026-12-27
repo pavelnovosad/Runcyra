@@ -4,6 +4,7 @@ import '../../services/haptic_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class AiAutopilotScreen extends StatefulWidget {
   const AiAutopilotScreen({super.key});
@@ -465,14 +466,20 @@ class _AiAutopilotScreenState extends State<AiAutopilotScreen>
           ],
         ),
         const SizedBox(height: 4),
-        Slider.adaptive(
-          activeColor: color,
-          inactiveColor: Colors.white.withValues(alpha: 0.08),
-          min: 0.0,
-          max: 10.0,
-          divisions: 100,
-          value: value,
-          onChanged: _isAutopilotEnabled ? onChanged : null,
+        Semantics(
+          label: 'Autopilot parameter',
+          child: AccessibleAdaptiveSlider(
+            label: 'Autopilot parameter',
+            semanticFormatterCallback: (double v) =>
+                v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1),
+            activeColor: color,
+            inactiveColor: Colors.white.withValues(alpha: 0.08),
+            min: 0.0,
+            max: 10.0,
+            divisions: 100,
+            value: value,
+            onChanged: _isAutopilotEnabled ? onChanged : null,
+          ),
         ),
       ],
     );

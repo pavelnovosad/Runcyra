@@ -1230,11 +1230,17 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                   ),
                   child: ValueListenableBuilder<double>(
                     valueListenable: _photoFinishScrubNotifier,
-                    builder: (context, scrub, _) => Slider(
-                      value: scrub,
-                      min: 0.0,
-                      max: 1.0,
-                      onChanged: (val) => _photoFinishScrubNotifier.value = val,
+                    builder: (context, scrub, _) => Semantics(
+                      label: 'Photo finish timeline scrub',
+                      child: Slider(
+                        semanticFormatterCallback: (double v) =>
+                            '${v.round()} min',
+                        value: scrub,
+                        min: 0.0,
+                        max: 1.0,
+                        onChanged: (val) =>
+                            _photoFinishScrubNotifier.value = val,
+                      ),
                     ),
                   ),
                 ),
@@ -1410,12 +1416,17 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                     ),
                     child: ValueListenableBuilder<double>(
                       valueListenable: _photoFinishScrubNotifier,
-                      builder: (context, scrub, _) => Slider(
-                        value: scrub,
-                        min: 0.0,
-                        max: 1.0,
-                        onChanged: (val) =>
-                            _photoFinishScrubNotifier.value = val,
+                      builder: (context, scrub, _) => Semantics(
+                        label: 'Race replay timeline scrub',
+                        child: Slider(
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} min',
+                          value: scrub,
+                          min: 0.0,
+                          max: 1.0,
+                          onChanged: (val) =>
+                              _photoFinishScrubNotifier.value = val,
+                        ),
                       ),
                     ),
                   ),

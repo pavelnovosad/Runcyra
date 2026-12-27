@@ -521,14 +521,21 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
                         0xFF007AFF,
                       ).withValues(alpha: 0.2),
                     ),
-                    child: Slider(
-                      value: idx.toDouble().clamp(0.0, maxIdx),
-                      min: 0.0,
-                      max: maxIdx,
-                      divisions: maxIdx.round().clamp(1, 100),
-                      onChanged: _checkpoints.length > 1
-                          ? _onSliderChanged
-                          : null,
+                    child: Semantics(
+                      label: 'Ghost comparison point',
+                      child: Slider(
+                        semanticFormatterCallback: (double v) =>
+                            v == v.roundToDouble()
+                            ? '${v.round()}'
+                            : v.toStringAsFixed(1),
+                        value: idx.toDouble().clamp(0.0, maxIdx),
+                        min: 0.0,
+                        max: maxIdx,
+                        divisions: maxIdx.round().clamp(1, 100),
+                        onChanged: _checkpoints.length > 1
+                            ? _onSliderChanged
+                            : null,
+                      ),
                     ),
                   ),
                 ],

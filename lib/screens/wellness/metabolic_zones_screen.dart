@@ -9,6 +9,7 @@ import '../../widgets/analytics/metabolic_threshold_card.dart';
 import '../../widgets/analytics/threshold_curve_chart.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class MetabolicZonesScreen extends StatefulWidget {
   const MetabolicZonesScreen({super.key});
@@ -538,18 +539,23 @@ class _MetabolicZonesScreenState extends State<MetabolicZonesScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Slider.adaptive(
-                  activeColor: _heartRateBpm > 155 ? _neonCoral : _neonCyan,
-                  inactiveColor: Colors.white.withValues(alpha: 0.05),
-                  min: 100.0,
-                  max: 190.0,
-                  divisions: 90,
-                  value: _heartRateBpm,
-                  onChanged: (val) {
-                    _heartRateBpm = val;
-                    _computeMetabolicMetrics();
-                    _simTick.value++;
-                  },
+                Semantics(
+                  label: 'Heart rate BPM',
+                  child: AccessibleAdaptiveSlider(
+                    label: 'Heart rate BPM',
+                    semanticFormatterCallback: (double v) => '${v.round()} BPM',
+                    activeColor: _heartRateBpm > 155 ? _neonCoral : _neonCyan,
+                    inactiveColor: Colors.white.withValues(alpha: 0.05),
+                    min: 100.0,
+                    max: 190.0,
+                    divisions: 90,
+                    value: _heartRateBpm,
+                    onChanged: (val) {
+                      _heartRateBpm = val;
+                      _computeMetabolicMetrics();
+                      _simTick.value++;
+                    },
+                  ),
                 ),
               ],
             ),

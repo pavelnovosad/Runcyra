@@ -5,6 +5,7 @@ import '../../localization/app_strings.dart';
 import 'spatial_3d_engine.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Articulated 3D joint representation in the kinematic chain.
 class Joint3D {
@@ -335,11 +336,18 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
                                 enabledThumbRadius: 6.0,
                               ),
                             ),
-                            child: Slider(
-                              value: phase,
-                              activeColor: widget.primaryColor,
-                              inactiveColor: Colors.white12,
-                              onChanged: setManualScrub,
+                            child: Semantics(
+                              label: 'Runner rig gait phase',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    v <= 1.0
+                                    ? '${(v * 100).round()}%'
+                                    : '${v.round()}%',
+                                value: phase,
+                                activeColor: widget.primaryColor,
+                                inactiveColor: Colors.white12,
+                                onChanged: setManualScrub,
+                              ),
                             ),
                           ),
                         ),
@@ -356,6 +364,39 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
                     ),
                   ),
                 ),
+
+                if (widget.interactive)
+                  Positioned(
+                    top: 56,
+                    right: 6,
+                    child: SinglePointerOrbitControls(
+                      visualSize: 28,
+                      minTargetSize: 44,
+                      onRotateLeft: () {
+                        setState(() => _rotY -= 0.28);
+                      },
+                      onRotateRight: () {
+                        setState(() => _rotY += 0.28);
+                      },
+                      onZoomIn: () {
+                        setState(
+                          () => _zoomScale = (_zoomScale + 0.2).clamp(0.5, 2.5),
+                        );
+                      },
+                      onZoomOut: () {
+                        setState(
+                          () => _zoomScale = (_zoomScale - 0.2).clamp(0.5, 2.5),
+                        );
+                      },
+                      onReset: () {
+                        setState(() {
+                          _rotY = -0.95;
+                          _rotX = 0.25;
+                          _zoomScale = 1.0;
+                        });
+                      },
+                    ),
+                  ),
               ],
             ),
           ),

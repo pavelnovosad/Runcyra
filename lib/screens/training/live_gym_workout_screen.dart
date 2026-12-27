@@ -399,17 +399,22 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Slider(
-                    value: target.clamp(20.0, 260.0),
-                    min: 20.0,
-                    max: 260.0,
-                    divisions: 96,
-                    activeColor: const Color(0xFF38BDF8),
-                    onChanged: (v) {
-                      setSheetState(() {
-                        target = (v * 2).round() / 2.0;
-                      });
-                    },
+                  Semantics(
+                    label: 'Target gym weight',
+                    child: Slider(
+                      semanticFormatterCallback: (double v) =>
+                          v.toStringAsFixed(1),
+                      value: target.clamp(20.0, 260.0),
+                      min: 20.0,
+                      max: 260.0,
+                      divisions: 96,
+                      activeColor: const Color(0xFF38BDF8),
+                      onChanged: (v) {
+                        setSheetState(() {
+                          target = (v * 2).round() / 2.0;
+                        });
+                      },
+                    ),
                   ),
                   Container(
                     padding: const EdgeInsets.all(14),

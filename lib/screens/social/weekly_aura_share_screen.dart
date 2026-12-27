@@ -11,6 +11,7 @@ import '../../models/xp_transaction.dart';
 import '../../services/effects/celebration_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class WeeklyAuraShareScreen extends StatefulWidget {
   const WeeklyAuraShareScreen({super.key});
@@ -761,21 +762,30 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                         ),
                                       ],
                                     ),
-                                    Slider.adaptive(
-                                      activeColor: activeColor,
-                                      inactiveColor: Colors.white.withValues(
-                                        alpha: 0.05,
+                                    Semantics(
+                                      label: 'Plasma pulse speed',
+                                      child: AccessibleAdaptiveSlider(
+                                        label: 'Plasma pulse speed',
+                                        semanticFormatterCallback: (double v) =>
+                                            v == v.roundToDouble()
+                                            ? '${v.round()}'
+                                            : v.toStringAsFixed(1),
+                                        activeColor: activeColor,
+                                        inactiveColor: Colors.white.withValues(
+                                          alpha: 0.05,
+                                        ),
+                                        min: 0.5,
+                                        max: 2.0,
+                                        divisions: 3,
+                                        value: rotationSpeed,
+                                        onChanged: (val) {
+                                          _rotationSpeedNotifier.value = val;
+                                          _rotationController
+                                              .duration = Duration(
+                                            milliseconds: (5000 / val).toInt(),
+                                          );
+                                        },
                                       ),
-                                      min: 0.5,
-                                      max: 2.0,
-                                      divisions: 3,
-                                      value: rotationSpeed,
-                                      onChanged: (val) {
-                                        _rotationSpeedNotifier.value = val;
-                                        _rotationController.duration = Duration(
-                                          milliseconds: (5000 / val).toInt(),
-                                        );
-                                      },
                                     ),
                                   ],
                                 ),
@@ -811,18 +821,26 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                         ),
                                       ],
                                     ),
-                                    Slider.adaptive(
-                                      activeColor: activeColor,
-                                      inactiveColor: Colors.white.withValues(
-                                        alpha: 0.05,
+                                    Semantics(
+                                      label: 'Aura glow intensity',
+                                      child: AccessibleAdaptiveSlider(
+                                        label: 'Aura glow intensity',
+                                        semanticFormatterCallback: (double v) =>
+                                            v <= 1.0
+                                            ? '${(v * 100).round()}%'
+                                            : '${v.round()}%',
+                                        activeColor: activeColor,
+                                        inactiveColor: Colors.white.withValues(
+                                          alpha: 0.05,
+                                        ),
+                                        min: 0.15,
+                                        max: 0.40,
+                                        divisions: 5,
+                                        value: auraOpacity,
+                                        onChanged: (val) {
+                                          _auraOpacityNotifier.value = val;
+                                        },
                                       ),
-                                      min: 0.15,
-                                      max: 0.40,
-                                      divisions: 5,
-                                      value: auraOpacity,
-                                      onChanged: (val) {
-                                        _auraOpacityNotifier.value = val;
-                                      },
                                     ),
                                   ],
                                 ),

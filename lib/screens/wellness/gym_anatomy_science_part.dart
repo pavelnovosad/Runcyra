@@ -1162,21 +1162,28 @@ extension _GymAnatomySciencePart on _GymAnatomyAtlasScreenState {
                               overlayRadius: 10,
                             ),
                           ),
-                          child: Slider(
-                            value: _gaitPhase,
-                            min: 0.0,
-                            max: 1.0,
-                            onChanged: (val) {
-                              _gaitPhase = val;
-                              if (val > 0.0) {
-                                _gaitAutoPlay = false; // Stop autoplay on scrub
-                                _activeExerciseAnimationKey = null;
-                              }
-                              _anatomyParamsNotifier.value++;
-                            },
-                            onChangeEnd: (_) {
-                              if (mounted) _setAtlasState(() {});
-                            },
+                          child: Semantics(
+                            label: 'Gait cycle phase',
+                            child: Slider(
+                              semanticFormatterCallback: (double v) => v <= 1.0
+                                  ? '${(v * 100).round()}%'
+                                  : '${v.round()}%',
+                              value: _gaitPhase,
+                              min: 0.0,
+                              max: 1.0,
+                              onChanged: (val) {
+                                _gaitPhase = val;
+                                if (val > 0.0) {
+                                  _gaitAutoPlay =
+                                      false; // Stop autoplay on scrub
+                                  _activeExerciseAnimationKey = null;
+                                }
+                                _anatomyParamsNotifier.value++;
+                              },
+                              onChangeEnd: (_) {
+                                if (mounted) _setAtlasState(() {});
+                              },
+                            ),
                           ),
                         ),
                       ),

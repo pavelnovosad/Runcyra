@@ -12,6 +12,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 TrainingLoadSnapshot _buildTaperLoadIsolate(
   ({List<TrainingSession> sessions, UserZoneConfig zoneConfig}) args,
@@ -460,17 +461,23 @@ class _SupercompensationTaperScreenState
                           ),
                         ],
                       ),
-                      Slider.adaptive(
-                        activeColor: _neonGold,
-                        inactiveColor: Colors.white.withValues(alpha: 0.05),
-                        min: 1.0,
-                        max: 21.0,
-                        divisions: 20,
-                        value: _daysUntilRace,
-                        onChanged: (val) {
-                          _daysUntilRace = val;
-                          _recalculateTaperMetrics(notifyRoot: false);
-                        },
+                      Semantics(
+                        label: 'Days until race',
+                        child: AccessibleAdaptiveSlider(
+                          label: 'Days until race',
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} d',
+                          activeColor: _neonGold,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 1.0,
+                          max: 21.0,
+                          divisions: 20,
+                          value: _daysUntilRace,
+                          onChanged: (val) {
+                            _daysUntilRace = val;
+                            _recalculateTaperMetrics(notifyRoot: false);
+                          },
+                        ),
                       ),
                       const Divider(color: Colors.white10),
                       Row(
@@ -495,18 +502,26 @@ class _SupercompensationTaperScreenState
                           ),
                         ],
                       ),
-                      Slider.adaptive(
-                        activeColor: _neonCyan,
-                        inactiveColor: Colors.white.withValues(alpha: 0.05),
-                        min: 20.0,
-                        max: 120.0,
-                        divisions: 100,
-                        value: _currentCtl,
-                        onChanged: (val) {
-                          _currentCtl = val;
-                          _startValuesOverridden = true;
-                          _recalculateTaperMetrics(notifyRoot: false);
-                        },
+                      Semantics(
+                        label: 'Current fitness CTL',
+                        child: AccessibleAdaptiveSlider(
+                          label: 'Current fitness CTL',
+                          semanticFormatterCallback: (double v) =>
+                              v == v.roundToDouble()
+                              ? '${v.round()}'
+                              : v.toStringAsFixed(1),
+                          activeColor: _neonCyan,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 20.0,
+                          max: 120.0,
+                          divisions: 100,
+                          value: _currentCtl,
+                          onChanged: (val) {
+                            _currentCtl = val;
+                            _startValuesOverridden = true;
+                            _recalculateTaperMetrics(notifyRoot: false);
+                          },
+                        ),
                       ),
                       const Divider(color: Colors.white10),
                       Row(
@@ -531,18 +546,25 @@ class _SupercompensationTaperScreenState
                           ),
                         ],
                       ),
-                      Slider.adaptive(
-                        activeColor: _neonPink,
-                        inactiveColor: Colors.white.withValues(alpha: 0.05),
-                        min: 20.0,
-                        max: 150.0,
-                        divisions: 130,
-                        value: _currentAtl,
-                        onChanged: (val) {
-                          _currentAtl = val;
-                          _startValuesOverridden = true;
-                          _recalculateTaperMetrics(notifyRoot: false);
-                        },
+                      Semantics(
+                        label: 'Current fatigue ATL',
+                        child: AccessibleAdaptiveSlider(
+                          label: 'Current fatigue ATL',
+                          semanticFormatterCallback: (double v) => v <= 1.0
+                              ? '${(v * 100).round()}%'
+                              : '${v.round()}%',
+                          activeColor: _neonPink,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 20.0,
+                          max: 150.0,
+                          divisions: 130,
+                          value: _currentAtl,
+                          onChanged: (val) {
+                            _currentAtl = val;
+                            _startValuesOverridden = true;
+                            _recalculateTaperMetrics(notifyRoot: false);
+                          },
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(

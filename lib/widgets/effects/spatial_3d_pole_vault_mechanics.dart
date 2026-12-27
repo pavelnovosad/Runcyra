@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// World Athletics Pole Vault Preset Profile.
 class PoleVaultPreset {
@@ -448,15 +449,20 @@ class _Spatial3DPoleVaultMechanicsState
                                 overlayRadius: 10,
                               ),
                             ),
-                            child: Slider(
-                              value: _animController.value,
-                              onChanged: (val) {
-                                if (_isPlaying) {
-                                  _animController.stop();
-                                  setState(() => _isPlaying = false);
-                                }
-                                _animController.value = val;
-                              },
+                            child: Semantics(
+                              label: 'Pole vault timeline',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    '${v.round()} min',
+                                value: _animController.value,
+                                onChanged: (val) {
+                                  if (_isPlaying) {
+                                    _animController.stop();
+                                    setState(() => _isPlaying = false);
+                                  }
+                                  _animController.value = val;
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -490,6 +496,35 @@ class _Spatial3DPoleVaultMechanicsState
               ],
             ),
           ),
+
+          if (widget.isInteractive)
+            Positioned(
+              top: 48,
+              right: 6,
+              child: SinglePointerOrbitControls(
+                visualSize: 28,
+                minTargetSize: 44,
+                onRotateLeft: () {
+                  setState(() => _yaw -= 0.28);
+                },
+                onRotateRight: () {
+                  setState(() => _yaw += 0.28);
+                },
+                onZoomIn: () {
+                  setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
+                },
+                onZoomOut: () {
+                  setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
+                },
+                onReset: () {
+                  setState(() {
+                    _yaw = -0.42;
+                    _pitch = 0.28;
+                    _zoom = 1.0;
+                  });
+                },
+              ),
+            ),
         ],
       ),
     );

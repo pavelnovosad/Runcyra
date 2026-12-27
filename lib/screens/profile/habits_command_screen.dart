@@ -613,14 +613,20 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
               ),
             ],
           ),
-          Slider(
-            value: value,
-            min: 1,
-            max: 5,
-            divisions: 4,
-            activeColor: color,
-            inactiveColor: const Color(0xFFE5E5EA),
-            onChanged: onChanged,
+          Semantics(
+            label: 'Habit score',
+            child: Slider(
+              semanticFormatterCallback: (double v) => v == v.roundToDouble()
+                  ? '${v.round()}'
+                  : v.toStringAsFixed(1),
+              value: value,
+              min: 1,
+              max: 5,
+              divisions: 4,
+              activeColor: color,
+              inactiveColor: const Color(0xFFE5E5EA),
+              onChanged: onChanged,
+            ),
           ),
         ],
       ),
@@ -901,14 +907,21 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                     ),
                     SizedBox(
                       width: 180,
-                      child: Slider(
-                        value: targetCount,
-                        min: 1,
-                        max: frequency == HabitFrequency.daily ? 5 : 7,
-                        divisions: frequency == HabitFrequency.daily ? 4 : 6,
-                        onChanged: (value) {
-                          setModalState(() => targetCount = value);
-                        },
+                      child: Semantics(
+                        label: 'Habit target count',
+                        child: Slider(
+                          semanticFormatterCallback: (double v) =>
+                              v == v.roundToDouble()
+                              ? '${v.round()}'
+                              : v.toStringAsFixed(1),
+                          value: targetCount,
+                          min: 1,
+                          max: frequency == HabitFrequency.daily ? 5 : 7,
+                          divisions: frequency == HabitFrequency.daily ? 4 : 6,
+                          onChanged: (value) {
+                            setModalState(() => targetCount = value);
+                          },
+                        ),
                       ),
                     ),
                   ],

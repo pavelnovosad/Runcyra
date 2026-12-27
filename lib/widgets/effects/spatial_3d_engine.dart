@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Available 3D models rendered by the spatial engine.
 enum Spatial3DModelType {
@@ -788,6 +789,38 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
                 ),
               ),
             ),
+
+            if (widget.interactive)
+              Positioned(
+                bottom: 6,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    _rotY -= 0.28;
+                    _frameNotifier.value++;
+                  },
+                  onRotateRight: () {
+                    _rotY += 0.28;
+                    _frameNotifier.value++;
+                  },
+                  onZoomIn: () {
+                    _zoomScale = (_zoomScale + 0.2).clamp(0.4, 3.2);
+                    _frameNotifier.value++;
+                  },
+                  onZoomOut: () {
+                    _zoomScale = (_zoomScale - 0.2).clamp(0.4, 3.2);
+                    _frameNotifier.value++;
+                  },
+                  onReset: () {
+                    _rotX = 0.0;
+                    _rotY = 0.0;
+                    _zoomScale = 1.0;
+                    _frameNotifier.value++;
+                  },
+                ),
+              ),
           ],
         ),
       ),

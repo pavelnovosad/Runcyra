@@ -7,6 +7,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class ShoeInsoleTelemetryScreen extends StatefulWidget {
   const ShoeInsoleTelemetryScreen({super.key});
@@ -977,29 +978,35 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
           const SizedBox(height: 8),
           ValueListenableBuilder<double>(
             valueListenable: _footstrikeAngleDraft,
-            builder: (context, angle, _) => Slider.adaptive(
-              activeColor: _neonCyan,
-              inactiveColor: Colors.white10,
-              min: -10.0,
-              max: 35.0,
-              divisions: 90,
-              value: angle,
-              onChanged: (val) {
-                _footstrikeAngleDraft.value = val;
-              },
-              onChangeEnd: (val) {
-                setState(() {
-                  _footstrikeAngle = val;
-                  // Automatically adapt pattern trigger for simulation matching
-                  if (_footstrikeAngle > 15.0) {
-                    _strikePattern = 'HEEL';
-                  } else if (_footstrikeAngle < 4.0) {
-                    _strikePattern = 'FOREFOOT';
-                  } else {
-                    _strikePattern = 'MIDFOOT';
-                  }
-                });
-              },
+            builder: (context, angle, _) => Semantics(
+              label: 'Insole pronation angle',
+              child: AccessibleAdaptiveSlider(
+                label: 'Insole pronation angle',
+                semanticFormatterCallback: (double v) =>
+                    '${v.toStringAsFixed(1)}°',
+                activeColor: _neonCyan,
+                inactiveColor: Colors.white10,
+                min: -10.0,
+                max: 35.0,
+                divisions: 90,
+                value: angle,
+                onChanged: (val) {
+                  _footstrikeAngleDraft.value = val;
+                },
+                onChangeEnd: (val) {
+                  setState(() {
+                    _footstrikeAngle = val;
+                    // Automatically adapt pattern trigger for simulation matching
+                    if (_footstrikeAngle > 15.0) {
+                      _strikePattern = 'HEEL';
+                    } else if (_footstrikeAngle < 4.0) {
+                      _strikePattern = 'FOREFOOT';
+                    } else {
+                      _strikePattern = 'MIDFOOT';
+                    }
+                  });
+                },
+              ),
             ),
           ),
         ],
@@ -1431,15 +1438,22 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
                 ),
               ],
             ),
-            Slider.adaptive(
-              activeColor: stateColor,
-              inactiveColor: Colors.white.withValues(alpha: 0.05),
-              min: -1.0,
-              max: 1.0,
-              divisions: 200,
-              value: val,
-              onChanged: (next) => draft.value = next,
-              onChangeEnd: onCommit,
+            Semantics(
+              label: 'Insole arch balance',
+              child: AccessibleAdaptiveSlider(
+                label: 'Insole arch balance',
+                semanticFormatterCallback: (double v) => v == v.roundToDouble()
+                    ? '${v.round()}'
+                    : v.toStringAsFixed(1),
+                activeColor: stateColor,
+                inactiveColor: Colors.white.withValues(alpha: 0.05),
+                min: -1.0,
+                max: 1.0,
+                divisions: 200,
+                value: val,
+                onChanged: (next) => draft.value = next,
+                onChangeEnd: onCommit,
+              ),
             ),
           ],
         );

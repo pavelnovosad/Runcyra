@@ -392,13 +392,19 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
             overlayColor: _accent.withValues(alpha: 0.16),
             trackHeight: 4,
           ),
-          child: Slider(
-            value: val,
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
-            onChangeEnd: (_) => HapticService.selection(),
+          child: Semantics(
+            label: 'Nutrition preference value',
+            child: Slider(
+              semanticFormatterCallback: (double v) => v == v.roundToDouble()
+                  ? '${v.round()}'
+                  : v.toStringAsFixed(1),
+              value: val,
+              min: min,
+              max: max,
+              divisions: divisions,
+              onChanged: onChanged,
+              onChangeEnd: (_) => HapticService.selection(),
+            ),
           ),
         ),
       ],

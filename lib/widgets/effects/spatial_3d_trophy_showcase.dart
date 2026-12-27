@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Trophy geometry design type.
 enum TrophyDesign { championshipCup, starMedal, crystalPrism, shieldAward }
@@ -373,6 +374,34 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
                     ],
                   ),
                 ],
+              ),
+            ),
+
+            Positioned(
+              top: 48,
+              right: 6,
+              child: SinglePointerOrbitControls(
+                visualSize: 28,
+                minTargetSize: 44,
+                onRotateLeft: () {
+                  setState(() => _yaw -= 0.28);
+                },
+                onRotateRight: () {
+                  setState(() => _yaw += 0.28);
+                },
+                onZoomIn: () {
+                  setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.8));
+                },
+                onZoomOut: () {
+                  setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.8));
+                },
+                onReset: () {
+                  setState(() {
+                    _yaw = 0.0;
+                    _pitch = 0.22;
+                    _zoom = 1.0;
+                  });
+                },
               ),
             ),
           ],

@@ -166,12 +166,9 @@ void main() {
 
         // Verify Weather & Gear Advisor card is displayed
         expect(find.text('WEATHER & GEAR ADVISOR'), findsOneWidget);
-        expect(find.text('DOPORUČENÉ VRSTVENÍ PRO TENTO BĚH'), findsOneWidget);
-        expect(
-          find.text('OTEVŘÍT KOMPLETNÍ ŠATNÍK & CHECKLIST'),
-          findsOneWidget,
-        );
-        expect(find.text('WEAR-METER MEZIPODEŠVE'), findsOneWidget);
+        expect(find.text('RECOMMENDED LAYERING FOR THIS RUN'), findsOneWidget);
+        expect(find.text('OPEN FULL WARDROBE & CHECKLIST'), findsOneWidget);
+        expect(find.text('MIDSOLE WEAR-METER'), findsOneWidget);
       },
     );
   });

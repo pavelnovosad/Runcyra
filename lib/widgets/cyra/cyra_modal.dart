@@ -199,7 +199,11 @@ class CyraModal {
                       child: InkWell(
                         onTap: () => Navigator.of(context).pop(),
                         child: Container(
-                          height: 54,
+                          constraints: const BoxConstraints(minHeight: 54),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.96),

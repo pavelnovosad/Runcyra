@@ -653,19 +653,26 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                   enabledThumbRadius: 6,
                                 ),
                               ),
-                              child: Slider(
-                                value: _simulatedPaceSecs,
-                                min: 180.0, // 3:00 min/km
-                                max: 480.0, // 8:00 min/km
-                                divisions: 300,
-                                onChanged: (val) {
-                                  _simulatedPaceSecs = val;
-                                  _computeMetabolicMetrics();
-                                  _estimatorTick.value++;
-                                },
-                                onChangeEnd: (_) {
-                                  _startAcidosisRecoveryTimer();
-                                },
+                              child: Semantics(
+                                label: 'Simulated running pace',
+                                child: Slider(
+                                  semanticFormatterCallback: (double v) =>
+                                      v == v.roundToDouble()
+                                      ? '${v.round()}'
+                                      : v.toStringAsFixed(1),
+                                  value: _simulatedPaceSecs,
+                                  min: 180.0, // 3:00 min/km
+                                  max: 480.0, // 8:00 min/km
+                                  divisions: 300,
+                                  onChanged: (val) {
+                                    _simulatedPaceSecs = val;
+                                    _computeMetabolicMetrics();
+                                    _estimatorTick.value++;
+                                  },
+                                  onChangeEnd: (_) {
+                                    _startAcidosisRecoveryTimer();
+                                  },
+                                ),
                               ),
                             ),
 
@@ -701,19 +708,24 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                   enabledThumbRadius: 6,
                                 ),
                               ),
-                              child: Slider(
-                                value: _simulatedHeartRate,
-                                min: 100.0,
-                                max: 200.0,
-                                divisions: 100,
-                                onChanged: (val) {
-                                  _simulatedHeartRate = val;
-                                  _computeMetabolicMetrics();
-                                  _estimatorTick.value++;
-                                },
-                                onChangeEnd: (_) {
-                                  _startAcidosisRecoveryTimer();
-                                },
+                              child: Semantics(
+                                label: 'Simulated heart rate',
+                                child: Slider(
+                                  semanticFormatterCallback: (double v) =>
+                                      '${v.round()} BPM',
+                                  value: _simulatedHeartRate,
+                                  min: 100.0,
+                                  max: 200.0,
+                                  divisions: 100,
+                                  onChanged: (val) {
+                                    _simulatedHeartRate = val;
+                                    _computeMetabolicMetrics();
+                                    _estimatorTick.value++;
+                                  },
+                                  onChangeEnd: (_) {
+                                    _startAcidosisRecoveryTimer();
+                                  },
+                                ),
                               ),
                             ),
                           ],

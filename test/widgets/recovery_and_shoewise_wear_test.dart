@@ -75,18 +75,18 @@ void main() {
           await tester.pump(const Duration(milliseconds: 300));
 
           // Verify wear-meter is displayed
-          expect(find.text('WEAR-METER MEZIPODEŠVE'), findsOneWidget);
-          expect(find.text('DO VYČERPÁNÍ PĚNY'), findsOneWidget);
-          expect(find.text('INTEGRITA TLUMENÍ'), findsOneWidget);
+          expect(find.text('MIDSOLE WEAR-METER'), findsOneWidget);
+          expect(find.text('UNTIL FOAM DEPLETION'), findsOneWidget);
+          expect(find.text('CUSHIONING INTEGRITY'), findsOneWidget);
 
           // Verify > 800 km critical injury warning
           expect(
-            find.text('KRITICKÉ VAROVÁNÍ: VYČERPANÉ TLUMENÍ PĚNY (>800 KM)'),
+            find.text('CRITICAL WARNING: EXHAUSTED FOAM CUSHIONING (>800 KM)'),
             findsOneWidget,
           );
           expect(
             find.textContaining(
-              'Stlačená mezipodešev ztratila schopnost tlumit',
+              'Compressed midsole lost its ability to absorb',
             ),
             findsOneWidget,
           );

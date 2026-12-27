@@ -9,6 +9,7 @@ import '../../localization/app_strings.dart';
 import '../../utils/formatters.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class AltitudeAcclimatizationScreen extends StatefulWidget {
   const AltitudeAcclimatizationScreen({super.key});
@@ -379,18 +380,24 @@ class _AltitudeAcclimatizationScreenState
                           ),
                         ],
                       ),
-                      Slider.adaptive(
-                        activeColor: _neonGold,
-                        inactiveColor: Colors.white.withValues(alpha: 0.05),
-                        min: 0.0,
-                        max: 5000.0,
-                        divisions: 100,
-                        value: _altitudeMeters,
-                        onChanged: (val) {
-                          _altitudeMeters = val;
-                          _recalculateAltitudeMetrics();
-                          _controlsTick.value += 1;
-                        },
+                      Semantics(
+                        label: 'Altitude meters',
+                        child: AccessibleAdaptiveSlider(
+                          label: 'Altitude meters',
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} m',
+                          activeColor: _neonGold,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 0.0,
+                          max: 5000.0,
+                          divisions: 100,
+                          value: _altitudeMeters,
+                          onChanged: (val) {
+                            _altitudeMeters = val;
+                            _recalculateAltitudeMetrics();
+                            _controlsTick.value += 1;
+                          },
+                        ),
                       ),
                       const Divider(color: Colors.white10),
                       Row(
@@ -414,18 +421,24 @@ class _AltitudeAcclimatizationScreenState
                           ),
                         ],
                       ),
-                      Slider.adaptive(
-                        activeColor: _neonCyan,
-                        inactiveColor: Colors.white.withValues(alpha: 0.05),
-                        min: 1.0,
-                        max: 21.0,
-                        divisions: 20,
-                        value: _acclimatizationDays,
-                        onChanged: (val) {
-                          _acclimatizationDays = val;
-                          _recalculateAltitudeMetrics();
-                          _controlsTick.value += 1;
-                        },
+                      Semantics(
+                        label: 'Acclimatization days',
+                        child: AccessibleAdaptiveSlider(
+                          label: 'Acclimatization days',
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} d',
+                          activeColor: _neonCyan,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 1.0,
+                          max: 21.0,
+                          divisions: 20,
+                          value: _acclimatizationDays,
+                          onChanged: (val) {
+                            _acclimatizationDays = val;
+                            _recalculateAltitudeMetrics();
+                            _controlsTick.value += 1;
+                          },
+                        ),
                       ),
                     ],
                   ),
@@ -480,38 +493,52 @@ class _AltitudeAcclimatizationScreenState
                       Row(
                         children: [
                           Expanded(
-                            child: Slider.adaptive(
-                              activeColor: _neonCyan,
-                              inactiveColor: Colors.white.withValues(
-                                alpha: 0.05,
+                            child: Semantics(
+                              label: 'Target pace minutes',
+                              child: AccessibleAdaptiveSlider(
+                                label: 'Target pace minutes',
+                                semanticFormatterCallback: (double v) =>
+                                    '${v.round()} min',
+                                activeColor: _neonCyan,
+                                inactiveColor: Colors.white.withValues(
+                                  alpha: 0.05,
+                                ),
+                                min: 3.0,
+                                max: 8.0,
+                                divisions: 5,
+                                value: _targetPaceMin,
+                                onChanged: (val) {
+                                  _targetPaceMin = val;
+                                  _recalculateAltitudeMetrics();
+                                  _controlsTick.value += 1;
+                                },
                               ),
-                              min: 3.0,
-                              max: 8.0,
-                              divisions: 5,
-                              value: _targetPaceMin,
-                              onChanged: (val) {
-                                _targetPaceMin = val;
-                                _recalculateAltitudeMetrics();
-                                _controlsTick.value += 1;
-                              },
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Slider.adaptive(
-                              activeColor: _neonCyan,
-                              inactiveColor: Colors.white.withValues(
-                                alpha: 0.05,
+                            child: Semantics(
+                              label: 'Target pace seconds',
+                              child: AccessibleAdaptiveSlider(
+                                label: 'Target pace seconds',
+                                semanticFormatterCallback: (double v) =>
+                                    v == v.roundToDouble()
+                                    ? '${v.round()}'
+                                    : v.toStringAsFixed(1),
+                                activeColor: _neonCyan,
+                                inactiveColor: Colors.white.withValues(
+                                  alpha: 0.05,
+                                ),
+                                min: 0.0,
+                                max: 55.0,
+                                divisions: 11,
+                                value: _targetPaceSec,
+                                onChanged: (val) {
+                                  _targetPaceSec = val;
+                                  _recalculateAltitudeMetrics();
+                                  _controlsTick.value += 1;
+                                },
                               ),
-                              min: 0.0,
-                              max: 55.0,
-                              divisions: 11,
-                              value: _targetPaceSec,
-                              onChanged: (val) {
-                                _targetPaceSec = val;
-                                _recalculateAltitudeMetrics();
-                                _controlsTick.value += 1;
-                              },
                             ),
                           ),
                         ],
@@ -761,20 +788,30 @@ class _AltitudeAcclimatizationScreenState
                       builder: (context, _, _) => Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Slider.adaptive(
-                            activeColor: _hyperventilationDetected
-                                ? _neonPink
-                                : _neonCyan,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 10.0,
-                            max: 45.0,
-                            divisions: 35,
-                            value: _respirationRateBpm,
-                            onChanged: (val) {
-                              _respirationRateBpm = val;
-                              _recalculateAltitudeMetrics();
-                              _controlsTick.value += 1;
-                            },
+                          Semantics(
+                            label: 'Respiration rate',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Respiration rate',
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
+                              activeColor: _hyperventilationDetected
+                                  ? _neonPink
+                                  : _neonCyan,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 10.0,
+                              max: 45.0,
+                              divisions: 35,
+                              value: _respirationRateBpm,
+                              onChanged: (val) {
+                                _respirationRateBpm = val;
+                                _recalculateAltitudeMetrics();
+                                _controlsTick.value += 1;
+                              },
+                            ),
                           ),
                           if (_hyperventilationDetected) ...[
                             const SizedBox(height: 8),

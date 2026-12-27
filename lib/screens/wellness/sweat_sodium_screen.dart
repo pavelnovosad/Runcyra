@@ -7,6 +7,7 @@ import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class SweatSodiumScreen extends StatefulWidget {
   const SweatSodiumScreen({super.key});
@@ -509,17 +510,25 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonPink,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 10.0,
-                            max: 40.0,
-                            divisions: 30,
-                            value: _airTemperatureC,
-                            onChanged: (val) {
-                              _airTemperatureC = val;
-                              _recalculateHydrationMetrics(notifyRoot: false);
-                            },
+                          Semantics(
+                            label: 'Air temperature',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Air temperature',
+                              semanticFormatterCallback: (double v) =>
+                                  '${v.toStringAsFixed(1)}°',
+                              activeColor: _neonPink,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 10.0,
+                              max: 40.0,
+                              divisions: 30,
+                              value: _airTemperatureC,
+                              onChanged: (val) {
+                                _airTemperatureC = val;
+                                _recalculateHydrationMetrics(notifyRoot: false);
+                              },
+                            ),
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -542,17 +551,26 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonPurple,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 10.0,
-                            max: 100.0,
-                            divisions: 90,
-                            value: _relativeHumidity,
-                            onChanged: (val) {
-                              _relativeHumidity = val;
-                              _recalculateHydrationMetrics(notifyRoot: false);
-                            },
+                          Semantics(
+                            label: 'Relative humidity',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Relative humidity',
+                              semanticFormatterCallback: (double v) => v <= 1.0
+                                  ? '${(v * 100).round()}%'
+                                  : '${v.round()}%',
+                              activeColor: _neonPurple,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 10.0,
+                              max: 100.0,
+                              divisions: 90,
+                              value: _relativeHumidity,
+                              onChanged: (val) {
+                                _relativeHumidity = val;
+                                _recalculateHydrationMetrics(notifyRoot: false);
+                              },
+                            ),
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -578,17 +596,27 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonCyan,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 3.5,
-                            max: 7.0,
-                            divisions: 70,
-                            value: _runningPaceMinKm,
-                            onChanged: (val) {
-                              _runningPaceMinKm = val;
-                              _recalculateHydrationMetrics(notifyRoot: false);
-                            },
+                          Semantics(
+                            label: 'Planned running pace',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Planned running pace',
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
+                              activeColor: _neonCyan,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 3.5,
+                              max: 7.0,
+                              divisions: 70,
+                              value: _runningPaceMinKm,
+                              onChanged: (val) {
+                                _runningPaceMinKm = val;
+                                _recalculateHydrationMetrics(notifyRoot: false);
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -670,15 +698,20 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             enabledThumbRadius: 5,
                           ),
                         ),
-                        child: Slider(
-                          value: _footStrikeGForce,
-                          min: 1.0,
-                          max: 10.0,
-                          divisions: 90,
-                          onChanged: (val) {
-                            _footStrikeGForce = val;
-                            _recalculateHydrationMetrics(notifyRoot: false);
-                          },
+                        child: Semantics(
+                          label: 'Foot strike G-force',
+                          child: Slider(
+                            semanticFormatterCallback: (double v) =>
+                                '${v.toStringAsFixed(1)} G',
+                            value: _footStrikeGForce,
+                            min: 1.0,
+                            max: 10.0,
+                            divisions: 90,
+                            onChanged: (val) {
+                              _footStrikeGForce = val;
+                              _recalculateHydrationMetrics(notifyRoot: false);
+                            },
+                          ),
                         ),
                       ),
                     ],

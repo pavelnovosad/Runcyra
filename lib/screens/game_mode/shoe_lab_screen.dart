@@ -183,17 +183,22 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
             ValueListenableBuilder<double>(
               valueListenable: _carbonRigidityNotifier,
               builder: (context, rigidity, _) {
-                return Slider(
-                  value: rigidity,
-                  min: 0.1,
-                  max: 1.0,
-                  divisions: 18,
-                  activeColor: _primaryColor,
-                  inactiveColor: AppTheme.shellSurfaceAlt,
-                  onChangeStart: (_) => HapticService.selection(),
-                  onChanged: (v) {
-                    _carbonRigidityNotifier.value = v;
-                  },
+                return Semantics(
+                  label: 'Carbon plate rigidity',
+                  child: Slider(
+                    semanticFormatterCallback: (double v) =>
+                        v <= 1.0 ? '${(v * 100).round()}%' : '${v.round()}%',
+                    value: rigidity,
+                    min: 0.1,
+                    max: 1.0,
+                    divisions: 18,
+                    activeColor: _primaryColor,
+                    inactiveColor: AppTheme.shellSurfaceAlt,
+                    onChangeStart: (_) => HapticService.selection(),
+                    onChanged: (v) {
+                      _carbonRigidityNotifier.value = v;
+                    },
+                  ),
                 );
               },
             ),

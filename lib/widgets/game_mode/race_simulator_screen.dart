@@ -20,6 +20,7 @@ import '../../services/game_mode_service.dart';
 import '../../services/ads/rewarded_ad_service.dart';
 import '../../services/monetization/monetization_service.dart';
 import '../effects/particle_explosion_painter.dart';
+import '../common/single_pointer_orbit_controls.dart';
 import '../../services/haptic_service.dart';
 
 const Color _rsNavy = Color(0xFF071428);
@@ -3146,6 +3147,21 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                             ],
                           ),
                         ),
+                        if (_canOrbitCamera)
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: SinglePointerOrbitControls(
+                              visualSize: 28,
+                              minTargetSize: 44,
+                              onRotateLeft: () =>
+                                  _updateCameraOrbit(const Offset(-24, 0)),
+                              onRotateRight: () =>
+                                  _updateCameraOrbit(const Offset(24, 0)),
+                              onZoomIn: () => _updateCameraZoom(1.15),
+                              onZoomOut: () => _updateCameraZoom(1 / 1.15),
+                            ),
+                          ),
                         Positioned.fill(
                           child: IgnorePointer(
                             child: RepaintBoundary(

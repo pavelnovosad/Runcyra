@@ -5110,17 +5110,23 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
               ),
             ],
           ),
-          Slider(
-            value: value,
-            min: 1,
-            max: 5,
-            divisions: 4,
-            activeColor: const Color(0xFF00A7C2),
-            inactiveColor: const Color(0xFFBDEAF5),
-            onChanged: (val) {
-              HapticService.selection();
-              onChanged(val);
-            },
+          Semantics(
+            label: 'Plan adjustment value',
+            child: Slider(
+              semanticFormatterCallback: (double v) => v == v.roundToDouble()
+                  ? '${v.round()}'
+                  : v.toStringAsFixed(1),
+              value: value,
+              min: 1,
+              max: 5,
+              divisions: 4,
+              activeColor: const Color(0xFF00A7C2),
+              inactiveColor: const Color(0xFFBDEAF5),
+              onChanged: (val) {
+                HapticService.selection();
+                onChanged(val);
+              },
+            ),
           ),
           Row(
             children: [
@@ -5177,17 +5183,23 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
               ),
             ],
           ),
-          Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisions,
-            activeColor: const Color(0xFF00A7C2),
-            inactiveColor: const Color(0xFFBDEAF5),
-            onChanged: (val) {
-              HapticService.selection();
-              onChanged(val);
-            },
+          Semantics(
+            label: 'Plan metric slider',
+            child: Slider(
+              semanticFormatterCallback: (double v) => v == v.roundToDouble()
+                  ? '${v.round()}'
+                  : v.toStringAsFixed(1),
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: divisions,
+              activeColor: const Color(0xFF00A7C2),
+              inactiveColor: const Color(0xFFBDEAF5),
+              onChanged: (val) {
+                HapticService.selection();
+                onChanged(val);
+              },
+            ),
           ),
         ],
       ),
@@ -6932,8 +6944,10 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                     const SizedBox(height: 2),
                     Text(
                       availability.sessionCount == 0
-                          ? 'Volný den nebo bez tréninku'
-                          : 'Coach sem může naplánovat ${availability.sessionCount} session',
+                          ? 'Rest day or no workout'.tr(context)
+                          : 'Coach can schedule {count} sessions here'.trWith({
+                              'count': availability.sessionCount,
+                            }, context),
                       style: const TextStyle(
                         color: Color(0xFF46606A),
                         fontSize: 12.5,
@@ -7131,8 +7145,9 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                 contentPadding: EdgeInsets.zero,
                 value: isPriority,
                 title: Text('Priority race'.tr()),
-                subtitle: const Text(
-                  'Coach podle priority vybírá hlavní taper a race-week focus.',
+                subtitle: Text(
+                  'Coach uses priority to pick the main taper and race-week focus.'
+                      .tr(context),
                 ),
                 onChanged: (value) {
                   HapticService.selection();
@@ -7213,15 +7228,19 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
-                  Slider(
-                    value: travelDaysBefore,
-                    min: 0,
-                    max: 3,
-                    divisions: 3,
-                    onChanged: (value) {
-                      HapticService.selection();
-                      setDialogState(() => travelDaysBefore = value);
-                    },
+                  Semantics(
+                    label: 'Travel days before race',
+                    child: Slider(
+                      semanticFormatterCallback: (double v) => '${v.round()} d',
+                      value: travelDaysBefore,
+                      min: 0,
+                      max: 3,
+                      divisions: 3,
+                      onChanged: (value) {
+                        HapticService.selection();
+                        setDialogState(() => travelDaysBefore = value);
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -8169,19 +8188,26 @@ class _ScopedMetricSliderCardState extends State<_ScopedMetricSliderCard> {
                 overlayColor: widget.accent.withValues(alpha: 0.12),
                 trackHeight: 4,
               ),
-              child: Slider(
-                value: currentValue,
-                min: widget.min,
-                max: widget.max,
-                onChanged: (val) {
-                  HapticService.selection();
-                  setState(() => _dragValue = val);
-                  widget.onChanged(val);
-                },
-                onChangeEnd: (val) {
-                  setState(() => _dragValue = null);
-                  widget.onChangeEnd?.call(val);
-                },
+              child: Semantics(
+                label: 'Training target slider',
+                child: Slider(
+                  semanticFormatterCallback: (double v) =>
+                      v == v.roundToDouble()
+                      ? '${v.round()}'
+                      : v.toStringAsFixed(1),
+                  value: currentValue,
+                  min: widget.min,
+                  max: widget.max,
+                  onChanged: (val) {
+                    HapticService.selection();
+                    setState(() => _dragValue = val);
+                    widget.onChanged(val);
+                  },
+                  onChangeEnd: (val) {
+                    setState(() => _dragValue = null);
+                    widget.onChangeEnd?.call(val);
+                  },
+                ),
               ),
             ),
             Row(

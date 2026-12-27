@@ -771,12 +771,17 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
       ),
-      child: Slider(
-        min: min,
-        max: max,
-        divisions: divisions,
-        value: value,
-        onChanged: onChanged,
+      child: Semantics(
+        label: 'Race predictor parameter',
+        child: Slider(
+          semanticFormatterCallback: (double v) =>
+              v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1),
+          min: min,
+          max: max,
+          divisions: divisions,
+          value: value,
+          onChanged: onChanged,
+        ),
       ),
     );
   }

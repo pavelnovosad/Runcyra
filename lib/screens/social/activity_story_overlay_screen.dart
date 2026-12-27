@@ -9,6 +9,7 @@ import '../../models/user_profile.dart';
 import '../../models/xp_transaction.dart';
 import '../../services/effects/celebration_service.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class ActivityStoryOverlayScreen extends StatefulWidget {
   const ActivityStoryOverlayScreen({super.key});
@@ -559,19 +560,25 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                                     ),
                                   ],
                                 ),
-                                Slider.adaptive(
-                                  activeColor: _accentColor,
-                                  inactiveColor: Colors.white.withValues(
-                                    alpha: 0.05,
+                                Semantics(
+                                  label: 'Background blur',
+                                  child: AccessibleAdaptiveSlider(
+                                    label: 'Background blur',
+                                    semanticFormatterCallback: (double v) =>
+                                        '${v.round()} px',
+                                    activeColor: _accentColor,
+                                    inactiveColor: Colors.white.withValues(
+                                      alpha: 0.05,
+                                    ),
+                                    min: 0.0,
+                                    max: 25.0,
+                                    divisions: 25,
+                                    value: _blurIntensity,
+                                    onChanged: (val) {
+                                      _blurIntensity = val;
+                                      _styleTick.value += 1;
+                                    },
                                   ),
-                                  min: 0.0,
-                                  max: 25.0,
-                                  divisions: 25,
-                                  value: _blurIntensity,
-                                  onChanged: (val) {
-                                    _blurIntensity = val;
-                                    _styleTick.value += 1;
-                                  },
                                 ),
                                 const Divider(color: Colors.white10),
                                 Row(
@@ -599,19 +606,27 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                                     ),
                                   ],
                                 ),
-                                Slider.adaptive(
-                                  activeColor: _accentColor,
-                                  inactiveColor: Colors.white.withValues(
-                                    alpha: 0.05,
+                                Semantics(
+                                  label: 'Glass card opacity',
+                                  child: AccessibleAdaptiveSlider(
+                                    label: 'Glass card opacity',
+                                    semanticFormatterCallback: (double v) =>
+                                        v <= 1.0
+                                        ? '${(v * 100).round()}%'
+                                        : '${v.round()}%',
+                                    activeColor: _accentColor,
+                                    inactiveColor: Colors.white.withValues(
+                                      alpha: 0.05,
+                                    ),
+                                    min: 0.05,
+                                    max: 0.50,
+                                    divisions: 9,
+                                    value: _cardOpacity,
+                                    onChanged: (val) {
+                                      _cardOpacity = val;
+                                      _styleTick.value += 1;
+                                    },
                                   ),
-                                  min: 0.05,
-                                  max: 0.50,
-                                  divisions: 9,
-                                  value: _cardOpacity,
-                                  onChanged: (val) {
-                                    _cardOpacity = val;
-                                    _styleTick.value += 1;
-                                  },
                                 ),
                                 const Divider(color: Colors.white10),
                                 Row(
@@ -639,19 +654,25 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                                     ),
                                   ],
                                 ),
-                                Slider.adaptive(
-                                  activeColor: _accentColor,
-                                  inactiveColor: Colors.white.withValues(
-                                    alpha: 0.05,
+                                Semantics(
+                                  label: 'Card corner radius',
+                                  child: AccessibleAdaptiveSlider(
+                                    label: 'Card corner radius',
+                                    semanticFormatterCallback: (double v) =>
+                                        '${v.round()} px',
+                                    activeColor: _accentColor,
+                                    inactiveColor: Colors.white.withValues(
+                                      alpha: 0.05,
+                                    ),
+                                    min: 0.0,
+                                    max: 30.0,
+                                    divisions: 15,
+                                    value: _cornerRadius,
+                                    onChanged: (val) {
+                                      _cornerRadius = val;
+                                      _styleTick.value += 1;
+                                    },
                                   ),
-                                  min: 0.0,
-                                  max: 30.0,
-                                  divisions: 15,
-                                  value: _cornerRadius,
-                                  onChanged: (val) {
-                                    _cornerRadius = val;
-                                    _styleTick.value += 1;
-                                  },
                                 ),
                                 const Divider(color: Colors.white10),
                                 Row(

@@ -1082,26 +1082,30 @@ class _LegStiffnessOptimizerScreenState
             ),
             child: ValueListenableBuilder<int>(
               valueListenable: _metricsTick,
-              builder: (context, _, _) => Slider(
-                value: _cadence,
-                min: 150.0,
-                max: 210.0,
-                onChanged: (val) {
-                  _cadence = val;
-                  _computeBiomechanics();
-                  _metricsTick.value++;
-                },
-                onChangeEnd: (val) {
-                  _strideController.duration = Duration(
-                    milliseconds: (60000 / _cadence).round(),
-                  );
-                  if (!_isPaused &&
-                      !_strideController.isAnimating &&
-                      !AppMotion.reduced(context)) {
-                    _strideController.repeat();
-                  }
-                  setState(() {});
-                },
+              builder: (context, _, _) => Semantics(
+                label: 'Running cadence',
+                child: Slider(
+                  semanticFormatterCallback: (double v) => '${v.round()} SPM',
+                  value: _cadence,
+                  min: 150.0,
+                  max: 210.0,
+                  onChanged: (val) {
+                    _cadence = val;
+                    _computeBiomechanics();
+                    _metricsTick.value++;
+                  },
+                  onChangeEnd: (val) {
+                    _strideController.duration = Duration(
+                      milliseconds: (60000 / _cadence).round(),
+                    );
+                    if (!_isPaused &&
+                        !_strideController.isAnimating &&
+                        !AppMotion.reduced(context)) {
+                      _strideController.repeat();
+                    }
+                    setState(() {});
+                  },
+                ),
               ),
             ),
           ),
@@ -1132,16 +1136,20 @@ class _LegStiffnessOptimizerScreenState
             ),
             child: ValueListenableBuilder<int>(
               valueListenable: _metricsTick,
-              builder: (context, _, _) => Slider(
-                value: _gctMs,
-                min: 140.0,
-                max: 300.0,
-                onChanged: (val) {
-                  _gctMs = val;
-                  _computeBiomechanics();
-                  _metricsTick.value++;
-                },
-                onChangeEnd: (_) => setState(() {}),
+              builder: (context, _, _) => Semantics(
+                label: 'Ground contact time',
+                child: Slider(
+                  semanticFormatterCallback: (double v) => '${v.round()} ms',
+                  value: _gctMs,
+                  min: 140.0,
+                  max: 300.0,
+                  onChanged: (val) {
+                    _gctMs = val;
+                    _computeBiomechanics();
+                    _metricsTick.value++;
+                  },
+                  onChangeEnd: (_) => setState(() {}),
+                ),
               ),
             ),
           ),
@@ -1175,16 +1183,20 @@ class _LegStiffnessOptimizerScreenState
             ),
             child: ValueListenableBuilder<int>(
               valueListenable: _metricsTick,
-              builder: (context, _, _) => Slider(
-                value: _bodyMass,
-                min: 50.0,
-                max: 110.0,
-                onChanged: (val) {
-                  _bodyMass = val;
-                  _computeBiomechanics();
-                  _metricsTick.value++;
-                },
-                onChangeEnd: (_) => setState(() {}),
+              builder: (context, _, _) => Semantics(
+                label: 'Body mass',
+                child: Slider(
+                  semanticFormatterCallback: (double v) => v.toStringAsFixed(1),
+                  value: _bodyMass,
+                  min: 50.0,
+                  max: 110.0,
+                  onChanged: (val) {
+                    _bodyMass = val;
+                    _computeBiomechanics();
+                    _metricsTick.value++;
+                  },
+                  onChangeEnd: (_) => setState(() {}),
+                ),
               ),
             ),
           ),

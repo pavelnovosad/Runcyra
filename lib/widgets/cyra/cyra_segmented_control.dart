@@ -44,7 +44,7 @@ class CyraSegmentedControl<T> extends StatelessWidget {
 
     return Container(
       margin: margin,
-      height: height,
+      constraints: BoxConstraints(minHeight: height),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: const Color(0xFFE5E5EA),
@@ -94,7 +94,7 @@ class CyraSegmentedControl<T> extends StatelessWidget {
                 container: true,
                 explicitChildNodes: true,
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     for (int i = 0; i < items.length; i++)
                       Expanded(
@@ -102,6 +102,7 @@ class CyraSegmentedControl<T> extends StatelessWidget {
                           item: items[i],
                           isSelected: i == safeIndex,
                           compact: compact,
+                          minOptionHeight: (height - 6).clamp(32.0, 200.0),
                           accent: accent,
                           onSelect: () {
                             if (items[i].value != selectedValue) {
@@ -127,6 +128,7 @@ class _CyraSegmentOption<T> extends StatefulWidget {
     required this.item,
     required this.isSelected,
     required this.compact,
+    required this.minOptionHeight,
     required this.accent,
     required this.onSelect,
   });
@@ -134,6 +136,7 @@ class _CyraSegmentOption<T> extends StatefulWidget {
   final CyraSegmentItem<T> item;
   final bool isSelected;
   final bool compact;
+  final double minOptionHeight;
   final Color? accent;
   final VoidCallback onSelect;
 
@@ -179,36 +182,51 @@ class _CyraSegmentOptionState<T> extends State<_CyraSegmentOption<T>> {
                     ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
                     : null,
               ),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (widget.item.icon != null) ...<Widget>[
-                      Icon(
-                        widget.item.icon,
-                        size: widget.compact ? 13 : 15,
-                        color: widget.isSelected
-                            ? activeColor
-                            : AppTheme.shellMuted,
-                      ),
-                      const SizedBox(width: 5),
-                    ],
-                    Text(
-                      widget.item.label,
-                      style: TextStyle(
-                        fontSize: widget.compact ? 12 : 13,
-                        fontWeight: widget.isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        color: widget.isSelected
-                            ? activeColor
-                            : AppTheme.shellMuted,
-                        letterSpacing: 0.1,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: widget.minOptionHeight),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (widget.item.icon != null) ...<Widget>[
+                          Icon(
+                            widget.item.icon,
+                            size: widget.compact ? 13 : 15,
+                            color: widget.isSelected
+                                ? activeColor
+                                : AppTheme.shellMuted,
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.item.label,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: widget.compact ? 12 : 13,
+                              fontWeight: widget.isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: widget.isSelected
+                                  ? activeColor
+                                  : AppTheme.shellMuted,
+                              letterSpacing: 0.1,
+                            ),
+                            maxLines:
+                                MediaQuery.textScalerOf(context).scale(1) > 1.3
+                                ? 2
+                                : 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

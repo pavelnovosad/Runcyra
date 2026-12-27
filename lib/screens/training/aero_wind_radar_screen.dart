@@ -1402,16 +1402,23 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                       overlayColor: _neonGold.withValues(alpha: 0.2),
                       trackHeight: 3,
                     ),
-                    child: Slider(
-                      value: draftWind,
-                      min: 0.5,
-                      max: 15.0,
-                      divisions: 29,
-                      onChanged: (val) => _windSpeedDraft.value = val,
-                      onChangeEnd: (val) {
-                        HapticService.selection();
-                        setState(() => _windSpeedMps = val);
-                      },
+                    child: Semantics(
+                      label: 'Wind speed',
+                      child: Slider(
+                        semanticFormatterCallback: (double v) =>
+                            v == v.roundToDouble()
+                            ? '${v.round()}'
+                            : v.toStringAsFixed(1),
+                        value: draftWind,
+                        min: 0.5,
+                        max: 15.0,
+                        divisions: 29,
+                        onChanged: (val) => _windSpeedDraft.value = val,
+                        onChangeEnd: (val) {
+                          HapticService.selection();
+                          setState(() => _windSpeedMps = val);
+                        },
+                      ),
                     ),
                   ),
                 ],
@@ -1449,16 +1456,23 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                     overlayColor: _neonCyan.withValues(alpha: 0.2),
                     trackHeight: 3,
                   ),
-                  child: Slider(
-                    value: draftDir,
-                    min: 0.0,
-                    max: 360.0,
-                    divisions: 72,
-                    onChanged: (val) => _windDirectionDraft.value = val,
-                    onChangeEnd: (val) {
-                      HapticService.selection();
-                      setState(() => _windDirectionDeg = val);
-                    },
+                  child: Semantics(
+                    label: 'Wind direction',
+                    child: Slider(
+                      semanticFormatterCallback: (double v) =>
+                          v == v.roundToDouble()
+                          ? '${v.round()}'
+                          : v.toStringAsFixed(1),
+                      value: draftDir,
+                      min: 0.0,
+                      max: 360.0,
+                      divisions: 72,
+                      onChanged: (val) => _windDirectionDraft.value = val,
+                      onChangeEnd: (val) {
+                        HapticService.selection();
+                        setState(() => _windDirectionDeg = val);
+                      },
+                    ),
                   ),
                 ),
               ],
@@ -1606,16 +1620,21 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                       thumbColor: _neonSky,
                       trackHeight: 2,
                     ),
-                    child: Slider(
-                      value: draftWeight,
-                      min: 45.0,
-                      max: 105.0,
-                      divisions: 12,
-                      onChanged: (val) => _athleteWeightDraft.value = val,
-                      onChangeEnd: (val) {
-                        HapticService.selection();
-                        setState(() => _athleteWeightKg = val);
-                      },
+                    child: Semantics(
+                      label: 'Athlete weight',
+                      child: Slider(
+                        semanticFormatterCallback: (double v) =>
+                            v.toStringAsFixed(1),
+                        value: draftWeight,
+                        min: 45.0,
+                        max: 105.0,
+                        divisions: 12,
+                        onChanged: (val) => _athleteWeightDraft.value = val,
+                        onChangeEnd: (val) {
+                          HapticService.selection();
+                          setState(() => _athleteWeightKg = val);
+                        },
+                      ),
                     ),
                   ),
                 ],

@@ -4,6 +4,7 @@ import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/effects/effects.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 /// Interactive showcase and testing studio for all special 3D animations and spatial effects.
 class Special3DEffectsShowcaseScreen extends StatefulWidget {
@@ -530,13 +531,18 @@ class _Special3DEffectsShowcaseScreenState
                       enabledThumbRadius: 6.0,
                     ),
                   ),
-                  child: Slider(
-                    value: runnerCadence,
-                    min: 140.0,
-                    max: 210.0,
-                    divisions: 14,
-                    activeColor: const Color(0xFF00D1FA),
-                    onChanged: (v) => _runnerCadenceNotifier.value = v,
+                  child: Semantics(
+                    label: 'Runner cadence',
+                    child: Slider(
+                      semanticFormatterCallback: (double v) =>
+                          '${v.round()} SPM',
+                      value: runnerCadence,
+                      min: 140.0,
+                      max: 210.0,
+                      divisions: 14,
+                      activeColor: const Color(0xFF00D1FA),
+                      onChanged: (v) => _runnerCadenceNotifier.value = v,
+                    ),
                   ),
                 ),
               ],
@@ -602,14 +608,19 @@ class _Special3DEffectsShowcaseScreenState
                     ),
                   ],
                 ),
-                Slider(
-                  value: pronationAngle,
-                  min: -15.0,
-                  max: 15.0,
-                  divisions: 30,
-                  activeColor: const Color(0xFF0055CC),
-                  inactiveColor: const Color(0xFFE5E5EA),
-                  onChanged: (val) => _showcasePronationNotifier.value = val,
+                Semantics(
+                  label: 'Pronation angle',
+                  child: Slider(
+                    semanticFormatterCallback: (double v) =>
+                        '${v.toStringAsFixed(1)}°',
+                    value: pronationAngle,
+                    min: -15.0,
+                    max: 15.0,
+                    divisions: 30,
+                    activeColor: const Color(0xFF0055CC),
+                    inactiveColor: const Color(0xFFE5E5EA),
+                    onChanged: (val) => _showcasePronationNotifier.value = val,
+                  ),
                 ),
               ],
             ),
@@ -1288,13 +1299,21 @@ class _Special3DEffectsShowcaseScreenState
                   ),
                 ),
                 const SizedBox(height: 8.0),
-                Slider.adaptive(
-                  value: portalSpeed,
-                  min: 0.2,
-                  max: 3.5,
-                  divisions: 33,
-                  activeColor: const Color(0xFF00D1FA),
-                  onChanged: (v) => _portalSpeedNotifier.value = v,
+                Semantics(
+                  label: 'Portal speed',
+                  child: AccessibleAdaptiveSlider(
+                    label: 'Portal speed',
+                    semanticFormatterCallback: (double v) =>
+                        v == v.roundToDouble()
+                        ? '${v.round()}'
+                        : v.toStringAsFixed(1),
+                    value: portalSpeed,
+                    min: 0.2,
+                    max: 3.5,
+                    divisions: 33,
+                    activeColor: const Color(0xFF00D1FA),
+                    onChanged: (v) => _portalSpeedNotifier.value = v,
+                  ),
                 ),
               ],
             ),

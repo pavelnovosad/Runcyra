@@ -12,6 +12,7 @@ import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/apple_metric_score_card.dart';
 import '../../widgets/common/single_pointer_zoom_controls.dart';
+import '../../widgets/common/single_pointer_orbit_controls.dart';
 import '../main_shell.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/social/gym_workout_story_share_modal.dart';
@@ -3936,17 +3937,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         thumbColor: Colors.white,
                         overlayColor: liveFatigueColor.withValues(alpha: 0.2),
                       ),
-                      child: Slider(
-                        value: liveFatigue,
-                        min: 0.0,
-                        max: 100.0,
-                        divisions: 20,
-                        onChanged: (val) {
-                          _muscleFatigue[_selectedMuscleKey] = val;
-                          _cachedFatigueLoadLevels = null;
-                          _fatigueRevisionNotifier.value++;
-                          HapticFeedback.selectionClick();
-                        },
+                      child: Semantics(
+                        label: 'Muscle fatigue',
+                        child: Slider(
+                          semanticFormatterCallback: (double v) => v <= 1.0
+                              ? '${(v * 100).round()}%'
+                              : '${v.round()}%',
+                          value: liveFatigue,
+                          min: 0.0,
+                          max: 100.0,
+                          divisions: 20,
+                          onChanged: (val) {
+                            _muscleFatigue[_selectedMuscleKey] = val;
+                            _cachedFatigueLoadLevels = null;
+                            _fatigueRevisionNotifier.value++;
+                            HapticFeedback.selectionClick();
+                          },
+                        ),
                       ),
                     ),
                     Row(
@@ -5394,18 +5401,24 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         thumbColor: Colors.white,
                         overlayColor: statusColor.withValues(alpha: 0.2),
                       ),
-                      child: Slider(
-                        value: readinessPct,
-                        min: 0.0,
-                        max: 100.0,
-                        divisions: 20,
-                        onChanged: (val) {
-                          _muscleFatigue[_selectedMuscleKey] = (100.0 - val)
-                              .clamp(0.0, 100.0);
-                          _cachedFatigueLoadLevels = null;
-                          _fatigueRevisionNotifier.value++;
-                          HapticFeedback.selectionClick();
-                        },
+                      child: Semantics(
+                        label: 'Muscle readiness',
+                        child: Slider(
+                          semanticFormatterCallback: (double v) => v <= 1.0
+                              ? '${(v * 100).round()}%'
+                              : '${v.round()}%',
+                          value: readinessPct,
+                          min: 0.0,
+                          max: 100.0,
+                          divisions: 20,
+                          onChanged: (val) {
+                            _muscleFatigue[_selectedMuscleKey] = (100.0 - val)
+                                .clamp(0.0, 100.0);
+                            _cachedFatigueLoadLevels = null;
+                            _fatigueRevisionNotifier.value++;
+                            HapticFeedback.selectionClick();
+                          },
+                        ),
                       ),
                     ),
 
@@ -6187,6 +6200,42 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               child: Stack(
                 children: [
                   Positioned.fill(child: _buildModelViewer(height: 280)),
+
+                  if (!_supportsEmbeddedModels)
+                    Positioned(
+                      top: 52,
+                      right: 8,
+                      child: SinglePointerOrbitControls(
+                        visualSize: 28,
+                        minTargetSize: 44,
+                        onRotateLeft: () {
+                          _rotationAngle -= 0.28;
+                          if (_rotationAngle < 0) _rotationAngle += math.pi * 2;
+                          _cameraRevisionNotifier.value++;
+                        },
+                        onRotateRight: () {
+                          _rotationAngle += 0.28;
+                          if (_rotationAngle >= math.pi * 2) {
+                            _rotationAngle -= math.pi * 2;
+                          }
+                          _cameraRevisionNotifier.value++;
+                        },
+                        onZoomIn: () {
+                          _cameraScale = (_cameraScale + 0.2).clamp(0.5, 2.2);
+                          _cameraRevisionNotifier.value++;
+                        },
+                        onZoomOut: () {
+                          _cameraScale = (_cameraScale - 0.2).clamp(0.5, 2.2);
+                          _cameraRevisionNotifier.value++;
+                        },
+                        onReset: () {
+                          _rotationAngle = 0.0;
+                          _rotationAngleX = 0.0;
+                          _cameraScale = 1.0;
+                          _cameraRevisionNotifier.value++;
+                        },
+                      ),
+                    ),
 
                   // Floating Reset Camera Button
                   if (_supportsEmbeddedModels ||
@@ -7092,14 +7141,21 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           ),
                           child: ValueListenableBuilder<int>(
                             valueListenable: _anatomyParamsNotifier,
-                            builder: (context, _, _) => Slider(
-                              value: _contractionIntensity,
-                              min: 0.1,
-                              max: 1.0,
-                              onChanged: (val) {
-                                _contractionIntensity = val;
-                                _anatomyParamsNotifier.value++;
-                              },
+                            builder: (context, _, _) => Semantics(
+                              label: 'Contraction intensity',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    v <= 1.0
+                                    ? '${(v * 100).round()}%'
+                                    : '${v.round()}%',
+                                value: _contractionIntensity,
+                                min: 0.1,
+                                max: 1.0,
+                                onChanged: (val) {
+                                  _contractionIntensity = val;
+                                  _anatomyParamsNotifier.value++;
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -7147,14 +7203,21 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           ),
                           child: ValueListenableBuilder<int>(
                             valueListenable: _anatomyParamsNotifier,
-                            builder: (context, _, _) => Slider(
-                              value: _slicePlaneHeight,
-                              min: -0.95,
-                              max: 1.25,
-                              onChanged: (val) {
-                                _slicePlaneHeight = val;
-                                _anatomyParamsNotifier.value++;
-                              },
+                            builder: (context, _, _) => Semantics(
+                              label: 'Cross-section slice height',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    v == v.roundToDouble()
+                                    ? '${v.round()}'
+                                    : v.toStringAsFixed(1),
+                                value: _slicePlaneHeight,
+                                min: -0.95,
+                                max: 1.25,
+                                onChanged: (val) {
+                                  _slicePlaneHeight = val;
+                                  _anatomyParamsNotifier.value++;
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -7243,14 +7306,21 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         ),
                         child: ValueListenableBuilder<int>(
                           valueListenable: _cameraRevisionNotifier,
-                          builder: (context, _, _) => Slider(
-                            value: _cameraScale,
-                            min: 0.5,
-                            max: 2.2,
-                            onChanged: (val) {
-                              _cameraScale = val;
-                              _cameraRevisionNotifier.value++;
-                            },
+                          builder: (context, _, _) => Semantics(
+                            label: 'Camera zoom scale',
+                            child: Slider(
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
+                              value: _cameraScale,
+                              min: 0.5,
+                              max: 2.2,
+                              onChanged: (val) {
+                                _cameraScale = val;
+                                _cameraRevisionNotifier.value++;
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -7292,17 +7362,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         ),
                         child: ValueListenableBuilder<int>(
                           valueListenable: _anatomyParamsNotifier,
-                          builder: (context, _, _) => Slider(
-                            value: _explodeFactor,
-                            min: 0.0,
-                            max: 1.0,
-                            onChanged: (val) {
-                              _explodeFactor = val;
-                              _anatomyParamsNotifier.value++;
-                            },
-                            onChangeEnd: (_) {
-                              if (mounted) setState(() {});
-                            },
+                          builder: (context, _, _) => Semantics(
+                            label: 'Exploded anatomy view',
+                            child: Slider(
+                              semanticFormatterCallback: (double v) => v <= 1.0
+                                  ? '${(v * 100).round()}%'
+                                  : '${v.round()}%',
+                              value: _explodeFactor,
+                              min: 0.0,
+                              max: 1.0,
+                              onChanged: (val) {
+                                _explodeFactor = val;
+                                _anatomyParamsNotifier.value++;
+                              },
+                              onChangeEnd: (_) {
+                                if (mounted) setState(() {});
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -7379,14 +7455,20 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         ),
                         child: ValueListenableBuilder<int>(
                           valueListenable: _anatomyParamsNotifier,
-                          builder: (context, _, _) => Slider(
-                            value: _peelFactor,
-                            min: 0.0,
-                            max: 1.0,
-                            onChanged: (val) {
-                              _peelFactor = val;
-                              _anatomyParamsNotifier.value++;
-                            },
+                          builder: (context, _, _) => Semantics(
+                            label: 'Layer peel factor',
+                            child: Slider(
+                              semanticFormatterCallback: (double v) => v <= 1.0
+                                  ? '${(v * 100).round()}%'
+                                  : '${v.round()}%',
+                              value: _peelFactor,
+                              min: 0.0,
+                              max: 1.0,
+                              onChanged: (val) {
+                                _peelFactor = val;
+                                _anatomyParamsNotifier.value++;
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -7514,17 +7596,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         ),
                         child: ValueListenableBuilder<int>(
                           valueListenable: _anatomyParamsNotifier,
-                          builder: (context, _, _) => Slider(
-                            value: _explodeFactor,
-                            min: 0.0,
-                            max: 1.0,
-                            onChanged: (val) {
-                              _explodeFactor = val;
-                              _anatomyParamsNotifier.value++;
-                            },
-                            onChangeEnd: (_) {
-                              if (mounted) setState(() {});
-                            },
+                          builder: (context, _, _) => Semantics(
+                            label: 'Exploded anatomy factor',
+                            child: Slider(
+                              semanticFormatterCallback: (double v) => v <= 1.0
+                                  ? '${(v * 100).round()}%'
+                                  : '${v.round()}%',
+                              value: _explodeFactor,
+                              min: 0.0,
+                              max: 1.0,
+                              onChanged: (val) {
+                                _explodeFactor = val;
+                                _anatomyParamsNotifier.value++;
+                              },
+                              onChangeEnd: (_) {
+                                if (mounted) setState(() {});
+                              },
+                            ),
                           ),
                         ),
                       ),

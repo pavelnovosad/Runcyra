@@ -1075,17 +1075,22 @@ class _TrainingSessionDetailScreenState
                                   ),
                                 ],
                               ),
-                              Slider(
-                                value: splitsOverlayFontScale,
-                                min: 0.8,
-                                max: 1.15,
-                                divisions: 7,
-                                label:
-                                    '${(splitsOverlayFontScale * 100).round()}%',
-                                onChanged: (value) {
-                                  splitsOverlayFontScale = value;
-                                  setSheetState(() {});
-                                },
+                              Semantics(
+                                label: 'Overlay font size',
+                                child: Slider(
+                                  semanticFormatterCallback: (double v) =>
+                                      '${v.round()} px',
+                                  value: splitsOverlayFontScale,
+                                  min: 0.8,
+                                  max: 1.15,
+                                  divisions: 7,
+                                  label:
+                                      '${(splitsOverlayFontScale * 100).round()}%',
+                                  onChanged: (value) {
+                                    splitsOverlayFontScale = value;
+                                    setSheetState(() {});
+                                  },
+                                ),
                               ),
                               const SizedBox(height: 4),
                               const Text(

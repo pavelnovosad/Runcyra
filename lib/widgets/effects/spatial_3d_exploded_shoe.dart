@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Spike pin style for the 3D outsole plate.
 enum SpikePinType {
@@ -339,14 +340,21 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
                                 enabledThumbRadius: 6.0,
                               ),
                             ),
-                            child: Slider(
-                              value: _explosion,
-                              min: 0.0,
-                              max: 1.0,
-                              onChanged: (val) {
-                                setState(() => _explosion = val);
-                                widget.onExplosionChanged?.call(val);
-                              },
+                            child: Semantics(
+                              label: '3D shoe exploded view',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    v <= 1.0
+                                    ? '${(v * 100).round()}%'
+                                    : '${v.round()}%',
+                                value: _explosion,
+                                min: 0.0,
+                                max: 1.0,
+                                onChanged: (val) {
+                                  setState(() => _explosion = val);
+                                  widget.onExplosionChanged?.call(val);
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -364,6 +372,35 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
                 ],
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 48,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = -0.65;
+                      _pitch = 0.35;
+                      _zoom = 1.0;
+                    });
+                  },
+                ),
+              ),
           ],
         ),
       ),

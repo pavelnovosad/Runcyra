@@ -1043,13 +1043,20 @@ class _ChallengeControlCenterScreenState
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Slider(
-                    value: target,
-                    min: 2,
-                    max: focusArea == 'habit_completion' ? 100 : 14,
-                    divisions: focusArea == 'habit_completion' ? 98 : 12,
-                    label: '${target.round()}',
-                    onChanged: (value) => setSheetState(() => target = value),
+                  Semantics(
+                    label: 'Challenge target',
+                    child: Slider(
+                      semanticFormatterCallback: (double v) =>
+                          v == v.roundToDouble()
+                          ? '${v.round()}'
+                          : v.toStringAsFixed(1),
+                      value: target,
+                      min: 2,
+                      max: focusArea == 'habit_completion' ? 100 : 14,
+                      divisions: focusArea == 'habit_completion' ? 98 : 12,
+                      label: '${target.round()}',
+                      onChanged: (value) => setSheetState(() => target = value),
+                    ),
                   ),
                   Text(
                     'Participants: {count}'.trWith({
@@ -1060,14 +1067,21 @@ class _ChallengeControlCenterScreenState
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Slider(
-                    value: participants,
-                    min: 2,
-                    max: 12,
-                    divisions: 10,
-                    label: '${participants.round()}',
-                    onChanged: (value) =>
-                        setSheetState(() => participants = value),
+                  Semantics(
+                    label: 'Challenge participants',
+                    child: Slider(
+                      semanticFormatterCallback: (double v) =>
+                          v == v.roundToDouble()
+                          ? '${v.round()}'
+                          : v.toStringAsFixed(1),
+                      value: participants,
+                      min: 2,
+                      max: 12,
+                      divisions: 10,
+                      label: '${participants.round()}',
+                      onChanged: (value) =>
+                          setSheetState(() => participants = value),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(

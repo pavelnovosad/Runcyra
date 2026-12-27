@@ -263,18 +263,18 @@ void main() {
 
       // View mode switcher exists
       expect(find.text('Log'), findsOneWidget);
-      expect(find.text('Měsíc'), findsOneWidget);
-      expect(find.text('Kalendář'), findsWidgets);
+      expect(find.text('Month'), findsOneWidget);
+      expect(find.text('Calendar'), findsWidgets);
 
       // Metric switcher exists
       expect(find.text('km'), findsWidgets);
-      expect(find.text('čas'), findsOneWidget);
+      expect(find.text('time'), findsOneWidget);
       expect(find.text('m'), findsWidgets);
 
       // Sport filters exist
-      expect(find.text('Všechny sporty'), findsOneWidget);
-      expect(find.text('Běh'), findsWidgets);
-      expect(find.text('Kolo'), findsWidgets);
+      expect(find.text('All sports'), findsOneWidget);
+      expect(find.text('Running'), findsWidgets);
+      expect(find.text('Cycling'), findsWidgets);
     });
   });
 }

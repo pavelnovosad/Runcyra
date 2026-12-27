@@ -1469,15 +1469,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 size: 28,
               ),
               const SizedBox(height: 10),
-              Text(
-                'No section matches "{query}"'.trWith({
-                  'query': _searchQuery,
-                }, context),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppTheme.shellMuted,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'No section matches "{query}"'.trWith({
+                    'query': _searchQuery,
+                  }, context),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -2295,6 +2298,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 label: 'Voice Coach Volume'.tr(context),
                 value: '${(_voiceCoachVolume * 100).round()}%',
                 child: Slider(
+                  semanticFormatterCallback: (double v) =>
+                      v == v.roundToDouble()
+                      ? '${v.round()}'
+                      : v.toStringAsFixed(1),
                   value: _voiceCoachVolume,
                   min: 0.0,
                   max: 1.0,

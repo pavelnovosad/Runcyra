@@ -6,6 +6,7 @@ import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class HydrationOptimizerScreen extends StatefulWidget {
   const HydrationOptimizerScreen({super.key});
@@ -405,16 +406,24 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonGold,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 5.0,
-                            max: 42.0,
-                            value: _ambientTemperature,
-                            onChanged: (val) {
-                              _ambientTemperature = val;
-                              _recalculateMetrics(notifyRoot: false);
-                            },
+                          Semantics(
+                            label: 'Ambient temperature',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Ambient temperature',
+                              semanticFormatterCallback: (double v) =>
+                                  '${v.toStringAsFixed(1)}°',
+                              activeColor: _neonGold,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 5.0,
+                              max: 42.0,
+                              value: _ambientTemperature,
+                              onChanged: (val) {
+                                _ambientTemperature = val;
+                                _recalculateMetrics(notifyRoot: false);
+                              },
+                            ),
                           ),
                           const SizedBox(height: 12),
 
@@ -440,16 +449,25 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonCyan,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 1.0,
-                            max: 10.0,
-                            value: _workoutIntensity,
-                            onChanged: (val) {
-                              _workoutIntensity = val;
-                              _recalculateMetrics(notifyRoot: false);
-                            },
+                          Semantics(
+                            label: 'Workout intensity',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Workout intensity',
+                              semanticFormatterCallback: (double v) => v <= 1.0
+                                  ? '${(v * 100).round()}%'
+                                  : '${v.round()}%',
+                              activeColor: _neonCyan,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 1.0,
+                              max: 10.0,
+                              value: _workoutIntensity,
+                              onChanged: (val) {
+                                _workoutIntensity = val;
+                                _recalculateMetrics(notifyRoot: false);
+                              },
+                            ),
                           ),
                           const Divider(color: Colors.white10, height: 20),
 

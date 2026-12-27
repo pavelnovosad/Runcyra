@@ -5,6 +5,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class CircadianOptimizerScreen extends StatefulWidget {
   const CircadianOptimizerScreen({super.key});
@@ -262,19 +263,27 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            value: _timezoneShift,
-                            min: -12.0,
-                            max: 12.0,
-                            divisions: 24,
-                            activeColor: _timezoneShift > 0
-                                ? _neonAmber
-                                : _neonPurple,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            onChanged: (val) {
-                              _timezoneShift = val;
-                              _recalculateCircadianMetrics();
-                            },
+                          Semantics(
+                            label: 'Timezone shift',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Timezone shift',
+                              semanticFormatterCallback: (double v) =>
+                                  '${v.round()} h',
+                              value: _timezoneShift,
+                              min: -12.0,
+                              max: 12.0,
+                              divisions: 24,
+                              activeColor: _timezoneShift > 0
+                                  ? _neonAmber
+                                  : _neonPurple,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              onChanged: (val) {
+                                _timezoneShift = val;
+                                _recalculateCircadianMetrics();
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -553,17 +562,25 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonCyan,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 4.0,
-                            max: 10.0,
-                            divisions: 12,
-                            value: _sleepDuration,
-                            onChanged: (val) {
-                              _sleepDuration = val;
-                              _recalculateCircadianMetrics();
-                            },
+                          Semantics(
+                            label: 'Sleep duration',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Sleep duration',
+                              semanticFormatterCallback: (double v) =>
+                                  '${v.round()} h',
+                              activeColor: _neonCyan,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 4.0,
+                              max: 10.0,
+                              divisions: 12,
+                              value: _sleepDuration,
+                              onChanged: (val) {
+                                _sleepDuration = val;
+                                _recalculateCircadianMetrics();
+                              },
+                            ),
                           ),
                         ],
                       ),

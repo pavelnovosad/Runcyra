@@ -13,6 +13,7 @@ import '../../services/training/zone_auto_calibration_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class ZoneCalibrationScreen extends StatefulWidget {
   final UserProfile? profile;
@@ -1152,13 +1153,19 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
             ),
           ],
         ),
-        Slider.adaptive(
-          activeColor: color,
-          inactiveColor: Colors.white.withValues(alpha: 0.05),
-          min: min,
-          max: max,
-          value: value.clamp(min, max),
-          onChanged: onChanged,
+        Semantics(
+          label: 'Zone threshold value',
+          child: AccessibleAdaptiveSlider(
+            label: 'Zone threshold value',
+            semanticFormatterCallback: (double v) =>
+                v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1),
+            activeColor: color,
+            inactiveColor: Colors.white.withValues(alpha: 0.05),
+            min: min,
+            max: max,
+            value: value.clamp(min, max),
+            onChanged: onChanged,
+          ),
         ),
       ],
     );

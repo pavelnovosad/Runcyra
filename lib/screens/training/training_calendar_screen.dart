@@ -325,8 +325,12 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   Future<void> _syncFromStrava() async {
     if (!_stravaAuthService.isConnected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Strava není připojena. Propoj svůj účet v nastavení.'),
+        SnackBar(
+          content: Text(
+            'Strava is not connected. Connect your account in settings.'.tr(
+              context,
+            ),
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -343,7 +347,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Strava synchronizována: ${result.importedCount} nových tréninků.',
+              'Strava synced: {count} new workouts.'.trWith({
+                'count': result.importedCount,
+              }, context),
             ),
             backgroundColor: Colors.green,
           ),
@@ -470,7 +476,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
         child: Row(
           children: [
             _buildSummaryItem(
-              label: 'Vzdálenost',
+              label: 'Distance'.tr(context),
               value: RunCyraFormatters.formatDistanceKm(
                 _monthDistance,
                 decimals: 1,
@@ -479,19 +485,22 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
             ),
             _buildSummaryDivider(),
             _buildSummaryItem(
-              label: 'Čas',
+              label: 'Time'.tr(context),
               value: _formatDuration(_monthDuration),
             ),
             _buildSummaryDivider(),
             _buildSummaryItem(
-              label: 'Převýšení',
+              label: 'Elevation'.tr(context),
               value: '+${_monthElevation.round()} m',
             ),
             _buildSummaryDivider(),
-            _buildSummaryItem(label: 'Tréninky', value: '$totalSessions'),
+            _buildSummaryItem(
+              label: 'Workouts'.tr(context),
+              value: '$totalSessions',
+            ),
             _buildSummaryDivider(),
             _buildSummaryItem(
-              label: 'Série',
+              label: 'Streak'.tr(context),
               value: _longestStreak > _currentStreak
                   ? '$_currentStreak d (${_longestStreak}d max)'
                   : '$_currentStreak d',
@@ -583,7 +592,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
               ),
               const SizedBox(width: 16),
               _buildModeTab(
-                label: 'Měsíc',
+                label: 'Month'.tr(context),
                 isActive: _viewMode == 'month',
                 onTap: () {
                   HapticService.selection();
@@ -602,7 +611,10 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                   style: TextStyle(color: Color(0xFFAEAEB2), fontSize: 13),
                 ),
               ),
-              _buildMetricLink('čas', StravaCalendarMetric.duration),
+              _buildMetricLink(
+                'time'.tr(context),
+                StravaCalendarMetric.duration,
+              ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6),
                 child: Text(
@@ -621,38 +633,38 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
             physics: const BouncingScrollPhysics(),
             child: Row(
               children: [
-                _buildSportChip(label: 'Všechny sporty', filter: null),
+                _buildSportChip(label: 'All sports'.tr(context), filter: null),
                 const SizedBox(width: 6),
                 _buildSportChip(
-                  label: 'Běh',
+                  label: 'Running'.tr(context),
                   filter: ActivityType.running,
                   color: StravaSportPalette.runOrange,
                   icon: Icons.directions_run_rounded,
                 ),
                 const SizedBox(width: 6),
                 _buildSportChip(
-                  label: 'Kolo',
+                  label: 'Cycling'.tr(context),
                   filter: ActivityType.cycling,
                   color: StravaSportPalette.rideCyan,
                   icon: Icons.directions_bike_rounded,
                 ),
                 const SizedBox(width: 6),
                 _buildSportChip(
-                  label: 'Posilování',
+                  label: 'Strength'.tr(context),
                   filter: ActivityType.strengthTraining,
                   color: StravaSportPalette.strengthAmber,
                   icon: Icons.fitness_center_rounded,
                 ),
                 const SizedBox(width: 6),
                 _buildSportChip(
-                  label: 'Chůze',
+                  label: 'Walking'.tr(context),
                   filter: ActivityType.walking,
                   color: StravaSportPalette.walkGreen,
                   icon: Icons.directions_walk_rounded,
                 ),
                 const SizedBox(width: 6),
                 _buildSportChip(
-                  label: 'Plavání',
+                  label: 'Swimming'.tr(context),
                   filter: ActivityType.swimming,
                   color: StravaSportPalette.swimTeal,
                   icon: Icons.pool_rounded,
@@ -852,13 +864,13 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           ],
           _NavChevronButton(
             icon: Icons.chevron_left_rounded,
-            tooltip: 'Předchozí měsíc',
+            tooltip: 'Previous month'.tr(context),
             onTap: _previousMonth,
           ),
           const SizedBox(width: 4),
           _NavChevronButton(
             icon: Icons.chevron_right_rounded,
-            tooltip: 'Následující měsíc',
+            tooltip: 'Next month'.tr(context),
             onTap: _nextMonth,
           ),
         ],
@@ -878,7 +890,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           physics: AppMotion.bouncingScroll,
           slivers: [
             CyraSliverNavigationBar(
-              largeTitle: 'Kalendář',
+              largeTitle: 'Calendar'.tr(context),
               eyebrow: cachedCalendarDateFormat(
                 'yMMMM',
                 Localizations.maybeLocaleOf(context)?.languageCode ?? 'en',

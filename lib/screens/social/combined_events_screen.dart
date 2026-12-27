@@ -605,6 +605,10 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                           label: 'Rivals'.tr(context),
                           value: '$rivalCount',
                           child: Slider(
+                            semanticFormatterCallback: (double v) =>
+                                v == v.roundToDouble()
+                                ? '${v.round()}'
+                                : v.toStringAsFixed(1),
                             value: rivalCount.toDouble(),
                             min: 1,
                             max: 12,

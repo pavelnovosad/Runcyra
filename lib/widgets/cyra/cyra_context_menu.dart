@@ -275,10 +275,14 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                                                   action.onTap();
                                                 },
                                                 child: Container(
-                                                  height: 48.0,
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                        minHeight: 48.0,
+                                                      ),
                                                   padding:
                                                       const EdgeInsets.symmetric(
                                                         horizontal: 16.0,
+                                                        vertical: 10.0,
                                                       ),
                                                   alignment: Alignment.center,
                                                   child: Row(
@@ -289,6 +293,13 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                                                       Expanded(
                                                         child: Text(
                                                           action.label,
+                                                          maxLines:
+                                                              MediaQuery.textScalerOf(
+                                                                    context,
+                                                                  ).scale(1) >
+                                                                  1.3
+                                                              ? 2
+                                                              : 1,
                                                           style: TextStyle(
                                                             fontSize: 16.0,
                                                             fontWeight:

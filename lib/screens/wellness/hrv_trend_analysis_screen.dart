@@ -7,6 +7,7 @@ import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
 import 'hrv_readiness_diagnostic_screen.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class HrvTrendAnalysisScreen extends StatefulWidget {
   const HrvTrendAnalysisScreen({super.key});
@@ -361,20 +362,27 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Slider.adaptive(
-                        activeColor: _recoveryLevel > 0.6
-                            ? _neonCyan
-                            : _neonPink,
-                        inactiveColor: Colors.white.withValues(alpha: 0.05),
-                        min: 0.1,
-                        max: 1.0,
-                        divisions: 90,
-                        value: _recoveryLevel,
-                        onChanged: (val) {
-                          _recoveryLevel = val;
-                          _computeHrvMetrics();
-                          _recoveryTick.value++;
-                        },
+                      Semantics(
+                        label: 'Simulated vagal recovery level',
+                        child: AccessibleAdaptiveSlider(
+                          label: 'Simulated vagal recovery level',
+                          semanticFormatterCallback: (double v) => v <= 1.0
+                              ? '${(v * 100).round()}%'
+                              : '${v.round()}%',
+                          activeColor: _recoveryLevel > 0.6
+                              ? _neonCyan
+                              : _neonPink,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 0.1,
+                          max: 1.0,
+                          divisions: 90,
+                          value: _recoveryLevel,
+                          onChanged: (val) {
+                            _recoveryLevel = val;
+                            _computeHrvMetrics();
+                            _recoveryTick.value++;
+                          },
+                        ),
                       ),
                     ],
                   ),

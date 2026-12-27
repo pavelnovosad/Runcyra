@@ -219,6 +219,9 @@ class _TrainingGraphState extends State<TrainingGraph> {
           maxScale: 5.0,
           boundaryMargin: const EdgeInsets.all(10),
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (details) =>
+                _handleTouch(details.localPosition, context),
             onPanStart: (details) =>
                 _handleTouch(details.localPosition, context),
             onPanUpdate: (details) =>

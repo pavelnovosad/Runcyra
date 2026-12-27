@@ -13,6 +13,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class VirtualGearAnalyzerScreen extends StatefulWidget {
   const VirtualGearAnalyzerScreen({super.key});
@@ -412,16 +413,24 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                             ),
                           ],
                         ),
-                        Slider.adaptive(
-                          activeColor: _neonPink,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 0.0,
-                          max: 50.0,
-                          value: _headwindSpeed,
-                          onChanged: (val) {
-                            _headwindSpeed = val;
-                            _recalculateAeroEconomy(notifyRoot: false);
-                          },
+                        Semantics(
+                          label: 'Headwind speed',
+                          child: AccessibleAdaptiveSlider(
+                            label: 'Headwind speed',
+                            semanticFormatterCallback: (double v) =>
+                                v == v.roundToDouble()
+                                ? '${v.round()}'
+                                : v.toStringAsFixed(1),
+                            activeColor: _neonPink,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 0.0,
+                            max: 50.0,
+                            value: _headwindSpeed,
+                            onChanged: (val) {
+                              _headwindSpeed = val;
+                              _recalculateAeroEconomy(notifyRoot: false);
+                            },
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Row(
@@ -445,16 +454,22 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                             ),
                           ],
                         ),
-                        Slider.adaptive(
-                          activeColor: _neonGold,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 150.0,
-                          max: 350.0,
-                          value: _shoeWeightGrams,
-                          onChanged: (val) {
-                            _shoeWeightGrams = val;
-                            _recalculateAeroEconomy(notifyRoot: false);
-                          },
+                        Semantics(
+                          label: 'Shoe weight',
+                          child: AccessibleAdaptiveSlider(
+                            label: 'Shoe weight',
+                            semanticFormatterCallback: (double v) =>
+                                v.toStringAsFixed(1),
+                            activeColor: _neonGold,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 150.0,
+                            max: 350.0,
+                            value: _shoeWeightGrams,
+                            onChanged: (val) {
+                              _shoeWeightGrams = val;
+                              _recalculateAeroEconomy(notifyRoot: false);
+                            },
+                          ),
                         ),
                       ],
                     ),
@@ -1627,16 +1642,22 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                       ),
                     ],
                   ),
-                  Slider.adaptive(
-                    activeColor: _neonGold,
-                    inactiveColor: Colors.white.withValues(alpha: 0.05),
-                    min: 10.0,
-                    max: 100.0,
-                    value: _simulatedWeeklyMileage,
-                    onChanged: (val) {
-                      _simulatedWeeklyMileage = val;
-                      _controlsTick.value++;
-                    },
+                  Semantics(
+                    label: 'Simulated weekly mileage',
+                    child: AccessibleAdaptiveSlider(
+                      label: 'Simulated weekly mileage',
+                      semanticFormatterCallback: (double v) =>
+                          '${v.toStringAsFixed(1)} km',
+                      activeColor: _neonGold,
+                      inactiveColor: Colors.white.withValues(alpha: 0.05),
+                      min: 10.0,
+                      max: 100.0,
+                      value: _simulatedWeeklyMileage,
+                      onChanged: (val) {
+                        _simulatedWeeklyMileage = val;
+                        _controlsTick.value++;
+                      },
+                    ),
                   ),
                   const SizedBox(height: 8),
                   _buildSimulationResultCard(runningShoes),

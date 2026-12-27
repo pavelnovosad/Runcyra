@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Sprint or middle-distance event for stadium lane tactics.
 enum TrackEventPreset {
@@ -356,6 +357,35 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
                 ],
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 48,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = -0.35;
+                      _pitch = 0.55;
+                      _zoom = 1.0;
+                    });
+                  },
+                ),
+              ),
           ],
         ),
       ),

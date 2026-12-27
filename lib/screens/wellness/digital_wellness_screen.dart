@@ -11,6 +11,7 @@ import '../../models/user_profile.dart';
 import '../../services/effects/celebration_service.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class DigitalWellnessScreen extends StatefulWidget {
   const DigitalWellnessScreen({super.key});
@@ -862,21 +863,27 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     ),
                     ValueListenableBuilder<double>(
                       valueListenable: _screenTimeDraft,
-                      builder: (context, hours, _) => Slider.adaptive(
-                        value: hours,
-                        min: 1.0,
-                        max: 12.0,
-                        divisions: 22,
-                        activeColor: ratioColor,
-                        inactiveColor: Colors.white10,
-                        onChanged: (val) {
-                          _screenTimeDraft.value = val;
-                        },
-                        onChangeEnd: (val) {
-                          setState(() {
-                            _screenTimeHours = val;
-                          });
-                        },
+                      builder: (context, hours, _) => Semantics(
+                        label: 'Daily screen time hours',
+                        child: AccessibleAdaptiveSlider(
+                          label: 'Daily screen time hours',
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} h',
+                          value: hours,
+                          min: 1.0,
+                          max: 12.0,
+                          divisions: 22,
+                          activeColor: ratioColor,
+                          inactiveColor: Colors.white10,
+                          onChanged: (val) {
+                            _screenTimeDraft.value = val;
+                          },
+                          onChangeEnd: (val) {
+                            setState(() {
+                              _screenTimeHours = val;
+                            });
+                          },
+                        ),
                       ),
                     ),
 

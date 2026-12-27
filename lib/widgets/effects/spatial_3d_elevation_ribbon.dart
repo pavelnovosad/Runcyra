@@ -4,6 +4,7 @@ import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Single elevation waypoint along the 3D route.
 class ElevationPoint {
@@ -260,16 +261,22 @@ class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
                         0xFF00D1FA,
                       ).withValues(alpha: 0.2),
                     ),
-                    child: Slider(
-                      value: _currentProgress,
-                      onChanged: (val) {
-                        setState(() {
-                          _scrubProgress = val;
-                        });
-                      },
-                      onChangeEnd: (_) {
-                        // Keep manual position or resume
-                      },
+                    child: Semantics(
+                      label: 'Elevation route progress',
+                      child: Slider(
+                        semanticFormatterCallback: (double v) => v <= 1.0
+                            ? '${(v * 100).round()}%'
+                            : '${v.round()}%',
+                        value: _currentProgress,
+                        onChanged: (val) {
+                          setState(() {
+                            _scrubProgress = val;
+                          });
+                        },
+                        onChangeEnd: (_) {
+                          // Keep manual position or resume
+                        },
+                      ),
                     ),
                   ),
 
@@ -296,6 +303,35 @@ class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
                 ],
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 48,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.65, 2.0));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.65, 2.0));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = -0.38;
+                      _pitch = 0.45;
+                      _zoom = 1.0;
+                    });
+                  },
+                ),
+              ),
           ],
         ),
       ),

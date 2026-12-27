@@ -618,7 +618,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         ),
         CyraActionSheetItem<String>(
           value: 'anatomy',
-          label: 'Svaly & Posilování',
+          label: 'Muscles & Strength'.tr(context),
           icon: Icons.fitness_center_rounded,
         ),
         CyraActionSheetItem<String>(
@@ -762,11 +762,11 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                                     ),
                                   ),
                                   if (!isToday)
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 2),
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 2),
                                       child: Text(
-                                        'Zpět na dnešek',
-                                        style: TextStyle(
+                                        'Back to today'.tr(context),
+                                        style: const TextStyle(
                                           color: AppTheme.blueAccent,
                                           fontSize: 11,
                                           fontWeight: FontWeight.w500,
@@ -894,7 +894,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             const SizedBox(width: 6),
             Semantics(
               button: true,
-              label: _isSearchExpanded ? 'Zavřít hledání' : 'Hledat v deníku',
+              label: (_isSearchExpanded ? 'Close search' : 'Search log').tr(
+                context,
+              ),
               excludeSemantics: true,
               onTap: () {
                 HapticService.selection();
@@ -950,7 +952,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         if (_isSearchExpanded) ...[
           const SizedBox(height: 8),
           Semantics(
-            label: 'Hledat běh nebo poznámku',
+            label: 'Search run or note'.tr(context),
             textField: true,
             child: TextField(
               controller: _searchController,
@@ -967,7 +969,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
               },
               style: const TextStyle(color: AppTheme.shellText, fontSize: 13.5),
               decoration: InputDecoration(
-                hintText: 'Hledat běh nebo poznámku...',
+                hintText: 'Search run or note...'.tr(context),
                 hintStyle: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 13,
@@ -1207,9 +1209,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Vzdálenost',
-                      style: TextStyle(
+                    Text(
+                      'Distance'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1242,9 +1244,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Čas',
-                      style: TextStyle(
+                    Text(
+                      'Time'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1268,9 +1270,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Průměr',
-                      style: TextStyle(
+                    Text(
+                      'Average'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1337,9 +1339,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     if (goalKm == null) {
       return Semantics(
         button: true,
-        label: isMonthly
-            ? 'Nastavit měsíční objemový cíl'
-            : 'Nastavit týdenní objemový cíl',
+        label:
+            (isMonthly ? 'Set monthly volume goal' : 'Set weekly volume goal')
+                .tr(context),
         child: Material(
           color: AppTheme.shellBackground,
           borderRadius: BorderRadius.circular(14),
@@ -1358,9 +1360,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      isMonthly
-                          ? 'Nastavit měsíční objemový cíl'
-                          : 'Nastavit týdenní objemový cíl',
+                      (isMonthly
+                              ? 'Set monthly volume goal'
+                              : 'Set weekly volume goal')
+                          .tr(context),
                       style: const TextStyle(
                         color: AppTheme.shellText,
                         fontSize: 13,
@@ -1398,24 +1401,33 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         final String paceText;
         final Color paceColor;
         if (progress.remainingKm <= 0) {
-          paceText = 'Cíl splněn!';
+          paceText = 'Goal reached!'.tr(context);
           paceColor = const Color(0xFF15803D);
         } else if (isCurrent) {
           if (progress.deltaVsExpectedKm >= 1.0) {
-            paceText =
-                'Napřed +${units.formatDistance(progress.deltaVsExpectedKm, decimals: 1)}';
+            paceText = 'Ahead +{dist}'.trWith({
+              'dist': units.formatDistance(
+                progress.deltaVsExpectedKm,
+                decimals: 1,
+              ),
+            }, context);
             paceColor = const Color(0xFF15803D);
           } else if (progress.deltaVsExpectedKm <= -1.0) {
-            paceText =
-                'Ztráta ${units.formatDistance(progress.deltaVsExpectedKm.abs(), decimals: 1)}';
+            paceText = 'Behind {dist}'.trWith({
+              'dist': units.formatDistance(
+                progress.deltaVsExpectedKm.abs(),
+                decimals: 1,
+              ),
+            }, context);
             paceColor = const Color(0xFFB45309);
           } else {
-            paceText = 'V tempu cíle';
+            paceText = 'On goal pace'.tr(context);
             paceColor = const Color(0xFF0056CC);
           }
         } else {
-          paceText =
-              'Zbývá ${units.formatDistance(progress.remainingKm, decimals: 1)}';
+          paceText = '{dist} remaining'.trWith({
+            'dist': units.formatDistance(progress.remainingKm, decimals: 1),
+          }, context);
           paceColor = AppTheme.shellMuted;
         }
 
@@ -1427,8 +1439,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
         return Semantics(
           button: true,
-          label:
-              '${isMonthly ? 'Měsíční cíl' : 'Týdenní cíl'} ${units.formatDistance(activeGoalKm, decimals: 0)}, klepnutím upravíte',
+          label: '{goal} {dist}, tap to edit'.trWith({
+            'goal': (isMonthly ? 'Monthly goal' : 'Weekly goal').tr(context),
+            'dist': units.formatDistance(activeGoalKm, decimals: 0),
+          }, context),
           child: Material(
             color: AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(14),
@@ -1449,7 +1463,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            isMonthly ? 'Měsíční cíl' : 'Týdenní cíl',
+                            (isMonthly ? 'Monthly goal' : 'Weekly goal').tr(
+                              context,
+                            ),
                             style: const TextStyle(
                               color: AppTheme.shellMuted,
                               fontSize: 12,
@@ -1505,7 +1521,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${progress.percentInt} % splněno',
+                            '{pct}% complete'.trWith({
+                              'pct': progress.percentInt,
+                            }, context),
                             style: const TextStyle(
                               color: AppTheme.shellMuted,
                               fontSize: 11.5,
@@ -1547,13 +1565,15 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         );
                         final isImp =
                             UnitPreferencesService.instance.isImperial;
-                        final sliderLabel = isMonthly
-                            ? (isImp
-                                  ? 'Upravit měsíční cíl v mi'
-                                  : 'Upravit měsíční cíl v km')
-                            : (isImp
-                                  ? 'Upravit týdenní cíl v mi'
-                                  : 'Upravit týdenní cíl v km');
+                        final sliderLabel =
+                            (isMonthly
+                                    ? (isImp
+                                          ? 'Adjust monthly goal in mi'
+                                          : 'Adjust monthly goal in km')
+                                    : (isImp
+                                          ? 'Adjust weekly goal in mi'
+                                          : 'Adjust weekly goal in km'))
+                                .tr(context);
                         return SliderTheme(
                           data: SliderTheme.of(context).copyWith(
                             trackHeight: 4,
@@ -1575,6 +1595,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                               decimals: 0,
                             ),
                             child: Slider(
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
                               value: clampedGoal,
                               min: minGoal,
                               max: maxGoal,
@@ -2060,19 +2084,20 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Zatím žádné aktivity',
-                    style: TextStyle(
+                  Text(
+                    'No activities yet'.tr(context),
+                    style: const TextStyle(
                       color: AppTheme.shellText,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Klepnutím na tlačítko + nahoře zaznamenejte první běh nebo synchronizujte účet Strava.',
+                  Text(
+                    'Tap the + button above to log your first run or sync your Strava account.'
+                        .tr(context),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: AppTheme.shellMuted,
                       fontSize: 13,
                       height: 1.4,
@@ -2102,10 +2127,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   color: Color(0xFF8E8E93),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Žádné aktivity neodpovídají filtru',
+                Text(
+                  'No activities match the filter'.tr(context),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: AppTheme.shellText,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -2132,7 +2157,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text('Zrušit filtr'),
+                  child: Text('Clear filter'.tr(context)),
                 ),
               ],
             ),
@@ -2551,7 +2576,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 children: [
                   Expanded(
                     child: _buildBentoCell(
-                      label: 'VZDÁLENOST & ČAS',
+                      label: 'DISTANCE & TIME'.tr(context),
                       mainValue: UnitPreferencesService.instance.formatDistance(
                         session.distance,
                         decimals:
@@ -2569,9 +2594,11 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildBentoCell(
-                      label: session.activityType.isCyclingLike
-                          ? 'RYCHLOST'
-                          : 'TEMPO',
+                      label:
+                          (session.activityType.isCyclingLike
+                                  ? 'SPEED'
+                                  : 'PACE')
+                              .tr(context),
                       mainValue: session.activityType.isCyclingLike
                           ? (session.avgSpeed != null && session.avgSpeed! > 0
                                 ? '${UnitPreferencesService.instance.speedInPreferredUnit(session.avgSpeed!).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}'
@@ -2583,8 +2610,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       subValue:
                           session.elevationGain != null &&
                               session.elevationGain! > 0
-                          ? '+${session.elevationGain!.round()} m nastoupáno'
-                          : 'Rovnoměrný terén',
+                          ? '+{m} m elevation gain'.trWith({
+                              'm': session.elevationGain!.round(),
+                            }, context)
+                          : 'Flat terrain'.tr(context),
                     ),
                   ),
                 ],
@@ -2594,7 +2623,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 children: [
                   Expanded(
                     child: _buildBentoCell(
-                      label: hasHr ? 'TEP & ZÁTĚŽ' : 'VNÍMANÉ ÚSILÍ',
+                      label: (hasHr ? 'HEART RATE & LOAD' : 'PERCEIVED EFFORT')
+                          .tr(context),
                       mainValue: hasHr
                           ? '${session.averageHeartRate!.round()} bpm'
                           : (session.perceivedExertion > 0
@@ -2605,8 +2635,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                               session.maxHeartRate! > 0
                           ? 'Max ${session.maxHeartRate!.round()} bpm'
                           : (session.perceivedExertion > 0
-                                ? 'Úsilí ${session.perceivedExertion}/10'
-                                : 'Bez HR snímače'),
+                                ? 'Effort {rpe}/10'.trWith({
+                                    'rpe': session.perceivedExertion,
+                                  }, context)
+                                : 'No HR sensor'.tr(context)),
                       mainColor: hasHr
                           ? null
                           : (session.perceivedExertion > 0
@@ -2617,17 +2649,18 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildBentoCell(
-                      label: 'VÝBAVA & TYP',
+                      label: 'GEAR & TYPE'.tr(context),
                       mainValue:
-                          shoeName ?? (session.isRace ? 'Závod' : 'Trénink'),
+                          shoeName ??
+                          (session.isRace ? 'Race' : 'Workout').tr(context),
                       mainGlyph: shoeName != null
                           ? IconlyGlyph.shoe
                           : (session.isRace ? IconlyGlyph.trophy : null),
                       subValue: session.isRace
-                          ? 'Ostrý závod'
+                          ? 'All-out race'.tr(context)
                           : (session.trainingTag != null
                                 ? '#${session.trainingTag}'
-                                : 'Běžný trénink'),
+                                : 'Regular workout'.tr(context)),
                     ),
                   ),
                 ],
@@ -2655,9 +2688,11 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                           ).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
-                          '🏁 Závod',
-                          style: TextStyle(
+                        child: Text(
+                          '🏁 {label}'.trWith({
+                            'label': 'Race'.tr(context),
+                          }, context),
+                          style: const TextStyle(
                             color: Color(0xFFFFD60A),
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -2766,17 +2801,17 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   String _getZoneName(int zone) {
     switch (zone) {
       case 1:
-        return 'Regenerace';
+        return 'Recovery'.tr(context);
       case 2:
-        return 'Aerobní';
+        return 'Aerobic'.tr(context);
       case 3:
-        return 'Tempo';
+        return 'Tempo'.tr(context);
       case 4:
-        return 'Práh';
+        return 'Threshold'.tr(context);
       case 5:
         return 'VO2max';
       default:
-        return 'Základ';
+        return 'Base'.tr(context);
     }
   }
 
@@ -2919,9 +2954,10 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
               header: true,
               headingLevel: 2,
               child: Text(
-                widget.isMonthly
-                    ? 'Měsíční objemový cíl'
-                    : 'Týdenní objemový cíl',
+                (widget.isMonthly
+                        ? 'Monthly volume goal'
+                        : 'Weekly volume goal')
+                    .tr(context),
                 style: TextStyle(
                   color: primaryText,
                   fontSize: 20,
@@ -2931,9 +2967,10 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              widget.isMonthly
-                  ? 'Sledujte průběžné plnění kilometráže vůči tempu měsíce.'
-                  : 'Cíl se zobrazí v přehledu týdne i na WidgetKit kartě.',
+              (widget.isMonthly
+                      ? 'Track ongoing mileage progress against the month pace.'
+                      : 'Goal appears in the weekly overview and WidgetKit card.')
+                  .tr(context),
               style: TextStyle(color: secondaryText, fontSize: 13.5),
             ),
             const SizedBox(height: 16),
@@ -2978,8 +3015,9 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                 fontWeight: FontWeight.w700,
               ),
               decoration: InputDecoration(
-                labelText:
-                    'Cílová vzdálenost (${UnitPreferencesService.instance.distanceUnit})',
+                labelText: 'Target distance ({unit})'.trWith({
+                  'unit': UnitPreferencesService.instance.distanceUnit,
+                }, context),
                 suffixText: UnitPreferencesService.instance.distanceUnit,
                 filled: true,
                 fillColor: chipBg,
@@ -3000,9 +3038,10 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                             final confirmed = await showDialog<bool>(
                               context: context,
                               builder: (dlgCtx) => AlertDialog(
-                                title: const Text('Smazat cíl?'),
-                                content: const Text(
-                                  'Opravdu chceš odstranit uložený objemový cíl?',
+                                title: Text('Delete goal?'.tr(context)),
+                                content: Text(
+                                  'Are you sure you want to remove the saved volume goal?'
+                                      .tr(context),
                                 ),
                                 actions: [
                                   TextButton(
@@ -3016,7 +3055,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                                     style: TextButton.styleFrom(
                                       foregroundColor: const Color(0xFFFF453A),
                                     ),
-                                    child: const Text('Smazat cíl'),
+                                    child: Text('Delete goal'.tr(context)),
                                   ),
                                 ],
                               ),
@@ -3025,9 +3064,9 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                               _submit(null);
                             }
                           },
-                    child: const Text(
-                      'Smazat cíl',
-                      style: TextStyle(color: Color(0xFFFF453A)),
+                    child: Text(
+                      'Delete goal'.tr(context),
+                      style: const TextStyle(color: Color(0xFFFF453A)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -3061,7 +3100,7 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
                             }
                           },
                     child: Text(
-                      _saving ? 'Ukládám...' : 'Uložit cíl',
+                      (_saving ? 'Saving...' : 'Save goal').tr(context),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,

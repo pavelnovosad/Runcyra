@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Major anatomical muscle groups tracked for athletic recovery.
 enum MuscleGroupKey { deltoids, core, glutes, quadriceps, hamstrings, calves }
@@ -478,6 +479,35 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
                     size: 18,
                   ),
                   onPressed: () => setState(() => _selectedMuscle = null),
+                ),
+              ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 96,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.8));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.8));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = 0.0;
+                      _pitch = 0.05;
+                      _zoom = 1.0;
+                    });
+                  },
                 ),
               ),
           ],

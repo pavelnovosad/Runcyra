@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Jump or field flight discipline.
 enum JumpDiscipline {
@@ -345,12 +346,17 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
                                 enabledThumbRadius: 5.0,
                               ),
                             ),
-                            child: Slider(
-                              value: _takeoffAngle,
-                              min: 20.0,
-                              max: 75.0,
-                              onChanged: (val) =>
-                                  setState(() => _takeoffAngle = val),
+                            child: Semantics(
+                              label: 'Jump takeoff angle',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    '${v.toStringAsFixed(1)}°',
+                                value: _takeoffAngle,
+                                min: 20.0,
+                                max: 75.0,
+                                onChanged: (val) =>
+                                    setState(() => _takeoffAngle = val),
+                              ),
                             ),
                           ),
                         ),
@@ -368,6 +374,35 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
                 ],
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 48,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = -0.45;
+                      _pitch = 0.35;
+                      _zoom = 1.0;
+                    });
+                  },
+                ),
+              ),
           ],
         ),
       ),

@@ -946,14 +946,19 @@ class _AppleRunnerOnboardingScreenState
                     thumbColor: Colors.white,
                     overlayColor: _appleBlue.withValues(alpha: 0.14),
                   ),
-                  child: Slider(
-                    value: weeklyKmTarget,
-                    min: 10.0,
-                    max: 100.0,
-                    divisions: 18,
-                    onChanged: (v) {
-                      _weeklyKmTargetNotifier.value = v;
-                    },
+                  child: Semantics(
+                    label: 'Weekly distance target',
+                    child: Slider(
+                      semanticFormatterCallback: (double v) =>
+                          '${v.toStringAsFixed(1)} km',
+                      value: weeklyKmTarget,
+                      min: 10.0,
+                      max: 100.0,
+                      divisions: 18,
+                      onChanged: (v) {
+                        _weeklyKmTargetNotifier.value = v;
+                      },
+                    ),
                   ),
                 ),
               ],

@@ -1008,7 +1008,7 @@ class _MapScreenState extends State<MapScreen> {
                     Row(
                       children: [
                         _buildStyleChip(
-                          label: 'Venkovní',
+                          label: 'Outdoor'.tr(context),
                           selected: _baseStyle == _MapBaseStyle.outdoor,
                           onTap: () => updateBoth(
                             () => _baseStyle = _MapBaseStyle.outdoor,
@@ -1016,7 +1016,7 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                         const SizedBox(width: 8),
                         _buildStyleChip(
-                          label: 'Satelitní',
+                          label: 'Satellite'.tr(context),
                           selected: _baseStyle == _MapBaseStyle.satellite,
                           onTap: () => updateBoth(
                             () => _baseStyle = _MapBaseStyle.satellite,
@@ -1024,7 +1024,7 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                         const SizedBox(width: 8),
                         _buildStyleChip(
-                          label: 'Terén',
+                          label: 'Terrain'.tr(context),
                           selected: _baseStyle == _MapBaseStyle.terrain,
                           onTap: () => updateBoth(
                             () => _baseStyle = _MapBaseStyle.terrain,
@@ -1046,7 +1046,7 @@ class _MapScreenState extends State<MapScreen> {
                     Row(
                       children: [
                         _buildStyleChip(
-                          label: 'Vše',
+                          label: 'All'.tr(context),
                           selected: _activityFilter == _MapActivityFilter.all,
                           onTap: () => updateBoth(
                             () => _activityFilter = _MapActivityFilter.all,
@@ -1054,7 +1054,7 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                         const SizedBox(width: 8),
                         _buildStyleChip(
-                          label: 'Běh',
+                          label: 'Running'.tr(context),
                           selected:
                               _activityFilter == _MapActivityFilter.running,
                           onTap: () {
@@ -1095,7 +1095,7 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                     const Divider(color: AppTheme.hairline, height: 1),
                     _buildLayerToggleRow(
-                      label: 'Turistické trasy',
+                      label: 'Hiking trails'.tr(context),
                       value: _showHikingOverlay,
                       onChanged: (v) =>
                           updateBoth(() => _showHikingOverlay = v),
@@ -1109,20 +1109,20 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                     const Divider(color: AppTheme.hairline, height: 1),
                     _buildLayerToggleRow(
-                      label: 'Obsazená území',
+                      label: 'Claimed territories'.tr(context),
                       value: _showTerritories,
                       onChanged: (v) => updateBoth(() => _showTerritories = v),
                     ),
                     const Divider(color: AppTheme.hairline, height: 1),
                     _buildLayerToggleRow(
-                      label: 'Území soupeřů',
+                      label: 'Rival territories'.tr(context),
                       value: _showRivalTerritories,
                       onChanged: (v) =>
                           updateBoth(() => _showRivalTerritories = v),
                     ),
                     const Divider(color: AppTheme.hairline, height: 1),
                     _buildLayerToggleRow(
-                      label: 'Tmavý režim mapy',
+                      label: 'Dark map mode'.tr(context),
                       value: _isDarkMap,
                       onChanged: (v) => updateBoth(() => _isDarkMap = v),
                     ),
@@ -1456,7 +1456,7 @@ class _MapScreenState extends State<MapScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Semantics(
-                              label: 'Hledat místo nebo oblast',
+                              label: 'Search place or area'.tr(context),
                               textField: true,
                               child: TextField(
                                 controller: _searchController,
@@ -1468,7 +1468,9 @@ class _MapScreenState extends State<MapScreen> {
                                   fontWeight: FontWeight.w500,
                                 ),
                                 decoration: InputDecoration(
-                                  hintText: 'Hledat místo nebo oblast...',
+                                  hintText: 'Search place or area...'.tr(
+                                    context,
+                                  ),
                                   hintStyle: TextStyle(
                                     color: _chromeMuted,
                                     fontSize: 14,
@@ -1541,8 +1543,19 @@ class _MapScreenState extends State<MapScreen> {
                                 Flexible(
                                   child: Text(
                                     snap.totalPlayerAreaM2 > 0
-                                        ? 'Území • ${formatTerritoryArea(snap.totalPlayerAreaM2)} • #${snap.playerRank}'
-                                        : 'Obsazování území • #${snap.playerRank}',
+                                        ? '{label} • {area} • #{rank}'.trWith({
+                                            'label': 'Territory'.tr(context),
+                                            'area': formatTerritoryArea(
+                                              snap.totalPlayerAreaM2,
+                                            ),
+                                            'rank': snap.playerRank,
+                                          }, context)
+                                        : '{label} • #{rank}'.trWith({
+                                            'label': 'Territory conquest'.tr(
+                                              context,
+                                            ),
+                                            'rank': snap.playerRank,
+                                          }, context),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -1653,7 +1666,7 @@ class _MapScreenState extends State<MapScreen> {
                   icon: _isDarkMap
                       ? Icons.light_mode_rounded
                       : Icons.dark_mode_rounded,
-                  tooltip: _isDarkMap ? 'Světlá mapa' : 'Tmavá mapa',
+                  tooltip: (_isDarkMap ? 'Light map' : 'Dark map').tr(context),
                   iconColor: _isDarkMap ? const Color(0xFFFCD34D) : _chromeText,
                   onTap: () {
                     HapticService.light();
@@ -1746,8 +1759,15 @@ class _MapScreenState extends State<MapScreen> {
                       children: [
                         Text(
                           _isLoadingRoutes
-                              ? 'Načítám trasy...'
-                              : '${filteredRoutes.length} tras • ${UnitPreferencesService.instance.formatDistance(stats.estimatedTotalDistanceKm, decimals: 1)}',
+                              ? 'Loading routes...'.tr(context)
+                              : '{count} routes • {dist}'.trWith({
+                                  'count': filteredRoutes.length,
+                                  'dist': UnitPreferencesService.instance
+                                      .formatDistance(
+                                        stats.estimatedTotalDistanceKm,
+                                        decimals: 1,
+                                      ),
+                                }, context),
                           style: TextStyle(
                             color: _chromeMuted,
                             fontSize: 12,
@@ -1758,9 +1778,9 @@ class _MapScreenState extends State<MapScreen> {
                         if (filteredRoutes.isNotEmpty)
                           CyraFocusableTap(
                             onTap: () => _fitAllRoutes(filteredRoutes),
-                            child: const Text(
-                              'Zobrazit vše',
-                              style: TextStyle(
+                            child: Text(
+                              'Show all'.tr(context),
+                              style: const TextStyle(
                                 color: AppTheme.blueAccent,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -1816,7 +1836,7 @@ class _MapScreenState extends State<MapScreen> {
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        'Plánovač tras',
+                                        'Route Planner'.tr(context),
                                         style: TextStyle(
                                           color: _chromeText,
                                           fontSize: 13.5,
@@ -1852,22 +1872,24 @@ class _MapScreenState extends State<MapScreen> {
                                 color: const Color(0xFFFF5E3A),
                                 borderRadius: BorderRadius.circular(13),
                               ),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 10),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         Icons.bolt_rounded,
                                         color: Colors.white,
                                         size: 18,
                                       ),
-                                      SizedBox(width: 5),
+                                      const SizedBox(width: 5),
                                       Text(
-                                        'Start běhu',
-                                        style: TextStyle(
+                                        'Start Run'.tr(context),
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w700,

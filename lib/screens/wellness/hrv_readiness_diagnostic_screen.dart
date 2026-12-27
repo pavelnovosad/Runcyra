@@ -79,9 +79,10 @@ class _HrvReadinessDiagnosticScreenState
     final bleState = BleHeartRateService.instance.state.value;
     if (!bleState.isConnected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Připoj HR hrudní pás (BLE) nebo synchronizuj Apple Health pro reálné měření HRV.',
+            'Connect a BLE heart rate strap or sync Apple Health for real HRV measurement.'
+                .tr(context),
           ),
         ),
       );
@@ -129,9 +130,10 @@ class _HrvReadinessDiagnosticScreenState
     if (_liveRrIntervals.length < 10) {
       setState(() => _isMeasuring = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Nedostatek reálných R-R intervalů ze senzoru. Zkontroluj HR pás a zkus měření znovu.',
+            'Not enough real R-R intervals from the sensor. Check your HR strap and try again.'
+                .tr(context),
           ),
         ),
       );
@@ -168,7 +170,11 @@ class _HrvReadinessDiagnosticScreenState
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Ranní HRV diagnostika dokončena! Připravenost: ${sample.readinessScore}% (${sample.tier.labelCzech})',
+                'Morning HRV diagnostic complete! Readiness: {score}% ({tier})'
+                    .trWith({
+                      'score': sample.readinessScore,
+                      'tier': sample.tier.labelCzech,
+                    }, context),
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -209,8 +215,11 @@ class _HrvReadinessDiagnosticScreenState
             Expanded(
               child: Text(
                 result != null
-                    ? 'Trénink "${result.workoutTitle}" byl upraven na nižší intenzitu podle tvé regenerace.'
-                    : 'V plánu není žádný nadcházející trénink k úpravě.',
+                    ? 'Workout "{title}" was adjusted to lower intensity based on your recovery.'
+                          .trWith({'title': result.workoutTitle}, context)
+                    : 'There is no upcoming workout in the plan to adjust.'.tr(
+                        context,
+                      ),
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -235,7 +244,7 @@ class _HrvReadinessDiagnosticScreenState
         leading: Center(
           child: Semantics(
             button: true,
-            label: 'Zpět',
+            label: 'Back'.tr(context),
             child: InkWell(
               onTap: () {
                 HapticService.selection();
@@ -268,9 +277,9 @@ class _HrvReadinessDiagnosticScreenState
             Semantics(
               header: true,
               headingLevel: 1,
-              child: const Text(
-                'Ranní HRV Diagnostika',
-                style: TextStyle(
+              child: Text(
+                'Morning HRV Diagnostic'.tr(context),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -279,7 +288,7 @@ class _HrvReadinessDiagnosticScreenState
               ),
             ),
             Text(
-              'Autonomní nervový systém & regenerace',
+              'Autonomic nervous system & recovery'.tr(context),
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.5),
                 fontSize: 11,
@@ -361,9 +370,9 @@ class _HrvReadinessDiagnosticScreenState
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Žádné ranní měření HRV',
-            style: TextStyle(
+          Text(
+            'No morning HRV reading'.tr(context),
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -372,7 +381,8 @@ class _HrvReadinessDiagnosticScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            'Změřte svou ranní variabilitu srdečního tepu pro přesnou analýzu autonomního nervového systému a doporučení k tréninku.',
+            'Measure your morning heart rate variability for accurate autonomic nervous system analysis and training guidance.'
+                .tr(context),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.6),
@@ -412,9 +422,9 @@ class _HrvReadinessDiagnosticScreenState
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'MĚŘENÍ RANNÍ VARIABILITY',
-                    style: TextStyle(
+                  Text(
+                    'MORNING VARIABILITY MEASUREMENT'.tr(context),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -487,9 +497,10 @@ class _HrvReadinessDiagnosticScreenState
           const SizedBox(height: 10),
 
           Text(
-            _pulseAnimationController.value > 0.5
-                ? 'NÁDECH (4 sekundy)...'
-                : 'VÝDECH (6 sekund)...',
+            (_pulseAnimationController.value > 0.5
+                    ? 'INHALE (4 seconds)...'
+                    : 'EXHALE (6 seconds)...')
+                .tr(context),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 14,
@@ -498,7 +509,8 @@ class _HrvReadinessDiagnosticScreenState
           ),
           const SizedBox(height: 6),
           Text(
-            'Dýchejte plynule podle rytmu kruhu pro přesnou aktivaci bloudivého nervu.',
+            'Breathe smoothly with the ring rhythm to activate the vagus nerve.'
+                .tr(context),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
               fontSize: 11.5,
@@ -537,20 +549,24 @@ class _HrvReadinessDiagnosticScreenState
     String statusBadge;
     if (score >= 80) {
       motivation =
-          'Tvé tělo je v plné superkompenzaci. Autonomní nervový systém je odpočatý a připravený na maximální tréninkovou zátěž.';
-      statusBadge = 'OPTIMÁLNÍ PŘIPRAVENOST';
+          'Your body is in full supercompensation. Your autonomic nervous system is rested and ready for peak training load.'
+              .tr(context);
+      statusBadge = 'OPTIMAL READINESS'.tr(context);
     } else if (score >= 60) {
       motivation =
-          'Stabilní autonomní rovnováha. Můžeš bez obav absolvovat plánovaný objem a intervaly.';
-      statusBadge = 'DOBRÁ ADAPTACE';
+          'Stable autonomic balance. You can safely complete your planned volume and intervals.'
+              .tr(context);
+      statusBadge = 'GOOD ADAPTATION'.tr(context);
     } else if (score >= 40) {
       motivation =
-          'Zvýšená kumulovaná únava. Doporučujeme snížit intenzitu a zaměřit se na spánek, strečink a výživu.';
-      statusBadge = 'ZVÝŠENÁ ÚNAVA';
+          'Elevated cumulative fatigue. We recommend lowering intensity and focusing on sleep, mobility, and nutrition.'
+              .tr(context);
+      statusBadge = 'ELEVATED FATIGUE'.tr(context);
     } else {
       motivation =
-          'Akutní vyčerpání organismu. Dnes zvol aktivní regeneraci, doplň elektrolyty a dopřej si hluboký odpočinek.';
-      statusBadge = 'POTŘEBNÁ REGENERACE';
+          'Acute exhaustion. Choose active recovery today, replenish electrolytes, and prioritize deep rest.'
+              .tr(context);
+      statusBadge = 'RECOVERY NEEDED'.tr(context);
     }
 
     return Container(
@@ -568,9 +584,9 @@ class _HrvReadinessDiagnosticScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'DENNÍ INDEX PŘIPRAVENOSTI',
-                style: TextStyle(
+              Text(
+                'DAILY READINESS INDEX'.tr(context),
+                style: const TextStyle(
                   color: Colors.white70,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -655,7 +671,7 @@ class _HrvReadinessDiagnosticScreenState
                       ],
                     ),
                     Text(
-                      'PŘIPRAVENOST',
+                      'READINESS'.tr(context),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.4),
                         fontSize: 9.5,
@@ -732,7 +748,7 @@ class _HrvReadinessDiagnosticScreenState
               ),
               const SizedBox(width: 8),
               _buildMiniMetric(
-                label: 'Klidový tep',
+                label: 'Resting HR'.tr(context),
                 value: '${sample.restingHeartRateBpm.round()} bpm',
                 color: const Color(0xFFFF2D55),
               ),
@@ -837,9 +853,10 @@ class _HrvReadinessDiagnosticScreenState
               if (!mounted) return;
               if (_currentSample == null) {
                 messenger.showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
-                      'Žádná reálná HRV data zatím nejsou uložena. Připoj HR pás nebo Apple Health.',
+                      'No real HRV data is saved yet. Connect an HR strap or Apple Health.'
+                          .tr(context),
                     ),
                   ),
                 );
@@ -916,9 +933,9 @@ class _HrvReadinessDiagnosticScreenState
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
-                    'Koučink doporučení',
-                    style: TextStyle(
+                  Text(
+                    'Coaching recommendation'.tr(context),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -934,7 +951,7 @@ class _HrvReadinessDiagnosticScreenState
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  isRest ? 'ODPOČINEK' : 'POVOLENÝ VÝKON',
+                  (isRest ? 'REST' : 'CLEARED FOR PERFORMANCE').tr(context),
                   style: TextStyle(
                     color: accent,
                     fontSize: 9.5,
@@ -973,10 +990,10 @@ class _HrvReadinessDiagnosticScreenState
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  'Přizpůsobit dnešní tréninkový plán',
-                  style: TextStyle(
+                  "Adapt today's training plan".tr(context),
+                  style: const TextStyle(
                     color: Colors.black,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -1055,7 +1072,8 @@ class _HrvReadinessDiagnosticScreenState
           ),
           const SizedBox(height: 10),
           Text(
-            'Široký rozptyl bodů indikuje silnou parasympatickou regulaci srdečního rytmu (zdravá adaptace).',
+            'A wide scatter of points indicates strong parasympathetic heart rate regulation (healthy adaptation).'
+                .tr(context),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
               fontSize: 11,
@@ -1079,27 +1097,27 @@ class _HrvReadinessDiagnosticScreenState
         _buildMetricTile(
           label: 'rMSSD (Parasympatikus)',
           value: '${sample.rmssdMs.toStringAsFixed(1)} ms',
-          subtext: 'Norma: 45 - 90 ms',
+          subtext: 'Range: 45 - 90 ms'.tr(context),
           color: _accentGreen,
         ),
         _buildMetricTile(
-          label: 'SDNN (Celková variabilita)',
+          label: 'SDNN (Total variability)'.tr(context),
           value: '${sample.sdnnMs.toStringAsFixed(1)} ms',
-          subtext: 'Norma: > 100 ms',
+          subtext: 'Range: > 100 ms'.tr(context),
           color: const Color(0xFF0A84FF),
         ),
         _buildMetricTile(
-          label: 'LF / HF Rovnováha',
+          label: 'LF / HF Balance'.tr(context),
           value: sample.lfHfRatio.toStringAsFixed(2),
-          subtext: sample.lfHfRatio > 2.0
-              ? 'Dominance sympatiku'
-              : 'Vyvážený stav',
+          subtext:
+              (sample.lfHfRatio > 2.0 ? 'Sympathetic dominance' : 'Balanced')
+                  .tr(context),
           color: _accentAmber,
         ),
         _buildMetricTile(
-          label: 'Klidová TF (RHR)',
+          label: 'Resting HR (RHR)'.tr(context),
           value: '${sample.restingHeartRateBpm.round()} bpm',
-          subtext: 'Ranní bazální tep',
+          subtext: 'Morning basal HR'.tr(context),
           color: const Color(0xFFFF2D55),
         ),
       ],
@@ -1170,17 +1188,17 @@ class _HrvReadinessDiagnosticScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.health_and_safety_rounded,
                 color: Colors.white70,
                 size: 18,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                'Doporučený bio-regenerační protokol',
-                style: TextStyle(
+                'Recommended bio-recovery protocol'.tr(context),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -1192,23 +1210,26 @@ class _HrvReadinessDiagnosticScreenState
           const SizedBox(height: 14),
           _buildProtocolItem(
             icon: Icons.bedtime_rounded,
-            title: 'Spánkový cíl: 8h 30m',
+            title: 'Sleep goal: 8h 30m'.tr(context),
             description:
-                'Minimalizujte modré světlo 90 min před spaním pro podporu hluboké NREM fáze.',
+                'Minimize blue light 90 min before bed to support deep NREM sleep.'
+                    .tr(context),
           ),
           const SizedBox(height: 12),
           _buildProtocolItem(
             icon: Icons.water_drop_rounded,
-            title: 'Elektrolyty & Hořčík bisglycinát',
+            title: 'Electrolytes & Magnesium bisglycinate'.tr(context),
             description:
-                '400 mg elementárního hořčíku večer pro zklidnění CNS a parasympatickou regeneraci.',
+                '400 mg elemental magnesium in the evening to calm the CNS and support parasympathetic recovery.'
+                    .tr(context),
           ),
           const SizedBox(height: 12),
           _buildProtocolItem(
             icon: Icons.ac_unit_rounded,
-            title: 'Chladová terapie / Kontrastní sprcha',
+            title: 'Cold therapy / Contrast shower'.tr(context),
             description:
-                '2-3 minuty studené vody aktivují vagový tonus a snižují systémový zánět.',
+                '2-3 minutes of cold water activates vagal tone and reduces systemic inflammation.'
+                    .tr(context),
           ),
         ],
       ),

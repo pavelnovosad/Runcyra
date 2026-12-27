@@ -620,18 +620,23 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         0xFF30D158,
                       ).withValues(alpha: 0.2),
                     ),
-                    child: Slider(
-                      value: _radiusMeters,
-                      min: 100.0,
-                      max: 500.0,
-                      divisions: 8,
-                      label: '${_radiusMeters.round()} m',
-                      onChanged: (val) {
-                        if (val != _radiusMeters) {
-                          HapticService.light();
-                          setState(() => _radiusMeters = val);
-                        }
-                      },
+                    child: Semantics(
+                      label: 'Privacy zone radius',
+                      child: Slider(
+                        semanticFormatterCallback: (double v) =>
+                            '${v.round()} px',
+                        value: _radiusMeters,
+                        min: 100.0,
+                        max: 500.0,
+                        divisions: 8,
+                        label: '${_radiusMeters.round()} m',
+                        onChanged: (val) {
+                          if (val != _radiusMeters) {
+                            HapticService.light();
+                            setState(() => _radiusMeters = val);
+                          }
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),

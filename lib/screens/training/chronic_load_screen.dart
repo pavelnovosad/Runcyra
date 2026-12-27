@@ -12,6 +12,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 TrainingLoadSnapshot _buildChronicLoadIsolate(
   ({List<TrainingSession> sessions, UserZoneConfig zoneConfig, int displayDays})
@@ -340,36 +341,39 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
   }
 
   Widget _buildEmptyStateCard() {
-    return _buildGlassmorphicCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.timeline_rounded, color: _neonCyan, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                'NOTHING TO MODEL YET'.tr(),
-                style: const TextStyle(
-                  color: _neonCyan,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
+    return Semantics(
+      liveRegion: true,
+      child: _buildGlassmorphicCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.timeline_rounded, color: _neonCyan, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'NOTHING TO MODEL YET'.tr(),
+                  style: const TextStyle(
+                    color: _neonCyan,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'CTL, ATL a ACWR se počítají z tvých tréninků. Dokud žádné nemáš zaznamenané, tahle obrazovka ti nemá co říct — a nebude si nic vymýšlet.',
-            style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Zaznamenej trénink, importuj GPX/FIT/TCX nebo připoj Stravu. První křivky dávají smysl zhruba po 4 týdnech pravidelného logování.',
-            style: TextStyle(color: _textMuted, fontSize: 11, height: 1.45),
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'CTL, ATL a ACWR se počítají z tvých tréninků. Dokud žádné nemáš zaznamenané, tahle obrazovka ti nemá co říct — a nebude si nic vymýšlet.',
+              style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Zaznamenej trénink, importuj GPX/FIT/TCX nebo připoj Stravu. První křivky dávají smysl zhruba po 4 týdnech pravidelného logování.',
+              style: TextStyle(color: _textMuted, fontSize: 11, height: 1.45),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -568,16 +572,21 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              Slider.adaptive(
-                activeColor: _neonGold,
-                inactiveColor: Colors.white.withValues(alpha: 0.05),
-                min: 0.0,
-                max: 250.0,
-                value: _plannedFutureTss.clamp(0.0, 250.0),
-                onChanged: (val) {
-                  _plannedFutureTss = val;
-                  _plannerTick.value++;
-                },
+              Semantics(
+                label: 'Planned tomorrow session TSS',
+                child: AccessibleAdaptiveSlider(
+                  label: 'Planned tomorrow session TSS',
+                  semanticFormatterCallback: (double v) => '${v.round()} TSS',
+                  activeColor: _neonGold,
+                  inactiveColor: Colors.white.withValues(alpha: 0.05),
+                  min: 0.0,
+                  max: 250.0,
+                  value: _plannedFutureTss.clamp(0.0, 250.0),
+                  onChanged: (val) {
+                    _plannedFutureTss = val;
+                    _plannerTick.value++;
+                  },
+                ),
               ),
               if (projection != null) ...[
                 const SizedBox(height: 4),

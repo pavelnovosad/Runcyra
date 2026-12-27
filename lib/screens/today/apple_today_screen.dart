@@ -969,9 +969,11 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                     const SizedBox(height: 20),
 
                     // 4. Hlavní spouštěcí tlačítko [VYBĚHNOUT TEĎ]
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 52,
+                      ),
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFFF5E3A),
@@ -1382,9 +1384,11 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 48,
+                      ),
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFF2F2F7),
@@ -2366,6 +2370,10 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                     decimals: 1,
                   ),
                   child: Slider(
+                    semanticFormatterCallback: (double v) =>
+                        v == v.roundToDouble()
+                        ? '${v.round()}'
+                        : v.toStringAsFixed(1),
                     value: displayKm,
                     min: 3.0,
                     max: 25.0,
@@ -3531,6 +3539,10 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                               value: UnitPreferencesService.instance
                                   .formatDistance(clampedTarget, decimals: 0),
                               child: Slider.adaptive(
+                                semanticFormatterCallback: (double v) =>
+                                    v == v.roundToDouble()
+                                    ? '${v.round()}'
+                                    : v.toStringAsFixed(1),
                                 value: clampedTarget,
                                 min: 10.0,
                                 max: 140.0,

@@ -2197,13 +2197,18 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            Slider(
-                              value: blurRadius,
-                              min: 5.0,
-                              max: 30.0,
-                              activeColor: themeColor,
-                              onChanged: (val) =>
-                                  setSheetState(() => blurRadius = val),
+                            Semantics(
+                              label: 'Halo blur',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    '${v.round()} px',
+                                value: blurRadius,
+                                min: 5.0,
+                                max: 30.0,
+                                activeColor: themeColor,
+                                onChanged: (val) =>
+                                    setSheetState(() => blurRadius = val),
+                              ),
                             ),
                             Text(
                               'GLASS OPACITY'.tr(),
@@ -2213,13 +2218,20 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            Slider(
-                              value: opacity,
-                              min: 0.05,
-                              max: 0.50,
-                              activeColor: themeColor,
-                              onChanged: (val) =>
-                                  setSheetState(() => opacity = val),
+                            Semantics(
+                              label: 'Glass opacity',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    v <= 1.0
+                                    ? '${(v * 100).round()}%'
+                                    : '${v.round()}%',
+                                value: opacity,
+                                min: 0.05,
+                                max: 0.50,
+                                activeColor: themeColor,
+                                onChanged: (val) =>
+                                    setSheetState(() => opacity = val),
+                              ),
                             ),
                             Text(
                               'METRIC FONT SIZE'.tr(),
@@ -2229,13 +2241,18 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            Slider(
-                              value: fontSize,
-                              min: 10.0,
-                              max: 22.0,
-                              activeColor: themeColor,
-                              onChanged: (val) =>
-                                  setSheetState(() => fontSize = val),
+                            Semantics(
+                              label: 'Metric font size',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    '${v.round()} px',
+                                value: fontSize,
+                                min: 10.0,
+                                max: 22.0,
+                                activeColor: themeColor,
+                                onChanged: (val) =>
+                                    setSheetState(() => fontSize = val),
+                              ),
                             ),
                             const SizedBox(height: 10),
 

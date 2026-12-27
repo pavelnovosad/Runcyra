@@ -7,6 +7,7 @@ import '../../services/wellness/muscle_oxygenation_service.dart';
 import '../../services/audio/audio_ar_pacing_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
+import '../../widgets/common/single_pointer_orbit_controls.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
 
@@ -1937,61 +1938,95 @@ class _MuscleOxygenSimulatorScreenState
                             )
                           : null,
                     ),
-                    child: GestureDetector(
-                      onPanUpdate: (details) {
-                        _rotationY += details.delta.dx * 0.01;
-                        _rotationX += details.delta.dy * 0.01;
-                        _rotationNotifier.value = (
-                          rx: _rotationX,
-                          ry: _rotationY,
-                        );
-                      },
-                      onDoubleTap: () {
-                        _rotationX = -0.3;
-                        _rotationY = 0.3;
-                        _rotationNotifier.value = (
-                          rx: _rotationX,
-                          ry: _rotationY,
-                        );
-                      },
-                      onTapUp: (details) {
-                        final muscle = _getMuscleAtOffsetForRotation(
-                          details.localPosition,
-                          size,
-                          _rotationX,
-                          _rotationY,
-                        );
-                        _selectMuscle(muscle);
-                      },
-                      child: RepaintBoundary(
-                        child: ValueListenableBuilder<({double rx, double ry})>(
-                          valueListenable: _rotationNotifier,
-                          builder: (context, rot, _) => Semantics(
-                            button: true,
-                            image: true,
-                            label:
-                                '3D muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%. Use arrows to rotate, R to reset, Enter to inspect next muscle.',
-                            child: ExcludeSemantics(
-                              child: CustomPaint(
-                                size: size,
-                                painter: _MuscleFatigue3DMapPainter(
-                                  vertices: _vertices,
-                                  faces: _faces,
-                                  rotationX: rot.rx,
-                                  rotationY: rot.ry,
-                                  smo2Left: _currentSmO2Left,
-                                  smo2Right: _currentSmO2Right,
-                                  selectedMuscle: _selectedMuscle,
-                                  neonCyan: _neonCyan,
-                                  neonGreen: _neonGreen,
-                                  neonRed: _neonRed,
-                                  neonAmber: _neonAmber,
+                    child: Stack(
+                      children: [
+                        GestureDetector(
+                          onPanUpdate: (details) {
+                            _rotationY += details.delta.dx * 0.01;
+                            _rotationX += details.delta.dy * 0.01;
+                            _rotationNotifier.value = (
+                              rx: _rotationX,
+                              ry: _rotationY,
+                            );
+                          },
+                          onDoubleTap: () {
+                            _rotationX = -0.3;
+                            _rotationY = 0.3;
+                            _rotationNotifier.value = (
+                              rx: _rotationX,
+                              ry: _rotationY,
+                            );
+                          },
+                          onTapUp: (details) {
+                            final muscle = _getMuscleAtOffsetForRotation(
+                              details.localPosition,
+                              size,
+                              _rotationX,
+                              _rotationY,
+                            );
+                            _selectMuscle(muscle);
+                          },
+                          child: RepaintBoundary(
+                            child: ValueListenableBuilder<({double rx, double ry})>(
+                              valueListenable: _rotationNotifier,
+                              builder: (context, rot, _) => Semantics(
+                                button: true,
+                                image: true,
+                                label:
+                                    '3D muscle oxygenation map, left ${_currentSmO2Left.round()}%, right ${_currentSmO2Right.round()}%. Use arrows to rotate, R to reset, Enter to inspect next muscle.',
+                                child: ExcludeSemantics(
+                                  child: CustomPaint(
+                                    size: size,
+                                    painter: _MuscleFatigue3DMapPainter(
+                                      vertices: _vertices,
+                                      faces: _faces,
+                                      rotationX: rot.rx,
+                                      rotationY: rot.ry,
+                                      smo2Left: _currentSmO2Left,
+                                      smo2Right: _currentSmO2Right,
+                                      selectedMuscle: _selectedMuscle,
+                                      neonCyan: _neonCyan,
+                                      neonGreen: _neonGreen,
+                                      neonRed: _neonRed,
+                                      neonAmber: _neonAmber,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+                        Positioned(
+                          right: 6,
+                          bottom: 6,
+                          child: SinglePointerOrbitControls(
+                            visualSize: 28,
+                            minTargetSize: 44,
+                            onRotateLeft: () {
+                              _rotationY -= 0.28;
+                              _rotationNotifier.value = (
+                                rx: _rotationX,
+                                ry: _rotationY,
+                              );
+                            },
+                            onRotateRight: () {
+                              _rotationY += 0.28;
+                              _rotationNotifier.value = (
+                                rx: _rotationX,
+                                ry: _rotationY,
+                              );
+                            },
+                            onReset: () {
+                              _rotationX = -0.3;
+                              _rotationY = 0.3;
+                              _rotationNotifier.value = (
+                                rx: _rotationX,
+                                ry: _rotationY,
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );

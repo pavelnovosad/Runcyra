@@ -1110,6 +1110,51 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                               ),
                             ),
 
+                            // Single-pointer camera orbit and zoom controls
+                            if (!_supportsEmbeddedModels)
+                              Positioned(
+                                bottom: 10,
+                                right: 10,
+                                child: SinglePointerOrbitControls(
+                                  visualSize: 28,
+                                  minTargetSize: 44,
+                                  onRotateLeft: () {
+                                    _setAtlasState(
+                                      () => _rotationAngle -= 0.28,
+                                    );
+                                    setModalState(() {});
+                                  },
+                                  onRotateRight: () {
+                                    _setAtlasState(
+                                      () => _rotationAngle += 0.28,
+                                    );
+                                    setModalState(() {});
+                                  },
+                                  onZoomIn: () {
+                                    _setAtlasState(
+                                      () => _cameraScale = (_cameraScale + 0.2)
+                                          .clamp(0.5, 2.2),
+                                    );
+                                    setModalState(() {});
+                                  },
+                                  onZoomOut: () {
+                                    _setAtlasState(
+                                      () => _cameraScale = (_cameraScale - 0.2)
+                                          .clamp(0.5, 2.2),
+                                    );
+                                    setModalState(() {});
+                                  },
+                                  onReset: () {
+                                    _setAtlasState(() {
+                                      _rotationAngle = 0.0;
+                                      _rotationAngleX = 0.0;
+                                      _cameraScale = 1.0;
+                                    });
+                                    setModalState(() {});
+                                  },
+                                ),
+                              ),
+
                             // Camera instructions overlay
                             const Positioned(
                               bottom: 10,
@@ -1234,20 +1279,27 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                                         enabledThumbRadius: 5,
                                       ),
                                     ),
-                                    child: Slider(
-                                      value: _exerciseRepPhase,
-                                      min: 0.0,
-                                      max: 1.0,
-                                      onChanged: (val) {
-                                        _exerciseRepPhase = val;
-                                        _exerciseAutoPlay =
-                                            false; // pause on scrub
-                                        _anatomyParamsNotifier.value++;
-                                        setModalState(() {});
-                                      },
-                                      onChangeEnd: (_) {
-                                        if (mounted) _setAtlasState(() {});
-                                      },
+                                    child: Semantics(
+                                      label: 'Exercise repetition phase',
+                                      child: Slider(
+                                        semanticFormatterCallback: (double v) =>
+                                            v <= 1.0
+                                            ? '${(v * 100).round()}%'
+                                            : '${v.round()}%',
+                                        value: _exerciseRepPhase,
+                                        min: 0.0,
+                                        max: 1.0,
+                                        onChanged: (val) {
+                                          _exerciseRepPhase = val;
+                                          _exerciseAutoPlay =
+                                              false; // pause on scrub
+                                          _anatomyParamsNotifier.value++;
+                                          setModalState(() {});
+                                        },
+                                        onChangeEnd: (_) {
+                                          if (mounted) _setAtlasState(() {});
+                                        },
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2469,14 +2521,19 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                                 overlayRadius: 10,
                               ),
                             ),
-                            child: Slider(
-                              value: _biochemScrubMinutes,
-                              min: 0.0,
-                              max: 90.0,
-                              onChanged: (val) {
-                                _biochemScrubMinutes = val;
-                                _anatomyParamsNotifier.value++;
-                              },
+                            child: Semantics(
+                              label: 'Biochemistry scrub minutes',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    '${v.round()} min',
+                                value: _biochemScrubMinutes,
+                                min: 0.0,
+                                max: 90.0,
+                                onChanged: (val) {
+                                  _biochemScrubMinutes = val;
+                                  _anatomyParamsNotifier.value++;
+                                },
+                              ),
                             ),
                           ),
                         ),

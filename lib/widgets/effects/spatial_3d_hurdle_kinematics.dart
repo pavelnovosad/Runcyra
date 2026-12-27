@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// World Athletics Hurdle Discipline.
 enum HurdleDiscipline {
@@ -538,9 +539,16 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                                             overlayRadius: 12.0,
                                           ),
                                     ),
-                                    child: Slider(
-                                      value: _phase.clamp(0.0, 1.0),
-                                      onChanged: _onScrub,
+                                    child: Semantics(
+                                      label: 'Hurdle stride phase',
+                                      child: Slider(
+                                        semanticFormatterCallback: (double v) =>
+                                            v <= 1.0
+                                            ? '${(v * 100).round()}%'
+                                            : '${v.round()}%',
+                                        value: _phase.clamp(0.0, 1.0),
+                                        onChanged: _onScrub,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -602,6 +610,38 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                 ),
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                bottom: 84,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    _yaw -= 0.28;
+                    _frameNotifier.value++;
+                  },
+                  onRotateRight: () {
+                    _yaw += 0.28;
+                    _frameNotifier.value++;
+                  },
+                  onZoomIn: () {
+                    _zoom = (_zoom + 0.2).clamp(0.7, 1.9);
+                    _frameNotifier.value++;
+                  },
+                  onZoomOut: () {
+                    _zoom = (_zoom - 0.2).clamp(0.7, 1.9);
+                    _frameNotifier.value++;
+                  },
+                  onReset: () {
+                    _yaw = -0.42;
+                    _pitch = 0.30;
+                    _zoom = 1.0;
+                    _frameNotifier.value++;
+                  },
+                ),
+              ),
           ],
         ),
       ),

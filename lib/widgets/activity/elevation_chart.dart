@@ -202,6 +202,9 @@ class _ElevationChartState extends State<ElevationChart> {
               }
 
               return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (details) =>
+                    _handleTouch(details.localPosition, chartWidth),
                 onPanStart: (details) =>
                     _handleTouch(details.localPosition, chartWidth),
                 onPanUpdate: (details) =>

@@ -644,16 +644,21 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             enabledThumbRadius: 5,
                           ),
                         ),
-                        child: Slider(
-                          value: _gForceShakes,
-                          min: 1.0,
-                          max: 10.0,
-                          divisions: 90,
-                          onChanged: (val) {
-                            _gForceShakes = val;
-                            _computeGiDistress();
-                            _giTick.value++;
-                          },
+                        child: Semantics(
+                          label: 'Mechanical shake G-force',
+                          child: Slider(
+                            semanticFormatterCallback: (double v) =>
+                                '${v.toStringAsFixed(1)} G',
+                            value: _gForceShakes,
+                            min: 1.0,
+                            max: 10.0,
+                            divisions: 90,
+                            onChanged: (val) {
+                              _gForceShakes = val;
+                              _computeGiDistress();
+                              _giTick.value++;
+                            },
+                          ),
                         ),
                       ),
 
@@ -683,16 +688,22 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             enabledThumbRadius: 5,
                           ),
                         ),
-                        child: Slider(
-                          value: _dehydrationFraction,
-                          min: 0.0,
-                          max: 0.8,
-                          divisions: 80,
-                          onChanged: (val) {
-                            _dehydrationFraction = val;
-                            _computeGiDistress();
-                            _giTick.value++;
-                          },
+                        child: Semantics(
+                          label: 'Dehydration fraction',
+                          child: Slider(
+                            semanticFormatterCallback: (double v) => v <= 1.0
+                                ? '${(v * 100).round()}%'
+                                : '${v.round()}%',
+                            value: _dehydrationFraction,
+                            min: 0.0,
+                            max: 0.8,
+                            divisions: 80,
+                            onChanged: (val) {
+                              _dehydrationFraction = val;
+                              _computeGiDistress();
+                              _giTick.value++;
+                            },
+                          ),
                         ),
                       ),
 
@@ -835,16 +846,23 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             enabledThumbRadius: 5,
                           ),
                         ),
-                        child: Slider(
-                          value: _hourlyCarbIntake,
-                          min: 20.0,
-                          max: 120.0,
-                          divisions: 100,
-                          onChanged: (val) {
-                            _hourlyCarbIntake = val;
-                            _computeCarbAbsorption();
-                            _carbTick.value++;
-                          },
+                        child: Semantics(
+                          label: 'Hourly carbohydrate intake',
+                          child: Slider(
+                            semanticFormatterCallback: (double v) =>
+                                v == v.roundToDouble()
+                                ? '${v.round()}'
+                                : v.toStringAsFixed(1),
+                            value: _hourlyCarbIntake,
+                            min: 20.0,
+                            max: 120.0,
+                            divisions: 100,
+                            onChanged: (val) {
+                              _hourlyCarbIntake = val;
+                              _computeCarbAbsorption();
+                              _carbTick.value++;
+                            },
+                          ),
                         ),
                       ),
 

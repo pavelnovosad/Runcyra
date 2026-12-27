@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Wind direction relative to runner course.
 enum SlipstreamWindType { headwind, tailwind, crosswind }
@@ -280,14 +281,21 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
                               enabledThumbRadius: 5.5,
                             ),
                           ),
-                          child: Slider(
-                            value: _currentWindSpeed,
-                            min: 0.0,
-                            max: 12.0,
-                            divisions: 24,
-                            onChanged: (val) {
-                              setState(() => _currentWindSpeed = val);
-                            },
+                          child: Semantics(
+                            label: 'Wind speed',
+                            child: Slider(
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
+                              value: _currentWindSpeed,
+                              min: 0.0,
+                              max: 12.0,
+                              divisions: 24,
+                              onChanged: (val) {
+                                setState(() => _currentWindSpeed = val);
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -326,6 +334,35 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
                 },
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 48,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.8));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.8));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = -0.55;
+                      _pitch = 0.28;
+                      _zoom = 1.0;
+                    });
+                  },
+                ),
+              ),
           ],
         ),
       ),

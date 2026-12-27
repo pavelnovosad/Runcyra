@@ -10,6 +10,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class AiShadowDuelScreen extends StatefulWidget {
   const AiShadowDuelScreen({super.key});
@@ -403,18 +404,28 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonCyan,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 8.0,
-                            max: 18.0,
-                            divisions: 100,
-                            value: _userSpeed,
-                            onChangeStart: (_) => HapticService.selection(),
-                            onChanged: (val) {
-                              _userSpeed = val;
-                              _duelTick.value += 1;
-                            },
+                          Semantics(
+                            label: 'Your running speed',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Your running speed',
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
+                              activeColor: _neonCyan,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 8.0,
+                              max: 18.0,
+                              divisions: 100,
+                              value: _userSpeed,
+                              onChangeStart: (_) => HapticService.selection(),
+                              onChanged: (val) {
+                                _userSpeed = val;
+                                _duelTick.value += 1;
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -451,18 +462,28 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonPink,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 8.0,
-                            max: 18.0,
-                            divisions: 100,
-                            value: _shadowSpeed,
-                            onChangeStart: (_) => HapticService.selection(),
-                            onChanged: (val) {
-                              _shadowSpeed = val;
-                              _duelTick.value += 1;
-                            },
+                          Semantics(
+                            label: 'AI shadow speed',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'AI shadow speed',
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
+                              activeColor: _neonPink,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 8.0,
+                              max: 18.0,
+                              divisions: 100,
+                              value: _shadowSpeed,
+                              onChangeStart: (_) => HapticService.selection(),
+                              onChanged: (val) {
+                                _shadowSpeed = val;
+                                _duelTick.value += 1;
+                              },
+                            ),
                           ),
                         ],
                       ),

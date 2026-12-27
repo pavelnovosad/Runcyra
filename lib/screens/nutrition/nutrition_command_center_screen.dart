@@ -577,14 +577,19 @@ class _NutritionCommandCenterScreenState
                                     ),
                                   ],
                                 ),
-                                Slider(
-                                  value: tempC,
-                                  min: 10.0,
-                                  max: 42.0,
-                                  divisions: 32,
-                                  activeColor: const Color(0xFF007AFF),
-                                  onChanged: (v) =>
-                                      setModalState(() => tempC = v),
+                                Semantics(
+                                  label: 'Ambient temperature',
+                                  child: Slider(
+                                    semanticFormatterCallback: (double v) =>
+                                        '${v.toStringAsFixed(1)}°',
+                                    value: tempC,
+                                    min: 10.0,
+                                    max: 42.0,
+                                    divisions: 32,
+                                    activeColor: const Color(0xFF007AFF),
+                                    onChanged: (v) =>
+                                        setModalState(() => tempC = v),
+                                  ),
                                 ),
                                 Row(
                                   mainAxisAlignment:
@@ -607,14 +612,21 @@ class _NutritionCommandCenterScreenState
                                     ),
                                   ],
                                 ),
-                                Slider(
-                                  value: humidityPct,
-                                  min: 20.0,
-                                  max: 95.0,
-                                  divisions: 75,
-                                  activeColor: const Color(0xFF007AFF),
-                                  onChanged: (v) =>
-                                      setModalState(() => humidityPct = v),
+                                Semantics(
+                                  label: 'Relative humidity',
+                                  child: Slider(
+                                    semanticFormatterCallback: (double v) =>
+                                        v <= 1.0
+                                        ? '${(v * 100).round()}%'
+                                        : '${v.round()}%',
+                                    value: humidityPct,
+                                    min: 20.0,
+                                    max: 95.0,
+                                    divisions: 75,
+                                    activeColor: const Color(0xFF007AFF),
+                                    onChanged: (v) =>
+                                        setModalState(() => humidityPct = v),
+                                  ),
                                 ),
                                 Row(
                                   mainAxisAlignment:
@@ -637,14 +649,19 @@ class _NutritionCommandCenterScreenState
                                     ),
                                   ],
                                 ),
-                                Slider(
-                                  value: durationMin,
-                                  min: 20.0,
-                                  max: 180.0,
-                                  divisions: 32,
-                                  activeColor: const Color(0xFF007AFF),
-                                  onChanged: (v) =>
-                                      setModalState(() => durationMin = v),
+                                Semantics(
+                                  label: 'Planned workout duration',
+                                  child: Slider(
+                                    semanticFormatterCallback: (double v) =>
+                                        '${v.round()} min',
+                                    value: durationMin,
+                                    min: 20.0,
+                                    max: 180.0,
+                                    divisions: 32,
+                                    activeColor: const Color(0xFF007AFF),
+                                    onChanged: (v) =>
+                                        setModalState(() => durationMin = v),
+                                  ),
                                 ),
                                 const SizedBox(height: 10),
                                 Container(
@@ -875,14 +892,19 @@ class _NutritionCommandCenterScreenState
                                     ),
                                   ],
                                 ),
-                                Slider(
-                                  value: weightKg,
-                                  min: 45.0,
-                                  max: 110.0,
-                                  divisions: 65,
-                                  activeColor: const Color(0xFFB45309),
-                                  onChanged: (v) =>
-                                      setModalState(() => weightKg = v),
+                                Semantics(
+                                  label: 'Athlete body weight',
+                                  child: Slider(
+                                    semanticFormatterCallback: (double v) =>
+                                        v.toStringAsFixed(1),
+                                    value: weightKg,
+                                    min: 45.0,
+                                    max: 110.0,
+                                    divisions: 65,
+                                    activeColor: const Color(0xFFB45309),
+                                    onChanged: (v) =>
+                                        setModalState(() => weightKg = v),
+                                  ),
                                 ),
                                 const SizedBox(height: 10),
                                 Container(

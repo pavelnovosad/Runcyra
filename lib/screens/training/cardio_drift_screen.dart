@@ -8,6 +8,7 @@ import '../../services/haptic_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/effects/effects.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class CardioDriftScreen extends StatefulWidget {
   const CardioDriftScreen({super.key});
@@ -274,19 +275,25 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Slider.adaptive(
-                        activeColor: _decouplingIndex < 5.0
-                            ? _neonCyan
-                            : _neonPink,
-                        inactiveColor: Colors.white.withValues(alpha: 0.08),
-                        min: 0.0,
-                        max: 20.0,
-                        value: _heartRateDriftBpm,
-                        onChanged: (val) {
-                          _heartRateDriftBpm = val;
-                          _driftOverriddenByUser = true;
-                          _recalculateDriftMetrics(notifyRoot: false);
-                        },
+                      Semantics(
+                        label: 'Heart rate drift',
+                        child: AccessibleAdaptiveSlider(
+                          label: 'Heart rate drift',
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} BPM',
+                          activeColor: _decouplingIndex < 5.0
+                              ? _neonCyan
+                              : _neonPink,
+                          inactiveColor: Colors.white.withValues(alpha: 0.08),
+                          min: 0.0,
+                          max: 20.0,
+                          value: _heartRateDriftBpm,
+                          onChanged: (val) {
+                            _heartRateDriftBpm = val;
+                            _driftOverriddenByUser = true;
+                            _recalculateDriftMetrics(notifyRoot: false);
+                          },
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(

@@ -632,12 +632,18 @@ class _UserContextScreenState extends State<UserContextScreen>
             overlayColor: _accentBlue.withValues(alpha: 0.18),
             valueIndicatorColor: _inkPrimary,
           ),
-          child: Slider(
-            value: value.toDouble(),
-            min: min.toDouble(),
-            max: max.toDouble(),
-            divisions: max - min,
-            onChanged: (val) => onChanged(val.round()),
+          child: Semantics(
+            label: 'Context preference value',
+            child: Slider(
+              semanticFormatterCallback: (double v) => v == v.roundToDouble()
+                  ? '${v.round()}'
+                  : v.toStringAsFixed(1),
+              value: value.toDouble(),
+              min: min.toDouble(),
+              max: max.toDouble(),
+              divisions: max - min,
+              onChanged: (val) => onChanged(val.round()),
+            ),
           ),
         ),
         Row(

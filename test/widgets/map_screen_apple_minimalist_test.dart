@@ -122,8 +122,8 @@ void main() {
 
           expect(tester.takeException(), isNull);
           expect(find.byType(TextField), findsOneWidget);
-          expect(find.text('Plánovač tras'), findsOneWidget);
-          expect(find.text('Start běhu'), findsOneWidget);
+          expect(find.text('Route Planner'), findsOneWidget);
+          expect(find.text('Start Run'), findsOneWidget);
           expect(find.byIcon(Icons.layers_outlined), findsOneWidget);
           expect(find.byIcon(Icons.my_location_rounded), findsOneWidget);
 
@@ -170,9 +170,9 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('Vrstvy mapy'), findsOneWidget);
-        expect(find.text('Satelitní'), findsOneWidget);
+        expect(find.text('Satellite'), findsOneWidget);
         expect(find.text('Heatmap'), findsOneWidget);
-        expect(find.text('Obsazená území'), findsOneWidget);
+        expect(find.text('Claimed territories'), findsOneWidget);
 
         await tester.pump(const Duration(seconds: 5));
       }, () => mockClient);
@@ -198,7 +198,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 400));
 
-          final territoryPill = find.textContaining('území');
+          final territoryPill = find.textContaining('Territory');
           expect(territoryPill, findsWidgets);
           await tester.tap(territoryPill.first);
           await tester.pump();

@@ -4169,15 +4169,20 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Slider(
-                    value: loopDist,
-                    min: 3.0,
-                    max: 35.0,
-                    divisions: 32,
-                    activeColor: const Color(0xFFEF5350),
-                    onChanged: (val) {
-                      setModalState(() => loopDist = val);
-                    },
+                  Semantics(
+                    label: 'Loop route distance',
+                    child: Slider(
+                      semanticFormatterCallback: (double v) =>
+                          '${v.toStringAsFixed(1)} km',
+                      value: loopDist,
+                      min: 3.0,
+                      max: 35.0,
+                      divisions: 32,
+                      activeColor: const Color(0xFFEF5350),
+                      onChanged: (val) {
+                        setModalState(() => loopDist = val);
+                      },
+                    ),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

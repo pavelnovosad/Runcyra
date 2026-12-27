@@ -46,10 +46,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       // Current week is empty before searching
-      expect(find.text('Zatím žádné aktivity'), findsOneWidget);
+      expect(find.text('No activities yet'), findsOneWidget);
 
       // Expand search bar and query the historical session from 120 days ago
-      final searchButton = find.bySemanticsLabel('Hledat v deníku');
+      final searchButton = find.bySemanticsLabel('Search log');
       expect(searchButton, findsOneWidget);
       await tester.tap(searchButton);
       await tester.pump();
@@ -61,7 +61,7 @@ void main() {
 
       // Historical session is found across full history and hero shows filtered count (1)
       expect(find.text('Berlin Marathon Prep Run'), findsOneWidget);
-      expect(find.text('Zatím žádné aktivity'), findsNothing);
+      expect(find.text('No activities yet'), findsNothing);
       expect(find.text('1'), findsWidgets);
     },
   );

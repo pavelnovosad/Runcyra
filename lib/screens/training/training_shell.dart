@@ -166,7 +166,7 @@ class _TrainingShellState extends State<TrainingShell> {
                       container: true,
                       label: 'Training sections',
                       child: Container(
-                        height: 38,
+                        constraints: const BoxConstraints(minHeight: 38),
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
                           color: AppTheme.shellSurfaceAlt,
@@ -229,29 +229,49 @@ class _TrainingShellState extends State<TrainingShell> {
                                           child: CyraFocusableTap(
                                             onTap: selectTab,
                                             behavior: HitTestBehavior.opaque,
-                                            child: Center(
-                                              child: AnimatedDefaultTextStyle(
-                                                duration: AppMotion.adapt(
-                                                  context,
-                                                  const Duration(
-                                                    milliseconds: 160,
+                                            child: ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                minHeight: 32,
+                                              ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 4,
+                                                      vertical: 6,
+                                                    ),
+                                                child: Center(
+                                                  child: AnimatedDefaultTextStyle(
+                                                    duration: AppMotion.adapt(
+                                                      context,
+                                                      const Duration(
+                                                        milliseconds: 160,
+                                                      ),
+                                                    ),
+                                                    style: TextStyle(
+                                                      color: selected
+                                                          ? AppTheme.shellText
+                                                          : AppTheme.shellMuted,
+                                                      fontSize: 12.5,
+                                                      fontWeight: selected
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
+                                                      letterSpacing: -0.1,
+                                                    ),
+                                                    child: Text(
+                                                      _tabs[i].tr(context),
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                      maxLines:
+                                                          MediaQuery.textScalerOf(
+                                                                context,
+                                                              ).scale(1) >
+                                                              1.3
+                                                          ? 2
+                                                          : 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
                                                   ),
-                                                ),
-                                                style: TextStyle(
-                                                  color: selected
-                                                      ? AppTheme.shellText
-                                                      : AppTheme.shellMuted,
-                                                  fontSize: 12.5,
-                                                  fontWeight: selected
-                                                      ? FontWeight.w700
-                                                      : FontWeight.w500,
-                                                  letterSpacing: -0.1,
-                                                ),
-                                                child: Text(
-                                                  _tabs[i].tr(context),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
                                                 ),
                                               ),
                                             ),

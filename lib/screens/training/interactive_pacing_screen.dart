@@ -6,6 +6,7 @@ import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/common/accessible_adaptive_slider.dart';
 
 class InteractivePacingScreen extends StatefulWidget {
   const InteractivePacingScreen({super.key});
@@ -296,18 +297,27 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _slopePct >= 0
-                                ? _neonPurple
-                                : _neonCyan,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: -15.0,
-                            max: 15.0,
-                            value: _slopePct,
-                            onChanged: (val) {
-                              _slopePct = val;
-                              _recalculateGAP(notifyRoot: false);
-                            },
+                          Semantics(
+                            label: 'Slope percentage',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Slope percentage',
+                              semanticFormatterCallback: (double v) => v <= 1.0
+                                  ? '${(v * 100).round()}%'
+                                  : '${v.round()}%',
+                              activeColor: _slopePct >= 0
+                                  ? _neonPurple
+                                  : _neonCyan,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: -15.0,
+                              max: 15.0,
+                              value: _slopePct,
+                              onChanged: (val) {
+                                _slopePct = val;
+                                _recalculateGAP(notifyRoot: false);
+                              },
+                            ),
                           ),
                           const SizedBox(height: 12),
 
@@ -336,16 +346,26 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
                               ),
                             ],
                           ),
-                          Slider.adaptive(
-                            activeColor: _neonGold,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 210.0, // 3:30 / km
-                            max: 420.0, // 7:00 / km
-                            value: _basePaceSec,
-                            onChanged: (val) {
-                              _basePaceSec = val;
-                              _recalculateGAP(notifyRoot: false);
-                            },
+                          Semantics(
+                            label: 'Target flat road pace',
+                            child: AccessibleAdaptiveSlider(
+                              label: 'Target flat road pace',
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
+                              activeColor: _neonGold,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 210.0, // 3:30 / km
+                              max: 420.0, // 7:00 / km
+                              value: _basePaceSec,
+                              onChanged: (val) {
+                                _basePaceSec = val;
+                                _recalculateGAP(notifyRoot: false);
+                              },
+                            ),
                           ),
                         ],
                       ),

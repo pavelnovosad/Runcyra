@@ -1726,9 +1726,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     ),
                   ),
                   const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 52,
+                    ),
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(ctx, true),
                       style: ElevatedButton.styleFrom(
@@ -1749,9 +1751,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     ),
                   ),
                   const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 48,
+                    ),
                     child: TextButton(
                       onPressed: () => Navigator.pop(ctx, false),
                       child: Text(
@@ -5471,9 +5475,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       child: SafeArea(
         top: false,
         child: !isRecording
-            ? SizedBox(
-                width: double.infinity,
-                height: 54,
+            ? ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: 54,
+                ),
                 child: ElevatedButton(
                   onPressed: () {
                     HapticFeedback.mediumImpact();
@@ -5495,7 +5501,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       Flexible(
                         child: Text(
                           'Start workout'.tr(context),
-                          maxLines: 1,
+                          maxLines:
+                              MediaQuery.textScalerOf(context).scale(1) > 1.3
+                              ? 2
+                              : 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 17,
@@ -5602,8 +5611,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: SizedBox(
-                          height: 54,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 54),
                           child: ElevatedButton(
                             onPressed: () {
                               HapticFeedback.mediumImpact();
@@ -5633,12 +5642,15 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                   size: 22,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  (isPaused ? 'Resume' : 'Pause').tr(context),
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.2,
+                                Flexible(
+                                  child: Text(
+                                    (isPaused ? 'Resume' : 'Pause').tr(context),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.2,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -5657,9 +5669,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   ),
                   if (isPaused) ...[
                     const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 44,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 44,
+                      ),
                       child: OutlinedButton.icon(
                         onPressed: _isSaving ? null : _discardRecording,
                         icon: const Icon(
@@ -5796,13 +5810,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                     fontSize: 12,
                                   ),
                                 ),
-                                Slider(
-                                  value: tempC,
-                                  min: 5,
-                                  max: 42,
-                                  activeColor: const Color(0xFFFF5A36),
-                                  onChanged: (v) =>
-                                      setModalState(() => tempC = v),
+                                Semantics(
+                                  label: 'Ambient temperature',
+                                  child: Slider(
+                                    semanticFormatterCallback: (double v) =>
+                                        '${v.toStringAsFixed(1)}°',
+                                    value: tempC,
+                                    min: 5,
+                                    max: 42,
+                                    activeColor: const Color(0xFFFF5A36),
+                                    onChanged: (v) =>
+                                        setModalState(() => tempC = v),
+                                  ),
                                 ),
                               ],
                             ),
@@ -5819,13 +5838,20 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                     fontSize: 12,
                                   ),
                                 ),
-                                Slider(
-                                  value: humidity,
-                                  min: 20,
-                                  max: 95,
-                                  activeColor: const Color(0xFF007AFF),
-                                  onChanged: (v) =>
-                                      setModalState(() => humidity = v),
+                                Semantics(
+                                  label: 'Humidity',
+                                  child: Slider(
+                                    semanticFormatterCallback: (double v) =>
+                                        v <= 1.0
+                                        ? '${(v * 100).round()}%'
+                                        : '${v.round()}%',
+                                    value: humidity,
+                                    min: 20,
+                                    max: 95,
+                                    activeColor: const Color(0xFF007AFF),
+                                    onChanged: (v) =>
+                                        setModalState(() => humidity = v),
+                                  ),
                                 ),
                               ],
                             ),
@@ -6115,13 +6141,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           ),
                         ],
                       ),
-                      Slider(
-                        value: targetMinutes.toDouble(),
-                        min: (distanceKm * 3.0).clamp(12.0, 300.0),
-                        max: (distanceKm * 9.0).clamp(30.0, 420.0),
-                        activeColor: const Color(0xFFFF5A36),
-                        onChanged: (v) =>
-                            setModalState(() => targetMinutes = v.round()),
+                      Semantics(
+                        label: 'Target race time',
+                        child: Slider(
+                          semanticFormatterCallback: (double v) =>
+                              '${v.round()} min',
+                          value: targetMinutes.toDouble(),
+                          min: (distanceKm * 3.0).clamp(12.0, 300.0),
+                          max: (distanceKm * 9.0).clamp(30.0, 420.0),
+                          activeColor: const Color(0xFFFF5A36),
+                          onChanged: (v) =>
+                              setModalState(() => targetMinutes = v.round()),
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -6612,7 +6643,7 @@ class _LiveSharingPrivacySelector extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Container(
-                height: 32,
+                constraints: const BoxConstraints(minHeight: 32),
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
                   color: const Color(0xFFE5E5EA),
@@ -6632,6 +6663,11 @@ class _LiveSharingPrivacySelector extends StatelessWidget {
                         behavior: HitTestBehavior.opaque,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 160),
+                          constraints: const BoxConstraints(minHeight: 28),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: selected
                                 ? (privacy == LiveSharingPrivacy.off
@@ -6710,7 +6746,8 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
   Widget build(BuildContext context) {
     if (widget.isSaving) {
       return Container(
-        height: 54,
+        constraints: const BoxConstraints(minHeight: 54),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
           color: const Color(0xFF2C1010),
           borderRadius: BorderRadius.circular(16),

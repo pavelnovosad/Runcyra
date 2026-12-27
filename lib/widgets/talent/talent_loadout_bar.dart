@@ -137,57 +137,62 @@ class _Slot extends StatelessWidget {
         ? TalentPalette.speed
         : TalentPalette.of(_branchOf(filled.id));
 
-    return InkWell(
-      onTap: filled == null ? onTapEmpty : () => onTapFilled(filled),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        height: 58,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          color: filled == null
-              ? Colors.white.withValues(alpha: 0.03)
-              : palette.core.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      label: filled == null ? 'Assign race talent slot' : filled.title,
+      excludeSemantics: filled == null,
+      child: InkWell(
+        onTap: filled == null ? onTapEmpty : () => onTapFilled(filled),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 58,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
             color: filled == null
-                ? Colors.white.withValues(alpha: 0.10)
-                : palette.core.withValues(alpha: 0.5),
-            style: filled == null ? BorderStyle.solid : BorderStyle.solid,
+                ? Colors.white.withValues(alpha: 0.03)
+                : palette.core.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: filled == null
+                  ? Colors.white.withValues(alpha: 0.10)
+                  : palette.core.withValues(alpha: 0.5),
+              style: filled == null ? BorderStyle.solid : BorderStyle.solid,
+            ),
           ),
-        ),
-        child: filled == null
-            ? Center(
-                child: Icon(
-                  Icons.add_rounded,
-                  size: 18,
-                  color: Colors.white.withValues(alpha: 0.25),
-                ),
-              )
-            : Row(
-                children: <Widget>[
-                  TalentGlyph(
-                    node: filled,
-                    palette: palette,
-                    ambient: ambient,
-                    size: 30,
-                    showRankRing: false,
+          child: filled == null
+              ? Center(
+                  child: Icon(
+                    Icons.add_rounded,
+                    size: 18,
+                    color: Colors.white.withValues(alpha: 0.25),
                   ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      filled.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 8.5,
-                        height: 1.15,
-                        fontWeight: FontWeight.w900,
+                )
+              : Row(
+                  children: <Widget>[
+                    TalentGlyph(
+                      node: filled,
+                      palette: palette,
+                      ambient: ambient,
+                      size: 30,
+                      showRankRing: false,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        filled.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          height: 1.15,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+        ),
       ),
     );
   }

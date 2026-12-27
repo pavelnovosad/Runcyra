@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Sprint block launch state simulation.
 enum BlockLaunchState { ready, set, launched }
@@ -316,13 +317,18 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
                               enabledThumbRadius: 4.5,
                             ),
                           ),
-                          child: Slider(
-                            value: _frontAngle,
-                            min: 40.0,
-                            max: 60.0,
-                            onChanged: _launchState == BlockLaunchState.ready
-                                ? (v) => setState(() => _frontAngle = v)
-                                : null,
+                          child: Semantics(
+                            label: 'Front block angle',
+                            child: Slider(
+                              semanticFormatterCallback: (double v) =>
+                                  '${v.toStringAsFixed(1)}°',
+                              value: _frontAngle,
+                              min: 40.0,
+                              max: 60.0,
+                              onChanged: _launchState == BlockLaunchState.ready
+                                  ? (v) => setState(() => _frontAngle = v)
+                                  : null,
+                            ),
                           ),
                         ),
                       ),
@@ -343,13 +349,18 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
                               enabledThumbRadius: 4.5,
                             ),
                           ),
-                          child: Slider(
-                            value: _rearAngle,
-                            min: 55.0,
-                            max: 75.0,
-                            onChanged: _launchState == BlockLaunchState.ready
-                                ? (v) => setState(() => _rearAngle = v)
-                                : null,
+                          child: Semantics(
+                            label: 'Rear block angle',
+                            child: Slider(
+                              semanticFormatterCallback: (double v) =>
+                                  '${v.toStringAsFixed(1)}°',
+                              value: _rearAngle,
+                              min: 55.0,
+                              max: 75.0,
+                              onChanged: _launchState == BlockLaunchState.ready
+                                  ? (v) => setState(() => _rearAngle = v)
+                                  : null,
+                            ),
                           ),
                         ),
                       ),
@@ -380,6 +391,35 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
                 },
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 48,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.8));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.8));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = -0.45;
+                      _pitch = 0.42;
+                      _zoom = 1.0;
+                    });
+                  },
+                ),
+              ),
           ],
         ),
       ),

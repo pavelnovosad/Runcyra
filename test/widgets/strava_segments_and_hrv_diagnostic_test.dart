@@ -363,14 +363,20 @@ void main() {
         // Let initial load complete
         await tester.pump(const Duration(milliseconds: 300));
 
-        expect(find.text('Ranní HRV Diagnostika'), findsOneWidget);
+        expect(find.text('Morning HRV Diagnostic'), findsOneWidget);
         expect(find.text('60s Test variability'), findsOneWidget);
 
         // Without a real BLE HR sensor connected, do not fabricate a simulated test
         await tester.tap(find.text('60s Test variability'));
         await tester.pump(const Duration(milliseconds: 100));
-        expect(find.textContaining('Připoj HR hrudní pás'), findsOneWidget);
-        expect(find.textContaining('MĚŘENÍ RANNÍ VARIABILITY'), findsNothing);
+        expect(
+          find.textContaining('Connect a BLE heart rate strap'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('MORNING VARIABILITY MEASUREMENT'),
+          findsNothing,
+        );
 
         // With a connected BLE HR sensor, tapping starts the live 60s measurement
         BleHeartRateService.instance.state.value = const BleHrSensorState(
@@ -382,7 +388,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         // Live measurement header should appear
-        expect(find.textContaining('MĚŘENÍ RANNÍ VARIABILITY'), findsOneWidget);
+        expect(
+          find.textContaining('MORNING VARIABILITY MEASUREMENT'),
+          findsOneWidget,
+        );
       },
     );
   });

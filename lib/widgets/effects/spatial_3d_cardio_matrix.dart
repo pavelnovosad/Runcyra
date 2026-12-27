@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// 5 Cardiovascular Heart Rate Training Zones.
 enum CardioTrainingZone {
@@ -369,11 +370,16 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
                                 enabledThumbRadius: 6.0,
                               ),
                             ),
-                            child: Slider(
-                              value: _currentBpm.toDouble(),
-                              min: 50.0,
-                              max: 210.0,
-                              onChanged: (val) => _updateBpm(val.round()),
+                            child: Semantics(
+                              label: 'Simulated heart rate BPM',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    '${v.round()} BPM',
+                                value: _currentBpm.toDouble(),
+                                min: 50.0,
+                                max: 210.0,
+                                onChanged: (val) => _updateBpm(val.round()),
+                              ),
                             ),
                           ),
                         ),
@@ -391,6 +397,35 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
                 ],
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 48,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = -0.4;
+                      _pitch = 0.25;
+                      _zoom = 1.0;
+                    });
+                  },
+                ),
+              ),
           ],
         ),
       ),

@@ -206,7 +206,7 @@ class _ShoewiseRoutePlannerScreenState
             ),
             const SizedBox(height: 2),
             Text(
-              'Optimalizace trasy dle obuvi a počasí',
+              'Route optimization by shoe and weather'.tr(context),
               style: const TextStyle(
                 color: _textMuted,
                 fontWeight: FontWeight.w500,
@@ -217,7 +217,7 @@ class _ShoewiseRoutePlannerScreenState
         ),
         actions: [
           IconButton(
-            tooltip: 'Nápověda',
+            tooltip: 'Help'.tr(context),
             icon: const Icon(
               Icons.info_outline_rounded,
               color: _textMuted,
@@ -287,9 +287,9 @@ class _ShoewiseRoutePlannerScreenState
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'VÝBĚR OBUVI Z LOCKERU',
-                    style: TextStyle(
+                  Text(
+                    'SHOE SELECTION FROM LOCKER'.tr(context),
+                    style: const TextStyle(
                       color: _textMuted,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -299,7 +299,7 @@ class _ShoewiseRoutePlannerScreenState
                 ],
               ),
               Text(
-                '${_shoes.length} ${_shoes.length == 1 ? 'pár' : (_shoes.length < 5 ? 'páry' : 'párů')}',
+                '{n} pair|{n} pairs|{n} pairs'.trPlural(_shoes.length, context),
                 style: const TextStyle(
                   color: _textSubtle,
                   fontSize: 11,
@@ -415,7 +415,9 @@ class _ShoewiseRoutePlannerScreenState
                             ],
                             const SizedBox(width: 8),
                             Text(
-                              '(${wearPercent.toStringAsFixed(0)}% opotřebení)',
+                              '({pct}% wear)'.trWith({
+                                'pct': wearPercent.toStringAsFixed(0),
+                              }, context),
                               style: const TextStyle(
                                 color: _textMuted,
                                 fontSize: 11.5,
@@ -472,19 +474,24 @@ class _ShoewiseRoutePlannerScreenState
 
     if (wearPercentage < 50.0) {
       statusColor = _appleGreen;
-      statusDescription =
-          'Pěna je v ideální fázi návratnosti kinetické energie.';
+      statusDescription = 'Foam is in its ideal kinetic energy return phase.'
+          .tr(context);
     } else if (wearPercentage < 80.0) {
       statusColor = _appleAmber;
       statusDescription =
-          'Mírná komprese pěny, stabilní odezva na tvrdém povrchu.';
+          'Moderate foam compression, stable response on hard surfaces.'.tr(
+            context,
+          );
     } else if (wearPercentage < 100.0) {
       statusColor = const Color(0xFFFF9500);
-      statusDescription = 'Ztráta pružnosti a tlumení dopadových špiček.';
+      statusDescription = 'Reduced springiness and impact peak attenuation.'.tr(
+        context,
+      );
     } else {
       statusColor = _appleRed;
       statusDescription =
-          'Tlumení je vyčerpané. Hrozí přetížení šlach a únavové zranění.';
+          'Cushioning is exhausted. Risk of tendon overload and overuse injury.'
+              .tr(context);
     }
 
     final isSevereOveruse = distanceKm >= 800.0 || wearPercentage >= 100.0;
@@ -514,7 +521,7 @@ class _ShoewiseRoutePlannerScreenState
                       Icon(Icons.speed_rounded, color: statusColor, size: 15),
                       const SizedBox(width: 8),
                       Text(
-                        'WEAR-METER MEZIPODEŠVE',
+                        'MIDSOLE WEAR-METER'.tr(context),
                         style: TextStyle(
                           color: statusColor,
                           fontSize: 10.5,
@@ -534,7 +541,9 @@ class _ShoewiseRoutePlannerScreenState
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      '${wearPercentage.toStringAsFixed(0)}% OPOTŘEBENÍ',
+                      '{pct}% WEAR'.trWith({
+                        'pct': wearPercentage.toStringAsFixed(0),
+                      }, context),
                       style: TextStyle(
                         color: statusColor,
                         fontSize: 9.5,
@@ -586,7 +595,9 @@ class _ShoewiseRoutePlannerScreenState
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '0 ${UnitPreferencesService.instance.distanceUnit} (Nová)',
+                    '0 {unit} (New)'.trWith({
+                      'unit': UnitPreferencesService.instance.distanceUnit,
+                    }, context),
                     style: const TextStyle(color: _textSubtle, fontSize: 9.5),
                   ),
                   Text(
@@ -623,9 +634,9 @@ class _ShoewiseRoutePlannerScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'DO VYČERPÁNÍ PĚNY',
-                            style: TextStyle(
+                          Text(
+                            'UNTIL FOAM DEPLETION'.tr(context),
+                            style: const TextStyle(
                               color: _textMuted,
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
@@ -635,7 +646,11 @@ class _ShoewiseRoutePlannerScreenState
                           const SizedBox(height: 3),
                           Text(
                             remainingKm <= 0
-                                ? '0 ${UnitPreferencesService.instance.distanceUnit} (Expirováno)'
+                                ? '0 {unit} (Expired)'.trWith({
+                                    'unit': UnitPreferencesService
+                                        .instance
+                                        .distanceUnit,
+                                  }, context)
                                 : '~${UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0)}',
                             style: TextStyle(
                               color: remainingKm <= 0 ? _appleRed : _textWhite,
@@ -664,9 +679,9 @@ class _ShoewiseRoutePlannerScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'INTEGRITA TLUMENÍ',
-                            style: TextStyle(
+                          Text(
+                            'CUSHIONING INTEGRITY'.tr(context),
+                            style: const TextStyle(
                               color: _textMuted,
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
@@ -675,7 +690,9 @@ class _ShoewiseRoutePlannerScreenState
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            '${cushioningIntegrity.toStringAsFixed(0)}% zdraví',
+                            '{pct}% health'.trWith({
+                              'pct': cushioningIntegrity.toStringAsFixed(0),
+                            }, context),
                             style: TextStyle(
                               color: statusColor,
                               fontSize: 13,
@@ -703,7 +720,10 @@ class _ShoewiseRoutePlannerScreenState
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Tuhost karbonové desky: ${(usage!.carbonPlateIntegrity! * 100).toStringAsFixed(0)}%',
+                      'Carbon plate stiffness: {pct}%'.trWith({
+                        'pct': (usage!.carbonPlateIntegrity! * 100)
+                            .toStringAsFixed(0),
+                      }, context),
                       style: const TextStyle(
                         color: _applePurple,
                         fontSize: 10.5,
@@ -756,9 +776,10 @@ class _ShoewiseRoutePlannerScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'KRITICKÉ VAROVÁNÍ: VYČERPANÉ TLUMENÍ PĚNY (>800 KM)',
-                        style: TextStyle(
+                      Text(
+                        'CRITICAL WARNING: EXHAUSTED FOAM CUSHIONING (>800 KM)'
+                            .tr(context),
+                        style: const TextStyle(
                           color: Color(0xFFFCA5A5),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
@@ -767,7 +788,8 @@ class _ShoewiseRoutePlannerScreenState
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Stlačená mezipodešev ztratila schopnost tlumit nárazové špičky. Výrazně stoupá riziko plantární fasciitidy, tibiálního syndromu (shin splints) a přetížení Achillovky. Doporučena okamžitá rotace nového páru bot z Lockeru.',
+                        'Compressed midsole lost its ability to absorb impact spikes. Risk of plantar fasciitis, shin splints, and Achilles overload rises sharply. Immediate rotation to a fresh pair from Locker is recommended.'
+                            .tr(context),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 10.5,
@@ -801,9 +823,11 @@ class _ShoewiseRoutePlannerScreenState
                               color: _appleRed.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
-                              'Přezout na méně opotřebovaný pár z Lockeru →',
-                              style: TextStyle(
+                            child: Text(
+                              'Switch to a less worn pair from Locker →'.tr(
+                                context,
+                              ),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
@@ -849,9 +873,9 @@ class _ShoewiseRoutePlannerScreenState
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'CÍLOVÁ VZDÁLENOST',
-                    style: TextStyle(
+                  Text(
+                    'TARGET DISTANCE'.tr(context),
+                    style: const TextStyle(
                       color: _textMuted,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -909,28 +933,34 @@ class _ShoewiseRoutePlannerScreenState
             ),
             child: ValueListenableBuilder<double>(
               valueListenable: _distanceDraftNotifier,
-              builder: (context, dist, _) => Slider(
-                min: 3.0,
-                max: 25.0,
-                divisions: 44,
-                value: dist,
-                onChanged: (val) {
-                  _distanceDraftNotifier.value = val;
-                },
-                onChangeEnd: (val) {
-                  HapticService.selection();
-                  setState(() {
-                    _targetDistance = val;
-                    if (_currentWeather != null && _selectedShoe != null) {
-                      _gearPlan = WeatherGearAdvisorService.instance.buildPlan(
-                        weather: _currentWeather!,
-                        shoe: _selectedShoe!,
-                        targetDistanceKm: val,
-                      );
-                    }
-                  });
-                  _generateRoute();
-                },
+              builder: (context, dist, _) => Semantics(
+                label: 'Planned route distance',
+                child: Slider(
+                  semanticFormatterCallback: (double v) =>
+                      '${v.toStringAsFixed(1)} km',
+                  min: 3.0,
+                  max: 25.0,
+                  divisions: 44,
+                  value: dist,
+                  onChanged: (val) {
+                    _distanceDraftNotifier.value = val;
+                  },
+                  onChangeEnd: (val) {
+                    HapticService.selection();
+                    setState(() {
+                      _targetDistance = val;
+                      if (_currentWeather != null && _selectedShoe != null) {
+                        _gearPlan = WeatherGearAdvisorService.instance
+                            .buildPlan(
+                              weather: _currentWeather!,
+                              shoe: _selectedShoe!,
+                              targetDistanceKm: val,
+                            );
+                      }
+                    });
+                    _generateRoute();
+                  },
+                ),
               ),
             ),
           ),
@@ -976,9 +1006,9 @@ class _ShoewiseRoutePlannerScreenState
           const SizedBox(height: 12),
 
           // Route Objective Chips (Loop, Tempo, Hills, Out & Back)
-          const Text(
-            'PROFIL A CÍL TRASY',
-            style: TextStyle(
+          Text(
+            'ROUTE PROFILE & GOAL'.tr(context),
+            style: const TextStyle(
               color: _textSubtle,
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -1118,8 +1148,8 @@ class _ShoewiseRoutePlannerScreenState
               ),
               const SizedBox(width: 10),
               Text(
-                'Načítám lokální počasí a doporučení vrstvení...',
-                style: TextStyle(color: _textMuted, fontSize: 12),
+                'Loading local weather and layering tips...'.tr(context),
+                style: const TextStyle(color: _textMuted, fontSize: 12),
               ),
             ],
           ),
@@ -1229,7 +1259,11 @@ class _ShoewiseRoutePlannerScreenState
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        'Pocitová při běhu: ~${UnitPreferencesService.instance.formatTemperature(plan.perceivedRunningTemp)} (metabolický záhřev)',
+                        'Feels like while running: ~{temp} (metabolic heat)'
+                            .trWith({
+                              'temp': UnitPreferencesService.instance
+                                  .formatTemperature(plan.perceivedRunningTemp),
+                            }, context),
                         style: const TextStyle(
                           color: _appleCyan,
                           fontSize: 11,
@@ -1321,7 +1355,7 @@ class _ShoewiseRoutePlannerScreenState
 
           // Layering Recommendation Preview (Horizontal Chips)
           Text(
-            'DOPORUČENÉ VRSTVENÍ PRO TENTO BĚH',
+            'RECOMMENDED LAYERING FOR THIS RUN'.tr(context),
             style: const TextStyle(
               color: _textMuted,
               fontSize: 10.5,
@@ -1399,7 +1433,7 @@ class _ShoewiseRoutePlannerScreenState
               ),
               icon: const Icon(Icons.checkroom_rounded, size: 15),
               label: Text(
-                'OTEVŘÍT KOMPLETNÍ ŠATNÍK & CHECKLIST',
+                'OPEN FULL WARDROBE & CHECKLIST'.tr(context),
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -1445,9 +1479,9 @@ class _ShoewiseRoutePlannerScreenState
                       Semantics(
                         header: true,
                         headingLevel: 2,
-                        child: const Text(
-                          'BĚŽECKÝ ŠATNÍK & CHECKLIST',
-                          style: TextStyle(
+                        child: Text(
+                          'RUNNING WARDROBE & CHECKLIST'.tr(context),
+                          style: const TextStyle(
                             color: _textWhite,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -1549,9 +1583,9 @@ class _ShoewiseRoutePlannerScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'HYDRATAČNÍ A KLIMATICKÁ STRATEGIE',
-                            style: TextStyle(
+                          Text(
+                            'HYDRATION & CLIMATE STRATEGY'.tr(context),
+                            style: const TextStyle(
                               color: _appleAmber,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
@@ -1604,8 +1638,8 @@ class _ShoewiseRoutePlannerScreenState
             ),
             const SizedBox(height: 12),
             Text(
-              'Připravuji optimální trasu...',
-              style: TextStyle(
+              'Preparing optimal route...'.tr(context),
+              style: const TextStyle(
                 color: _textMuted,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
@@ -1817,13 +1851,13 @@ class _ShoewiseRoutePlannerScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.layers_rounded, color: _appleCyan, size: 15),
-                  SizedBox(width: 8),
+                  const Icon(Icons.layers_rounded, color: _appleCyan, size: 15),
+                  const SizedBox(width: 8),
                   Text(
-                    'POMĚR BĚŽECKÝCH POVRCHŮ',
-                    style: TextStyle(
+                    'RUNNING SURFACE RATIO'.tr(context),
+                    style: const TextStyle(
                       color: _textMuted,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -1875,7 +1909,9 @@ class _ShoewiseRoutePlannerScreenState
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        'Měkký terén (stezky, les): ${route.softSurfacePercentage.toStringAsFixed(0)}%',
+                        'Soft terrain (trails, forest): {pct}%'.trWith({
+                          'pct': route.softSurfacePercentage.toStringAsFixed(0),
+                        }, context),
                         style: const TextStyle(
                           color: _textWhite,
                           fontSize: 11,
@@ -1897,7 +1933,9 @@ class _ShoewiseRoutePlannerScreenState
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        'Tvrdý povrch (asfalt): ${route.hardSurfacePercentage.toStringAsFixed(0)}%',
+                        'Hard surface (asphalt): {pct}%'.trWith({
+                          'pct': route.hardSurfacePercentage.toStringAsFixed(0),
+                        }, context),
                         style: const TextStyle(
                           color: _textWhite,
                           fontSize: 11,
@@ -1928,17 +1966,17 @@ class _ShoewiseRoutePlannerScreenState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.psychology_outlined,
                         color: _appleAmber,
                         size: 15,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
-                        'DOPORUČENÍ PRO TRASU A OBUV',
-                        style: TextStyle(
+                        'ROUTE & SHOE RECOMMENDATIONS'.tr(context),
+                        style: const TextStyle(
                           color: _appleAmber,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -2084,9 +2122,9 @@ class _ShoewiseRoutePlannerScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'VÝŠKOVÝ PROFIL TRASY',
-              style: TextStyle(
+            Text(
+              'ROUTE ELEVATION PROFILE'.tr(context),
+              style: const TextStyle(
                 color: _textSubtle,
                 fontSize: 9.5,
                 fontWeight: FontWeight.w700,
@@ -2137,9 +2175,9 @@ class _ShoewiseRoutePlannerScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'KLÍČOVÉ ÚSEKY TRASY',
-            style: TextStyle(
+          Text(
+            'KEY ROUTE SEGMENTS'.tr(context),
+            style: const TextStyle(
               color: _textMuted,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -2239,11 +2277,14 @@ class _ShoewiseRoutePlannerScreenState
   void _copyRouteSummary(ShoewiseRoute route) {
     Clipboard.setData(ClipboardData(text: route.toShareSummary()));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         backgroundColor: _appleGreen,
         content: Text(
-          'Souhrn trasy byl zkopírován do schránky',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          'Route summary copied to clipboard'.tr(context),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );
@@ -2264,9 +2305,14 @@ class _ShoewiseRoutePlannerScreenState
             letterSpacing: -0.3,
           ),
         ),
-        content: const Text(
-          'Tato pokročilá AI služba analyzuje materiálové opotřebení, integritu tlumení a technologické vlastnosti (např. přítomnost karbonového plátu) tvých bot uložených v Lockeru.\n\nNa základě stavu vybrané boty automaticky vygeneruje trasu s takovým terénním profilem a poměrem povrchů, který maximalizuje funkčnost obuvi a zároveň minimalizuje riziko tvého zranění.',
-          style: TextStyle(color: _textMuted, height: 1.45, fontSize: 12.5),
+        content: Text(
+          'This advanced AI service analyzes material wear, cushioning integrity, and technical features (such as a carbon plate) of the shoes stored in your Locker.\n\nBased on the selected shoe state, it automatically generates a route with a terrain profile and surface ratio that maximizes shoe performance while minimizing injury risk.'
+              .tr(context),
+          style: const TextStyle(
+            color: _textMuted,
+            height: 1.45,
+            fontSize: 12.5,
+          ),
         ),
         actions: [
           TextButton(
@@ -2274,9 +2320,12 @@ class _ShoewiseRoutePlannerScreenState
               HapticService.selection();
               Navigator.of(context).pop();
             },
-            child: const Text(
-              'Rozumím',
-              style: TextStyle(color: _appleCyan, fontWeight: FontWeight.bold),
+            child: Text(
+              'Got it'.tr(context),
+              style: const TextStyle(
+                color: _appleCyan,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],

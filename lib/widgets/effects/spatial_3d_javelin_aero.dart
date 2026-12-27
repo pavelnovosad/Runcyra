@@ -4,6 +4,7 @@ import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../theme/app_motion.dart';
+import '../common/single_pointer_orbit_controls.dart';
 
 /// Implement types for field event throwing aerodynamics.
 enum ThrowImplementType {
@@ -558,12 +559,17 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                               inactiveTrackColor: Colors.white12,
                               thumbColor: _selectedType.accentColor,
                             ),
-                            child: Slider(
-                              value: _angleOfAttackDeg,
-                              min: -10.0,
-                              max: 35.0,
-                              onChanged: (v) =>
-                                  setState(() => _angleOfAttackDeg = v),
+                            child: Semantics(
+                              label: 'Javelin angle of attack',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    '${v.toStringAsFixed(1)}°',
+                                value: _angleOfAttackDeg,
+                                min: -10.0,
+                                max: 35.0,
+                                onChanged: (v) =>
+                                    setState(() => _angleOfAttackDeg = v),
+                              ),
                             ),
                           ),
                         ),
@@ -608,12 +614,19 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                                   ? const Color(0xFF00D1FA)
                                   : const Color(0xFFFFD700),
                             ),
-                            child: Slider(
-                              value: _windVelocityMs,
-                              min: -8.0,
-                              max: 8.0,
-                              onChanged: (v) =>
-                                  setState(() => _windVelocityMs = v),
+                            child: Semantics(
+                              label: 'Wind velocity',
+                              child: Slider(
+                                semanticFormatterCallback: (double v) =>
+                                    v == v.roundToDouble()
+                                    ? '${v.round()}'
+                                    : v.toStringAsFixed(1),
+                                value: _windVelocityMs,
+                                min: -8.0,
+                                max: 8.0,
+                                onChanged: (v) =>
+                                    setState(() => _windVelocityMs = v),
+                              ),
                             ),
                           ),
                         ),
@@ -623,6 +636,35 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                 ),
               ),
             ),
+
+            if (widget.isInteractive)
+              Positioned(
+                top: 48,
+                right: 6,
+                child: SinglePointerOrbitControls(
+                  visualSize: 28,
+                  minTargetSize: 44,
+                  onRotateLeft: () {
+                    setState(() => _yaw -= 0.28);
+                  },
+                  onRotateRight: () {
+                    setState(() => _yaw += 0.28);
+                  },
+                  onZoomIn: () {
+                    setState(() => _zoom = (_zoom + 0.2).clamp(0.65, 2.2));
+                  },
+                  onZoomOut: () {
+                    setState(() => _zoom = (_zoom - 0.2).clamp(0.65, 2.2));
+                  },
+                  onReset: () {
+                    setState(() {
+                      _yaw = -0.55;
+                      _pitch = 0.25;
+                      _zoom = 1.0;
+                    });
+                  },
+                ),
+              ),
           ],
         ),
       ),

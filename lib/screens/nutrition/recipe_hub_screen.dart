@@ -413,12 +413,15 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
         children: [
           Row(
             children: [
-              Text(
-                '${_filteredRecipes.length} ${'recipes'.tr()}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.shellText,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  '${_filteredRecipes.length} ${'recipes'.tr()}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.shellText,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
               const Spacer(),
