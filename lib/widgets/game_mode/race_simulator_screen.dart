@@ -2758,10 +2758,10 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
 
     return Semantics(
       button: false,
-      enabled: !(_isPreStart || _running),
       selected: selected,
       checked: selected,
       inMutuallyExclusiveGroup: true,
+      enabled: !(_isPreStart || _running),
       child: InkWell(
         onTap: _isPreStart || _running ? null : () => _selectEvent(event),
         borderRadius: BorderRadius.circular(20),
