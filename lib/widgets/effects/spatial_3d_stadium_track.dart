@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Sprint or middle-distance event for stadium lane tactics.
@@ -59,7 +59,7 @@ class Spatial3DStadiumTrack extends StatefulWidget {
 }
 
 class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _animController;
   late int _selectedLane;
   late TrackEventPreset _selectedPreset;
@@ -84,13 +84,14 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_animController);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _animController.stop();
-    } else if (!_animController.isAnimating) {
-      _animController.repeat();
-    }
+    syncSpatialAnimationController(_animController);
   }
 
   void _applyPhysicsDecay() {
@@ -358,11 +359,22 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
               ),
             ),
 
+            if (!widget.isInteractive)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Spatial3DPauseToggleButton(
+                  isPaused: isSpatialAnimationPaused,
+                  onToggle: toggleSpatialAnimationPause,
+                ),
+              ),
             if (widget.isInteractive)
               Positioned(
                 top: 48,
                 right: 6,
                 child: SinglePointerOrbitControls(
+                  isPaused: isSpatialAnimationPaused,
+                  onTogglePause: toggleSpatialAnimationPause,
                   visualSize: 28,
                   minTargetSize: 44,
                   onRotateLeft: () {
@@ -370,6 +382,18 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
                   },
                   onRotateRight: () {
                     setState(() => _yaw += 0.28);
+                  },
+                  onTiltUp: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch - 0.20).clamp(0.1, 1.2);
+                    });
+                  },
+                  onTiltDown: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch + 0.20).clamp(0.1, 1.2);
+                    });
                   },
                   onZoomIn: () {
                     setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// World Athletics Discus Throw Preset Profile.
@@ -114,7 +114,7 @@ class Spatial3DDiscusThrowVortex extends StatefulWidget {
 }
 
 class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _animController;
   late DiscusPreset _currentPreset;
 
@@ -153,13 +153,14 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_animController, enabled: _isPlaying);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _animController.stop();
-    } else if (_isPlaying && !_animController.isAnimating) {
-      _animController.repeat();
-    }
+    syncSpatialAnimationController(_animController, enabled: _isPlaying);
   }
 
   @override
@@ -183,11 +184,7 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
   void _togglePlay() {
     setState(() {
       _isPlaying = !_isPlaying;
-      if (_isPlaying && !AppMotion.reduced(context)) {
-        _animController.repeat();
-      } else {
-        _animController.stop();
-      }
+      syncSpatialAnimationController(_animController, enabled: _isPlaying);
     });
     HapticService.light();
   }
@@ -500,6 +497,18 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
                 },
                 onRotateRight: () {
                   setState(() => _yaw += 0.28);
+                },
+                onTiltUp: () {
+                  setState(() {
+                    _pitchVelocity = 0;
+                    _pitch = (_pitch - 0.20).clamp(-0.2, 1.4);
+                  });
+                },
+                onTiltDown: () {
+                  setState(() {
+                    _pitchVelocity = 0;
+                    _pitch = (_pitch + 0.20).clamp(-0.2, 1.4);
+                  });
                 },
                 onZoomIn: () {
                   setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));

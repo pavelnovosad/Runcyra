@@ -12,6 +12,8 @@ void main() {
       for (final key in const <String>[
         'Rotate left',
         'Rotate right',
+        'Tilt up',
+        'Tilt down',
         'Reset view',
       ]) {
         final tr = AppStrings(locale).text(key);
@@ -24,7 +26,13 @@ void main() {
   testWidgets(
     'SinglePointerOrbitControls invokes all actions with >=44dp targets',
     (tester) async {
-      int left = 0, right = 0, zoomIn = 0, zoomOut = 0, reset = 0;
+      int left = 0,
+          right = 0,
+          tiltUp = 0,
+          tiltDown = 0,
+          zoomIn = 0,
+          zoomOut = 0,
+          reset = 0;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -32,6 +40,8 @@ void main() {
               child: SinglePointerOrbitControls(
                 onRotateLeft: () => left++,
                 onRotateRight: () => right++,
+                onTiltUp: () => tiltUp++,
+                onTiltDown: () => tiltDown++,
                 onZoomIn: () => zoomIn++,
                 onZoomOut: () => zoomOut++,
                 onReset: () => reset++,
@@ -44,6 +54,8 @@ void main() {
       for (final label in const <String>[
         'Rotate left',
         'Rotate right',
+        'Tilt up',
+        'Tilt down',
         'Zoom in',
         'Zoom out',
         'Reset view',
@@ -59,6 +71,8 @@ void main() {
 
       expect(left, 1);
       expect(right, 1);
+      expect(tiltUp, 1);
+      expect(tiltDown, 1);
       expect(zoomIn, 1);
       expect(zoomOut, 1);
       expect(reset, 1);
@@ -116,6 +130,16 @@ void main() {
             text,
             contains('SinglePointerOrbitControls'),
             reason: '${file.path} must include SinglePointerOrbitControls',
+          );
+          expect(
+            text,
+            contains('onTiltUp:'),
+            reason: '${file.path} must wire onTiltUp',
+          );
+          expect(
+            text,
+            contains('onTiltDown:'),
+            reason: '${file.path} must wire onTiltDown',
           );
         }
       }

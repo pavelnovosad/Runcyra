@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// World Athletics Hurdle Discipline.
@@ -101,7 +101,7 @@ class Spatial3DHurdleKinematics extends StatefulWidget {
 }
 
 class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _animController;
   late HurdleDiscipline _discipline;
   late double _hurdleHeight;
@@ -139,13 +139,14 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_animController, enabled: _isPlaying);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _animController.stop();
-    } else if (_isPlaying && !_animController.isAnimating) {
-      _animController.repeat();
-    }
+    syncSpatialAnimationController(_animController, enabled: _isPlaying);
   }
 
   void _onTick() {
@@ -180,12 +181,14 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
     HapticService.selection();
     setState(() {
       _isPlaying = !_isPlaying;
-      if (_isPlaying && !AppMotion.reduced(context)) {
-        _animController.forward(from: _phase);
-        _animController.repeat();
-      } else {
-        _animController.stop();
-      }
+      syncSpatialAnimationController(
+        _animController,
+        enabled: _isPlaying,
+        startRepeat: () {
+          _animController.forward(from: _phase);
+          _animController.repeat();
+        },
+      );
     });
   }
 
@@ -624,6 +627,16 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                   },
                   onRotateRight: () {
                     _yaw += 0.28;
+                    _frameNotifier.value++;
+                  },
+                  onTiltUp: () {
+                    _velPitch = 0;
+                    _pitch = (_pitch - 0.20).clamp(-0.15, 0.85);
+                    _frameNotifier.value++;
+                  },
+                  onTiltDown: () {
+                    _velPitch = 0;
+                    _pitch = (_pitch + 0.20).clamp(-0.15, 0.85);
                     _frameNotifier.value++;
                   },
                   onZoomIn: () {

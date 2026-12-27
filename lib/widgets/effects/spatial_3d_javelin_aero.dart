@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../cyra/cyra_focusable_tap.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Implement types for field event throwing aerodynamics.
@@ -63,7 +63,7 @@ class Spatial3DJavelinAero extends StatefulWidget {
 }
 
 class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _flowController;
   late ThrowImplementType _selectedType;
 
@@ -91,13 +91,14 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_flowController);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _flowController.stop();
-    } else if (!_flowController.isAnimating) {
-      _flowController.repeat();
-    }
+    syncSpatialAnimationController(_flowController);
   }
 
   void _applyPhysicsDecay() {
@@ -637,11 +638,22 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
               ),
             ),
 
+            if (!widget.isInteractive)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Spatial3DPauseToggleButton(
+                  isPaused: isSpatialAnimationPaused,
+                  onToggle: toggleSpatialAnimationPause,
+                ),
+              ),
             if (widget.isInteractive)
               Positioned(
                 top: 48,
                 right: 6,
                 child: SinglePointerOrbitControls(
+                  isPaused: isSpatialAnimationPaused,
+                  onTogglePause: toggleSpatialAnimationPause,
                   visualSize: 28,
                   minTargetSize: 44,
                   onRotateLeft: () {
@@ -649,6 +661,18 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                   },
                   onRotateRight: () {
                     setState(() => _yaw += 0.28);
+                  },
+                  onTiltUp: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch - 0.20).clamp(-math.pi / 3, math.pi / 3);
+                    });
+                  },
+                  onTiltDown: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch + 0.20).clamp(-math.pi / 3, math.pi / 3);
+                    });
                   },
                   onZoomIn: () {
                     setState(() => _zoom = (_zoom + 0.2).clamp(0.65, 2.2));

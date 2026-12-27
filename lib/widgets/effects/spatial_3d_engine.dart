@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/haptic_service.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Available 3D models rendered by the spatial engine.
@@ -121,7 +121,7 @@ class Spatial3DEngineView extends StatefulWidget {
 }
 
 class Spatial3DEngineViewState extends State<Spatial3DEngineView>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late final AnimationController _ticker;
   double _rotX = 0.0;
   double _rotY = 0.0;
@@ -152,13 +152,22 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(
+      _ticker,
+      startRepeat: () =>
+          _ticker.repeat(min: 0, max: 1000000, period: const Duration(days: 1)),
+    );
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _ticker.stop();
-    } else if (!_ticker.isAnimating) {
-      _ticker.repeat(min: 0, max: 1000000, period: const Duration(days: 1));
-    }
+    syncSpatialAnimationController(
+      _ticker,
+      startRepeat: () =>
+          _ticker.repeat(min: 0, max: 1000000, period: const Duration(days: 1)),
+    );
   }
 
   @override
@@ -790,11 +799,22 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
               ),
             ),
 
+            if (!widget.interactive)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Spatial3DPauseToggleButton(
+                  isPaused: isSpatialAnimationPaused,
+                  onToggle: toggleSpatialAnimationPause,
+                ),
+              ),
             if (widget.interactive)
               Positioned(
                 bottom: 6,
                 right: 6,
                 child: SinglePointerOrbitControls(
+                  isPaused: isSpatialAnimationPaused,
+                  onTogglePause: toggleSpatialAnimationPause,
                   visualSize: 28,
                   minTargetSize: 44,
                   onRotateLeft: () {
@@ -803,6 +823,14 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
                   },
                   onRotateRight: () {
                     _rotY += 0.28;
+                    _frameNotifier.value++;
+                  },
+                  onTiltUp: () {
+                    _rotX = (_rotX - 0.20).clamp(-math.pi / 2.1, math.pi / 2.1);
+                    _frameNotifier.value++;
+                  },
+                  onTiltDown: () {
+                    _rotX = (_rotX + 0.20).clamp(-math.pi / 2.1, math.pi / 2.1);
                     _frameNotifier.value++;
                   },
                   onZoomIn: () {

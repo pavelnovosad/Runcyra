@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import '../cyra/cyra_focusable_tap.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 
 /// Represents a competitor or place on the 3D podium.
 class PodiumPlace {
@@ -45,7 +45,7 @@ class Spatial3DPodium extends StatefulWidget {
 }
 
 class _Spatial3DPodiumState extends State<Spatial3DPodium>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late final AnimationController _ticker;
   final math.Random _random = math.Random(999);
   final List<_ConfettiParticle3D> _confetti = [];
@@ -65,13 +65,14 @@ class _Spatial3DPodiumState extends State<Spatial3DPodium>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_ticker);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _ticker.stop();
-    } else if (!_ticker.isAnimating) {
-      _ticker.repeat();
-    }
+    syncSpatialAnimationController(_ticker);
   }
 
   void _initConfetti() {
@@ -156,6 +157,15 @@ class _Spatial3DPodiumState extends State<Spatial3DPodium>
                         ),
                       ),
                     ),
+                  ),
+                ),
+
+                Positioned(
+                  bottom: 8.0,
+                  right: 8.0,
+                  child: Spatial3DPauseToggleButton(
+                    isPaused: isSpatialAnimationPaused,
+                    onToggle: toggleSpatialAnimationPause,
                   ),
                 ),
 

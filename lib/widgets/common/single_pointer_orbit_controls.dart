@@ -4,15 +4,20 @@ import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
-/// Compact single-pointer 3D orbit and zoom controls (`Rotate left`,
-/// `Rotate right`, optional `Zoom in`, `Zoom out`, `Reset view`) meeting
-/// WCAG 2.2 SC 2.5.1 (Pointer Gestures, Level A) and 44x44 minimum target size.
+/// Compact single-pointer 3D orbit, tilt, and zoom controls (`Rotate left`,
+/// `Rotate right`, optional `Tilt up`, `Tilt down`, `Zoom in`, `Zoom out`,
+/// `Reset view`) meeting WCAG 2.2 SC 2.5.1 / SC 2.5.7 (Level A/AA) and 44x44
+/// minimum target size.
 class SinglePointerOrbitControls extends StatelessWidget {
   final VoidCallback onRotateLeft;
   final VoidCallback onRotateRight;
+  final VoidCallback? onTiltUp;
+  final VoidCallback? onTiltDown;
   final VoidCallback? onZoomIn;
   final VoidCallback? onZoomOut;
   final VoidCallback? onReset;
+  final bool? isPaused;
+  final VoidCallback? onTogglePause;
   final bool dark;
   final Axis axis;
   final double visualSize;
@@ -22,9 +27,13 @@ class SinglePointerOrbitControls extends StatelessWidget {
     super.key,
     required this.onRotateLeft,
     required this.onRotateRight,
+    this.onTiltUp,
+    this.onTiltDown,
     this.onZoomIn,
     this.onZoomOut,
     this.onReset,
+    this.isPaused,
+    this.onTogglePause,
     this.dark = true,
     this.axis = Axis.horizontal,
     this.visualSize = 32,
@@ -62,6 +71,28 @@ class SinglePointerOrbitControls extends StatelessWidget {
         minTargetSize: minTargetSize,
         onTap: onRotateRight,
       ),
+      if (onTiltUp != null)
+        _OrbitIconButton(
+          icon: Icons.keyboard_arrow_up_rounded,
+          label: 'Tilt up'.tr(context),
+          bgColor: bgColor,
+          borderColor: borderColor,
+          iconColor: iconColor,
+          visualSize: visualSize,
+          minTargetSize: minTargetSize,
+          onTap: onTiltUp!,
+        ),
+      if (onTiltDown != null)
+        _OrbitIconButton(
+          icon: Icons.keyboard_arrow_down_rounded,
+          label: 'Tilt down'.tr(context),
+          bgColor: bgColor,
+          borderColor: borderColor,
+          iconColor: iconColor,
+          visualSize: visualSize,
+          minTargetSize: minTargetSize,
+          onTap: onTiltDown!,
+        ),
       if (onZoomIn != null)
         _OrbitIconButton(
           icon: Icons.add_rounded,
@@ -95,12 +126,31 @@ class SinglePointerOrbitControls extends StatelessWidget {
           minTargetSize: minTargetSize,
           onTap: onReset!,
         ),
+      if (onTogglePause != null)
+        _OrbitIconButton(
+          icon: (isPaused ?? false)
+              ? Icons.play_arrow_rounded
+              : Icons.pause_rounded,
+          label: ((isPaused ?? false) ? 'Resume animation' : 'Pause animation')
+              .tr(context),
+          bgColor: bgColor,
+          borderColor: borderColor,
+          iconColor: iconColor,
+          visualSize: visualSize,
+          minTargetSize: minTargetSize,
+          toggled: isPaused ?? false,
+          onTap: onTogglePause!,
+        ),
     ];
 
     if (axis == Axis.vertical) {
       return Column(mainAxisSize: MainAxisSize.min, children: buttons);
     }
-    return Row(mainAxisSize: MainAxisSize.min, children: buttons);
+    return Wrap(
+      alignment: WrapAlignment.end,
+      runAlignment: WrapAlignment.end,
+      children: buttons,
+    );
   }
 }
 
@@ -112,6 +162,7 @@ class _OrbitIconButton extends StatelessWidget {
   final Color iconColor;
   final double visualSize;
   final double minTargetSize;
+  final bool? toggled;
   final VoidCallback onTap;
 
   const _OrbitIconButton({
@@ -122,6 +173,7 @@ class _OrbitIconButton extends StatelessWidget {
     required this.iconColor,
     required this.visualSize,
     required this.minTargetSize,
+    this.toggled,
     required this.onTap,
   });
 
@@ -131,6 +183,7 @@ class _OrbitIconButton extends StatelessWidget {
       message: label,
       child: Semantics(
         button: true,
+        toggled: toggled,
         label: label,
         excludeSemantics: true,
         onTap: () {

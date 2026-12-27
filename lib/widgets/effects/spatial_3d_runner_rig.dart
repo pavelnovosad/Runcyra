@@ -4,7 +4,7 @@ import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
 import 'spatial_3d_engine.dart';
 import '../cyra/cyra_focusable_tap.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Articulated 3D joint representation in the kinematic chain.
@@ -68,7 +68,7 @@ class Spatial3DRunnerRig extends StatefulWidget {
 }
 
 class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late final AnimationController _strideController;
   double _manualPhase = 0.0;
   bool _isManualScrubbing = false;
@@ -94,13 +94,20 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(
+      _strideController,
+      enabled: !_isManualScrubbing,
+    );
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _strideController.stop();
-    } else if (!_isManualScrubbing && !_strideController.isAnimating) {
-      _strideController.repeat();
-    }
+    syncSpatialAnimationController(
+      _strideController,
+      enabled: !_isManualScrubbing,
+    );
   }
 
   void _onTick() {
@@ -122,11 +129,10 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
       _strideController.duration = Duration(
         milliseconds: cycleDurationMs.toInt(),
       );
-      if (!_isManualScrubbing &&
-          !_strideController.isAnimating &&
-          !AppMotion.reduced(context)) {
-        _strideController.repeat();
-      }
+      syncSpatialAnimationController(
+        _strideController,
+        enabled: !_isManualScrubbing,
+      );
     }
   }
 
@@ -175,9 +181,10 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
   void resumeAutoRun() {
     setState(() {
       _isManualScrubbing = false;
-      if (!AppMotion.reduced(context)) {
-        _strideController.repeat();
-      }
+      syncSpatialAnimationController(
+        _strideController,
+        enabled: !_isManualScrubbing,
+      );
     });
     HapticService.light();
   }
@@ -377,6 +384,18 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
                       },
                       onRotateRight: () {
                         setState(() => _rotY += 0.28);
+                      },
+                      onTiltUp: () {
+                        setState(() {
+                          _velPitch = 0;
+                          _rotX = (_rotX - 0.20).clamp(-1.2, 1.2);
+                        });
+                      },
+                      onTiltDown: () {
+                        setState(() {
+                          _velPitch = 0;
+                          _rotX = (_rotX + 0.20).clamp(-1.2, 1.2);
+                        });
                       },
                       onZoomIn: () {
                         setState(

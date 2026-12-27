@@ -7233,6 +7233,10 @@ class AppStrings {
       'Contact support': 'Kontaktovat podporu',
       'Rotate left': 'Otočit doleva',
       'Rotate right': 'Otočit doprava',
+      'Tilt up': 'Naklonit nahoru',
+      'Tilt down': 'Naklonit dolů',
+      'Pause animation': 'Pozastavit animaci',
+      'Resume animation': 'Obnovit animaci',
       'Reset view': 'Obnovit zobrazení',
       'Strava is not connected. Connect your account in settings.':
           'Strava není připojena. Propoj svůj účet v nastavení.',
@@ -14693,6 +14697,10 @@ class AppStrings {
       'Contact support': 'Support kontaktieren',
       'Rotate left': 'Nach links drehen',
       'Rotate right': 'Nach rechts drehen',
+      'Tilt up': 'Nach oben neigen',
+      'Tilt down': 'Nach unten neigen',
+      'Pause animation': 'Animation pausieren',
+      'Resume animation': 'Animation fortsetzen',
       'Reset view': 'Ansicht zurücksetzen',
       'Strava is not connected. Connect your account in settings.':
           'Strava ist nicht verbunden. Verbinde dein Konto in den Einstellungen.',
@@ -22195,6 +22203,10 @@ class AppStrings {
       'Contact support': 'Contactar soporte',
       'Rotate left': 'Girar a la izquierda',
       'Rotate right': 'Girar a la derecha',
+      'Tilt up': 'Inclinar hacia arriba',
+      'Tilt down': 'Inclinar hacia abajo',
+      'Pause animation': 'Pausar animación',
+      'Resume animation': 'Reanudar animación',
       'Reset view': 'Restablecer vista',
       'Strava is not connected. Connect your account in settings.':
           'Strava no está conectado. Conecta tu cuenta en los ajustes.',

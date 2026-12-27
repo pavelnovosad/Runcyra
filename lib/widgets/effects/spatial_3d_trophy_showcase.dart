@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Trophy geometry design type.
@@ -47,7 +47,7 @@ class Spatial3DTrophyShowcase extends StatefulWidget {
 }
 
 class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _rotationController;
 
   // Camera angles & Kinetic Momentum Physics
@@ -76,13 +76,14 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_rotationController);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _rotationController.stop();
-    } else if (!_rotationController.isAnimating) {
-      _rotationController.repeat();
-    }
+    syncSpatialAnimationController(_rotationController);
   }
 
   void _onTick() {
@@ -381,6 +382,8 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
               top: 48,
               right: 6,
               child: SinglePointerOrbitControls(
+                isPaused: isSpatialAnimationPaused,
+                onTogglePause: toggleSpatialAnimationPause,
                 visualSize: 28,
                 minTargetSize: 44,
                 onRotateLeft: () {
@@ -388,6 +391,18 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
                 },
                 onRotateRight: () {
                   setState(() => _yaw += 0.28);
+                },
+                onTiltUp: () {
+                  setState(() {
+                    _velPitch = 0;
+                    _pitch = (_pitch - 0.20).clamp(-0.2, 0.6);
+                  });
+                },
+                onTiltDown: () {
+                  setState(() {
+                    _velPitch = 0;
+                    _pitch = (_pitch + 0.20).clamp(-0.2, 0.6);
+                  });
                 },
                 onZoomIn: () {
                   setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.8));

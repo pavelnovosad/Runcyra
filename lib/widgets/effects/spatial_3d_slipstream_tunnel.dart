@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Wind direction relative to runner course.
@@ -36,7 +36,7 @@ class Spatial3DSlipstreamTunnel extends StatefulWidget {
 }
 
 class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _flowController;
 
   // 3D Camera Angles & Kinetic Momentum Physics
@@ -65,13 +65,14 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_flowController);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _flowController.stop();
-    } else if (!_flowController.isAnimating) {
-      _flowController.repeat();
-    }
+    syncSpatialAnimationController(_flowController);
   }
 
   void _onTick() {
@@ -335,11 +336,22 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
               ),
             ),
 
+            if (!widget.isInteractive)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Spatial3DPauseToggleButton(
+                  isPaused: isSpatialAnimationPaused,
+                  onToggle: toggleSpatialAnimationPause,
+                ),
+              ),
             if (widget.isInteractive)
               Positioned(
                 top: 48,
                 right: 6,
                 child: SinglePointerOrbitControls(
+                  isPaused: isSpatialAnimationPaused,
+                  onTogglePause: toggleSpatialAnimationPause,
                   visualSize: 28,
                   minTargetSize: 44,
                   onRotateLeft: () {
@@ -347,6 +359,18 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
                   },
                   onRotateRight: () {
                     setState(() => _yaw += 0.28);
+                  },
+                  onTiltUp: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch - 0.20).clamp(-0.2, 0.7);
+                    });
+                  },
+                  onTiltDown: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch + 0.20).clamp(-0.2, 0.7);
+                    });
                   },
                   onZoomIn: () {
                     setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.8));

@@ -9,13 +9,14 @@ void main() {
     final theme = AppTheme.getTheme();
     expect(
       theme.progressIndicatorTheme.linearTrackColor,
-      const Color(0xFF76767A),
+      const Color(0xFFE5E5EA),
     );
     expect(
       theme.progressIndicatorTheme.circularTrackColor,
-      const Color(0xFF76767A),
+      const Color(0xFFE5E5EA),
     );
-    expect(theme.sliderTheme.inactiveTrackColor, const Color(0xFF76767A));
+    expect(theme.sliderTheme.inactiveTrackColor, const Color(0xFFE5E5EA));
+    expect(AppTheme.sliderTrackBorderColor, const Color(0xFF76767A));
 
     expect(
       File('lib/widgets/cyra/cyra_badge.dart').readAsStringSync(),

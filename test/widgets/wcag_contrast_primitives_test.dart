@@ -194,11 +194,15 @@ void main() {
         greaterThanOrEqualTo(4.5),
       );
       expect(
-        AppTheme.contrastRatio(
-          theme.sliderTheme.inactiveTrackColor!,
-          Colors.white,
-        ),
+        AppTheme.contrastRatio(AppTheme.sliderTrackBorderColor, Colors.white),
         greaterThanOrEqualTo(3.0),
+      );
+      expect(
+        AppTheme.contrastRatio(
+          theme.sliderTheme.activeTrackColor!,
+          theme.sliderTheme.inactiveTrackColor!,
+        ),
+        greaterThanOrEqualTo(4.5),
       );
     },
   );

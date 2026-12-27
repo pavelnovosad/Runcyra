@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'spatial_3d_engine.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 
 /// A 3D pulsating audio-reactive & bio-harmonic holographic orb.
 /// Visualizes rhythm, heart rate, or coach audio cues through 3D spherical
@@ -31,7 +31,7 @@ class Spatial3DAudioOrb extends StatefulWidget {
 }
 
 class _Spatial3DAudioOrbState extends State<Spatial3DAudioOrb>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late final AnimationController _pulseController;
   final List<Vector3D> _spherePoints = [];
   final List<double> _basePhases = [];
@@ -63,13 +63,14 @@ class _Spatial3DAudioOrbState extends State<Spatial3DAudioOrb>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_pulseController);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _pulseController.stop();
-    } else if (!_pulseController.isAnimating) {
-      _pulseController.repeat();
-    }
+    syncSpatialAnimationController(_pulseController);
   }
 
   @override
@@ -96,27 +97,41 @@ class _Spatial3DAudioOrbState extends State<Spatial3DAudioOrb>
 
         return SizedBox(
           height: widget.height,
-          child: Semantics(
-            image: true,
-            label: '3D audio amplitude visualization orb',
-            child: ExcludeSemantics(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  isComplex: true,
-                  willChange: true,
-                  painter: _AudioOrb3DPainter(
-                    spherePoints: _spherePoints,
-                    basePhases: _basePhases,
-                    t: t,
-                    radius: widget.radius,
-                    audioAmp: widget.audioAmplitude,
-                    primaryColor: widget.primaryColor,
-                    accentColor: widget.accentColor,
-                    enableRings: widget.enableRings,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Semantics(
+                  image: true,
+                  label: '3D audio amplitude visualization orb',
+                  child: ExcludeSemantics(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        isComplex: true,
+                        willChange: true,
+                        painter: _AudioOrb3DPainter(
+                          spherePoints: _spherePoints,
+                          basePhases: _basePhases,
+                          t: t,
+                          radius: widget.radius,
+                          audioAmp: widget.audioAmplitude,
+                          primaryColor: widget.primaryColor,
+                          accentColor: widget.accentColor,
+                          enableRings: widget.enableRings,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Spatial3DPauseToggleButton(
+                  isPaused: isSpatialAnimationPaused,
+                  onToggle: toggleSpatialAnimationPause,
+                ),
+              ),
+            ],
           ),
         );
       },

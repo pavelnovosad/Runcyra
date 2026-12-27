@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Major anatomical muscle groups tracked for athletic recovery.
@@ -51,7 +51,7 @@ class Spatial3DMuscleAnatomy extends StatefulWidget {
 }
 
 class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _animController;
 
   // 3D Camera Angles & Kinetic Momentum Physics
@@ -81,13 +81,14 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_animController);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _animController.stop();
-    } else if (!_animController.isAnimating) {
-      _animController.repeat();
-    }
+    syncSpatialAnimationController(_animController);
   }
 
   void _onTick() {
@@ -482,11 +483,22 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
                 ),
               ),
 
+            if (!widget.isInteractive)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Spatial3DPauseToggleButton(
+                  isPaused: isSpatialAnimationPaused,
+                  onToggle: toggleSpatialAnimationPause,
+                ),
+              ),
             if (widget.isInteractive)
               Positioned(
                 top: 96,
                 right: 6,
                 child: SinglePointerOrbitControls(
+                  isPaused: isSpatialAnimationPaused,
+                  onTogglePause: toggleSpatialAnimationPause,
                   visualSize: 28,
                   minTargetSize: 44,
                   onRotateLeft: () {
@@ -494,6 +506,18 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
                   },
                   onRotateRight: () {
                     setState(() => _yaw += 0.28);
+                  },
+                  onTiltUp: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch - 0.20).clamp(-0.4, 0.4);
+                    });
+                  },
+                  onTiltDown: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch + 0.20).clamp(-0.4, 0.4);
+                    });
                   },
                   onZoomIn: () {
                     setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.8));

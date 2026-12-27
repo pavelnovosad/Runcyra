@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import 'spatial_3d_engine.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Single elevation waypoint along the 3D route.
@@ -52,7 +52,7 @@ class Spatial3DElevationRibbon extends StatefulWidget {
 }
 
 class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _runnerController;
 
   // 3D Camera Angles
@@ -81,13 +81,20 @@ class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(
+      _runnerController,
+      enabled: widget.isAnimated,
+    );
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context) || !widget.isAnimated) {
-      _runnerController.stop();
-    } else if (!_runnerController.isAnimating) {
-      _runnerController.repeat();
-    }
+    syncSpatialAnimationController(
+      _runnerController,
+      enabled: widget.isAnimated,
+    );
   }
 
   void _applyPhysicsDecay() {
@@ -316,6 +323,18 @@ class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
                   },
                   onRotateRight: () {
                     setState(() => _yaw += 0.28);
+                  },
+                  onTiltUp: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch - 0.20).clamp(-0.2, 0.9);
+                    });
+                  },
+                  onTiltDown: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch + 0.20).clamp(-0.2, 0.9);
+                    });
                   },
                   onZoomIn: () {
                     setState(() => _zoom = (_zoom + 0.2).clamp(0.65, 2.0));

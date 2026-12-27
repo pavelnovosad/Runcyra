@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
-import '../../theme/app_motion.dart';
+import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
 
 /// Foot strike biomechanical classification.
@@ -54,7 +54,7 @@ class Spatial3DFootStrikeMap extends StatefulWidget {
 }
 
 class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
   late AnimationController _animController;
 
   // 3D Camera Angles
@@ -84,13 +84,14 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
   }
 
   @override
+  void onSpatialPauseStateChanged() {
+    syncSpatialAnimationController(_animController, enabled: widget.isAnimated);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context) || !widget.isAnimated) {
-      _animController.stop();
-    } else if (!_animController.isAnimating) {
-      _animController.repeat();
-    }
+    syncSpatialAnimationController(_animController, enabled: widget.isAnimated);
   }
 
   void _applyPhysicsDecay() {
@@ -114,11 +115,10 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
       _currentPronation = widget.pronationAngleDeg;
     }
     if (widget.isAnimated != oldWidget.isAnimated) {
-      if (widget.isAnimated && !AppMotion.reduced(context)) {
-        _animController.repeat();
-      } else {
-        _animController.stop();
-      }
+      syncSpatialAnimationController(
+        _animController,
+        enabled: widget.isAnimated,
+      );
     }
   }
 
@@ -295,11 +295,22 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
               ),
             ),
 
+            if (!widget.isInteractive)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Spatial3DPauseToggleButton(
+                  isPaused: isSpatialAnimationPaused,
+                  onToggle: toggleSpatialAnimationPause,
+                ),
+              ),
             if (widget.isInteractive)
               Positioned(
                 top: 48,
                 right: 6,
                 child: SinglePointerOrbitControls(
+                  isPaused: isSpatialAnimationPaused,
+                  onTogglePause: toggleSpatialAnimationPause,
                   visualSize: 28,
                   minTargetSize: 44,
                   onRotateLeft: () {
@@ -307,6 +318,18 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
                   },
                   onRotateRight: () {
                     setState(() => _yaw += 0.28);
+                  },
+                  onTiltUp: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch - 0.20).clamp(-0.4, 1.3);
+                    });
+                  },
+                  onTiltDown: () {
+                    setState(() {
+                      _velPitch = 0;
+                      _pitch = (_pitch + 0.20).clamp(-0.4, 1.3);
+                    });
                   },
                   onZoomIn: () {
                     setState(() => _zoom = (_zoom + 0.2).clamp(0.6, 2.0));
