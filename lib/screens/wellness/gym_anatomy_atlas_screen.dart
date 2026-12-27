@@ -9052,37 +9052,46 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _legendDot(const Color(0xFF8E8E93), 'Čerstvý'),
-          _legendDot(const Color(0xFFFB923C), 'Aktivní'),
-          _legendDot(const Color(0xFFEF4444), 'Zatížený'),
-          _legendDot(const Color(0xFFDC2626), 'Těžký DOMS'),
+      child: AccessibleMultiSeriesLegend(
+        swatchMode: AccessibleLegendSwatchMode.glyph,
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 10,
+        textStyle: const TextStyle(
+          color: AppTheme.shellMuted,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+        ),
+        entries: [
+          AccessibleLegendEntry(
+            label: 'Čerstvý',
+            style: AccessibleChartSeriesStyle.forIndex(
+              0,
+              color: const Color(0xFF8E8E93),
+            ),
+          ),
+          AccessibleLegendEntry(
+            label: 'Aktivní',
+            style: AccessibleChartSeriesStyle.forIndex(
+              1,
+              color: const Color(0xFFFB923C),
+            ),
+          ),
+          AccessibleLegendEntry(
+            label: 'Zatížený',
+            style: AccessibleChartSeriesStyle.forIndex(
+              2,
+              color: const Color(0xFFEF4444),
+            ),
+          ),
+          AccessibleLegendEntry(
+            label: 'Těžký DOMS',
+            style: AccessibleChartSeriesStyle.forIndex(
+              3,
+              color: const Color(0xFFDC2626),
+            ),
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _legendDot(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppTheme.shellMuted,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
     );
   }
 }

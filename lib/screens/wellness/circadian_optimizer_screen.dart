@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
@@ -942,13 +943,38 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                     ),
                     const SizedBox(height: 14),
 
-                    // Color Legend
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildLegendItem('Sleep'.tr(context), _neonPurple),
-                        _buildLegendItem('Sunlight'.tr(context), _neonAmber),
-                        _buildLegendItem('Peak window'.tr(context), _neonCyan),
+                    // Color + Glyph Legend (WCAG 2.2 SC 1.4.1)
+                    AccessibleMultiSeriesLegend(
+                      swatchMode: AccessibleLegendSwatchMode.glyph,
+                      alignment: WrapAlignment.spaceBetween,
+                      glyphSize: 11,
+                      textStyle: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      entries: [
+                        AccessibleLegendEntry(
+                          label: 'Sleep'.tr(context),
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            0,
+                            color: _neonPurple,
+                          ),
+                        ),
+                        AccessibleLegendEntry(
+                          label: 'Sunlight'.tr(context),
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            1,
+                            color: _neonAmber,
+                          ),
+                        ),
+                        AccessibleLegendEntry(
+                          label: 'Peak window'.tr(context),
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            2,
+                            color: _neonCyan,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -1337,27 +1363,6 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
       radius: 20,
       padding: const EdgeInsets.all(18),
       child: child,
-    );
-  }
-
-  Widget _buildLegendItem(String label, Color color) {
-    return Row(
-      children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            color: _textMuted,
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
     );
   }
 

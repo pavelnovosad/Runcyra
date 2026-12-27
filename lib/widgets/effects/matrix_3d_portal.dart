@@ -32,7 +32,7 @@ class Matrix3DPortal extends StatefulWidget {
 }
 
 class _Matrix3DPortalState extends State<Matrix3DPortal>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PausableAnimationMixin {
   late final AnimationController _controller;
   final math.Random _random = math.Random(777);
   final List<_TunnelParticle> _particles = [];
@@ -42,7 +42,11 @@ class _Matrix3DPortalState extends State<Matrix3DPortal>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 6),
+      duration: const Duration(milliseconds: 4500),
+    );
+    registerPausableAnimation(
+      _controller,
+      mode: PausableAnimationMode.oneShotCapped,
     );
 
     for (int i = 0; i < 45; i++) {
@@ -55,20 +59,6 @@ class _Matrix3DPortalState extends State<Matrix3DPortal>
           length: 8.0 + _random.nextDouble() * 24.0,
         ),
       );
-    }
-  }
-
-  bool _playedOnce = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.shouldPauseContinuous(context)) {
-      _controller.stop(canceled: false);
-      _playedOnce = true;
-    } else if (!_playedOnce && !_controller.isAnimating) {
-      _playedOnce = true;
-      _controller.forward(from: 0.0);
     }
   }
 

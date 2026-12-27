@@ -101,7 +101,9 @@ void main() {
       'lib/screens/profile/performance_lab_screen.dart',
     ).readAsStringSync();
     expect(perf, contains("label: 'Back'.tr(context)"));
-    expect(perf, contains('excludeSemantics: true,\n          onTap: () {'));
+    expect(perf, contains('container: true,'));
+    expect(perf, contains('child: ExcludeSemantics('));
+    expect(perf, contains('onTap: () {'));
 
     final bar = File(
       'lib/widgets/talent/talent_loadout_bar.dart',

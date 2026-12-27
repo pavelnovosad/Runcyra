@@ -134,6 +134,100 @@ class AppMotion {
       reduced(context) ? Duration.zero : d;
 }
 
+/// Playback mode for a controller registered with [PausableAnimationMixin].
+enum PausableAnimationMode { repeat, repeatReverse, oneShotCapped }
+
+class _PausableEntry {
+  _PausableEntry({
+    required this.controller,
+    required this.mode,
+    required this.shouldRun,
+  });
+
+  final AnimationController controller;
+  final PausableAnimationMode mode;
+  final bool Function()? shouldRun;
+  bool playedOnce = false;
+}
+
+/// Reusable lifecycle mixin that centralizes [AppMotion.pauseLiveUpdates],
+/// [AppMotion.reduceMotionOverride], [MediaQuery.disableAnimations], and
+/// `<= 5s` decorative caps (WCAG 2.2 SC 2.2.2 & Technique G11).
+mixin PausableAnimationMixin<T extends StatefulWidget> on State<T> {
+  final List<_PausableEntry> _pausableEntries = <_PausableEntry>[];
+
+  /// Registers [controller] so it automatically pauses/resumes with
+  /// [AppMotion.pauseLiveUpdates] and [AppMotion.reduceMotionOverride].
+  void registerPausableAnimation(
+    AnimationController controller, {
+    PausableAnimationMode mode = PausableAnimationMode.repeat,
+    bool Function()? shouldRun,
+  }) {
+    _pausableEntries.add(
+      _PausableEntry(controller: controller, mode: mode, shouldRun: shouldRun),
+    );
+  }
+
+  /// Re-evaluates all registered controllers against global motion preferences
+  /// and each controller's optional `shouldRun` predicate.
+  void syncPausableAnimations() {
+    if (!mounted) return;
+    final globalPaused = AppMotion.shouldPauseContinuous(context);
+    for (final entry in _pausableEntries) {
+      final allowed = !globalPaused && (entry.shouldRun?.call() ?? true);
+      if (!allowed) {
+        if (entry.controller.isAnimating) {
+          entry.controller.stop(canceled: false);
+        }
+        if (entry.mode == PausableAnimationMode.oneShotCapped) {
+          entry.playedOnce = true;
+        }
+        continue;
+      }
+      switch (entry.mode) {
+        case PausableAnimationMode.repeat:
+          if (!entry.controller.isAnimating) {
+            entry.controller.repeat();
+          }
+        case PausableAnimationMode.repeatReverse:
+          if (!entry.controller.isAnimating) {
+            entry.controller.repeat(reverse: true);
+          }
+        case PausableAnimationMode.oneShotCapped:
+          if (!entry.playedOnce && !entry.controller.isAnimating) {
+            final d = entry.controller.duration;
+            if (d != null && d > const Duration(seconds: 5)) {
+              entry.controller.duration = const Duration(milliseconds: 4500);
+            }
+            entry.playedOnce = true;
+            entry.controller.forward(from: 0.0);
+          }
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    AppMotion.pauseLiveUpdates.addListener(syncPausableAnimations);
+    AppMotion.reduceMotionOverride.addListener(syncPausableAnimations);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    syncPausableAnimations();
+  }
+
+  @override
+  void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(syncPausableAnimations);
+    AppMotion.reduceMotionOverride.removeListener(syncPausableAnimations);
+    _pausableEntries.clear();
+    super.dispose();
+  }
+}
+
 /// System-wide scroll behavior providing fluid iOS-like momentum and bounce
 /// on all platforms (Android, iOS, desktop), eliminating rigid clamping and glowing arcs.
 class CyraScrollBehavior extends MaterialScrollBehavior {

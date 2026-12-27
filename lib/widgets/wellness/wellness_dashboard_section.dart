@@ -4,6 +4,7 @@ import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
+import '../common/accessible_visual_encoding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -3587,11 +3588,24 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       subtitle:
           'HRV and resting HR are normalized into one frame so their direction is instantly comparable. Tap the lines for exact values.'
               .tr(),
-      trailing: Wrap(
+      trailing: AccessibleMultiSeriesLegend(
+        swatchMode: AccessibleLegendSwatchMode.stroke,
         spacing: 10,
-        children: [
-          _legendDot(_colorPurple, 'HRV'),
-          _legendDot(_colorLow, 'Resting HR'.tr()),
+        swatchWidth: 18,
+        textStyle: const TextStyle(
+          color: _textSecondary,
+          fontWeight: FontWeight.w600,
+          fontSize: 11.5,
+        ),
+        entries: [
+          AccessibleLegendEntry(
+            label: 'HRV',
+            style: AccessibleChartSeriesStyle.forIndex(0, color: _colorPurple),
+          ),
+          AccessibleLegendEntry(
+            label: 'Resting HR'.tr(),
+            style: AccessibleChartSeriesStyle.forIndex(1, color: _colorLow),
+          ),
         ],
       ),
       child: SizedBox(
@@ -3689,6 +3703,10 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                   isCurved: true,
                   barWidth: 2.5,
                   color: _colorLow,
+                  dashArray: AccessibleChartSeriesStyle.forIndex(
+                    1,
+                    color: _colorLow,
+                  ).dashArray,
                   dotData: const FlDotData(show: false),
                 ),
               ],
@@ -3724,11 +3742,24 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       subtitle:
           'Steps and exercise minutes share the same stage here so hidden total load is easier to spot. Tap a day for exact numbers.'
               .tr(),
-      trailing: Wrap(
+      trailing: AccessibleMultiSeriesLegend(
+        swatchMode: AccessibleLegendSwatchMode.stroke,
         spacing: 10,
-        children: [
-          _legendDot(_colorReady, 'Steps (x1k)'.tr()),
-          _legendDot(_colorCaution, 'Exercise (x10m)'.tr()),
+        swatchWidth: 18,
+        textStyle: const TextStyle(
+          color: _textSecondary,
+          fontWeight: FontWeight.w600,
+          fontSize: 11.5,
+        ),
+        entries: [
+          AccessibleLegendEntry(
+            label: 'Steps (x1k)'.tr(),
+            style: AccessibleChartSeriesStyle.forIndex(0, color: _colorReady),
+          ),
+          AccessibleLegendEntry(
+            label: 'Exercise (x10m)'.tr(),
+            style: AccessibleChartSeriesStyle.forIndex(1, color: _colorCaution),
+          ),
         ],
       ),
       child: SizedBox(
@@ -3836,6 +3867,10 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                   isCurved: true,
                   barWidth: 2.5,
                   color: _colorCaution,
+                  dashArray: AccessibleChartSeriesStyle.forIndex(
+                    1,
+                    color: _colorCaution,
+                  ).dashArray,
                   dotData: const FlDotData(show: false),
                 ),
               ],
@@ -3893,28 +3928,6 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
           child,
         ],
       ),
-    );
-  }
-
-  Widget _legendDot(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            color: _textSecondary,
-            fontWeight: FontWeight.w600,
-            fontSize: 11.5,
-          ),
-        ),
-      ],
     );
   }
 

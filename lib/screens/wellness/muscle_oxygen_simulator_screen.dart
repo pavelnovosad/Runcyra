@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/wellness/muscle_oxygenation_service.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../services/audio/audio_ar_pacing_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -433,41 +434,28 @@ class _MuscleOxygenSimulatorScreenState
                             ),
                             const SizedBox(height: 8),
 
-                            // Legend
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
+                            // Legend (color + stroke pattern, WCAG 2.2 SC 1.4.1)
+                            AccessibleMultiSeriesLegend(
+                              swatchMode: AccessibleLegendSwatchMode.stroke,
+                              alignment: WrapAlignment.center,
+                              spacing: 16,
+                              textStyle: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                              ),
+                              entries: [
+                                AccessibleLegendEntry(
+                                  label: 'Left Quad'.tr(),
+                                  style: AccessibleChartSeriesStyle.forIndex(
+                                    0,
                                     color: _neonCyan,
-                                    shape: BoxShape.circle,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Left Quad'.tr(),
-                                  style: TextStyle(
-                                    color: _textMuted,
-                                    fontSize: 9,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
+                                AccessibleLegendEntry(
+                                  label: 'Right Quad'.tr(),
+                                  style: AccessibleChartSeriesStyle.forIndex(
+                                    1,
                                     color: _neonGreen,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Right Quad'.tr(),
-                                  style: TextStyle(
-                                    color: _textMuted,
-                                    fontSize: 9,
                                   ),
                                 ),
                               ],
@@ -2389,24 +2377,34 @@ class _LivePhysioDualGraphPainter extends CustomPainter {
     canvas.drawPath(rightPath, outerGlowPaint);
     canvas.drawPath(rightPath, innerGlowPaint);
 
-    // Fine lines foreground
+    // Fine lines foreground (distinct stroke patterns + endpoint glyphs)
+    final leftStyle = AccessibleChartSeriesStyle.forIndex(
+      0,
+      color: colorCyan,
+      strokeWidth: 2.0,
+    );
+    final rightStyle = AccessibleChartSeriesStyle.forIndex(
+      1,
+      color: colorGreen,
+      strokeWidth: 2.0,
+    );
     final linePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
 
     linePaint.color = colorCyan;
-    canvas.drawPath(leftPath, linePaint);
+    leftStyle.drawPath(canvas, leftPath, linePaint);
 
     linePaint.color = colorGreen;
-    canvas.drawPath(rightPath, linePaint);
+    rightStyle.drawPath(canvas, rightPath, linePaint);
 
-    // Latest points dots
+    // Latest points geometric markers
     final Offset leftPt = Offset(width, normalizeSmO2(smo2LeftHistory.last));
-    canvas.drawCircle(leftPt, 5, Paint()..color = colorCyan);
+    leftStyle.drawMarker(canvas, leftPt, radius: 5);
     canvas.drawCircle(leftPt, 2, Paint()..color = Colors.white);
 
     final Offset rightPt = Offset(width, normalizeSmO2(smo2RightHistory.last));
-    canvas.drawCircle(rightPt, 5, Paint()..color = colorGreen);
+    rightStyle.drawMarker(canvas, rightPt, radius: 5);
     canvas.drawCircle(rightPt, 2, Paint()..color = Colors.white);
   }
 

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../services/training/race_benchmark_service.dart';
 import '../../services/training/race_pacing_strategizer_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -325,11 +326,29 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _buildLegendItem('Baseline tempo', _accentBlue),
-                        const SizedBox(width: 14),
-                        _buildLegendItem('Klimatický posun', _accentCoral),
+                    AccessibleMultiSeriesLegend(
+                      swatchMode: AccessibleLegendSwatchMode.stroke,
+                      spacing: 14,
+                      textStyle: const TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      entries: [
+                        AccessibleLegendEntry(
+                          label: 'Baseline tempo',
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            0,
+                            color: _accentBlue,
+                          ),
+                        ),
+                        AccessibleLegendEntry(
+                          label: 'Klimatický posun',
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            1,
+                            color: _accentCoral,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -728,28 +747,6 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
       ),
       padding: padding ?? const EdgeInsets.all(16),
       child: child,
-    );
-  }
-
-  Widget _buildLegendItem(String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppTheme.shellMuted,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/aero_wind_radar_models.dart';
 import '../../models/race_pacing_fuel_models.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
@@ -688,25 +689,39 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
 
           const SizedBox(height: 12),
 
-          // Legend of arrows
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildLegendDot(
-                _neonCyan,
-                'Course heading ({deg}°)'.trWith({
-                  'deg': '${selectedSegment.courseHeadingDegrees.round()}',
-                }),
+          // Legend of arrows (color + stroke pattern, WCAG 2.2 SC 1.4.1)
+          Center(
+            child: AccessibleMultiSeriesLegend(
+              swatchMode: AccessibleLegendSwatchMode.stroke,
+              alignment: WrapAlignment.center,
+              spacing: 14,
+              textStyle: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
               ),
-              const SizedBox(width: 14),
-              _buildLegendDot(
-                _neonGold,
-                'Wind direction ({deg}° {dir})'.trWith({
-                  'deg': '${conditions.windDirectionDegrees.round()}',
-                  'dir': conditions.cardinalDirection.split(' ').first,
-                }),
-              ),
-            ],
+              entries: [
+                AccessibleLegendEntry(
+                  label: 'Course heading ({deg}°)'.trWith({
+                    'deg': '${selectedSegment.courseHeadingDegrees.round()}',
+                  }),
+                  style: AccessibleChartSeriesStyle.forIndex(
+                    0,
+                    color: _neonCyan,
+                  ),
+                ),
+                AccessibleLegendEntry(
+                  label: 'Wind direction ({deg}° {dir})'.trWith({
+                    'deg': '${conditions.windDirectionDegrees.round()}',
+                    'dir': conditions.cardinalDirection.split(' ').first,
+                  }),
+                  style: AccessibleChartSeriesStyle.forIndex(
+                    1,
+                    color: _neonGold,
+                  ),
+                ),
+              ],
+            ),
           ),
 
           const SizedBox(height: 10),
@@ -807,28 +822,6 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildLegendDot(Color color, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.7),
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
     );
   }
 

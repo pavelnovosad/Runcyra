@@ -28,7 +28,7 @@ class GpsRouteRecordingCard extends StatefulWidget {
 enum GpsRecordingState { stopped, recording, paused }
 
 class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PausableAnimationMixin {
   GpsRecordingState _recordingState = GpsRecordingState.stopped;
   Timer? _timer;
   int _secondsElapsed = 0;
@@ -50,16 +50,11 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
     _pulseAnimation = Tween<double>(begin: 0.3, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _pulseController.stop();
-    } else if (!_pulseController.isAnimating) {
-      _pulseController.repeat(reverse: true);
-    }
+    registerPausableAnimation(
+      _pulseController,
+      mode: PausableAnimationMode.repeatReverse,
+      shouldRun: () => _recordingState == GpsRecordingState.recording,
+    );
   }
 
   void _startRecording() {
@@ -67,6 +62,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
     setState(() {
       _recordingState = GpsRecordingState.recording;
     });
+    syncPausableAnimations();
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -100,6 +96,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
     setState(() {
       _recordingState = GpsRecordingState.paused;
     });
+    syncPausableAnimations();
   }
 
   void _resumeRecording() {
@@ -122,6 +119,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
       _elevationGainM = 0.0;
       _elevationProfile.clear();
     });
+    syncPausableAnimations();
   }
 
   String _formatDuration(int totalSeconds) =>

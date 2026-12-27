@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -779,28 +780,50 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     ),
                     const SizedBox(height: 14),
 
-                    Wrap(
+                    AccessibleMultiSeriesLegend(
+                      swatchMode: AccessibleLegendSwatchMode.glyph,
+                      alignment: WrapAlignment.center,
                       spacing: 12,
                       runSpacing: 8,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        _buildLegendItem(
-                          'Social media ({pct}%)'.trWith({
+                      glyphSize: 9,
+                      textStyle: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      entries: [
+                        AccessibleLegendEntry(
+                          label: 'Social media ({pct}%)'.trWith({
                             'pct': (_socialPct * 100).toStringAsFixed(0),
                           }, context),
-                          _neonPink,
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            0,
+                            color: _neonPink,
+                          ),
                         ),
-                        _buildLegendItem(
-                          'Hry (${(_gamingPct * 100).toStringAsFixed(0)}%)',
-                          _neonPurple,
+                        AccessibleLegendEntry(
+                          label:
+                              'Hry (${(_gamingPct * 100).toStringAsFixed(0)}%)',
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            1,
+                            color: _neonPurple,
+                          ),
                         ),
-                        _buildLegendItem(
-                          'Video & Stream (${(_streamingPct * 100).toStringAsFixed(0)}%)',
-                          _neonGold,
+                        AccessibleLegendEntry(
+                          label:
+                              'Video & Stream (${(_streamingPct * 100).toStringAsFixed(0)}%)',
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            2,
+                            color: _neonGold,
+                          ),
                         ),
-                        _buildLegendItem(
-                          'Produktivita (${(_productivityPct * 100).toStringAsFixed(0)}%)',
-                          _neonCyan,
+                        AccessibleLegendEntry(
+                          label:
+                              'Produktivita (${(_productivityPct * 100).toStringAsFixed(0)}%)',
+                          style: AccessibleChartSeriesStyle.forIndex(
+                            3,
+                            color: _neonCyan,
+                          ),
                         ),
                       ],
                     ),
@@ -1455,16 +1478,44 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildChartLegendItem('Dopamin (Energie)', _neonCyan),
-                _buildChartLegendItem(
-                  'Adenosine (Sleep)'.tr(context),
-                  _neonGold,
+            Center(
+              child: AccessibleMultiSeriesLegend(
+                swatchMode: AccessibleLegendSwatchMode.stroke,
+                alignment: WrapAlignment.spaceAround,
+                spacing: 10,
+                swatchWidth: 16,
+                textStyle: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 7.5,
+                  fontWeight: FontWeight.bold,
                 ),
-                _buildChartLegendItem('Kortizol (Stres)', _neonPink),
-              ],
+                entries: [
+                  AccessibleLegendEntry(
+                    label: 'Dopamin (Energie)',
+                    style: AccessibleChartSeriesStyle.forIndex(
+                      0,
+                      color: _neonCyan,
+                      strokeWidth: 2.0,
+                    ),
+                  ),
+                  AccessibleLegendEntry(
+                    label: 'Adenosine (Sleep)'.tr(context),
+                    style: AccessibleChartSeriesStyle.forIndex(
+                      1,
+                      color: _neonGold,
+                      strokeWidth: 1.6,
+                    ),
+                  ),
+                  AccessibleLegendEntry(
+                    label: 'Kortizol (Stres)',
+                    style: AccessibleChartSeriesStyle.forIndex(
+                      2,
+                      color: _neonPink,
+                      strokeWidth: 1.3,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ],
@@ -1530,27 +1581,6 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildChartLegendItem(String label, Color color) {
-    return Row(
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            color: _textMuted,
-            fontSize: 7.5,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
     );
   }
 
@@ -1874,28 +1904,6 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
     );
   }
 
-  Widget _buildLegendItem(String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            color: _textMuted,
-            fontSize: 9,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-
   void _showFpError() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -2201,7 +2209,11 @@ class _NeurotransmitterChartPainter extends CustomPainter {
       final double y = (h - (val.clamp(0.05, 0.95) * h));
       dopPath.lineTo(x, y);
     }
-    canvas.drawPath(dopPath, dopaminePaint);
+    AccessibleChartSeriesStyle.forIndex(
+      0,
+      color: const Color(0xFF5AC8FA),
+      strokeWidth: 2.0,
+    ).drawPath(canvas, dopPath, dopaminePaint);
 
     // 2. KŘIVKA ADENOSINU (Zlatá) - Steady build up of sleep pressure during the day
     final Paint adenosinePaint = Paint()
@@ -2219,7 +2231,11 @@ class _NeurotransmitterChartPainter extends CustomPainter {
       final double y = (h - (val.clamp(0.05, 0.95) * h));
       adePath.lineTo(x, y);
     }
-    canvas.drawPath(adePath, adenosinePaint);
+    AccessibleChartSeriesStyle.forIndex(
+      1,
+      color: const Color(0xFFFFD700),
+      strokeWidth: 1.6,
+    ).drawPath(canvas, adePath, adenosinePaint);
 
     // 3. KŘIVKA KORTIZOLU (Růžová) - Morning spike (CAR) decaying steadily, spikes if screen time is high
     final Paint cortisolPaint = Paint()
@@ -2247,7 +2263,11 @@ class _NeurotransmitterChartPainter extends CustomPainter {
       final double y = (h - (val.clamp(0.05, 0.95) * h));
       corPath.lineTo(x, y);
     }
-    canvas.drawPath(corPath, cortisolPaint);
+    AccessibleChartSeriesStyle.forIndex(
+      2,
+      color: const Color(0xFFFF2A85),
+      strokeWidth: 1.3,
+    ).drawPath(canvas, corPath, cortisolPaint);
   }
 
   @override

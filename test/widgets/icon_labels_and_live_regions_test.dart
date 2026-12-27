@@ -183,7 +183,7 @@ void main() {
     expect(
       perfLab,
       contains(
-        "final backButton = Semantics(\n          button: true,\n          label: 'Back'.tr(context),",
+        "final backButton = Semantics(\n          button: true,\n          container: true,\n          label: 'Back'.tr(context),",
       ),
     );
     final loadoutBar = File(

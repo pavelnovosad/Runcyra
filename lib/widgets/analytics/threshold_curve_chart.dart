@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../common/accessible_visual_encoding.dart';
 
 /// Minimalist Apple/OLED vector chart visualizing Minute Ventilation (VE), Heart Rate (HR),
 /// and Substrate Combustion across speeds with interactive touch scrubbing and vertical threshold guides.
@@ -324,25 +325,29 @@ class _ThresholdCurveChartState extends State<ThresholdCurveChart> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(width: 12, height: 2, color: Colors.white),
-              const SizedBox(width: 4),
-              Text(
-                'Ventilace VE',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  fontSize: 10,
+          AccessibleMultiSeriesLegend(
+            swatchMode: AccessibleLegendSwatchMode.stroke,
+            spacing: 12,
+            swatchWidth: 16,
+            textStyle: TextStyle(
+              color: Colors.white.withValues(alpha: 0.6),
+              fontSize: 10,
+            ),
+            entries: [
+              AccessibleLegendEntry(
+                label: 'Ventilace VE',
+                style: AccessibleChartSeriesStyle.forIndex(
+                  0,
+                  color: Colors.white,
+                  strokeWidth: 1.5,
                 ),
               ),
-              const SizedBox(width: 14),
-              Container(width: 12, height: 2, color: const Color(0xFFFF9500)),
-              const SizedBox(width: 4),
-              Text(
-                'Srdeční tep',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  fontSize: 10,
+              AccessibleLegendEntry(
+                label: 'Srdeční tep',
+                style: AccessibleChartSeriesStyle.forIndex(
+                  1,
+                  color: const Color(0xFFFF9500),
+                  strokeWidth: 1.5,
                 ),
               ),
             ],
@@ -512,21 +517,32 @@ class _ThresholdCurveChartPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     canvas.drawPath(veAreaPath, areaPaint);
 
-    // Draw Heart Rate line (1.5 dp, orange)
-    final hrPaint = Paint()
-      ..color = _hrOrange.withValues(alpha: 0.75)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(hrPath, hrPaint);
+    final veStyle = AccessibleChartSeriesStyle.forIndex(
+      0,
+      color: Colors.white,
+      strokeWidth: 1.5,
+    );
+    final hrStyle = AccessibleChartSeriesStyle.forIndex(
+      1,
+      color: _hrOrange.withValues(alpha: 0.85),
+      strokeWidth: 1.5,
+    );
 
-    // Draw Minute Ventilation line (1.5 dp, clean white/cyan)
-    final vePaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 1.5
+    // Draw Heart Rate line (dashed orange, WCAG 2.2 SC 1.4.1)
+    final hrPaint = Paint()
+      ..color = hrStyle.color
+      ..strokeWidth = hrStyle.strokeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
-    canvas.drawPath(vePath, vePaint);
+    hrStyle.drawPath(canvas, hrPath, hrPaint);
+
+    // Draw Minute Ventilation line (solid white, WCAG 2.2 SC 1.4.1)
+    final vePaint = Paint()
+      ..color = veStyle.color
+      ..strokeWidth = veStyle.strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    veStyle.drawPath(canvas, vePath, vePaint);
 
     // 3. Draw Vertical Threshold Guide Lines (VT1 Cyan & VT2 Coral)
     _drawVerticalThresholdGuide(

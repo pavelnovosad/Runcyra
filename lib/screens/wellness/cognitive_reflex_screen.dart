@@ -15,7 +15,7 @@ class CognitiveReflexScreen extends StatefulWidget {
 }
 
 class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PausableAnimationMixin {
   // Game states
   bool _isPlaying = false;
   int _currentRound = 0;
@@ -46,16 +46,11 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _pulseController.stop();
-    } else if (!_pulseController.isAnimating) {
-      _pulseController.repeat(reverse: true);
-    }
+    registerPausableAnimation(
+      _pulseController,
+      mode: PausableAnimationMode.repeatReverse,
+      shouldRun: () => _isPlaying,
+    );
   }
 
   @override
@@ -72,6 +67,7 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
       _averageReactionTime = 0.0;
       _cnsStatus = 'MĚŘÍM CNS...';
     });
+    syncPausableAnimations();
 
     _spawnNextTile();
   }
@@ -126,6 +122,7 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
         }
       }
     });
+    syncPausableAnimations();
   }
 
   @override

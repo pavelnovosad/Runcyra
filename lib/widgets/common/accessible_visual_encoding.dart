@@ -559,3 +559,173 @@ class AccessibleLegendItem extends StatelessWidget {
     );
   }
 }
+
+/// Coordinates color, stroke dash pattern, and geometric marker glyph for a
+/// single plotted series so chart curves and legend swatches cannot diverge
+/// (WCAG 2.2 SC 1.4.1 Use of Color, Level A).
+class AccessibleChartSeriesStyle {
+  const AccessibleChartSeriesStyle({
+    required this.color,
+    required this.pattern,
+    required this.glyph,
+    this.strokeWidth = 2.0,
+  });
+
+  final Color color;
+  final VisualStrokePattern pattern;
+  final VisualGlyphShape glyph;
+  final double strokeWidth;
+
+  static const List<(VisualStrokePattern, VisualGlyphShape)> _presets = [
+    (VisualStrokePattern.solid, VisualGlyphShape.circle),
+    (VisualStrokePattern.dashed, VisualGlyphShape.diamond),
+    (VisualStrokePattern.dashDot, VisualGlyphShape.triangle),
+    (VisualStrokePattern.dotted, VisualGlyphShape.hollowSquare),
+    (VisualStrokePattern.solid, VisualGlyphShape.ring),
+    (VisualStrokePattern.dashed, VisualGlyphShape.checkCircle),
+    (VisualStrokePattern.dashDot, VisualGlyphShape.crossCircle),
+    (VisualStrokePattern.dotted, VisualGlyphShape.dashedRing),
+  ];
+
+  /// Returns a deterministic non-repeating `(pattern, glyph)` pairing for
+  /// series indices `0..7`.
+  factory AccessibleChartSeriesStyle.forIndex(
+    int index, {
+    required Color color,
+    double strokeWidth = 2.0,
+  }) {
+    final pair = _presets[index.abs() % _presets.length];
+    return AccessibleChartSeriesStyle(
+      color: color,
+      pattern: pair.$1,
+      glyph: pair.$2,
+      strokeWidth: strokeWidth,
+    );
+  }
+
+  /// Integer dash segments compatible with `fl_chart`'s `LineChartBarData.dashArray`.
+  List<int>? get dashArray => switch (pattern) {
+    VisualStrokePattern.solid => null,
+    VisualStrokePattern.dashed => const <int>[6, 4],
+    VisualStrokePattern.dotted => const <int>[2, 4],
+    VisualStrokePattern.dashDot => const <int>[7, 4, 2, 4],
+  };
+
+  /// Draws [path] using this style's stroke pattern.
+  void drawPath(
+    Canvas canvas,
+    Path path,
+    Paint paint, {
+    double dashLength = 7.0,
+    double gapLength = 4.5,
+  }) {
+    drawPatternedPath(
+      canvas,
+      path,
+      paint,
+      pattern,
+      dashLength: dashLength,
+      gapLength: gapLength,
+    );
+  }
+
+  /// Draws this style's geometric marker centered at [center].
+  void drawMarker(
+    Canvas canvas,
+    Offset center, {
+    double radius = 4.0,
+    Color? foregroundColor,
+  }) {
+    drawVisualGlyph(
+      canvas,
+      center,
+      radius,
+      glyph,
+      color,
+      foregroundColor: foregroundColor,
+      strokeWidth: math.max(strokeWidth * 0.75, 1.3),
+    );
+  }
+
+  /// Renders a matching patterned stroke swatch for chart legends.
+  Widget buildStrokeSwatch({double width = 22, double height = 10}) {
+    return VisualStrokeSwatch(
+      color: color,
+      pattern: pattern,
+      width: width,
+      height: height,
+      strokeWidth: strokeWidth,
+    );
+  }
+
+  /// Renders a matching geometric glyph badge for categorical legends.
+  Widget buildGlyphBadge({double size = 10.0, Color? foregroundColor}) {
+    return VisualGlyphBadge(
+      shape: glyph,
+      color: color,
+      size: size,
+      foregroundColor: foregroundColor,
+      strokeWidth: math.max(strokeWidth * 0.75, 1.2),
+    );
+  }
+}
+
+/// Swatch rendering mode for [AccessibleMultiSeriesLegend].
+enum AccessibleLegendSwatchMode { stroke, glyph }
+
+/// Single legend item descriptor consumed by [AccessibleMultiSeriesLegend].
+class AccessibleLegendEntry {
+  const AccessibleLegendEntry({required this.label, required this.style});
+
+  final String label;
+  final AccessibleChartSeriesStyle style;
+}
+
+/// Shared multi-series/category legend pairing color with stroke patterns or
+/// geometric glyphs to satisfy WCAG 2.2 SC 1.4.1 without ad-hoc dot helpers.
+class AccessibleMultiSeriesLegend extends StatelessWidget {
+  const AccessibleMultiSeriesLegend({
+    super.key,
+    required this.entries,
+    this.swatchMode = AccessibleLegendSwatchMode.stroke,
+    this.spacing = 12.0,
+    this.runSpacing = 6.0,
+    this.alignment = WrapAlignment.start,
+    this.textStyle,
+    this.swatchWidth = 20.0,
+    this.swatchHeight = 10.0,
+    this.glyphSize = 10.0,
+  });
+
+  final List<AccessibleLegendEntry> entries;
+  final AccessibleLegendSwatchMode swatchMode;
+  final double spacing;
+  final double runSpacing;
+  final WrapAlignment alignment;
+  final TextStyle? textStyle;
+  final double swatchWidth;
+  final double swatchHeight;
+  final double glyphSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: spacing,
+      runSpacing: runSpacing,
+      alignment: alignment,
+      children: [
+        for (final entry in entries)
+          AccessibleLegendItem(
+            swatch: swatchMode == AccessibleLegendSwatchMode.stroke
+                ? entry.style.buildStrokeSwatch(
+                    width: swatchWidth,
+                    height: swatchHeight,
+                  )
+                : entry.style.buildGlyphBadge(size: glyphSize),
+            label: entry.label,
+            textStyle: textStyle,
+          ),
+      ],
+    );
+  }
+}

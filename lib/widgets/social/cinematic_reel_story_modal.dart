@@ -69,7 +69,7 @@ class CinematicReelStoryModal extends StatefulWidget {
 }
 
 class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PausableAnimationMixin {
   late final AnimationController _pulseController;
   final GlobalKey _storyCardKey = GlobalKey();
   final ImagePicker _imagePicker = ImagePicker();
@@ -93,16 +93,10 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _pulseController.stop();
-    } else if (!_pulseController.isAnimating) {
-      _pulseController.repeat(reverse: true);
-    }
+    registerPausableAnimation(
+      _pulseController,
+      mode: PausableAnimationMode.repeatReverse,
+    );
   }
 
   @override
