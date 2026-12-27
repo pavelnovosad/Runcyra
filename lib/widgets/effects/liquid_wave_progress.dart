@@ -37,20 +37,27 @@ class _LiquidWaveProgressIndicatorState
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncWaveMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _controller.stop();
+  void _syncWaveMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _controller.stop(canceled: false);
     } else if (!_controller.isAnimating) {
       _controller.repeat();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncWaveMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncWaveMotion);
     _controller.dispose();
     super.dispose();
   }

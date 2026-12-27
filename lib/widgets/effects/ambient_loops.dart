@@ -10,11 +10,21 @@ import '../../theme/app_motion.dart';
 /// those loops so a screen only has to say when the lifecycle or the motion
 /// preference changed.
 class AmbientLoops {
-  AmbientLoops();
+  AmbientLoops() {
+    AppMotion.pauseLiveUpdates.addListener(_onPauseLiveUpdatesChanged);
+  }
 
   final List<AnimationController> _loops = <AnimationController>[];
   bool _paused = false;
   bool _reduced = AppMotion.reduceMotionOverride.value;
+  bool _livePaused = AppMotion.pauseLiveUpdates.value;
+
+  void _onPauseLiveUpdatesChanged() {
+    final bool next = AppMotion.pauseLiveUpdates.value;
+    if (next == _livePaused) return;
+    _livePaused = next;
+    _applyAll();
+  }
 
   /// Value the loops park at when motion is reduced. Painters read it as an
   /// ordinary frame, so nothing has to special-case a "stopped" state.
@@ -25,7 +35,7 @@ class AmbientLoops {
     _loops.add(controller);
     if (_reduced) {
       controller.value = restingValue;
-    } else if (!_paused) {
+    } else if (!_paused && !_livePaused) {
       controller.repeat();
     }
     return controller;
@@ -55,8 +65,8 @@ class AmbientLoops {
   }
 
   void _apply(AnimationController loop) {
-    if (_reduced || _paused) {
-      if (loop.isAnimating) loop.stop();
+    if (_reduced || _paused || _livePaused) {
+      if (loop.isAnimating) loop.stop(canceled: false);
       if (_reduced) loop.value = restingValue;
       return;
     }
@@ -67,5 +77,8 @@ class AmbientLoops {
   /// reduced so the outcome still lands but nothing moves.
   Duration oneShot(Duration full) => _reduced ? Duration.zero : full;
 
-  void dispose() => _loops.clear();
+  void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_onPauseLiveUpdatesChanged);
+    _loops.clear();
+  }
 }

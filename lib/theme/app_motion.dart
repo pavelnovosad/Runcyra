@@ -124,6 +124,11 @@ class AppMotion {
         reduceMotionOverride.value;
   }
 
+  /// Returns true when continuous/non-essential live animations should pause
+  /// (either because Reduce Motion is enabled or "Pause live updates" is on).
+  static bool shouldPauseContinuous(BuildContext context) =>
+      reduced(context) || pauseLiveUpdates.value;
+
   /// Clamp a duration to zero when reduced motion is active.
   static Duration adapt(BuildContext context, Duration d) =>
       reduced(context) ? Duration.zero : d;

@@ -658,21 +658,16 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: !UnitPreferencesService.instance.isImperial,
-                  label: 'Metric',
-                  excludeSemantics: true,
-                  onTap: () {
-                    HapticService.selection();
-                    unawaited(
-                      UnitPreferencesService.instance.setImperial(false),
-                    );
-                  },
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Row(
+              children: [
+                Expanded(
                   child: CyraFocusableTap(
+                    selected: !UnitPreferencesService.instance.isImperial,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       HapticService.selection();
                       unawaited(
@@ -717,21 +712,11 @@ class _AppleRunnerOnboardingScreenState
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: UnitPreferencesService.instance.isImperial,
-                  label: 'Imperial',
-                  excludeSemantics: true,
-                  onTap: () {
-                    HapticService.selection();
-                    unawaited(
-                      UnitPreferencesService.instance.setImperial(true),
-                    );
-                  },
+                const SizedBox(width: 8),
+                Expanded(
                   child: CyraFocusableTap(
+                    selected: UnitPreferencesService.instance.isImperial,
+                    inMutuallyExclusiveGroup: true,
                     onTap: () {
                       HapticService.selection();
                       unawaited(
@@ -776,8 +761,8 @@ class _AppleRunnerOnboardingScreenState
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           Text(

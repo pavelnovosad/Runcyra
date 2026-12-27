@@ -43,13 +43,17 @@ class _BiometricStatusAuraState extends State<BiometricStatusAura>
     );
   }
 
+  bool _playedOnce = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _auraController.stop();
-    } else if (!_auraController.isAnimating) {
-      _auraController.repeat();
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _auraController.stop(canceled: false);
+      _playedOnce = true;
+    } else if (!_playedOnce && !_auraController.isAnimating) {
+      _playedOnce = true;
+      _auraController.forward(from: 0.0);
     }
   }
 

@@ -45,20 +45,27 @@ class _AiAutopilotScreenState extends State<AiAutopilotScreen>
     );
 
     _recalculateStrainBudget();
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _pulseController.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _pulseController.stop(canceled: false);
     } else if (!_pulseController.isAnimating) {
       _pulseController.repeat(reverse: true);
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _pulseController.dispose();
     _budgetTick.dispose();
     super.dispose();

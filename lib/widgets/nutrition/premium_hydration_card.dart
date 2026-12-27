@@ -39,6 +39,7 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncAnimationState);
   }
 
   @override
@@ -64,17 +65,19 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
   }
 
   void _syncAnimationState() {
-    if (_shouldAnimate) {
+    if (!mounted) return;
+    if (_shouldAnimate && !AppMotion.pauseLiveUpdates.value) {
       if (!_controller.isAnimating) {
         _controller.repeat();
       }
       return;
     }
-    _controller.stop();
+    _controller.stop(canceled: false);
   }
 
   @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncAnimationState);
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();

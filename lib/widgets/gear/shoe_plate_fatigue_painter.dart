@@ -34,20 +34,27 @@ class _ShoePlateFatigueVisualizerState extends State<ShoePlateFatigueVisualizer>
       vsync: this,
       duration: const Duration(milliseconds: 950),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncDeflectMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _deflectController.stop();
+  void _syncDeflectMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _deflectController.stop(canceled: false);
     } else if (!_deflectController.isAnimating) {
       _deflectController.repeat(reverse: true);
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncDeflectMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncDeflectMotion);
     _deflectController.dispose();
     super.dispose();
   }

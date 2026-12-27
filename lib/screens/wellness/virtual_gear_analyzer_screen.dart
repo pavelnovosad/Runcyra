@@ -89,16 +89,22 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
 
     _recalculateAeroEconomy(notifyRoot: false);
     _loadLockerData();
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
+  }
+
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _windController.stop(canceled: false);
+    } else if (!_windController.isAnimating) {
+      _windController.repeat();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _windController.stop();
-    } else if (!_windController.isAnimating) {
-      _windController.repeat();
-    }
+    _syncContinuousMotion();
   }
 
   @override
@@ -106,6 +112,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
       _onUnitsChanged,
     );
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _windController.dispose();
     _controlsTick.dispose();
     super.dispose();

@@ -149,6 +149,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
       vsync: this,
       duration: const Duration(seconds: 2),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
   Future<void> _loadActiveSkills() async {
@@ -172,6 +173,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     _unityLoadTimeoutTimer?.cancel();
     _unityVisibleFallbackTimer?.cancel();
     _revealController.dispose();
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _hudController.dispose();
     final controller = _unityController;
     if (controller != null) {
@@ -182,14 +184,19 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     super.dispose();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _hudController.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _hudController.stop(canceled: false);
     } else if (!_hudController.isAnimating) {
       _hudController.repeat();
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
     final modalRoute = ModalRoute.of(context);
     if (modalRoute != null) {
       final isCurrent = modalRoute.isCurrent;

@@ -188,7 +188,7 @@ class _BiochemicalLabScreenState extends State<BiochemicalLabScreen>
       _splicingLocus = locus;
       _selectedGeneId = locus.id;
     });
-    if (!_loops.isReduced) {
+    if (!AppMotion.shouldPauseContinuous(context)) {
       _dnaHelixController.duration = const Duration(seconds: 1);
       _dnaHelixController.repeat();
     }
@@ -232,7 +232,7 @@ class _BiochemicalLabScreenState extends State<BiochemicalLabScreen>
       level = _genome.splice(locus) ?? _levelOf(locus);
     });
     _dnaHelixController.duration = const Duration(seconds: 5);
-    if (!_loops.isReduced) _dnaHelixController.repeat();
+    if (!AppMotion.shouldPauseContinuous(context)) _dnaHelixController.repeat();
     HapticService.heavy();
     if (!AppMotion.reduced(context)) {
       _burstLabel = '${locus.symbol} LVL ${_levelOf(locus)}';

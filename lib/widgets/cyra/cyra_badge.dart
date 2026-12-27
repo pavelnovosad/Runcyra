@@ -56,13 +56,13 @@ class _CyraBadgeState extends State<CyraBadge>
     _pulseAnimation = Tween<double>(begin: 0.4, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncPulseMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context) || !widget.isLive) {
-      _pulseController.stop();
+  void _syncPulseMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context) || !widget.isLive) {
+      _pulseController.stop(canceled: false);
       _pulseController.value = 1.0;
     } else if (!_pulseController.isAnimating) {
       _pulseController.repeat(reverse: true);
@@ -70,20 +70,22 @@ class _CyraBadgeState extends State<CyraBadge>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulseMotion();
+  }
+
+  @override
   void didUpdateWidget(covariant CyraBadge oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isLive != oldWidget.isLive) {
-      if (widget.isLive && !AppMotion.reduced(context)) {
-        _pulseController.repeat(reverse: true);
-      } else {
-        _pulseController.stop();
-        _pulseController.value = 1.0;
-      }
+      _syncPulseMotion();
     }
   }
 
   @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncPulseMotion);
     _pulseController.dispose();
     super.dispose();
   }

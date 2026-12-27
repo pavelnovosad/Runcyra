@@ -36,6 +36,7 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
       duration: const Duration(milliseconds: 1600),
     );
     LiveSpectatorService.instance.addListener(_syncTickerState);
+    AppMotion.pauseLiveUpdates.addListener(_syncTickerState);
   }
 
   @override
@@ -47,17 +48,18 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
   void _syncTickerState() {
     if (!mounted) return;
     final hasRunners = LiveSpectatorService.instance.activeRunners.isNotEmpty;
-    if (hasRunners && !AppMotion.reduced(context)) {
+    if (hasRunners && !AppMotion.shouldPauseContinuous(context)) {
       if (!_beaconController.isAnimating) {
         _beaconController.repeat(reverse: true);
       }
     } else if (_beaconController.isAnimating) {
-      _beaconController.stop();
+      _beaconController.stop(canceled: false);
     }
   }
 
   @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncTickerState);
     LiveSpectatorService.instance.removeListener(_syncTickerState);
     _beaconController.dispose();
     super.dispose();

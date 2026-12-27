@@ -71,20 +71,27 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
     );
 
     _recalculateHydrationMetrics(notifyRoot: false);
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _waveController.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _waveController.stop(canceled: false);
     } else if (!_waveController.isAnimating) {
       _waveController.repeat();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _waveController.dispose();
     _controlsTick.dispose();
     super.dispose();

@@ -49,20 +49,27 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
     );
 
     _recalculateHrvMetrics();
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _waterfallController.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _waterfallController.stop(canceled: false);
     } else if (!_waterfallController.isAnimating) {
       _waterfallController.repeat();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _waterfallController.dispose();
     _recoveryTick.dispose();
     super.dispose();

@@ -86,20 +86,27 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
     );
 
     _recalculateMetrics(notifyRoot: false);
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _fluidController.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _fluidController.stop(canceled: false);
     } else if (!_fluidController.isAnimating) {
       _fluidController.repeat();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _fluidController.dispose();
     _controlsTick.dispose();
     super.dispose();

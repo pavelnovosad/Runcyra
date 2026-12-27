@@ -81,17 +81,23 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
     );
 
     _subscribeToLiveFeed();
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
+  }
+
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _pulseController.stop(canceled: false);
+      _pulseController.value = 0.0;
+    } else if (!_pulseController.isAnimating) {
+      _pulseController.repeat();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _pulseController.stop();
-      _pulseController.value = 0.0;
-    } else if (!_pulseController.isAnimating) {
-      _pulseController.repeat();
-    }
+    _syncContinuousMotion();
   }
 
   void _subscribeToLiveFeed() {
@@ -152,6 +158,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
   void dispose() {
     _subscription?.cancel();
     _interpolationController.dispose();
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _pulseController.dispose();
     super.dispose();
   }

@@ -124,18 +124,18 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
       _rotationSpeedNotifier,
       _auraOpacityNotifier,
     ]);
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
   void _onUnitPreferenceChanged() {
     if (mounted) setState(() {});
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _rotationController.stop();
-      _pulseController.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _rotationController.stop(canceled: false);
+      _pulseController.stop(canceled: false);
     } else {
       if (!_rotationController.isAnimating) {
         _rotationController.repeat();
@@ -147,7 +147,14 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
       _onUnitPreferenceChanged,
     );

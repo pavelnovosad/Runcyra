@@ -4839,20 +4839,27 @@ class _EmgOscilloscopeState extends State<EmgOscilloscope>
       vsync: this,
       duration: const Duration(seconds: 2),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _controller.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _controller.stop(canceled: false);
     } else if (!_controller.isAnimating) {
       _controller.repeat();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _controller.dispose();
     super.dispose();
   }
@@ -5711,20 +5718,27 @@ class _ExerciseAnimatorWidgetState extends State<ExerciseAnimatorWidget>
       vsync: this,
       duration: const Duration(seconds: 3),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _controller.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _controller.stop(canceled: false);
     } else if (!_controller.isAnimating) {
       _controller.repeat();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _controller.dispose();
     super.dispose();
   }

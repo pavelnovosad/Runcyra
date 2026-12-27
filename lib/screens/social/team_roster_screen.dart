@@ -140,20 +140,28 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
               _particleController?.stop();
             }
           });
+    AppMotion.pauseLiveUpdates.addListener(_syncContinuousMotion);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _ekgController?.stop();
+  void _syncContinuousMotion() {
+    if (!mounted) return;
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _ekgController?.stop(canceled: false);
+      _particleController?.stop(canceled: false);
     } else if (_ekgController != null && !_ekgController!.isAnimating) {
       _ekgController!.repeat();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncContinuousMotion();
+  }
+
+  @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncContinuousMotion);
     _ekgController?.dispose();
     _particleController?.dispose();
     _pulseCycleNotifier.dispose();
@@ -166,7 +174,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
   void _spawnKudosExplosion(Offset globalPosition, RosterMember member) {
     if (_particleController != null &&
         !_particleController!.isAnimating &&
-        !AppMotion.reduced(context)) {
+        !AppMotion.shouldPauseContinuous(context)) {
       _particleController!.repeat();
     }
     _particleTickNotifier.value++;

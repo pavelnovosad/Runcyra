@@ -114,16 +114,24 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
     });
   }
 
+  bool _sheenPlayed = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Odlesk vzácných kusů je čistá ozdoba — při omezeném pohybu zamrzne
-    // v pevné fázi místo nekonečné smyčky.
-    if (AppMotion.reduced(context)) {
-      _sheenCtrl.stop();
+    // Odlesk vzácných kusů je čistá ozdoba — proběhne jen jednou (<=5 s,
+    // WCAG 2.2 G11) a ustálí se na hodnotě 0.35.
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _sheenCtrl.stop(canceled: false);
       _sheenCtrl.value = 0.35;
-    } else if (!_sheenCtrl.isAnimating) {
-      _sheenCtrl.repeat();
+      _sheenPlayed = true;
+    } else if (!_sheenPlayed && !_sheenCtrl.isAnimating) {
+      _sheenPlayed = true;
+      _sheenCtrl.forward(from: 0.0).then((_) {
+        if (mounted && !_sheenCtrl.isAnimating) {
+          _sheenCtrl.value = 0.35;
+        }
+      });
     }
   }
 

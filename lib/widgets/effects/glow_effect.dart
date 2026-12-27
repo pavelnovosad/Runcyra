@@ -38,13 +38,18 @@ class _PulsingGlowState extends State<PulsingGlow>
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
+  bool _playedOnce = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context) || !widget.isAnimated) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
+    if (AppMotion.shouldPauseContinuous(context) || !widget.isAnimated) {
+      _controller.stop(canceled: false);
+      _controller.value = 1.0;
+      _playedOnce = true;
+    } else if (!_playedOnce && !_controller.isAnimating) {
+      _playedOnce = true;
+      _controller.forward(from: 0.0);
     }
   }
 
@@ -127,13 +132,17 @@ class _GlowingBorderState extends State<GlowingBorder>
     _controller = AnimationController(vsync: this, duration: widget.duration);
   }
 
+  bool _playedOnce = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
+    if (AppMotion.shouldPauseContinuous(context)) {
+      _controller.stop(canceled: false);
+      _playedOnce = true;
+    } else if (!_playedOnce && !_controller.isAnimating) {
+      _playedOnce = true;
+      _controller.forward(from: 0.0);
     }
   }
 
