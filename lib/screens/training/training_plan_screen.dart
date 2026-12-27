@@ -19,6 +19,7 @@ import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/common/accessible_stepper_scope.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../map/map_screen.dart';
 import '../map/mapy_route_planner_screen.dart';
@@ -1893,6 +1894,14 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 ];
                 final dayIndex = (day.date.weekday - 1) % 7;
                 final dayName = localizedDays[dayIndex];
+                final tierLabel = hasWorkout
+                    ? (dayKm >= 15
+                          ? 'High volume'.tr(context)
+                          : 'Standard workout'.tr(context))
+                    : 'Rest day'.tr(context);
+                final daySemanticLabel = hasWorkout
+                    ? '$dayName ${day.date.day}, ${dayKm.toStringAsFixed(0)} km, $tierLabel'
+                    : '$dayName ${day.date.day}, $tierLabel';
 
                 return Expanded(
                   child: Padding(
@@ -1900,6 +1909,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     child: CyraFocusableTap(
                       selected: isSelected,
                       inMutuallyExclusiveGroup: true,
+                      semanticLabel: daySemanticLabel,
+                      excludeSemantics: true,
                       onTap: () {
                         HapticService.selection();
                         setState(() {
@@ -1943,21 +1954,27 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Container(
-                              width: 5,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isSelected
-                                    ? (hasWorkout
-                                          ? const Color(0xFFFF5E3A)
-                                          : Colors.white38)
-                                    : (hasWorkout
-                                          ? (dayKm >= 15
-                                                ? const Color(0xFFFF5E3A)
-                                                : const Color(0xFF248A3D))
-                                          : const Color(0xFFD1D1D6)),
-                              ),
+                            CyraStatusIndicator(
+                              shape: hasWorkout
+                                  ? (dayKm >= 15
+                                        ? VisualGlyphShape.triangle
+                                        : VisualGlyphShape.circle)
+                                  : VisualGlyphShape.dashedRing,
+                              color: isSelected
+                                  ? (hasWorkout
+                                        ? const Color(0xFFFF5E3A)
+                                        : Colors.white70)
+                                  : (hasWorkout
+                                        ? (dayKm >= 15
+                                              ? const Color(0xFFFF5E3A)
+                                              : const Color(0xFF248A3D))
+                                        : const Color(0xFF8E8E93)),
+                              surfaceColor: isSelected
+                                  ? const Color(0xFF111111)
+                                  : Colors.white,
+                              size: 7,
+                              strokeWidth: 1.2,
+                              excludeSemantics: true,
                             ),
                             const SizedBox(height: 4),
                             Text(

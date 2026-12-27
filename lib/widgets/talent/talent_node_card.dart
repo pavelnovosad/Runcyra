@@ -6,6 +6,8 @@ import '../../models/talent_node.dart';
 import '../../localization/czech_plurals.dart';
 import 'talent_glyph.dart';
 import 'talent_tree_theme.dart';
+import '../common/accessible_visual_encoding.dart';
+import '../cyra/cyra_status_indicator.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 /// How a node currently reads to the athlete.
@@ -334,30 +336,35 @@ class _CostPips extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         for (int i = 0; i < cost; i++)
-          Container(
-            width: 6,
-            height: 6,
-            margin: const EdgeInsets.only(right: 3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
+          Padding(
+            padding: const EdgeInsets.only(right: 3),
+            child: CyraStatusIndicator(
+              shape: affordable
+                  ? VisualGlyphShape.diamond
+                  : VisualGlyphShape.dashedRing,
               color: affordable
-                  ? palette.spark.withValues(alpha: 0.55 + 0.45 * pulse)
-                  : Colors.white.withValues(alpha: 0.18),
-              boxShadow: affordable
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: palette.spark.withValues(alpha: 0.5 * pulse),
-                        blurRadius: 5,
-                      ),
-                    ]
-                  : null,
+                  ? palette.spark
+                  : Colors.white.withValues(alpha: 0.72),
+              surfaceColor: const Color(0xFF0A101B),
+              size: 7,
+              strokeWidth: 1.2,
+              pulse: affordable,
+              excludeSemantics: true,
             ),
           ),
-        const SizedBox(width: 2),
+        if (!affordable) ...<Widget>[
+          Icon(
+            Icons.remove_circle_outline_rounded,
+            size: 10,
+            color: Colors.white.withValues(alpha: 0.72),
+          ),
+          const SizedBox(width: 2),
+        ] else
+          const SizedBox(width: 2),
         Text(
           'Pt',
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.4),
+            color: Colors.white.withValues(alpha: affordable ? 0.75 : 0.62),
             fontSize: 8,
             fontWeight: FontWeight.w900,
           ),

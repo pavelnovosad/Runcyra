@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/accessible_draggable_sheet.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
@@ -32,7 +33,13 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = _isTechMode ? _buildTechTheme() : _buildStandardTheme();
+    final ambient = Theme.of(context);
+    final baseTheme = ambient.brightness == Brightness.light
+        ? ambient
+        : AppTheme.getTheme();
+    final theme = _isTechMode
+        ? _buildTechTheme(baseTheme)
+        : _buildStandardTheme(baseTheme);
     final advice = PerformanceRulesService.getSportSpecificAdvice(
       _selectedSport,
     );
@@ -115,9 +122,8 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
     );
   }
 
-  ThemeData _buildStandardTheme() {
-    return ThemeData(
-      brightness: Brightness.light,
+  ThemeData _buildStandardTheme(ThemeData base) {
+    return base.copyWith(
       primaryColor: _accentGreen,
       scaffoldBackgroundColor: _bgGrouped,
       cardColor: _cardSurface,
@@ -142,9 +148,8 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
     );
   }
 
-  ThemeData _buildTechTheme() {
-    final base = ThemeData(
-      brightness: Brightness.light,
+  ThemeData _buildTechTheme(ThemeData baseTheme) {
+    final base = baseTheme.copyWith(
       primaryColor: _accentBlue,
       scaffoldBackgroundColor: _bgGrouped,
       cardColor: _cardSurface,

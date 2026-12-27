@@ -471,6 +471,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
 
   void _openAddExerciseSheet() {
     String query = '';
+    Timer? searchDebounce;
     showCyraModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -534,71 +535,125 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                             borderSide: BorderSide.none,
                           ),
                         ),
-                        onChanged: (v) => setSheetState(() => query = v),
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView.builder(
-                        controller: scrollCtrl,
-                        itemCount: filtered.length,
-                        itemBuilder: (_, idx) {
-                          final def = filtered[idx];
-                          return ListTile(
-                            title: Text(
-                              def.czechName,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${def.primaryMuscle.shortLabel} • ${def.category}',
-                              style: TextStyle(
-                                color: def.primaryMuscle.accentColor,
-                                fontSize: 12,
-                              ),
-                            ),
-                            trailing: const Icon(
-                              Icons.add_circle_outline_rounded,
-                              color: Color(0xFF38BDF8),
-                            ),
-                            onTap: () async {
-                              final prev = await _gymService
-                                  .getPreviousSetsForExercise(def.englishName);
-                              final defaultSets = prev.isNotEmpty
-                                  ? prev
-                                        .map(
-                                          (s) => s.copyWith(isCompleted: false),
-                                        )
-                                        .toList()
-                                  : [
-                                      WorkoutSet(
-                                        setNumber: 1,
-                                        reps: 8,
-                                        weight: def.isBodyweight ? 0.0 : 40.0,
-                                        isCompleted: false,
-                                      ),
-                                    ];
-                              final item = ExerciseItem(
-                                id: '${def.id}_${DateTime.now().microsecondsSinceEpoch}',
-                                name: def.englishName,
-                                czechName: def.czechName,
-                                primaryMuscle: def.primaryMuscle,
-                                secondaryMuscles: def.secondaryMuscles,
-                                isBodyweight: def.isBodyweight,
-                                sets: defaultSets,
-                              );
-                              await _hydratePreviousForExercise(item);
-                              if (!mounted) return;
-                              setState(() {
-                                _exercises.add(item);
-                                _recomputeTotals();
-                              });
-                              if (ctx.mounted) Navigator.of(ctx).pop();
+                        onChanged: (v) {
+                          searchDebounce?.cancel();
+                          if (v.trim().isEmpty) {
+                            if (ctx.mounted && query.isNotEmpty) {
+                              setSheetState(() => query = '');
+                            }
+                            return;
+                          }
+                          searchDebounce = Timer(
+                            const Duration(milliseconds: 180),
+                            () {
+                              if (ctx.mounted) {
+                                setSheetState(() => query = v);
+                              }
                             },
                           );
                         },
                       ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          liveRegion: true,
+                          container: true,
+                          child: Text(
+                            'Nalezeno cviků: ${filtered.length}',
+                            style: const TextStyle(
+                              color: Color(0xFF8E8E93),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: filtered.isEmpty
+                          ? Center(
+                              child: Semantics(
+                                liveRegion: true,
+                                container: true,
+                                child: const Text(
+                                  'Žádné odpovídající cviky',
+                                  style: TextStyle(
+                                    color: Color(0xFF8E8E93),
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              controller: scrollCtrl,
+                              itemCount: filtered.length,
+                              itemBuilder: (_, idx) {
+                                final def = filtered[idx];
+                                return ListTile(
+                                  title: Text(
+                                    def.czechName,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    '${def.primaryMuscle.shortLabel} • ${def.category}',
+                                    style: TextStyle(
+                                      color: def.primaryMuscle.accentColor,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  trailing: const Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    color: Color(0xFF38BDF8),
+                                  ),
+                                  onTap: () async {
+                                    final prev = await _gymService
+                                        .getPreviousSetsForExercise(
+                                          def.englishName,
+                                        );
+                                    final defaultSets = prev.isNotEmpty
+                                        ? prev
+                                              .map(
+                                                (s) => s.copyWith(
+                                                  isCompleted: false,
+                                                ),
+                                              )
+                                              .toList()
+                                        : [
+                                            WorkoutSet(
+                                              setNumber: 1,
+                                              reps: 8,
+                                              weight: def.isBodyweight
+                                                  ? 0.0
+                                                  : 40.0,
+                                              isCompleted: false,
+                                            ),
+                                          ];
+                                    final item = ExerciseItem(
+                                      id: '${def.id}_${DateTime.now().microsecondsSinceEpoch}',
+                                      name: def.englishName,
+                                      czechName: def.czechName,
+                                      primaryMuscle: def.primaryMuscle,
+                                      secondaryMuscles: def.secondaryMuscles,
+                                      isBodyweight: def.isBodyweight,
+                                      sets: defaultSets,
+                                    );
+                                    await _hydratePreviousForExercise(item);
+                                    if (!mounted) return;
+                                    setState(() {
+                                      _exercises.add(item);
+                                      _recomputeTotals();
+                                    });
+                                    if (ctx.mounted) Navigator.of(ctx).pop();
+                                  },
+                                );
+                              },
+                            ),
                     ),
                   ],
                 );
@@ -607,7 +662,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() => searchDebounce?.cancel());
   }
 
   Future<void> _finishWorkout() async {

@@ -331,6 +331,27 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
               fontSize: 13.5,
             ),
           ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              CyraMetricPill(
+                value: '${_filteredRecipes.length}',
+                unit: 'Recipes'.tr(),
+                icon: Icons.restaurant_menu_rounded,
+                accent: const Color(0xFFFF9F0A),
+                compact: true,
+              ),
+              CyraMetricPill(
+                value: '${_libraryIds.length}',
+                unit: 'Saved'.tr(),
+                icon: Icons.bookmark_rounded,
+                accent: AppTheme.accessibleBlue,
+                compact: true,
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -339,34 +360,13 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: TextField(
+      child: CyraTextField(
         controller: _searchController,
         onChanged: _onRecipeSearchChanged,
-        style: const TextStyle(color: AppTheme.shellText),
-        decoration: InputDecoration(
-          labelText: 'Search chicken, oats, sweet, pasta...'.tr(),
-          hintText: 'Search chicken, oats, sweet, pasta...'.tr(),
-          hintStyle: const TextStyle(color: AppTheme.shellMuted),
-          prefixIcon: const Icon(Icons.search, color: AppTheme.shellMuted),
-          filled: true,
-          fillColor: AppTheme.shellSurface,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppTheme.shellBorder),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppTheme.shellBorder),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFFF9F0A), width: 1.2),
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: 14,
-            horizontal: 18,
-          ),
-        ),
+        labelText: 'Search chicken, oats, sweet, pasta...'.tr(),
+        hintText: 'Search chicken, oats, sweet, pasta...'.tr(),
+        prefixIcon: Icons.search,
+        accent: const Color(0xFFFF9F0A),
       ),
     );
   }

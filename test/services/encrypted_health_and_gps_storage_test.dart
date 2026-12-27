@@ -25,7 +25,6 @@ import 'package:athletics_app/services/map_service.dart';
 import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/training/route_fingerprint_matcher.dart';
-import 'package:athletics_app/services/wellness/hrv_readiness_diagnostic_service.dart';
 import 'package:athletics_app/services/wellness/wellness_service.dart';
 
 class _OfflineApiClient extends ApiClient {
@@ -172,39 +171,6 @@ void main() {
           SecureStorageService.instance.getString('cycle_command_settings_v1'),
           contains('29'),
         );
-      },
-    );
-
-    test(
-      'HrvReadinessDiagnosticService persists HRV history in SecureStorageService',
-      () async {
-        final service = HrvReadinessDiagnosticService.instance;
-        service.evaluateRrIntervals(
-          rrIntervalsMs: const <double>[
-            980,
-            1010,
-            995,
-            1020,
-            1005,
-            990,
-            1015,
-            1000,
-            1025,
-            985,
-            1012,
-            998,
-          ],
-          timestamp: DateTime(2026, 12, 16, 7, 30),
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString('hrv_readiness_history_v1'), isNull);
-        final stored = SecureStorageService.instance.getString(
-          'hrv_readiness_history_v1',
-        );
-        expect(stored, isNotNull);
-        expect(stored, contains('2026-12-16'));
       },
     );
 

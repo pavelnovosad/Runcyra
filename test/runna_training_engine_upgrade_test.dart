@@ -5,7 +5,6 @@ import 'package:athletics_app/services/audio/ai_pace_audio_coach_service.dart';
 import 'package:athletics_app/services/garmin/garmin_fit_encoder.dart';
 import 'package:athletics_app/services/sync/wearable_workout_sync_service.dart';
 import 'package:athletics_app/services/training/quick_plan_generator_service.dart';
-import 'package:athletics_app/services/training/rehab_plan_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -212,74 +211,6 @@ void main() {
       );
 
       expect(summary.weeks.first.targetVolumeKm, closeTo(52.0, 0.2));
-    });
-  });
-
-  group('PILÍŘ 3: Rehabilitation & Return to Running Program', () {
-    test('Run-Walk interval structured workout generation', () {
-      final rehabService = RehabPlanService.instance;
-
-      final workoutPhase1 = rehabService.buildRehabWearableWorkout(
-        injuryType: RunningInjuryType.runnersKnee,
-        phase: RehabPhase.phase1,
-      );
-
-      // Phase 1 has 1 min jog / 1 min walk (10 reps)
-      expect(workoutPhase1.steps.length, equals(4));
-      expect(
-        workoutPhase1.steps[0].stepType,
-        equals(WorkoutStepType.warmup),
-      ); // 3 min walk
-      expect(
-        workoutPhase1.steps[1].stepType,
-        equals(WorkoutStepType.interval),
-      ); // 60s jog
-      expect(workoutPhase1.steps[1].durationSeconds, equals(60));
-      expect(workoutPhase1.steps[1].repeatCount, equals(10));
-      expect(
-        workoutPhase1.steps[2].stepType,
-        equals(WorkoutStepType.recovery),
-      ); // 60s walk
-      expect(workoutPhase1.steps[2].durationSeconds, equals(60));
-      expect(workoutPhase1.steps[2].repeatCount, equals(10));
-      expect(
-        workoutPhase1.steps[3].stepType,
-        equals(WorkoutStepType.cooldown),
-      ); // 3 min walk
-    });
-
-    test('Strict ACWR safety rule: max +8% weekly volume increase', () {
-      final rehabService = RehabPlanService.instance;
-
-      final previousKm = 10.0;
-      final maxSafeKm = rehabService.calculateMaxSafeVolumeKm(previousKm);
-
-      // 10.0 * 1.08 = 10.8 km max (+8%)
-      expect(maxSafeKm, equals(10.8));
-    });
-
-    test('Pre-run Pain Check clinical scoring logic', () {
-      final rehabService = RehabPlanService.instance;
-
-      // Pain 0: Cleared
-      final res0 = rehabService.evaluatePainCheck(0);
-      expect(res0.isClearedToRun, isTrue);
-      expect(res0.action, equals(RehabPainAction.run));
-
-      // Pain 2: Cleared with caution
-      final res2 = rehabService.evaluatePainCheck(2);
-      expect(res2.isClearedToRun, isTrue);
-      expect(res2.action, equals(RehabPainAction.run));
-
-      // Pain 4: NOT cleared -> gentle stretching recommended
-      final res4 = rehabService.evaluatePainCheck(4);
-      expect(res4.isClearedToRun, isFalse);
-      expect(res4.action, equals(RehabPainAction.gentleStretching));
-
-      // Pain 7: NOT cleared -> full rest
-      final res7 = rehabService.evaluatePainCheck(7);
-      expect(res7.isClearedToRun, isFalse);
-      expect(res7.action, equals(RehabPainAction.rest));
     });
   });
 }

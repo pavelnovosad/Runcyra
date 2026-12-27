@@ -3544,23 +3544,29 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
               ),
             ),
             if (widget.onLongPress != null)
-              IconButton(
-                tooltip:
-                    '${widget.isPinned ? 'Unpin'.tr(context) : 'Pin'.tr(context)} ${widget.title}',
-                onPressed: () {
-                  HapticService.medium();
-                  widget.onLongPress!();
-                },
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                padding: EdgeInsets.zero,
-                icon: Icon(
-                  widget.isPinned
-                      ? Icons.push_pin_rounded
-                      : Icons.push_pin_outlined,
-                  color: widget.isPinned
-                      ? widget.accent
-                      : const Color(0xFF8E8E93),
-                  size: 16,
+              Semantics(
+                toggled: widget.isPinned,
+                child: IconButton(
+                  tooltip:
+                      '${widget.isPinned ? 'Unpin'.tr(context) : 'Pin'.tr(context)} ${widget.title}',
+                  onPressed: () {
+                    HapticService.medium();
+                    widget.onLongPress!();
+                  },
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    widget.isPinned
+                        ? Icons.push_pin_rounded
+                        : Icons.push_pin_outlined,
+                    color: widget.isPinned
+                        ? widget.accent
+                        : const Color(0xFF8E8E93),
+                    size: 16,
+                  ),
                 ),
               )
             else

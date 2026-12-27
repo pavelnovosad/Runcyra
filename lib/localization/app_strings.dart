@@ -1779,6 +1779,10 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'Tréninková zátěž je vysoká (>75%). Riziko zranění je zvýšené. Zvaž regenerační trénink.',
       'Traveling to start': 'Přesun na start',
+      'Body hotspots': 'Aktivní body těla',
+      'High volume': 'Vysoký objem',
+      'Standard workout': 'Běžný trénink',
+      'Rest day': 'Volný den',
       'Enter a number greater than 0 for {field}{unit}.':
           'Zadejte číslo větší než 0 pro {field}{unit}.',
       'Enter a value between 0 and {max} for {field}{unit}.':
@@ -8891,6 +8895,10 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'Trainingsbelastung ist hoch (>75%). Verletzungsrisiko erhöht. Erwäge eine Recovery-Einheit.',
       'Traveling to start': 'Unterwegs zum Start',
+      'Body hotspots': 'Körper-Hotspots',
+      'High volume': 'Hohes Volumen',
+      'Standard workout': 'Standardtraining',
+      'Rest day': 'Ruhetag',
       'Enter a number greater than 0 for {field}{unit}.':
           'Geben Sie eine Zahl größer als 0 für {field}{unit} ein.',
       'Enter a value between 0 and {max} for {field}{unit}.':
@@ -16229,6 +16237,10 @@ class AppStrings {
       'Training load is high (>75%). Risk of injury elevated. Consider a Recovery session.':
           'La carga de entrenamiento es alta (>75%). Riesgo de lesión elevado. Considera una sesión de recuperación.',
       'Traveling to start': 'En camino a la salida',
+      'Body hotspots': 'Puntos del cuerpo',
+      'High volume': 'Alto volumen',
+      'Standard workout': 'Entrenamiento estándar',
+      'Rest day': 'Día de descanso',
       'Enter a number greater than 0 for {field}{unit}.':
           'Introduce un número mayor que 0 para {field}{unit}.',
       'Enter a value between 0 and {max} for {field}{unit}.':

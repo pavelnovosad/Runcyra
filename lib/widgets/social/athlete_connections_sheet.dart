@@ -258,31 +258,62 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
 
                   if (list.isEmpty) {
                     return Center(
-                      child: Text(
-                        _selectedTab == 0
-                            ? 'Zatím nikoho nesledujete.'
-                            : 'Zatím nemáte žádné sledující.',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.5),
-                          fontSize: 14,
+                      child: Semantics(
+                        liveRegion: true,
+                        container: true,
+                        child: Text(
+                          _filter.isNotEmpty
+                              ? 'No results found'.tr(context)
+                              : (_selectedTab == 0
+                                    ? 'Zatím nikoho nesledujete.'
+                                    : 'Zatím nemáte žádné sledující.'),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.5),
+                            fontSize: 14,
+                          ),
                         ),
                       ),
                     );
                   }
 
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: list.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final athlete = list[index];
-                      return _FriendTile(
-                        athlete: athlete,
-                        currentUserId: widget.currentUserId,
-                        isFollowerTab: _selectedTab == 1,
-                      );
-                    },
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Semantics(
+                            liveRegion: true,
+                            container: true,
+                            child: Text(
+                              '${list.length}',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.6),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: list.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final athlete = list[index];
+                            return _FriendTile(
+                              athlete: athlete,
+                              currentUserId: widget.currentUserId,
+                              isFollowerTab: _selectedTab == 1,
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),

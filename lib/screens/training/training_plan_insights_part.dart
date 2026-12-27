@@ -6283,7 +6283,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
             child: isDark
                 ? child
                 : Theme(
-                    data: ThemeData.light(),
+                    data: _lightCardTheme(context),
                     child: DefaultTextStyle(
                       style: const TextStyle(color: Color(0xFF07111E)),
                       child: child,
@@ -6297,7 +6297,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
 
   Widget _connectedMetric(String label, String value, String detail) {
     return Theme(
-      data: ThemeData.light(),
+      data: _lightCardTheme(context),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -6636,7 +6636,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
     IconData? icon,
   }) {
     return Theme(
-      data: ThemeData.light(),
+      data: _lightCardTheme(context),
       child: CyraFocusableTap(
         selected: selected,
         inMutuallyExclusiveGroup: true,
@@ -6733,7 +6733,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
     required ValueChanged<T> onSelected,
   }) {
     return Theme(
-      data: ThemeData.light(),
+      data: _lightCardTheme(context),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -8118,7 +8118,7 @@ class _ScopedMetricSliderCardState extends State<_ScopedMetricSliderCard> {
         : widget.valueLabel;
 
     return Theme(
-      data: ThemeData.light(),
+      data: _lightCardTheme(context),
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.all(widget.compact ? 14 : 16),
@@ -8193,7 +8193,12 @@ class _ScopedMetricSliderCardState extends State<_ScopedMetricSliderCard> {
                 activeTrackColor: widget.accent,
                 thumbColor: widget.accent,
                 inactiveTrackColor: widget.accent.withValues(alpha: 0.16),
-                overlayColor: widget.accent.withValues(alpha: 0.12),
+                overlayColor: WidgetStateColor.resolveWith((states) {
+                  if (states.contains(WidgetState.focused)) {
+                    return AppTheme.focusRingColor.withValues(alpha: 0.24);
+                  }
+                  return widget.accent.withValues(alpha: 0.12);
+                }),
                 trackHeight: 4,
               ),
               child: Semantics(
@@ -8242,4 +8247,9 @@ class _ScopedMetricSliderCardState extends State<_ScopedMetricSliderCard> {
       ),
     );
   }
+}
+
+ThemeData _lightCardTheme(BuildContext context) {
+  final ambient = Theme.of(context);
+  return ambient.brightness == Brightness.light ? ambient : AppTheme.getTheme();
 }

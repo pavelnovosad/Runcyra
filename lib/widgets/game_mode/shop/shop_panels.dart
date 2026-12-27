@@ -155,23 +155,28 @@ class ItemDetailPanel extends StatelessWidget {
                       ),
                       if (onWishlistToggle != null) ...[
                         const SizedBox(width: 6),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 40,
-                            minHeight: 40,
-                          ),
-                          tooltip: wishlisted
-                              ? 'Přestat sledovat'
-                              : 'Sledovat kus',
-                          onPressed: onWishlistToggle,
-                          icon: Icon(
-                            wishlisted ? Icons.bookmark : Icons.bookmark_border,
-                            size: 18,
-                            color: wishlisted
-                                ? ShopTokens.gold
-                                : ShopTokens.sub,
+                        Semantics(
+                          toggled: wishlisted,
+                          child: IconButton(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                            tooltip: wishlisted
+                                ? 'Přestat sledovat'
+                                : 'Sledovat kus',
+                            onPressed: onWishlistToggle,
+                            icon: Icon(
+                              wishlisted
+                                  ? Icons.bookmark
+                                  : Icons.bookmark_border,
+                              size: 18,
+                              color: wishlisted
+                                  ? ShopTokens.gold
+                                  : ShopTokens.sub,
+                            ),
                           ),
                         ),
                       ],

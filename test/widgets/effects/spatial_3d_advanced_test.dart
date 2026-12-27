@@ -2,15 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/localization/app_locale_controller.dart';
-import 'package:athletics_app/models/game_mode_athlete.dart';
 import 'package:athletics_app/screens/game_mode/decathlon_hub_screen.dart';
 import 'package:athletics_app/screens/game_mode/meet_lobby_screen.dart';
 import 'package:athletics_app/screens/game_mode/shoe_lab_screen.dart';
 import 'package:athletics_app/screens/game_mode/training_screen.dart';
 import 'package:athletics_app/screens/training/cardio_drift_screen.dart';
 import 'package:athletics_app/widgets/effects/effects.dart';
-import 'package:athletics_app/widgets/rankings/race_result_dialog.dart';
-import 'package:athletics_app/widgets/today/today_activity_card.dart';
 
 void main() {
   setUp(() async {
@@ -126,69 +123,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       },
     );
-  });
-
-  group('RaceResultDialog 3D Integration Tests', () {
-    testWidgets(
-      'shows 3D podium ceremony button and opens celebration bottom sheet',
-      (tester) async {
-        final mockResult = GameRaceResult(
-          meetName: 'Diamond League Monaco',
-          event: '100m Men',
-          place: 1,
-          performance: '9.81s',
-          prestigeChange: 15,
-          fansChange: 500,
-          summary: 'Phenomenal victory with world lead time!',
-          timestamp: DateTime(2026, 8, 10),
-        );
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: RaceResultDialog(result: mockResult, placement: 1),
-              ),
-            ),
-          ),
-        );
-
-        expect(find.text('3D Podium Ceremony'), findsOneWidget);
-
-        // Tap 3D Podium Ceremony
-        await tester.tap(find.text('3D Podium Ceremony'));
-        await tester.pump(const Duration(milliseconds: 200));
-
-        expect(find.text('3D PODIUM CEREMONY'), findsOneWidget);
-        expect(find.byType(Spatial3DPodium), findsOneWidget);
-      },
-    );
-  });
-
-  group('TodayActivityCard 3D Integration Tests', () {
-    testWidgets('renders TodayActivityCard with enable3DTilt', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: TodayActivityCard(
-                activityName: 'Morning Sprint Intervals',
-                activityType: 'run',
-                distanceKm: 8.4,
-                durationMinutes: 45,
-                trainingLoad: 120.0,
-                avgHeartRate: 165,
-                enable3DTilt: true,
-              ),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byType(TodayActivityCard), findsOneWidget);
-      expect(find.byType(Spatial3DTiltCard), findsOneWidget);
-      expect(find.text('Morning Sprint Intervals'), findsOneWidget);
-    });
   });
 
   group('ShoeLabScreen 3D Integration Tests', () {

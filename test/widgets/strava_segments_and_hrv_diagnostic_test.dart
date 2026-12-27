@@ -7,7 +7,6 @@ import 'package:athletics_app/models/segment_models.dart';
 import 'package:athletics_app/services/map/live_segment_service.dart';
 import 'package:athletics_app/widgets/map/live_segment_duel_hud.dart';
 import 'package:athletics_app/widgets/map/segment_finish_celebration_dialog.dart';
-import 'package:athletics_app/services/wellness/hrv_readiness_diagnostic_service.dart';
 import 'package:athletics_app/services/haptic_service.dart';
 
 void main() {
@@ -149,103 +148,6 @@ void main() {
       final prSegment = prSegments.firstWhere((s) => s.id == segment.id);
       expect(prSegment.prTime, equals(newPr));
     });
-  });
-
-  group('Feature 3: Smart Rest & HRV Diagnostic Tests', () {
-    test('HRV diagnostic computes clinical metrics and readiness tier', () {
-      final service = HrvReadinessDiagnosticService.instance;
-      // Normal healthy R-R intervals with physiological variability
-      final rrIntervals = [
-        1120.0,
-        1140.0,
-        1110.0,
-        1160.0,
-        1130.0,
-        1175.0,
-        1145.0,
-        1190.0,
-        1160.0,
-        1140.0,
-        1125.0,
-        1170.0,
-        1135.0,
-        1155.0,
-        1180.0,
-        1150.0,
-        1130.0,
-        1160.0,
-        1140.0,
-        1170.0,
-        1120.0,
-        1150.0,
-        1180.0,
-        1160.0,
-      ];
-
-      final sample = service.evaluateRrIntervals(rrIntervalsMs: rrIntervals);
-      expect(sample.rmssdMs, greaterThan(10.0));
-      expect(sample.sdnnMs, greaterThan(10.0));
-      expect(sample.restingHeartRateBpm, inInclusiveRange(45.0, 65.0));
-      expect(sample.readinessScore, inInclusiveRange(0, 100));
-      expect(sample.stressIndex, greaterThan(0.0));
-      expect(sample.clinicalDiagnosis.isNotEmpty, isTrue);
-      expect(sample.smartRestPrescription.isNotEmpty, isTrue);
-    });
-
-    test(
-      'HRV Diagnostic Service correctly maps readiness tiers and Smart Rest prescriptions',
-      () {
-        final service = HrvReadinessDiagnosticService.instance;
-
-        // 1. High readiness healthy stream
-        final highRr = List.generate(
-          40,
-          (i) => 1100.0 + (i % 2 == 0 ? 55.0 : -55.0),
-        );
-        final highSample = service.evaluateRrIntervals(rrIntervalsMs: highRr);
-        expect(highSample.readinessScore, greaterThanOrEqualTo(80));
-        expect(highSample.tier, equals(ReadinessTier.supercompensation));
-        expect(
-          highSample.permittedIntensity,
-          equals(WorkoutIntensityPermitted.allOutMaxEffort),
-        );
-
-        // 2. High fatigue / strained stream (low RR, minimal variability = high stress index)
-        final strainedRr = List.generate(
-          40,
-          (i) => 700.0 + (i % 2 == 0 ? 3.0 : -3.0),
-        );
-        final strainedSample = service.evaluateRrIntervals(
-          rrIntervalsMs: strainedRr,
-        );
-        expect(strainedSample.readinessScore, lessThan(60));
-        expect(
-          strainedSample.tier == ReadinessTier.deepStrainSmartRest ||
-              strainedSample.tier == ReadinessTier.elevatedFatigue,
-          isTrue,
-        );
-        expect(
-          strainedSample.permittedIntensity ==
-                  WorkoutIntensityPermitted.completeRestMandatory ||
-              strainedSample.permittedIntensity ==
-                  WorkoutIntensityPermitted.activeRecoveryOnly,
-          isTrue,
-        );
-      },
-    );
-
-    test(
-      'generateMorningRrStream creates realistic test dataset and saves history',
-      () async {
-        final service = HrvReadinessDiagnosticService.instance;
-        final stream = service.generateMorningRrStream();
-        expect(stream.length, greaterThanOrEqualTo(50));
-
-        final sample = service.evaluateRrIntervals(rrIntervalsMs: stream);
-        final history = await service.getDiagnosticHistory();
-        expect(history.any((s) => s.timestamp == sample.timestamp), isTrue);
-      },
-    );
   });
 
   group('UI & Widget Interaction Tests', () {

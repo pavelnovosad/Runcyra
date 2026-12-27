@@ -20,8 +20,10 @@ import '../../services/game_mode_service.dart';
 import '../../services/ads/rewarded_ad_service.dart';
 import '../../services/monetization/monetization_service.dart';
 import '../effects/particle_explosion_painter.dart';
+import '../common/accessible_visual_encoding.dart';
 import '../common/single_pointer_orbit_controls.dart';
 import '../cyra/accessible_in_tree_overlay_scope.dart';
+import '../cyra/cyra_status_indicator.dart';
 import '../../services/haptic_service.dart';
 
 const Color _rsNavy = Color(0xFF071428);
@@ -2820,13 +2822,15 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                 )
               : Row(
                   children: <Widget>[
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: selected ? _spec.accent : Colors.white24,
-                      ),
+                    CyraStatusIndicator(
+                      shape: selected
+                          ? VisualGlyphShape.checkCircle
+                          : VisualGlyphShape.ring,
+                      color: selected ? _spec.accent : Colors.white70,
+                      surfaceColor: _rsSlate,
+                      size: 13,
+                      strokeWidth: 1.5,
+                      excludeSemantics: true,
                     ),
                     const SizedBox(width: 10),
                     Expanded(

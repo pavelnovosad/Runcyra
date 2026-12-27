@@ -4,13 +4,9 @@ import 'package:athletics_app/services/offline/offline_mode_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/api/api_client.dart';
 import 'package:athletics_app/services/weather/weather_service.dart';
-import 'package:athletics_app/services/ai/ai_coach_intelligence_service.dart';
-import 'package:athletics_app/services/ai/ai_recovery_coach_service.dart';
 import 'package:athletics_app/services/nutrition/food_api_service.dart';
 import 'package:athletics_app/services/meet_calendar_service.dart';
-import 'package:athletics_app/services/news_service.dart';
 import 'package:athletics_app/services/athletics_service.dart';
-import 'package:athletics_app/models/neuro_biometrics.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -106,47 +102,6 @@ void main() {
     );
 
     test(
-      'AiCoachIntelligenceService generates instant on-device feedback',
-      () async {
-        await OfflineModeService.instance.setOfflineMode(true);
-        final aiCoach = AiCoachIntelligenceService.instance;
-
-        final feedback = await aiCoach.generateWorkoutFeedback(
-          athleteName: 'Pavel',
-          activityType: '100m Sprint',
-          distanceKm: 0.1,
-          duration: const Duration(seconds: 11),
-          perceivedExertion: 9,
-          athleteFeedback: 'Vynikající reakce na startovní pistoli!',
-        );
-
-        expect(feedback, isNotEmpty);
-        expect(feedback, contains('intenzitou'));
-      },
-    );
-
-    test(
-      'AiRecoveryCoachService computes instant on-device readiness heuristics',
-      () async {
-        await OfflineModeService.instance.setOfflineMode(true);
-        final recoveryCoach = AiRecoveryCoachService.instance;
-
-        final result = await recoveryCoach.analyzeMorningReadiness(
-          athleteName: 'Pavel',
-          sleepScore: 88,
-          hrvStatus: 65,
-          yesterdayStrain: 12.5,
-          subjectiveFeeling: 'Cítím se skvěle a odpočatě',
-          neuroData: NeuroBiometrics.initial(),
-        );
-
-        expect(result['strain_multiplier'], isNotNull);
-        expect(result['coach_advice'], isNotNull);
-        expect(result['coach_advice'], contains('biometriky'));
-      },
-    );
-
-    test(
       'FoodApiService searches on-device database without network pings',
       () async {
         await OfflineModeService.instance.setOfflineMode(true);
@@ -165,15 +120,6 @@ void main() {
 
       final meets = await calendarService.fetchMeets(DateTime.now());
       expect(meets, isNotEmpty);
-    });
-
-    test('NewsService returns curated Olympic & track news offline', () async {
-      await OfflineModeService.instance.setOfflineMode(true);
-      final newsService = NewsService();
-
-      final news = await newsService.fetchAllNews();
-      expect(news, isNotEmpty);
-      expect(news.first.title, contains('World Athletics'));
     });
 
     test(

@@ -220,6 +220,28 @@ void main() {
       expect(lbSrc, contains('toggled: isFantasyPicked'));
       expect(lbSrc, contains('toggled: isFollowed'));
       expect(lbSrc, contains('toggled: toggled'));
+
+      // Batch 692 (final 4 sites for 72a10381)
+      expect(
+        File(
+          'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
+        ).readAsStringSync(),
+        contains('toggled: _showHudHotspots'),
+      );
+      expect(
+        File('lib/screens/command_deck_screen.dart').readAsStringSync(),
+        contains('toggled: widget.isPinned'),
+      );
+      expect(
+        File('lib/widgets/game_mode/shop/shop_panels.dart').readAsStringSync(),
+        contains('toggled: wishlisted'),
+      );
+      expect(
+        File(
+          'lib/widgets/profile/profile_equipment_section.dart',
+        ).readAsStringSync(),
+        contains('toggled: item.isDefault'),
+      );
     },
   );
 

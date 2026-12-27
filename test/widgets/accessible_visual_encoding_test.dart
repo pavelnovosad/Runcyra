@@ -173,4 +173,22 @@ void main() {
       contains('badgeWidget:'),
     );
   });
+
+  test('all 5 status indicator sites adopt CyraStatusIndicator primitive', () {
+    const statusIndicatorFiles = <String>[
+      'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
+      'lib/screens/training/activity_recording_screen.dart',
+      'lib/widgets/talent/talent_node_card.dart',
+      'lib/screens/training/training_plan_screen.dart',
+      'lib/widgets/game_mode/race_simulator_screen.dart',
+    ];
+    for (final path in statusIndicatorFiles) {
+      final src = File(path).readAsStringSync();
+      expect(
+        src.contains('CyraStatusIndicator') || src.contains('VisualGlyphShape'),
+        isTrue,
+        reason: '$path must use CyraStatusIndicator or VisualGlyphShape',
+      );
+    }
+  });
 }

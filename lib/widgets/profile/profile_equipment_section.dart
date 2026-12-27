@@ -1555,33 +1555,36 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                 // Set / Remove default quick button
                 if (!item.isRetired)
-                  TextButton.icon(
-                    onPressed: () {
-                      if (item.isDefault) {
-                        _removeDefault(item);
-                      } else {
-                        _setDefault(item);
-                      }
-                    },
-                    style: TextButton.styleFrom(
-                      foregroundColor: item.isDefault
-                          ? const Color(0xFFD97706)
-                          : const Color(0xFF6C6C70),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 6,
+                  Semantics(
+                    toggled: item.isDefault,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        if (item.isDefault) {
+                          _removeDefault(item);
+                        } else {
+                          _setDefault(item);
+                        }
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: item.isDefault
+                            ? const Color(0xFFD97706)
+                            : const Color(0xFF6C6C70),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        visualDensity: VisualDensity.compact,
                       ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    icon: Icon(
-                      item.isDefault
-                          ? Icons.star_rounded
-                          : Icons.star_border_rounded,
-                      size: 16,
-                    ),
-                    label: Text(
-                      item.isDefault ? 'Výchozí' : 'Nastavit výchozí',
-                      style: const TextStyle(fontSize: 11),
+                      icon: Icon(
+                        item.isDefault
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        size: 16,
+                      ),
+                      label: Text(
+                        item.isDefault ? 'Výchozí' : 'Nastavit výchozí',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ),
                   ),
 

@@ -21,7 +21,6 @@ import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/setup/athlete_identity_service.dart';
 import 'package:athletics_app/services/training/elevation_dem_service.dart';
-import 'package:athletics_app/services/wellness/hrv_readiness_diagnostic_service.dart';
 import 'package:athletics_app/services/wellness/wellness_service.dart';
 
 void main() {
@@ -38,7 +37,6 @@ void main() {
     AthleteIdentityService.clearCache();
     MapService.clearCache();
     TerritoryCaptureService.instance.resetCache();
-    HrvReadinessDiagnosticService.instance.clearCache();
     WellnessService.instance.clearCache();
     HabitService.clearCache();
     CrashReportingService.instance.clearInMemoryReports();
@@ -52,7 +50,6 @@ void main() {
     AthleteIdentityService.clearCache();
     MapService.clearCache();
     TerritoryCaptureService.instance.resetCache();
-    HrvReadinessDiagnosticService.instance.clearCache();
     WellnessService.instance.clearCache();
     HabitService.clearCache();
     CrashReportingService.instance.clearInMemoryReports();

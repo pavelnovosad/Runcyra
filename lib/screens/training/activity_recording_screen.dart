@@ -48,7 +48,9 @@ import '../../widgets/map/segment_finish_celebration_dialog.dart';
 import '../../widgets/map/territory_share_card_modal.dart';
 import '../../services/haptic_service.dart';
 import '../../services/accessibility_announcer.dart';
+import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../widgets/cyra/cyra.dart';
+import '../../widgets/map/live_segment_duel_hud.dart';
 import '../../widgets/training/live_split_hud_banner.dart';
 import '../../models/live/live_models.dart';
 import '../../services/live/live_beacon_service.dart';
@@ -2034,17 +2036,30 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   title: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: (isRecording && !isPaused)
-                              ? const Color(0xFFFF3B30)
-                              : (isPaused
-                                    ? const Color(0xFFFF9500)
-                                    : const Color(0xFF248A3D)),
-                        ),
+                      CyraStatusIndicator(
+                        shape: (isRecording && !isPaused)
+                            ? VisualGlyphShape.circle
+                            : (isPaused ? null : VisualGlyphShape.checkCircle),
+                        icon: isPaused ? Icons.pause_rounded : null,
+                        color: (isRecording && !isPaused)
+                            ? const Color(0xFFFF3B30)
+                            : (isPaused
+                                  ? const Color(0xFFFF9500)
+                                  : const Color(0xFF248A3D)),
+                        surfaceColor: const Color(0xFFF2F2F7),
+                        label: (isRecording && !isPaused)
+                            ? 'LIVE'
+                            : (isPaused ? 'PAUZA' : 'READY'.tr(context)),
+                        semanticLabel: (isRecording && !isPaused)
+                            ? 'LIVE'
+                            : (isPaused ? 'PAUZA' : 'READY'.tr(context)),
+                        liveRegion: true,
+                        pulse: isRecording && !isPaused,
+                        pill: true,
+                        size: isPaused ? 12 : 8,
+                        spacing: 4,
+                        fontSize: 9.5,
+                        letterSpacing: 0.5,
                       ),
                       const SizedBox(width: 8),
                       Flexible(
@@ -2064,49 +2079,6 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           ),
                         ),
                       ),
-                      if (isRecording) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isPaused
-                                ? const Color(
-                                    0xFFFFD60A,
-                                  ).withValues(alpha: 0.16)
-                                : const Color(
-                                    0xFFFF453A,
-                                  ).withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: isPaused
-                                  ? const Color(
-                                      0xFFFFD60A,
-                                    ).withValues(alpha: 0.45)
-                                  : const Color(
-                                      0xFFFF453A,
-                                    ).withValues(alpha: 0.5),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Text(
-                            isPaused ? 'PAUZA' : 'LIVE',
-                            style: TextStyle(
-                              color: isPaused
-                                  ? const Color(0xFFFFD60A)
-                                  : const Color(0xFFFF453A),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.6,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                   actions: [
@@ -2610,38 +2582,76 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                   }
                                   return Padding(
                                     padding: const EdgeInsets.only(top: 12),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(16),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(
-                                          color: const Color(
-                                            0xFFFF5E3A,
-                                          ).withValues(alpha: 0.35),
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.timer_outlined,
-                                            color: Color(0xFFFF5E3A),
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              'Segment: ${duel.segment.name}',
-                                              style: const TextStyle(
-                                                color: Color(0xFF1C1C1E),
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                    child: LiveSegmentDuelHud(
+                                      duelState: duel,
+                                      onDismiss: () {
+                                        _activeSegmentDuelNotifier.value = null;
+                                        setState(() {
+                                          _activeSegment = null;
+                                          _activeGhostTarget = null;
+                                          _segmentStartTime = null;
+                                          _segmentUserDistanceMeters = 0.0;
+                                        });
+                                      },
+                                      onSwitchGhost: () {
+                                        final seg = _activeSegment;
+                                        final ghost = _activeGhostTarget;
+                                        if (seg == null || ghost == null) {
+                                          return;
+                                        }
+                                        const types = GhostPacerType.values;
+                                        final nextIdx =
+                                            (types.indexOf(ghost.type) + 1) %
+                                            types.length;
+                                        setState(() {
+                                          _activeGhostTarget =
+                                              LiveSegmentService.instance
+                                                  .createGhostTarget(
+                                                    segment: seg,
+                                                    type: types[nextIdx],
+                                                  );
+                                        });
+                                      },
+                                      onToggleStarred: () async {
+                                        await LiveSegmentService.instance
+                                            .toggleStarred(duel.segment.id);
+                                        if (!mounted) return;
+                                        final updatedList =
+                                            await LiveSegmentService.instance
+                                                .getAllSegments();
+                                        if (!mounted) return;
+                                        final updated = updatedList.firstWhere(
+                                          (s) => s.id == duel.segment.id,
+                                          orElse: () => duel.segment,
+                                        );
+                                        setState(() {
+                                          _allSegments = updatedList;
+                                          _activeSegment = updated;
+                                        });
+                                        _activeSegmentDuelNotifier
+                                            .value = LiveSegmentDuelState(
+                                          segment: updated,
+                                          ghostTarget: duel.ghostTarget,
+                                          status: duel.status,
+                                          userDistanceCoveredM:
+                                              duel.userDistanceCoveredM,
+                                          ghostDistanceCoveredM:
+                                              duel.ghostDistanceCoveredM,
+                                          timeElapsed: duel.timeElapsed,
+                                          leadDeltaSeconds:
+                                              duel.leadDeltaSeconds,
+                                          leadDeltaMeters: duel.leadDeltaMeters,
+                                          currentPaceMinKm:
+                                              duel.currentPaceMinKm,
+                                          estimatedFinishTime:
+                                              duel.estimatedFinishTime,
+                                          isNewPr: duel.isNewPr,
+                                          currentUserPoint:
+                                              duel.currentUserPoint,
+                                          currentGhostPoint:
+                                              duel.currentGhostPoint,
+                                        );
+                                      },
                                     ),
                                   );
                                 },

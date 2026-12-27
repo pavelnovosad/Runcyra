@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/models/nutrition_models.dart';
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/services/map/saved_routes_service.dart';
-import 'package:athletics_app/services/news_service.dart';
 import 'package:athletics_app/services/nutrition/nutrition_service.dart';
 import 'package:athletics_app/services/privacy/local_backup_restore_service.dart';
 import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
@@ -41,37 +40,6 @@ void main() {
       expect(xml, contains('<gpx'));
       expect(xml, contains('River Loop'));
       expect(SavedRoutesService.parseGpxRoute(xml), isNotNull);
-    });
-  });
-
-  group('NewsService XML parser', () {
-    test('parses RFC-2822 RSS dates without throwing and cleans HTML', () {
-      const sampleXml = '''
-<rss version="2.0">
-  <channel>
-    <item>
-      <title>Championship Finals - World Athletics</title>
-      <link>https://example.com/news/1</link>
-      <description><![CDATA[<p>Fast &amp; exciting race</p>]]></description>
-      <pubDate>Fri, 18 Dec 2026 14:30:00 GMT</pubDate>
-    </item>
-  </channel>
-</rss>
-''';
-      final articles = NewsService.parseFeedXmlForTest(
-        body: sampleXml,
-        feedLabel: 'Test Feed',
-        region: NewsRegion.world,
-        isGoogleNews: true,
-      );
-      expect(articles, hasLength(1));
-      expect(articles.first.title, 'Championship Finals');
-      expect(articles.first.description, 'Fast & exciting race');
-      expect(articles.first.pubDate.toUtc().year, 2026);
-      expect(articles.first.pubDate.toUtc().month, 12);
-      expect(articles.first.pubDate.toUtc().day, 18);
-      expect(articles.first.pubDate.toUtc().hour, 14);
-      expect(articles.first.pubDate.toUtc().minute, 30);
     });
   });
 

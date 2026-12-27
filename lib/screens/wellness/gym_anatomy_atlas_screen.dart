@@ -12,6 +12,7 @@ import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/cyra_status_indicator.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/apple_metric_score_card.dart';
 import '../../widgets/common/single_pointer_zoom_controls.dart';
@@ -3644,6 +3645,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                   top: 8,
                                   right: 8,
                                   child: CyraFocusableTap(
+                                    semanticLabel: 'Body hotspots'.tr(context),
+                                    toggled: _showHudHotspots,
                                     onTap: () {
                                       setState(
                                         () => _showHudHotspots =
@@ -4208,10 +4211,16 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 final muscle = entry.key;
                 final pct = (entry.value * 100).toInt();
                 final isPrimary = entry.value >= 0.68;
+                final muscleLabel = _getMuscleCzechName(muscle);
+                final tierLabel = isPrimary
+                    ? 'Primary'.tr(context)
+                    : 'Secondary'.tr(context);
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 6.0),
                   child: CyraFocusableTap(
+                    semanticLabel: '$muscleLabel, $pct %, $tierLabel',
+                    excludeSemantics: true,
                     onTap: () {
                       final side =
                           (muscle == 'back' ||
@@ -4241,19 +4250,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isPrimary
-                                  ? AppTheme.blueAccent
-                                  : AppTheme.shellMuted,
-                            ),
+                          CyraStatusIndicator(
+                            shape: isPrimary
+                                ? VisualGlyphShape.diamond
+                                : VisualGlyphShape.hollowSquare,
+                            color: isPrimary
+                                ? AppTheme.blueAccent
+                                : AppTheme.shellMuted,
+                            surfaceColor: isPrimary
+                                ? Colors.white
+                                : AppTheme.shellSurfaceAlt,
+                            size: 8,
+                            strokeWidth: 1.3,
+                            excludeSemantics: true,
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            '${_getMuscleCzechName(muscle)} $pct %',
+                            '$muscleLabel $pct %',
                             style: const TextStyle(
                               color: AppTheme.shellText,
                               fontSize: 11,

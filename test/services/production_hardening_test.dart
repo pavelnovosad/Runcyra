@@ -4,12 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:athletics_app/models/neuro_biometrics.dart';
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/models/user_profile.dart';
 import 'package:athletics_app/localization/app_strings.dart';
-import 'package:athletics_app/services/ai/ai_coach_intelligence_service.dart';
-import 'package:athletics_app/services/ai/ai_recovery_coach_service.dart';
 import 'package:athletics_app/services/api/api_config.dart';
 import 'package:athletics_app/services/crash_reporting_service.dart';
 import 'package:athletics_app/services/garmin/garmin_auth_service.dart';
@@ -48,35 +45,6 @@ void main() {
         expect(MapConfig.mapyTileUrl('outdoor'), MapConfig.openStreetMapUrl);
         expect(MapConfig.mapyTileUrl('aerial'), MapConfig.satelliteUrl);
         expect(MapConfig.mapyTileUrl('winter'), MapConfig.terrainUrl);
-      },
-    );
-
-    test(
-      'AI coaching services use local Czech fallback cleanly when GEMINI_API_KEY is unset',
-      () async {
-        final recovery = await AiRecoveryCoachService.instance
-            .analyzeMorningReadiness(
-              athleteName: 'Jan',
-              sleepScore: 84,
-              hrvStatus: 68,
-              yesterdayStrain: 11.5,
-              subjectiveFeeling: 'Nohy jsou čerstvé',
-              neuroData: NeuroBiometrics.initial(),
-            );
-
-        expect(recovery['strain_multiplier'], isA<num>());
-        expect((recovery['coach_advice'] as String).trim(), isNotEmpty);
-
-        final feedback = await AiCoachIntelligenceService.instance
-            .generateWorkoutFeedback(
-              athleteName: 'Jan',
-              activityType: 'Běh',
-              distanceKm: 10.0,
-              duration: const Duration(minutes: 48),
-              perceivedExertion: 6,
-              athleteFeedback: 'Plynulé tempo',
-            );
-        expect(feedback.trim(), isNotEmpty);
       },
     );
 

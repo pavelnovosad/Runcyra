@@ -16,7 +16,6 @@ import 'package:athletics_app/services/game_mode_service.dart';
 import 'package:athletics_app/services/game_leaderboard_service.dart';
 import 'package:athletics_app/services/setup/athlete_identity_service.dart';
 import 'package:athletics_app/services/map_service.dart';
-import 'package:athletics_app/services/news_service.dart';
 import 'package:athletics_app/services/training/training_service.dart';
 
 class _OfflineHttpClient extends http.BaseClient {
@@ -143,7 +142,6 @@ void main() {
     GameLeaderboardService.clearCache();
     AthleteIdentityService.clearCache();
     MapService.clearCache();
-    NewsService.clearCache();
     TrainingService.clearCache();
 
     final prefs = await SharedPreferences.getInstance();
