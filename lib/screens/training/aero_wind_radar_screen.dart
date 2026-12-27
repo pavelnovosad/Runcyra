@@ -869,7 +869,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                   ),
                 ],
               ),
-              InkWell(
+              CyraFocusableTap(
                 onTap: _toggleTour,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(

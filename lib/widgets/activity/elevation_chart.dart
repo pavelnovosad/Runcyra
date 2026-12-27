@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import '../../localization/app_strings.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../theme/app_theme.dart';
 
 /// Interactive elevation profile chart with real data support
 class ElevationChart extends StatefulWidget {
@@ -38,6 +40,8 @@ class _ElevationChartState extends State<ElevationChart> {
   double? _touchX;
   double? _touchedElevation;
   DateTime? _touchedTime;
+  int? _keyboardIndex;
+  bool _chartFocused = false;
   double _cachedDataMin = 0.0;
   double _cachedDataMax = 1.0;
 
@@ -96,7 +100,7 @@ class _ElevationChartState extends State<ElevationChart> {
                 icon: const Icon(Icons.fullscreen, size: 20),
                 onPressed: widget.onFullscreen,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               ),
           ],
         ),
@@ -201,95 +205,204 @@ class _ElevationChartState extends State<ElevationChart> {
                 }
               }
 
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (details) =>
-                    _handleTouch(details.localPosition, chartWidth),
-                onPanStart: (details) =>
-                    _handleTouch(details.localPosition, chartWidth),
-                onPanUpdate: (details) =>
-                    _handleTouch(details.localPosition, chartWidth),
-                onPanEnd: (_) => _clearTouch(),
-                onLongPressStart: (details) =>
-                    _handleTouch(details.localPosition, chartWidth),
-                onLongPressMoveUpdate: (details) =>
-                    _handleTouch(details.localPosition, chartWidth),
-                onLongPressEnd: (_) => _clearTouch(),
-                child: Stack(
-                  children: [
-                    RepaintBoundary(
-                      child: Semantics(
-                        image: true,
-                        label:
-                            'Elevation chart, range ${_cachedDataMin.round()} to ${_cachedDataMax.round()} meters',
-                        child: CustomPaint(
-                          size: Size(chartWidth, 120),
-                          painter: _ElevationPainter(
-                            elevationBySecond: widget.elevationBySecond,
-                            dataMin: _cachedDataMin,
-                            dataMax: _cachedDataMax,
-                            isInverted: widget.isInverted,
-                          ),
-                        ),
-                      ),
+              final hasData =
+                  widget.elevationBySecond != null &&
+                  widget.elevationBySecond!.isNotEmpty;
+              final data = widget.elevationBySecond;
+              final int? activeIdx = hasData
+                  ? (_keyboardIndex ??
+                        (effectiveTouchX != null && chartWidth > 0
+                            ? ((effectiveTouchX / chartWidth) *
+                                      math.max(1, data!.length - 1))
+                                  .round()
+                                  .clamp(0, data.length - 1)
+                            : null))
+                  : null;
+              final int stepSize = hasData
+                  ? math.max(1, (data!.length / 20).round())
+                  : 1;
+              final String semanticValue =
+                  displayElevation != null && hasData && activeIdx != null
+                  ? '${displayElevation.round()} m (${((activeIdx / math.max(1, data!.length - 1)) * 100).round()}%)'
+                  : '${_cachedDataMin.round()}–${_cachedDataMax.round()} m';
+              String formatIdx(int idx) {
+                final clamped = idx.clamp(0, data!.length - 1);
+                return '${data[clamped].round()} m (${((clamped / math.max(1, data.length - 1)) * 100).round()}%)';
+              }
+
+              final String? increasedSemanticValue = hasData
+                  ? formatIdx((activeIdx ?? -stepSize) + stepSize)
+                  : null;
+              final String? decreasedSemanticValue = hasData
+                  ? formatIdx((activeIdx ?? 0) - stepSize)
+                  : null;
+
+              return FocusableActionDetector(
+                onShowFocusHighlight: (focused) {
+                  if (_chartFocused != focused && mounted) {
+                    setState(() => _chartFocused = focused);
+                  }
+                },
+                shortcuts: const <ShortcutActivator, Intent>{
+                  SingleActivator(LogicalKeyboardKey.arrowLeft):
+                      _ElevationScrubIntent.prev(),
+                  SingleActivator(LogicalKeyboardKey.arrowRight):
+                      _ElevationScrubIntent.next(),
+                  SingleActivator(LogicalKeyboardKey.home):
+                      _ElevationScrubIntent.start(),
+                  SingleActivator(LogicalKeyboardKey.end):
+                      _ElevationScrubIntent.end(),
+                  SingleActivator(LogicalKeyboardKey.enter):
+                      _ElevationScrubIntent.next(),
+                  SingleActivator(LogicalKeyboardKey.space):
+                      _ElevationScrubIntent.next(),
+                  SingleActivator(LogicalKeyboardKey.escape):
+                      _ElevationScrubIntent.clear(),
+                },
+                actions: <Type, Action<Intent>>{
+                  _ElevationScrubIntent: CallbackAction<_ElevationScrubIntent>(
+                    onInvoke: (intent) {
+                      if (!hasData) return null;
+                      switch (intent.kind) {
+                        case _ElevationScrubKind.prev:
+                          _scrubToIndex(
+                            (activeIdx ?? 0) - stepSize,
+                            chartWidth,
+                          );
+                        case _ElevationScrubKind.next:
+                          _scrubToIndex(
+                            (activeIdx ?? -stepSize) + stepSize,
+                            chartWidth,
+                          );
+                        case _ElevationScrubKind.start:
+                          _scrubToIndex(0, chartWidth);
+                        case _ElevationScrubKind.end:
+                          _scrubToIndex(data!.length - 1, chartWidth);
+                        case _ElevationScrubKind.clear:
+                          _clearTouch();
+                      }
+                      return null;
+                    },
+                  ),
+                },
+                child: Semantics(
+                  slider: hasData,
+                  label:
+                      'Elevation chart, range ${_cachedDataMin.round()} to ${_cachedDataMax.round()} meters',
+                  value: semanticValue,
+                  increasedValue: increasedSemanticValue,
+                  decreasedValue: decreasedSemanticValue,
+                  onIncrease: hasData
+                      ? () => _scrubToIndex(
+                          (activeIdx ?? -stepSize) + stepSize,
+                          chartWidth,
+                        )
+                      : null,
+                  onDecrease: hasData
+                      ? () => _scrubToIndex(
+                          (activeIdx ?? 0) - stepSize,
+                          chartWidth,
+                        )
+                      : null,
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: _chartFocused
+                          ? Border.all(
+                              color: AppTheme.focusRingColor,
+                              width: 2.5,
+                            )
+                          : null,
                     ),
-                    if (effectiveTouchX != null &&
-                        widget.elevationBySecond != null &&
-                        widget.elevationBySecond!.isNotEmpty)
-                      IgnorePointer(
-                        child: ExcludeSemantics(
-                          child: CustomPaint(
-                            size: Size(chartWidth, 120),
-                            painter: _ElevationScrubOverlayPainter(
-                              elevationBySecond: widget.elevationBySecond!,
-                              dataMin: _cachedDataMin,
-                              dataMax: _cachedDataMax,
-                              touchX: effectiveTouchX,
-                              isInverted: widget.isInverted,
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (displayElevation != null)
-                      Positioned(
-                        left: ((effectiveTouchX ?? 0) - 45).clamp(
-                          0.0,
-                          math.max(0.0, chartWidth - 90),
-                        ),
-                        top: 4,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black87,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (displayTime != null)
-                                Text(
-                                  '${displayTime.hour.toString().padLeft(2, '0')}:${displayTime.minute.toString().padLeft(2, '0')}:${displayTime.second.toString().padLeft(2, '0')}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9,
-                                  ),
-                                ),
-                              Text(
-                                '${displayElevation.toStringAsFixed(0)} m',
-                                style: const TextStyle(
-                                  color: Colors.green,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) =>
+                          _handleTouch(details.localPosition, chartWidth),
+                      onPanStart: (details) =>
+                          _handleTouch(details.localPosition, chartWidth),
+                      onPanUpdate: (details) =>
+                          _handleTouch(details.localPosition, chartWidth),
+                      onPanEnd: (_) => _clearTouch(),
+                      onLongPressStart: (details) =>
+                          _handleTouch(details.localPosition, chartWidth),
+                      onLongPressMoveUpdate: (details) =>
+                          _handleTouch(details.localPosition, chartWidth),
+                      onLongPressEnd: (_) => _clearTouch(),
+                      child: Stack(
+                        children: [
+                          RepaintBoundary(
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                size: Size(chartWidth, 120),
+                                painter: _ElevationPainter(
+                                  elevationBySecond: widget.elevationBySecond,
+                                  dataMin: _cachedDataMin,
+                                  dataMax: _cachedDataMax,
+                                  isInverted: widget.isInverted,
                                 ),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
+                          if (effectiveTouchX != null && hasData)
+                            IgnorePointer(
+                              child: ExcludeSemantics(
+                                child: CustomPaint(
+                                  size: Size(chartWidth, 120),
+                                  painter: _ElevationScrubOverlayPainter(
+                                    elevationBySecond:
+                                        widget.elevationBySecond!,
+                                    dataMin: _cachedDataMin,
+                                    dataMax: _cachedDataMax,
+                                    touchX: effectiveTouchX,
+                                    isInverted: widget.isInverted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (displayElevation != null)
+                            Positioned(
+                              left: ((effectiveTouchX ?? 0) - 45).clamp(
+                                0.0,
+                                math.max(0.0, chartWidth - 90),
+                              ),
+                              top: 4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black87,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (displayTime != null)
+                                      Text(
+                                        '${displayTime.hour.toString().padLeft(2, '0')}:${displayTime.minute.toString().padLeft(2, '0')}:${displayTime.second.toString().padLeft(2, '0')}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                        ),
+                                      ),
+                                    Text(
+                                      '${displayElevation.toStringAsFixed(0)} m',
+                                      style: const TextStyle(
+                                        color: Colors.green,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
+                    ),
+                  ),
                 ),
               );
             },
@@ -352,6 +465,7 @@ class _ElevationChartState extends State<ElevationChart> {
     }
 
     setState(() {
+      _keyboardIndex = index;
       _touchX = touchX.toDouble();
       _touchedElevation = nextElevation;
       _touchedTime = nextTime;
@@ -359,17 +473,52 @@ class _ElevationChartState extends State<ElevationChart> {
     widget.onScrubProgressChanged?.call((touchX / chartWidth).clamp(0.0, 1.0));
   }
 
+  void _scrubToIndex(int rawIndex, double chartWidth) {
+    final data = widget.elevationBySecond;
+    if (data == null || data.isEmpty || chartWidth <= 0) return;
+    final index = rawIndex.clamp(0, data.length - 1);
+    final divisor = math.max(1, data.length - 1);
+    final progress = (index / divisor).clamp(0.0, 1.0);
+    final timestamps = widget.timestamps;
+    setState(() {
+      _keyboardIndex = index;
+      _touchX = progress * chartWidth;
+      _touchedElevation = data[index];
+      _touchedTime = timestamps != null && index < timestamps.length
+          ? timestamps[index]
+          : null;
+    });
+    widget.onScrubProgressChanged?.call(progress);
+  }
+
   void _clearTouch() {
-    if (_touchX == null && _touchedElevation == null && _touchedTime == null) {
+    if (_touchX == null &&
+        _touchedElevation == null &&
+        _touchedTime == null &&
+        _keyboardIndex == null) {
       return;
     }
     setState(() {
+      _keyboardIndex = null;
       _touchX = null;
       _touchedElevation = null;
       _touchedTime = null;
     });
     widget.onScrubProgressChanged?.call(null);
   }
+}
+
+enum _ElevationScrubKind { prev, next, start, end, clear }
+
+class _ElevationScrubIntent extends Intent {
+  const _ElevationScrubIntent._(this.kind);
+  const _ElevationScrubIntent.prev() : this._(_ElevationScrubKind.prev);
+  const _ElevationScrubIntent.next() : this._(_ElevationScrubKind.next);
+  const _ElevationScrubIntent.start() : this._(_ElevationScrubKind.start);
+  const _ElevationScrubIntent.end() : this._(_ElevationScrubKind.end);
+  const _ElevationScrubIntent.clear() : this._(_ElevationScrubKind.clear);
+
+  final _ElevationScrubKind kind;
 }
 
 class _ElevationPainter extends CustomPainter {

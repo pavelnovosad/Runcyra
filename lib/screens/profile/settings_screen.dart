@@ -306,7 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'error': e.toString(),
               }, context),
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -360,7 +360,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'error': _stravaLastSyncError ?? e.toString(),
               }, context),
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -405,7 +405,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'error': e.toString(),
               }, context),
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -448,7 +448,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           IconButton(
             icon: const Icon(
               Icons.sync_rounded,
-              color: AppTheme.cyanAccent,
+              color: AppTheme.accessibleBlue,
               size: 20,
             ),
             onPressed: onSync,
@@ -730,7 +730,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMsg),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
             duration: const Duration(seconds: 4),
           ),
         );
@@ -812,7 +812,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Google sign-in could not be completed.'.tr()),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -823,7 +823,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             content: Text(
               'Google sign-in failed: {error}'.trWith({'error': e}),
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -855,7 +855,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(strings.failedToConnect(e)),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -992,7 +992,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Failed to connect to Garmin Connect.'.tr(context)),
-              backgroundColor: Colors.red,
+              backgroundColor: const Color(0xFFB91C1C),
             ),
           );
         }
@@ -1002,7 +1002,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to connect to Garmin Connect.'.tr(context)),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -1036,7 +1036,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         messenger.showSnackBar(
           SnackBar(
             content: Text('Failed to connect to Garmin Connect.'.tr(context)),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -1210,7 +1210,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'error': '$e',
               }, context),
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -1493,7 +1493,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Text(
                   'Clear filter'.tr(context),
                   style: const TextStyle(
-                    color: AppTheme.cyanAccent,
+                    color: AppTheme.accessibleBlue,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1700,8 +1700,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? Icons.signal_cellular_connected_no_internet_4_bar_rounded
                 : Icons.cloud_done_rounded,
             backgroundColor: isOffline
-                ? const Color(0xFF34C759)
-                : const Color(0xFF007AFF),
+                ? AppTheme.accessibleGreen
+                : AppTheme.accessibleBlue,
           ),
           title: isOffline
               ? 'Full Offline Mode'.tr(context)
@@ -1749,10 +1749,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ? Icons.sync_rounded
                             : Icons.check_circle_outline_rounded),
                   backgroundColor: hasIssue
-                      ? const Color(0xFFFF3B30)
+                      ? const Color(0xFFB91C1C)
                       : (hasPending
-                            ? const Color(0xFFFF9500)
-                            : const Color(0xFF34C759)),
+                            ? const Color(0xFFB45309)
+                            : AppTheme.accessibleGreen),
                 ),
                 title: 'Sync queue'.tr(context),
                 subtitle: subtitle,
@@ -1839,7 +1839,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.vibration_rounded,
-            backgroundColor: Color(0xFF34C759),
+            backgroundColor: AppTheme.accessibleGreen,
           ),
           title: 'Phone haptic feedback'.tr(context),
           subtitle:
@@ -1934,7 +1934,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           builder: (context, paused, _) => CyraGroupedTile(
             leading: const CyraGroupedIcon(
               icon: Icons.pause_circle_rounded,
-              backgroundColor: Color(0xFFFF9500),
+              backgroundColor: Color(0xFFB45309),
             ),
             title: 'Pause live updates'.tr(context),
             subtitle: 'Pause auto-refreshing feeds and live telemetry timers'
@@ -1982,7 +1982,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.verified_user_rounded,
-            backgroundColor: Color(0xFF34C759),
+            backgroundColor: AppTheme.accessibleGreen,
           ),
           title: 'Health protection policy & WADA ISPP compliance'.tr(context),
           subtitle:
@@ -2014,7 +2014,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.psychology_rounded,
-            backgroundColor: Color(0xFFFF9500),
+            backgroundColor: Color(0xFFB45309),
           ),
           title: 'Coaching Profile & Context'.tr(context),
           subtitle: 'Lifestyle, recovery, and terrain configuration'.tr(
@@ -2221,7 +2221,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.timer_rounded,
-            backgroundColor: Color(0xFF30B0C7),
+            backgroundColor: Color(0xFF0E7490),
           ),
           title: 'Kilometer Split Cues'.tr(context),
           subtitle: 'Announce split time and pace delta each km'.tr(context),
@@ -2240,7 +2240,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.speed_rounded,
-            backgroundColor: Color(0xFFFF9500),
+            backgroundColor: Color(0xFFB45309),
           ),
           title: 'Pace Correction Cues'.tr(context),
           subtitle: 'Alert when running ahead or behind target pace'.tr(
@@ -2406,7 +2406,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.auto_awesome_rounded,
-            backgroundColor: Color(0xFF30B0C7),
+            backgroundColor: Color(0xFF0E7490),
           ),
           title: 'AI Plan Adaptations'.tr(context),
           subtitle: 'Alerts when your coach adjusts the schedule'.tr(context),
@@ -2425,7 +2425,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.bar_chart_rounded,
-            backgroundColor: Color(0xFFFF9500),
+            backgroundColor: Color(0xFFB45309),
           ),
           title: 'Weekly Summary'.tr(context),
           subtitle: 'Sunday evening performance recap'.tr(context),
@@ -2783,7 +2783,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           CyraGroupedTile(
             leading: const CyraGroupedIcon(
               icon: Icons.monitor_heart_rounded,
-              backgroundColor: Color(0xFF34C759),
+              backgroundColor: AppTheme.accessibleGreen,
             ),
             title: 'System Health & Diagnostics'.tr(context),
             onTap: () {

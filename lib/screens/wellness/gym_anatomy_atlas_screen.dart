@@ -6145,6 +6145,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 child: Row(
                   children: [
                     _buildGenderButton(true, 'MUŽ'),
+                    const SizedBox(width: 4),
                     _buildGenderButton(false, 'ŽENA'),
                   ],
                 ),
@@ -7701,7 +7702,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     ),
                     const SizedBox(width: 6),
                     // Isolate button
-                    InkWell(
+                    CyraFocusableTap(
+                      selected: _isIsolateMode,
                       onTap: () {
                         setState(() {
                           _isIsolateMode = !_isIsolateMode;
@@ -8002,7 +8004,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   Widget _buildFascialSlingPill(String code, String name, Color color) {
     final active = _selectedFascialSling == code;
-    return InkWell(
+    return CyraFocusableTap(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
       onTap: () => setState(() => _selectedFascialSling = active ? null : code),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -8038,7 +8042,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   Widget _buildGenderButton(bool isMale, String label) {
     final active = _isMale == isMale;
-    return InkWell(
+    return CyraFocusableTap(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
       onTap: () => setState(() {
         _isMale = isMale;
         _isModelLoaded = false;
@@ -8069,7 +8075,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     if (mode == 2) btnColor = const Color(0xFF448AFF);
     if (mode == 3) btnColor = _neonGold;
 
-    return InkWell(
+    return CyraFocusableTap(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
       onTap: () => setState(() => _contractionMode = mode),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -8093,7 +8101,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }
 
   Widget _buildTogglePill(String label, bool active, VoidCallback onTap) {
-    return InkWell(
+    return CyraFocusableTap(
+      selected: active,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -8179,7 +8188,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     VoidCallback onTap, {
     bool isReset = false,
   }) {
-    return InkWell(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -8207,7 +8216,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }
 
   Widget _buildPresetButton(String label, double yaw, double pitch) {
-    return InkWell(
+    return CyraFocusableTap(
       onTap: () {
         setState(() {
           _rotationAngle = yaw;
@@ -8237,7 +8246,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   Widget _buildLayerFilterButton(int layerIndex, String label) {
     final active = _selectedLayerMode == layerIndex;
-    return InkWell(
+    return CyraFocusableTap(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
       onTap: () {
         setState(() {
           _selectedLayerMode = layerIndex;

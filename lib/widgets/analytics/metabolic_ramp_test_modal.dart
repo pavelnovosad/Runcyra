@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
 import '../../services/analytics/metabolic_ramp_test_service.dart';
@@ -641,7 +642,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
   }
 
   Widget _buildPillButton(String text, VoidCallback onTap) {
-    return InkWell(
+    return CyraFocusableTap(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(

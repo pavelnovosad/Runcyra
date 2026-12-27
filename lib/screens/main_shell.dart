@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../widgets/cyra/cyra_landmark_scope.dart';
+import '../widgets/cyra/cyra_route_title.dart';
 import '../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:async';
 import 'dart:io';
@@ -136,6 +137,7 @@ class _MainShellState extends State<MainShell> {
   String? _workspaceCoachSummary;
   bool _refreshInFlight = false;
   int? _pendingRefreshRevision;
+  String? _lastReportedTabTitle;
 
   static const int _screenCount = 5;
   List<AppShellDestination> _getNavDestinations(AthleteAppMode mode) {
@@ -737,6 +739,15 @@ class _MainShellState extends State<MainShell> {
         (currentBarIndex >= 0 && currentBarIndex < destinations.length)
         ? destinations[currentBarIndex].label
         : 'Runcyra';
+    final expectedTitle = 'Runcyra — $activeTabLabel';
+    if (_lastReportedTabTitle != expectedTitle) {
+      _lastReportedTabTitle = expectedTitle;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _lastReportedTabTitle == expectedTitle) {
+          CyraRouteTitleObserver.instance.setActiveTabTitle(expectedTitle);
+        }
+      });
+    }
 
     Widget bodyContent = Stack(
       children: [

@@ -297,9 +297,11 @@ class _PersonalBestsProgressionHubState
                 label: const Text('Přidat'),
                 style: TextButton.styleFrom(
                   foregroundColor: const Color(0xFFFF5E3A),
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: const Size(24, 24),
                 ),
               ),
             ],

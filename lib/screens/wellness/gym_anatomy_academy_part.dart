@@ -1113,9 +1113,9 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   _buildPresetButton('ZEPŘEDU', 0.0, 0.0),
-                                  const SizedBox(height: 5),
+                                  const SizedBox(height: 6),
                                   _buildPresetButton('ZEZADU', math.pi, 0.0),
-                                  const SizedBox(height: 5),
+                                  const SizedBox(height: 6),
                                   _buildPresetButton(
                                     'Z BOKU',
                                     math.pi / 2,
@@ -1525,7 +1525,7 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                   ),
                 ],
               ),
-              InkWell(
+              CyraFocusableTap(
                 onTap: _showCustomExerciseSheet,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
