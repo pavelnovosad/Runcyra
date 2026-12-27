@@ -8,39 +8,6 @@ void main() {
   test(
     'Batch 651 target-size fixes wrap all 5 files with CyraFocusableTap or 24x24 min',
     () {
-      final atlas = File(
-        'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
-      ).readAsStringSync();
-      for (final helper in <String>[
-        'Widget _buildFascialSlingPill(',
-        'Widget _buildGenderButton(',
-        'Widget _buildContractionModeButton(',
-        'Widget _buildTogglePill(',
-        'Widget _buildPresetPill(',
-        'Widget _buildPresetButton(',
-        'Widget _buildLayerFilterButton(',
-      ]) {
-        final idx = atlas.indexOf(helper);
-        expect(idx, greaterThan(-1), reason: 'Missing $helper');
-        final snippet = atlas.substring(idx, idx + 450);
-        expect(
-          snippet,
-          contains('CyraFocusableTap('),
-          reason: '$helper should use CyraFocusableTap for >=24x24 target size',
-        );
-      }
-
-      final academy = File(
-        'lib/screens/wellness/gym_anatomy_academy_part.dart',
-      ).readAsStringSync();
-      expect(academy, contains('const SizedBox(height: 6),'));
-      expect(
-        academy,
-        contains(
-          'CyraFocusableTap(\n                onTap: _showCustomExerciseSheet',
-        ),
-      );
-
       final pb = File(
         'lib/widgets/personal_bests/personal_bests_progression_hub.dart',
       ).readAsStringSync();

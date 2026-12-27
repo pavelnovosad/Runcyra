@@ -129,18 +129,16 @@ void main() {
   );
 
   test(
-    'all 14 animated Spatial3D widgets use Spatial3DAnimationPauseMixin',
+    'all 12 animated Spatial3D widgets use Spatial3DAnimationPauseMixin',
     () {
       const animated = <String>[
         'lib/widgets/effects/spatial_3d_cardio_matrix.dart',
         'lib/widgets/effects/spatial_3d_discus_vortex.dart',
-        'lib/widgets/effects/spatial_3d_engine.dart',
         'lib/widgets/effects/spatial_3d_exploded_shoe.dart',
         'lib/widgets/effects/spatial_3d_foot_strike_map.dart',
         'lib/widgets/effects/spatial_3d_hurdle_kinematics.dart',
         'lib/widgets/effects/spatial_3d_javelin_aero.dart',
         'lib/widgets/effects/spatial_3d_jump_trajectory.dart',
-        'lib/widgets/effects/spatial_3d_podium.dart',
         'lib/widgets/effects/spatial_3d_pole_vault_mechanics.dart',
         'lib/widgets/effects/spatial_3d_relay_exchange.dart',
         'lib/widgets/effects/spatial_3d_stadium_track.dart',

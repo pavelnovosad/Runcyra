@@ -93,5 +93,3 @@ abstract final class WhoopColors {
 }
 
 /// CYRA PULSE color system aliases
-typedef CyraPulseColors = WhoopColors;
-typedef CyraColors = WhoopColors;

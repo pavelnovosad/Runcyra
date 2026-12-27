@@ -40,7 +40,6 @@ class CyraPulseDashboardCard extends StatefulWidget {
 }
 
 /// Backward compatibility alias for legacy references
-typedef TodayWhoopDashboardCard = CyraPulseDashboardCard;
 
 class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
   final WhoopBiometricsEngineService _engine =

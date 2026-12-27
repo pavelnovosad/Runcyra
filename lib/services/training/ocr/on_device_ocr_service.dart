@@ -61,4 +61,3 @@ class NativeVisionOcrService implements OnDeviceOcrService {
 }
 
 /// Backwards-compatible alias retained for callers migrating from ML Kit.
-typedef GoogleMlKitOcrService = NativeVisionOcrService;

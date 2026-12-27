@@ -43,17 +43,6 @@ void main() {
       expect(equip, contains('nameFocus.requestFocus()'));
       expect(equip, contains('Enter a model name (e.g., Vaporfly 3).'));
       expect(equip, isNot(contains('Zadejte prosím název modelu.')));
-
-      final academy = File(
-        'lib/screens/wellness/gym_anatomy_academy_part.dart',
-      ).readAsStringSync();
-      expect(academy, contains('errorText: nameError'));
-      expect(academy, contains('nameFocus.requestFocus()'));
-      expect(
-        academy,
-        contains('Enter an exercise name (e.g., Romanian deadlift).'),
-      );
-      expect(academy, isNot(contains('⚠️ Zadejte prosím název cviku!')));
     },
   );
 }

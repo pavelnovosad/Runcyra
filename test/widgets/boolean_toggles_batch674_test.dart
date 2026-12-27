@@ -125,10 +125,6 @@ void main() {
         'lib/screens/wellness/gym_anatomy/gym_strength_section_part.dart':
             'toggled: _sortExercisesByReadiness',
         'lib/screens/map/map_screen.dart': 'toggled: _showTerritories',
-        'lib/screens/wellness/gym_anatomy_academy_part.dart':
-            'toggled: _exerciseAutoPlay',
-        'lib/screens/wellness/gym_anatomy_science_part.dart':
-            'toggled: _gaitAutoPlay',
         'lib/screens/nutrition/race_fueling_strategy_screen.dart':
             'toggled: active',
         // Batch 679 (11 remaining sites)

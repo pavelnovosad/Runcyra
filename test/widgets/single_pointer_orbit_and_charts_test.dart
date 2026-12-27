@@ -116,7 +116,7 @@ void main() {
   });
 
   test(
-    'all 13 remaining spatial_3d widgets and chart widgets expose single-pointer alternatives',
+    'all 12 remaining spatial_3d widgets and chart widgets expose single-pointer alternatives',
     () {
       final effectsDir = Directory('lib/widgets/effects');
       final spatialFiles = effectsDir
@@ -148,7 +148,7 @@ void main() {
           );
         }
       }
-      expect(checked, greaterThanOrEqualTo(13));
+      expect(checked, greaterThanOrEqualTo(12));
 
       for (final chartPath in const <String>[
         'lib/widgets/activity/elevation_chart.dart',
@@ -164,7 +164,6 @@ void main() {
 
       for (final vp in const <String>[
         'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
-        'lib/screens/wellness/gym_anatomy_academy_part.dart',
         'lib/widgets/game_mode/race_simulator_screen.dart',
       ]) {
         expect(
@@ -188,17 +187,6 @@ void main() {
         isFalse,
         reason:
             'gym_anatomy_atlas_screen.dart must not gate SinglePointerOrbitControls on !_supportsEmbeddedModels',
-      );
-      final academySrc = File(
-        'lib/screens/wellness/gym_anatomy_academy_part.dart',
-      ).readAsStringSync();
-      expect(
-        RegExp(
-          r'if\s*\(\s*!_supportsEmbeddedModels\s*\)\s*Positioned\(',
-        ).hasMatch(academySrc),
-        isFalse,
-        reason:
-            'gym_anatomy_academy_part.dart must not gate SinglePointerOrbitControls on !_supportsEmbeddedModels',
       );
       expect(
         File('lib/widgets/training_graphs.dart').readAsStringSync(),

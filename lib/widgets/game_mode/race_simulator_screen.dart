@@ -1,4 +1,4 @@
-// ignore_for_file: unnecessary_brace_in_string_interps, unnecessary_string_interpolations, unused_local_variable
+// ignore_for_file: unnecessary_brace_in_string_interps, unnecessary_string_interpolations
 
 import '../../services/crash_reporting_service.dart';
 import '../../theme/app_motion.dart';
@@ -145,18 +145,12 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
   late _EventSpec _spec;
   late double _energy;
 
-  // Legacy countdown field kept for compatibility with older reset paths.
-  // ignore: unused_field
-  bool _countingDown = false;
   bool _running = false;
   bool _arenaFocused = false;
   bool _nextStrideLeft = true;
   bool _finished = false;
   bool _launching = false;
   _RaceStartStage _startStage = _RaceStartStage.idle;
-  // Legacy countdown field kept for compatibility with older reset paths.
-  // ignore: unused_field
-  double _countdown = 0;
   double _travelProgress = 0;
   double _elapsed = 0;
   double _trackDistance = 0;
@@ -1025,8 +1019,6 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       _launching = true;
       _startStage = _RaceStartStage.traveling;
       _travelProgress = 0.0;
-      _countdown = 0.0;
-      _countingDown = false;
       _finished = false;
       _running = false;
       _outcome = null;
@@ -1172,8 +1164,6 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
     setState(() {
       _startStage = _RaceStartStage.running;
       _running = true;
-      _countdown = 0.0;
-      _countingDown = false;
       _commentary = _openingCue();
     });
   }
@@ -1904,11 +1894,9 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       _spec = _specFor(_selectedEvent);
       _energy = _athlete.energy.toDouble().clamp(8, 100);
       _startStage = _RaceStartStage.idle;
-      _countingDown = false;
       _running = false;
       _finished = false;
       _launching = false;
-      _countdown = 0;
       _elapsed = 0;
       _trackDistance = 0;
       _trackSpeed = 0;
@@ -1958,7 +1946,6 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       _spec = _specFor(event);
       _energy = _athlete.energy.toDouble().clamp(8, 100);
       _startStage = _RaceStartStage.idle;
-      _countdown = 0;
       _trackDistance = 0;
       _trackSpeed = 0;
       _trackTempo = 0;
@@ -5095,8 +5082,6 @@ class _GameArenaPainter extends CustomPainter {
     final lean = 0.18 + (speed * 0.0018) + (settle * 0.10);
     final bodyWidth = isFemale ? 16.0 : 18.0;
     final bodyHeight = isFemale ? 26.0 : 28.0;
-    final torsoCenter = runnerCenter.translate(0, -16 - (runnerLift * 3.0));
-    final headCenter = runnerCenter.translate(0, -30 - (runnerLift * 2.0));
     final shoulderLeft = runnerCenter.translate(-bodyWidth * 0.52, -12);
     final shoulderRight = runnerCenter.translate(bodyWidth * 0.52, -12);
     final hipLeft = runnerCenter.translate(-bodyWidth * 0.34, 3);

@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../widgets/cyra/cyra_landmark_scope.dart';
 import '../widgets/cyra/cyra_route_title.dart';
-import '../widgets/cyra/modal_semantics_scope.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -14,15 +13,9 @@ import '../localization/app_strings.dart';
 import '../services/crash_reporting_service.dart';
 import '../services/haptic_service.dart';
 import 'command_deck_screen.dart';
-import 'event_hub_screen.dart';
 import 'onboarding/apple_runner_onboarding_screen.dart';
 import 'today/apple_today_screen.dart';
-import '../models/event_hub_models.dart';
-import '../models/shell_workspace_models.dart';
 import '../models/training_session.dart';
-import '../models/nutrition_command_models.dart';
-import '../models/challenge_hub_models.dart';
-import '../models/wellness_snapshot.dart';
 import '../services/app_refresh_service.dart';
 import '../services/aws/aws_auth_service.dart';
 import '../services/aws/aws_backup_service.dart';
@@ -30,23 +23,12 @@ import '../services/sync/aws_sync_service.dart';
 import '../models/user_profile.dart';
 import '../models/athlete_identity_profile.dart';
 import '../models/shell_experience_models.dart';
-import '../services/athletics_service.dart';
-import '../services/challenges/challenge_hub_service.dart';
-import '../services/event_hub_service.dart';
-import '../services/game_leaderboard_service.dart';
-import '../services/game_mode_service.dart';
-import '../services/nutrition/nutrition_command_service.dart';
 import '../services/setup/athlete_identity_service.dart';
 import '../services/setup/shell_experience_service.dart';
-import '../services/setup/shell_workspace_service.dart';
-import '../services/social/social_engagement_service.dart';
-import '../services/streak_service.dart';
-import '../services/training/coach_action_service.dart';
 import '../services/training/quick_plan_generator_service.dart';
 import '../services/training/training_plan_service.dart';
 import '../services/training/training_service.dart';
 import '../services/training/volume_goal_service.dart';
-import '../services/wellness/wellness_service.dart';
 import 'training/training_shell.dart';
 import 'training/activity_recording_screen.dart';
 import 'nutrition/nutrition_screen.dart';
@@ -54,11 +36,9 @@ import 'profile_screen.dart';
 import 'profile/settings_screen.dart';
 import 'profile/data_privacy_screen.dart';
 import '../services/monetization/monetization_service.dart';
-import 'social/feed_screen.dart';
 import 'setup/welcome_onboarding_screen.dart';
 import '../services/screen_registry.dart';
 import '../widgets/spotlight_command_bar.dart';
-import '../widgets/app_mode_icon.dart';
 import '../widgets/app_shell_navigation.dart';
 import '../widgets/cyra/iconly_icons.dart';
 import '../widgets/cyra/cyra_focus_visibility_scope.dart';
@@ -67,7 +47,6 @@ import '../services/effects/celebration_service.dart';
 import '../services/native/app_intent_bridge_service.dart';
 import '../services/native/watch_connectivity_service.dart';
 import '../widgets/effects/particle_explosion_painter.dart';
-import '../widgets/effects/glassmorphic_container.dart';
 import '../widgets/common/error_boundary.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
@@ -115,26 +94,9 @@ class _MainShellState extends State<MainShell> {
   final AthleteIdentityService _identityService = AthleteIdentityService();
   final ShellExperienceService _shellExperienceService =
       const ShellExperienceService();
-  final ShellWorkspaceService _shellWorkspaceService =
-      const ShellWorkspaceService();
   final UserProfileService _profileService = UserProfileService();
   UserProfile? _profile;
-  final NutritionCommandService _nutritionCommandService =
-      NutritionCommandService();
-  final ChallengeHubService _challengeHubService = ChallengeHubService();
-  final GameModeService _gameModeService = GameModeService();
-  final GameLeaderboardService _leaderboardService = GameLeaderboardService();
-  final SocialEngagementService _socialService =
-      const SocialEngagementService();
-  final StreakService _streakService = StreakService();
-  final CoachActionService _coachActionService = CoachActionService();
-  final AthleticsService _athleticsService = AthleticsService();
-  final EventHubService _eventHubService = const EventHubService();
   final TrainingService _trainingService = TrainingService();
-  final WellnessService _wellnessService = WellnessService.instance;
-  Future<ShellWorkspaceSnapshot>? _workspaceFuture;
-  bool _isApplyingWorkspaceCoachCommand = false;
-  String? _workspaceCoachSummary;
   bool _refreshInFlight = false;
   int? _pendingRefreshRevision;
   String? _lastReportedTabTitle;
@@ -430,7 +392,6 @@ class _MainShellState extends State<MainShell> {
         _isOnboardingComplete = isComplete;
         _profile = profile;
         _shellExperience = shellExperience;
-        _workspaceFuture = null;
         _currentIndex = nextIndex;
         _loadedScreens[nextIndex] = true;
       });
@@ -508,7 +469,6 @@ class _MainShellState extends State<MainShell> {
     setState(() {
       _accountEpoch = nextEpoch;
       _profile = null;
-      _workspaceFuture = null;
       _loadedScreens.fillRange(0, _screenCount, false);
       _screenCache.fillRange(0, _screenCount, null);
       _screenRevisions.fillRange(0, _screenCount, -1);
@@ -566,7 +526,6 @@ class _MainShellState extends State<MainShell> {
       _revision = nextRevision;
       _profile = profile;
       _shellExperience = shellExperience;
-      _workspaceFuture = null;
       _currentIndex = nextIndex;
       _loadedScreens[_currentIndex] = true;
       _screenCache[_currentIndex] = _buildScreen(_currentIndex, _revision);
@@ -1354,483 +1313,6 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  // ignore: unused_element
-  void _openWorkspaceSheet() {
-    final workspaceFuture = _workspaceFuture ??= _buildWorkspaceSnapshot(
-      shellExperience: _shellExperience,
-    );
-    showCyraModalBottomSheet<void>(
-      context: context,
-      semanticLabel: _shellExperience.workspaceTitle.tr(context),
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: GlassmorphicContainer(
-              borderRadius: BorderRadius.circular(28),
-              padding: const EdgeInsets.all(20),
-              showGlow: true,
-              glowColor: const Color(0xFF39E9FF),
-              child: FutureBuilder<ShellWorkspaceSnapshot>(
-                future: workspaceFuture,
-                builder: (context, snapshot) {
-                  final workspace =
-                      snapshot.data ?? _fallbackWorkspaceSnapshot();
-                  final loading =
-                      snapshot.connectionState != ConnectionState.done &&
-                      !snapshot.hasData;
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        headingLevel: 1,
-                        child: Text(
-                          _shellExperience.workspaceTitle.tr(context),
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        workspace.headline.tr(context),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        workspace.summary.tr(context),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.74),
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      _WorkspacePrimaryActionCard(
-                        action: workspace.bestNextMove,
-                        onTap: () {
-                          Navigator.pop(context);
-                          _openWorkspaceRoute(
-                            _routeForWorkspaceLane(workspace.bestNextMove.type),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Coach shortcuts'.tr(context),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Apply a real plan correction here instead of opening a deeper lane first.'
-                                  .tr(),
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.72),
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: <Widget>[
-                                _WorkspaceCoachCommandButton(
-                                  label: 'Adjust plan'.tr(context),
-                                  icon: Icons.tune_rounded,
-                                  accent: const Color(0xFF38BDF8),
-                                  busy: _isApplyingWorkspaceCoachCommand,
-                                  onTap: () {
-                                    Navigator.pop(context);
-                                    _applyWorkspaceCoachCommand(
-                                      _WorkspaceCoachCommandType.adjustPlan,
-                                    );
-                                  },
-                                ),
-                                _WorkspaceCoachCommandButton(
-                                  label: 'Reduce intensity'.tr(context),
-                                  icon: Icons.speed_rounded,
-                                  accent: const Color(0xFFEF4444),
-                                  busy: _isApplyingWorkspaceCoachCommand,
-                                  onTap: () {
-                                    Navigator.pop(context);
-                                    _applyWorkspaceCoachCommand(
-                                      _WorkspaceCoachCommandType
-                                          .reduceIntensity,
-                                    );
-                                  },
-                                ),
-                                _WorkspaceCoachCommandButton(
-                                  label: 'Move workout'.tr(context),
-                                  icon: Icons.event_repeat_rounded,
-                                  accent: const Color(0xFFF59E0B),
-                                  busy: _isApplyingWorkspaceCoachCommand,
-                                  onTap: () {
-                                    Navigator.pop(context);
-                                    _applyWorkspaceCoachCommand(
-                                      _WorkspaceCoachCommandType.moveWorkout,
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                            if (_workspaceCoachSummary != null) ...<Widget>[
-                              const SizedBox(height: 14),
-                              Text(
-                                _workspaceCoachSummary!.tr(context),
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.72),
-                                  height: 1.35,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (loading) ...<Widget>[
-                        const SizedBox(height: 14),
-                        Row(
-                          children: <Widget>[
-                            SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: Semantics(
-                                liveRegion: true,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  semanticsLabel: 'Loading'.tr(context),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              'Loading live secondary cues...'.tr(context),
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.70),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 18),
-                      _buildCategorizedLanes(
-                        workspace,
-                        _profile?.appMode ?? AthleteAppMode.athlete,
-                      ),
-                      _buildModeSwitcher(context),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCategorizedLanes(
-    ShellWorkspaceSnapshot workspace,
-    AthleteAppMode mode,
-  ) {
-    if (mode == AthleteAppMode.simple) {
-      final simpleLanes = workspace.lanes
-          .where(
-            (l) =>
-                l.type == ShellWorkspaceLaneType.nutrition ||
-                l.type == ShellWorkspaceLaneType.profile,
-          )
-          .toList();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Daily Core'.tr(context),
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...simpleLanes.map(
-            (lane) => _WorkspaceLaneTile(
-              lane: lane,
-              onTap: () {
-                Navigator.pop(context);
-                _openWorkspaceRoute(_routeForWorkspaceLane(lane.type));
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.03),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.lock_outline_rounded,
-                  color: Colors.white38,
-                  size: 16,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Explore insights, game and labs by switching app modes below.'
-                        .tr(),
-                    style: const TextStyle(color: Colors.white38, fontSize: 11),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    final coreLanes = workspace.lanes
-        .where(
-          (l) =>
-              l.type == ShellWorkspaceLaneType.nutrition ||
-              l.type == ShellWorkspaceLaneType.feed ||
-              l.type == ShellWorkspaceLaneType.profile,
-        )
-        .toList();
-    final insightLanes = workspace.lanes
-        .where((l) => l.type == ShellWorkspaceLaneType.commandDeck)
-        .toList();
-    final exploreLanes = workspace.lanes
-        .where(
-          (l) =>
-              l.type == ShellWorkspaceLaneType.game ||
-              l.type == ShellWorkspaceLaneType.athletics,
-        )
-        .toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (coreLanes.isNotEmpty) ...[
-          Text(
-            'DAILY CORE'.tr(context),
-            style: const TextStyle(
-              color: Color(0xFF38BDF8),
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.0,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...coreLanes.map(
-            (lane) => _WorkspaceLaneTile(
-              lane: lane,
-              onTap: () {
-                Navigator.pop(context);
-                _openWorkspaceRoute(_routeForWorkspaceLane(lane.type));
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (insightLanes.isNotEmpty) ...[
-          Text(
-            'INSIGHTS & COACHING'.tr(context),
-            style: const TextStyle(
-              color: Color(0xFFC084FC),
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.0,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...insightLanes.map(
-            (lane) => _WorkspaceLaneTile(
-              lane: lane,
-              onTap: () {
-                Navigator.pop(context);
-                _openWorkspaceRoute(_routeForWorkspaceLane(lane.type));
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (exploreLanes.isNotEmpty) ...[
-          Text(
-            (mode == AthleteAppMode.experimental
-                    ? 'LABS & EXPERIMENTS'
-                    : 'WORLD / PLAY / EXPLORE')
-                .tr(context),
-            style: TextStyle(
-              color: mode == AthleteAppMode.experimental
-                  ? const Color(0xFFF59E0B)
-                  : const Color(0xFF34D399),
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.0,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...exploreLanes.map(
-            (lane) => _WorkspaceLaneTile(
-              lane: lane,
-              onTap: () {
-                Navigator.pop(context);
-                _openWorkspaceRoute(_routeForWorkspaceLane(lane.type));
-              },
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildModeSwitcher(BuildContext context) {
-    final currentMode = _profile?.appMode ?? AthleteAppMode.athlete;
-    return Container(
-      margin: const EdgeInsets.only(top: 20),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'App Focus Mode'.tr(context),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Row(
-            children: AthleteAppMode.values.map((mode) {
-              final active = mode == currentMode;
-              Color activeColor = const Color(0xFF8B5CF6);
-              if (mode == AthleteAppMode.simple) {
-                activeColor = const Color(0xFF38BDF8);
-              }
-              if (mode == AthleteAppMode.experimental) {
-                activeColor = const Color(0xFFF59E0B);
-              }
-              return _FocusableShellAction(
-                label: mode.displayName.tr(context),
-                selected: active,
-                borderRadius: 12,
-                onTap: () async {
-                  if (active) return;
-                  final updated = _profile!.copyWith(appMode: mode);
-                  final nav = Navigator.of(context);
-                  await _profileService.saveProfile(updated);
-                  if (!mounted) return;
-                  setState(() {
-                    _profile = updated;
-                    _workspaceFuture = null;
-                    final maxIdx = mode == AthleteAppMode.simple ? 1 : 3;
-                    if (_currentIndex > maxIdx) {
-                      _currentIndex = maxIdx;
-                    }
-                  });
-                  nav.pop();
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(left: 6),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: active ? activeColor : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    mode.displayName.tr(context),
-                    style: TextStyle(
-                      color: active ? Colors.white : Colors.white38,
-                      fontSize: 11,
-                      fontWeight: active ? FontWeight.bold : FontWeight.normal,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openWorkspaceRoute(_StarterSecondaryRoute route) {
-    switch (route) {
-      case _StarterSecondaryRoute.nutrition:
-        _switchToSection(2);
-        break;
-      case _StarterSecondaryRoute.game:
-        _switchToSection(3);
-        break;
-      case _StarterSecondaryRoute.athletics:
-        Navigator.push(
-          context,
-          cyraPageRoute(
-            routeName: '/event_hub_screen',
-            title: 'Event Hub',
-            builder: (context) => const EventHubScreen(),
-          ),
-        );
-        break;
-      case _StarterSecondaryRoute.profile:
-        _openProfileScreen();
-        break;
-      case _StarterSecondaryRoute.commandDeck:
-        _openCommandDeck();
-        break;
-      case _StarterSecondaryRoute.feed:
-        Navigator.push(
-          context,
-          cyraPageRoute(
-            routeName: '/feed_screen',
-            title: 'Feed',
-            builder: (context) => const FeedScreen(currentUserId: 'me'),
-          ),
-        );
-        break;
-    }
-  }
-
   void _openProfileScreen() {
     _switchToSection(4);
   }
@@ -1848,265 +1330,6 @@ class _MainShellState extends State<MainShell> {
       _loadedScreens[index] = true;
     });
     unawaited(_setGameOrientationForIndex(index));
-  }
-
-  Future<void> _applyWorkspaceCoachCommand(
-    _WorkspaceCoachCommandType command,
-  ) async {
-    if (_isApplyingWorkspaceCoachCommand) {
-      return;
-    }
-
-    setState(() {
-      _isApplyingWorkspaceCoachCommand = true;
-    });
-
-    try {
-      final result = switch (command) {
-        _WorkspaceCoachCommandType.adjustPlan =>
-          await _coachActionService.adjustPlan(),
-        _WorkspaceCoachCommandType.reduceIntensity =>
-          await _coachActionService.reduceIntensity(),
-        _WorkspaceCoachCommandType.moveWorkout =>
-          await _coachActionService.moveWorkout(),
-      };
-
-      if (!mounted) {
-        return;
-      }
-
-      if (result == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'No upcoming planned workout is available to update.'.tr(),
-            ),
-          ),
-        );
-        return;
-      }
-
-      setState(() {
-        _workspaceCoachSummary =
-            '${result.title}: ${result.summary} Next workout: ${result.workoutTitle}.';
-        _workspaceFuture = null;
-      });
-      AppRefreshService.instance.bump();
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${result.title}: ${result.workoutTitle}')),
-      );
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Coach command failed: {error}'.trWith({'error': error}),
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isApplyingWorkspaceCoachCommand = false;
-        });
-      }
-    }
-  }
-
-  Future<ShellWorkspaceSnapshot> _buildWorkspaceSnapshot({
-    required ShellExperienceSnapshot shellExperience,
-  }) async {
-    final profile = await _profileService.getProfile();
-
-    final results = await Future.wait<dynamic>(<Future<dynamic>>[
-      _identityService.load(fallbackName: profile.name),
-      _nutritionCommandService.build(),
-      _trainingService.getAllTrainingSessions(),
-      _challengeHubService.build(profile: profile),
-      _gameModeService.getAthlete(profileName: profile.name),
-      _wellnessService.getSnapshot(),
-      _streakService.getCurrentStreak(),
-    ]);
-
-    final identity = results[0] as AthleteIdentityProfile;
-    final nutrition = results[1] as NutritionCommandSnapshot;
-    final sessions = results[2] as List<TrainingSession>;
-    final challenges = results[3] as ChallengeHubSnapshot;
-    final athlete = results[4];
-    final wellness = results[5] as WellnessSnapshot;
-    final streakDays = results[6] as int;
-
-    final leaderboard = await _leaderboardService.getSnapshot(
-      profile: profile,
-      athlete: athlete,
-    );
-    final social = _socialService.build(
-      identity: identity,
-      profile: profile,
-      athlete: athlete,
-      leaderboard: leaderboard,
-      sessions: sessions,
-      challenges: challenges,
-      streakDays: streakDays,
-    );
-    final athletics = await _buildWorkspaceAthletics(
-      profile: profile,
-      identity: identity,
-      sessions: sessions,
-    );
-
-    return _shellWorkspaceService.build(
-      shellExperience: shellExperience,
-      nutrition: nutrition,
-      social: social,
-      athletics: athletics,
-      wellness: wellness,
-    );
-  }
-
-  Future<EventHubSnapshot?> _buildWorkspaceAthletics({
-    required UserProfile profile,
-    required AthleteIdentityProfile identity,
-    required List<TrainingSession> sessions,
-  }) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final followedAthletes =
-          prefs.getStringList('athletics_followed_athletes_v1') ?? <String>[];
-      final trackedVenues =
-          prefs.getStringList('athletics_tracked_venues_v1') ?? <String>[];
-      final entries = await _athleticsService.getTopList(
-        discipline: _resolveAthleticsDiscipline(identity.focusEvent),
-        gender: _resolveAthleticsGender(profile.gender),
-        year: DateTime.now().year.toString(),
-        ageCategory: 'senior',
-        environment: 'outdoor',
-      );
-      return _eventHubService.build(
-        entries: entries,
-        followedAthleteIds: followedAthletes.toSet(),
-        trackedVenues: trackedVenues.toSet(),
-        discipline: _resolveAthleticsDiscipline(identity.focusEvent),
-        scheduledSessions: sessions,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  String _resolveAthleticsDiscipline(String focusEvent) {
-    final available = AthleticsService.getAllDisciplines().toSet();
-    if (available.contains(focusEvent)) {
-      return focusEvent;
-    }
-    switch (focusEvent) {
-      case '5K':
-        return available.contains('5000m') ? '5000m' : '1500m';
-      case '10K':
-        return available.contains('10000m') ? '10000m' : '5000m';
-      default:
-        return available.contains('100m') ? '100m' : available.first;
-    }
-  }
-
-  String _resolveAthleticsGender(AthleteGender gender) {
-    switch (gender) {
-      case AthleteGender.female:
-        return 'women';
-      case AthleteGender.male:
-        return 'men';
-      case AthleteGender.nonBinary:
-      case AthleteGender.undisclosed:
-        return 'women';
-    }
-  }
-
-  ShellWorkspaceSnapshot _fallbackWorkspaceSnapshot() {
-    return ShellWorkspaceSnapshot(
-      headline: _shellExperience.workspaceTitle,
-      summary: _shellExperience.workspaceSummary,
-      bestNextMove: ShellWorkspaceActionSnapshot(
-        type: ShellWorkspaceLaneType.commandDeck,
-        label: 'Open ${_shellExperience.commandDeckLabel}',
-        detail: _shellExperience.commandDeckSummary,
-        accent: const Color(0xFF38BDF8),
-      ),
-      lanes: <ShellWorkspaceLaneSnapshot>[
-        ShellWorkspaceLaneSnapshot(
-          type: ShellWorkspaceLaneType.nutrition,
-          title: 'Nutrition',
-          badge: 'Fuel lane',
-          detail:
-              'Keep logging and fuel decisions accessible without turning nutrition into a co-equal home tab.',
-          actionLabel: 'Open fuel lane',
-          accent: const Color(0xFF10B981),
-        ),
-        ShellWorkspaceLaneSnapshot(
-          type: ShellWorkspaceLaneType.game,
-          title: 'Game',
-          badge: 'Rival lane',
-          detail:
-              'Use the real-world linked game layer when the performance signal is meaningful enough to move a season arc.',
-          actionLabel: 'Open game lane',
-          accent: const Color(0xFFF59E0B),
-        ),
-        ShellWorkspaceLaneSnapshot(
-          type: ShellWorkspaceLaneType.athletics,
-          title: 'Athletics',
-          badge: 'Event lane',
-          detail:
-              'Open rankings, fantasy, event hub, and watchlist returns from one calmer workspace lane.',
-          actionLabel: 'Open athletics lane',
-          accent: const Color(0xFF8B5CF6),
-        ),
-        ShellWorkspaceLaneSnapshot(
-          type: ShellWorkspaceLaneType.profile,
-          title: 'Profile',
-          badge: 'Recovery lane',
-          detail:
-              'Profile stays available for deeper diagnostics, equipment, and recovery history without taking a primary shell slot.',
-          actionLabel: 'Open profile lane',
-          accent: const Color(0xFF38BDF8),
-        ),
-        ShellWorkspaceLaneSnapshot(
-          type: ShellWorkspaceLaneType.commandDeck,
-          title: _shellExperience.commandDeckLabel,
-          badge: 'Command lane',
-          detail: _shellExperience.commandDeckSummary,
-          actionLabel: 'Open ${_shellExperience.commandDeckLabel}',
-          accent: const Color(0xFF38BDF8),
-        ),
-        ShellWorkspaceLaneSnapshot(
-          type: ShellWorkspaceLaneType.feed,
-          title: 'Activity Feed',
-          badge: 'Social lane',
-          detail:
-              'Connect with your friends, check their athletic performance, and send Kudos!',
-          actionLabel: 'Open social feed',
-          accent: const Color(0xFFC084FC),
-        ),
-      ],
-    );
-  }
-
-  _StarterSecondaryRoute _routeForWorkspaceLane(ShellWorkspaceLaneType type) {
-    switch (type) {
-      case ShellWorkspaceLaneType.nutrition:
-        return _StarterSecondaryRoute.nutrition;
-      case ShellWorkspaceLaneType.game:
-        return _StarterSecondaryRoute.game;
-      case ShellWorkspaceLaneType.athletics:
-        return _StarterSecondaryRoute.athletics;
-      case ShellWorkspaceLaneType.profile:
-        return _StarterSecondaryRoute.profile;
-      case ShellWorkspaceLaneType.commandDeck:
-        return _StarterSecondaryRoute.commandDeck;
-      case ShellWorkspaceLaneType.feed:
-        return _StarterSecondaryRoute.feed;
-    }
   }
 
   Future<void> _completeOnboarding({
@@ -2201,295 +1424,9 @@ class _MainShellState extends State<MainShell> {
     setState(() {
       _isOnboardingComplete = true;
       _shellExperience = _shellExperienceService.build(identity: identity);
-      _workspaceFuture = null;
       _currentIndex = 0;
       _loadedScreens[0] = true;
     });
-  }
-}
-
-enum _StarterSecondaryRoute {
-  nutrition,
-  game,
-  athletics,
-  profile,
-  commandDeck,
-  feed,
-}
-
-enum _WorkspaceCoachCommandType { adjustPlan, reduceIntensity, moveWorkout }
-
-class _WorkspaceLaneTile extends StatelessWidget {
-  const _WorkspaceLaneTile({required this.lane, required this.onTap});
-
-  final ShellWorkspaceLaneSnapshot lane;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final icon = switch (lane.type) {
-      ShellWorkspaceLaneType.nutrition => Icons.restaurant_rounded,
-      ShellWorkspaceLaneType.game => Icons.sports_score_rounded,
-      ShellWorkspaceLaneType.athletics => Icons.public_rounded,
-      ShellWorkspaceLaneType.profile => Icons.person_rounded,
-      ShellWorkspaceLaneType.commandDeck => Icons.dashboard_customize_rounded,
-      ShellWorkspaceLaneType.feed => Icons.people_rounded,
-    };
-
-    final category = switch (lane.type) {
-      ShellWorkspaceLaneType.nutrition => 'BETA',
-      ShellWorkspaceLaneType.profile => 'BETA',
-      ShellWorkspaceLaneType.feed => 'BETA',
-      _ => 'EXPERIMENTAL',
-    };
-    final categoryColor = category == 'BETA'
-        ? Colors.amber
-        : Colors.purpleAccent;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: CyraFocusableTap(
-        useMaterialInk: true,
-        expand: true,
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: lane.accent.withValues(alpha: 0.18)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppModeIcon(
-                icon: icon,
-                activeIcon: icon,
-                active: true,
-                accent: lane.accent,
-                background: AppTheme.primaryLightGray,
-                size: 18,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            lane.title.tr(context),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: categoryColor.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: categoryColor.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Text(
-                            category,
-                            style: TextStyle(
-                              color: categoryColor,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: lane.accent.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            lane.badge.tr(context),
-                            style: TextStyle(
-                              color: lane.accent,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      lane.detail.tr(context),
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.72),
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: lane.accent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        lane.actionLabel.tr(context),
-                        style: TextStyle(
-                          color: lane.accent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Icon(
-                Icons.arrow_forward_rounded,
-                color: Colors.white.withValues(alpha: 0.58),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WorkspacePrimaryActionCard extends StatelessWidget {
-  const _WorkspacePrimaryActionCard({
-    required this.action,
-    required this.onTap,
-  });
-
-  final ShellWorkspaceActionSnapshot action;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return TopLitSurface(
-      borderRadius: 24,
-      padding: const EdgeInsets.all(16),
-      tintColor: action.accent,
-      ambientGlowColor: action.accent,
-      ambientGlowOpacity: 0.10,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          IconlySquircleBadge(
-            glyph: IconlyGlyph.bolt,
-            style: IconlyStyle.bulk,
-            color: action.accent,
-            size: 38,
-            iconSize: 19,
-            radius: 12,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Best next move'.tr(context),
-                  style: const TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  action.label.tr(context),
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  action.detail.tr(context),
-                  style: const TextStyle(color: Color(0xFF6C6C70), height: 1.4),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          FilledButton(
-            onPressed: onTap,
-            style: FilledButton.styleFrom(
-              backgroundColor: action.accent,
-              foregroundColor:
-                  ThemeData.estimateBrightnessForColor(action.accent) ==
-                      Brightness.light
-                  ? const Color(0xFF1C1C1E)
-                  : Colors.white,
-            ),
-            child: Text('Do it'.tr(context)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WorkspaceCoachCommandButton extends StatelessWidget {
-  const _WorkspaceCoachCommandButton({
-    required this.label,
-    required this.icon,
-    required this.accent,
-    required this.busy,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final Color accent;
-  final bool busy;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: busy ? null : onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: accent,
-        side: BorderSide(color: accent.withValues(alpha: 0.32)),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      ),
-      icon: busy
-          ? SizedBox(
-              width: 14,
-              height: 14,
-              child: Semantics(
-                liveRegion: true,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  semanticsLabel: 'Loading'.tr(),
-                  valueColor: AlwaysStoppedAnimation<Color>(accent),
-                ),
-              ),
-            )
-          : Icon(icon, size: 16),
-      label: Text(label),
-    );
   }
 }
 
@@ -2555,20 +1492,17 @@ class _FocusableShellAction extends StatelessWidget {
     required this.borderRadius,
     required this.onTap,
     required this.child,
-    this.selected = false,
   });
 
   final String label;
   final double borderRadius;
   final VoidCallback onTap;
   final Widget child;
-  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     return CyraFocusableTap(
       semanticLabel: label,
-      selected: selected,
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(borderRadius),
       behavior: HitTestBehavior.opaque,

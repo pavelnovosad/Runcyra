@@ -2,7 +2,6 @@ import 'package:athletics_app/models/training/exercise_models.dart';
 import '../exercise_catalog.dart';
 
 /// Alias for OfflineWorkoutParser as requested in spec.
-typedef GymTextParser = OfflineWorkoutParser;
 
 /// Offline parser for whiteboard notes, workout sheets, and gym logs.
 /// Extracts exercise names, sets, repetitions, and weights with 0 external network requests.

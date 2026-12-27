@@ -416,8 +416,6 @@ class _WhoopDialPainter extends CustomPainter {
 }
 
 /// CYRA PULSE radial dial aliases
-typedef CyraPulseRadialRing = WhoopRadialRing;
-typedef CyraRadialRing = WhoopRadialRing;
 
 /// 3 Concentric Rings Dial (Recovery %, Day Strain 0–21, Sleep %)
 ///

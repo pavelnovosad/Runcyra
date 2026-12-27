@@ -523,6 +523,3 @@ class _BaselineStats {
 }
 
 /// CYRA PULSE type aliases for clean proprietary biometric naming
-typedef CyraPulseEngineService = WhoopBiometricsEngineService;
-typedef CyraPulseSnapshot = WhoopBiometricsSnapshot;
-typedef CyraPulseRecoveryZone = WhoopRecoveryZone;

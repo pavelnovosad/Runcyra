@@ -112,11 +112,6 @@ void main() {
           'SemanticsRole.tab',
           'inMutuallyExclusiveGroup: true',
         ],
-        'lib/screens/wellness/gym_anatomy_academy_part.dart': [
-          'SemanticsRole.radioGroup',
-          'checked: isSelected',
-          'inMutuallyExclusiveGroup: true',
-        ],
         'lib/widgets/cyra/juice_metrics.dart': [
           'SemanticsRole.radioGroup',
           'selected: isSelected',

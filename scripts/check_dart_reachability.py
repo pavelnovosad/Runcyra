@@ -71,6 +71,27 @@ def find_unreachable_files(
     return unreachable
 
 
+UNUSED_IGNORE_RE = re.compile(
+    r"//\s*ignore(?:_for_file)?\s*:[^\n]*\b(unused_element|unused_field|unused_local_variable)\b"
+)
+
+
+def find_unused_ignores() -> list[str]:
+    """Return lib/-relative file:line entries suppressing unused code diagnostics."""
+    hits: list[str] = []
+    for path in sorted(LIB_DIR.rglob("*.dart")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(REPO_ROOT.resolve()).as_posix()
+        for idx, line in enumerate(
+            path.read_text(encoding="utf-8", errors="ignore").splitlines(),
+            start=1,
+        ):
+            if UNUSED_IGNORE_RE.search(line):
+                hits.append(f"{rel}:{idx}: {line.strip()}")
+    return hits
+
+
 def main() -> int:
     # PremiumFeatureGate is retained pending product confirmation of its surface.
     allowlist = frozenset({"lib/widgets/premium/premium_feature_gate.dart"})
@@ -80,10 +101,19 @@ def main() -> int:
         for rel in unreachable:
             print(f"  - {rel}")
         return 1
+    unused_ignores = find_unused_ignores()
+    if unused_ignores:
+        print(
+            f"Found {len(unused_ignores)} forbidden unused_* ignore "
+            "directive(s) under lib/:"
+        )
+        for hit in unused_ignores:
+            print(f"  - {hit}")
+        return 1
     total = sum(1 for p in LIB_DIR.rglob("*.dart") if p.is_file())
     print(
         f"Dart reachability OK ({total} files under lib/, "
-        f"{len(allowlist)} allowlisted)."
+        f"{len(allowlist)} allowlisted, 0 unused_* ignores)."
     )
     return 0
 

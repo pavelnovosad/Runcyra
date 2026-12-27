@@ -3275,7 +3275,6 @@ class _WorkoutSparklinePainter extends CustomPainter {
   }
 }
 
-// ignore: unused_element
 class _ImportPreviewSheet extends StatefulWidget {
   final List<ParsedActivity> activities;
   final Function(List<ParsedActivity>) onImport;
