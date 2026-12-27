@@ -705,6 +705,7 @@ class _GlucoseCommandCenterScreenState
   Future<void> _openCgmSheet() async {
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Connect CGM layer'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {

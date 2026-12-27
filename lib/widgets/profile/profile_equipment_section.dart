@@ -2066,6 +2066,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Shoe editor'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(
@@ -3132,6 +3133,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Quick add distance'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(

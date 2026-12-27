@@ -600,6 +600,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
   void _openStartBlockModal(BuildContext context) {
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Start blocks'.tr(context),
       isScrollControlled: true,
       backgroundColor: const Color(0xFF070B18),
       shape: const RoundedRectangleBorder(

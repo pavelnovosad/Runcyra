@@ -35,6 +35,7 @@ class TerritoryShareCardModal extends StatefulWidget {
   }) {
     return showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Territory share card'.tr(context),
       isScrollControlled: true,
       backgroundColor: const Color(0xFF101216),
       barrierColor: Colors.black.withValues(alpha: 0.72),

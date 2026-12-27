@@ -419,6 +419,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     final supplementEntries = _supplementEntriesByDate[normalized] ?? const [];
     await showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Day details'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => DayActivitySheet(

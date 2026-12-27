@@ -48,6 +48,7 @@ class CinematicReelStoryModal extends StatefulWidget {
   }) {
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Reel story export'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => CinematicReelStoryModal(

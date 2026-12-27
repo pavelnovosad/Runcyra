@@ -360,6 +360,9 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
   Future<void> _showDetailSheet(EquipItem item) {
     return showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: item.name.trim().isNotEmpty
+          ? item.name.trim()
+          : 'Item details'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.6),
@@ -412,6 +415,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
   void _showLoadout() {
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Loadout'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => ConstrainedBox(

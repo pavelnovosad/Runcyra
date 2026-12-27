@@ -92,6 +92,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
     final unit = food.servingUnit ?? _unit;
     final amount = await showCyraModalBottomSheet<double>(
       context: context,
+      semanticLabel: food.name.trim().isNotEmpty
+          ? '${'Add ingredient'.tr(context)}: ${food.name}'
+          : 'Add ingredient'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {

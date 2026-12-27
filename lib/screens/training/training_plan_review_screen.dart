@@ -53,6 +53,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     HapticService.selection();
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: workout.name.trim().isNotEmpty
+          ? workout.name.trim()
+          : 'Export to watch'.tr(context),
       backgroundColor: Colors.transparent,
       builder: (ctx) =>
           _WatchExportModal(workout: workout, watchBridge: _watchBridge),
@@ -129,6 +132,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: day.dayName.trim().isNotEmpty
+          ? '${'Edit workout day'.tr(context)}: ${day.dayName}'
+          : 'Edit workout day'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
@@ -753,6 +759,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Original scanned plan text'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(

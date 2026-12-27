@@ -459,6 +459,9 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
     final answers = <String, String>{};
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: template.title.trim().isNotEmpty
+          ? template.title.trim()
+          : 'Workout review'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.primaryLightGray,
       builder: (context) {

@@ -440,6 +440,7 @@ class AerobicDecouplingCard extends StatelessWidget {
   void _showScienceExplainerModal(BuildContext context) {
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Aerobic decoupling'.tr(context),
       backgroundColor: const Color(0xFF141416),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

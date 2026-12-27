@@ -657,6 +657,7 @@ class _TrainingSessionDetailScreenState
 
     final picked = await showCyraModalBottomSheet<TrainingSession>(
       context: context,
+      semanticLabel: 'Compare with another workout'.tr(context),
       isScrollControlled: true,
       backgroundColor: const Color(0xFFF2F2F7),
       shape: const RoundedRectangleBorder(
@@ -925,6 +926,7 @@ class _TrainingSessionDetailScreenState
   void _openOverlayStudio() {
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Overlay studio'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
@@ -1211,6 +1213,7 @@ class _TrainingSessionDetailScreenState
   void _openPerformanceCardStudio() {
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Performance Card'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
@@ -5883,6 +5886,7 @@ class _TrainingSessionDetailScreenState
 
     final result = await showCyraModalBottomSheet<({bool changed, String? id})>(
       context: context,
+      semanticLabel: 'Select gear'.tr(context),
       showDragHandle: true,
       backgroundColor: Colors.white,
       builder: (sheetContext) {

@@ -4124,6 +4124,9 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
   }) async {
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: title.trim().isNotEmpty
+          ? title.trim()
+          : 'Stats'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {

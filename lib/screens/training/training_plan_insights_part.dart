@@ -4755,6 +4755,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
     if (!mounted) return;
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Readiness check-in'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
@@ -4950,6 +4951,9 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
 
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: plannedWorkout.title.trim().isNotEmpty
+          ? plannedWorkout.title.trim()
+          : 'Workout review'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
@@ -5276,6 +5280,9 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
   void _showUpgradeBucketSheet(CoachUpgradeBucket bucket, Color accent) {
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: bucket.title.trim().isNotEmpty
+          ? bucket.title.trim()
+          : 'Upgrade details'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => AccessibleDraggableSheet(

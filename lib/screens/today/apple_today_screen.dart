@@ -560,6 +560,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Pre-run setup'.tr(context),
       backgroundColor: Colors.white,
       barrierColor: Colors.black.withValues(alpha: 0.35),
       isScrollControlled: true,
@@ -1162,6 +1163,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     HapticFeedback.mediumImpact();
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Audio coach'.tr(context),
       backgroundColor: Colors.white,
       barrierColor: Colors.black.withValues(alpha: 0.35),
       isScrollControlled: true,
@@ -1668,6 +1670,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Running tools'.tr(context),
       backgroundColor: AppTheme.shellSurface,
       barrierColor: Colors.black.withValues(alpha: 0.35),
       shape: const RoundedRectangleBorder(
@@ -1768,6 +1771,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     HapticFeedback.selectionClick();
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'More metrics & activity'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.shellBackground,
       barrierColor: Colors.black.withValues(alpha: 0.35),

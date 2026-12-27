@@ -213,6 +213,7 @@ Future<void> showTalentPresetsSheet(
 }) {
   return showCyraModalBottomSheet<void>(
     context: context,
+    semanticLabel: 'Build presets'.tr(context),
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (BuildContext sheetContext) => StatefulBuilder(

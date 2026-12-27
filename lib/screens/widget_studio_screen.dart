@@ -1146,6 +1146,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     try {
       await showCyraModalBottomSheet<void>(
         context: context,
+        semanticLabel: titleController.text.trim().isNotEmpty
+            ? titleController.text.trim()
+            : 'Live Glassmorphic Editor'.tr(context),
         isScrollControlled: true,
         backgroundColor: AppTheme.shellSurface,
         shape: const RoundedRectangleBorder(
@@ -1997,6 +2000,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     try {
       await showCyraModalBottomSheet<void>(
         context: context,
+        semanticLabel: 'Live Glassmorphic Editor'.tr(context),
         isScrollControlled: true,
         backgroundColor: AppTheme.shellSurface,
         shape: const RoundedRectangleBorder(

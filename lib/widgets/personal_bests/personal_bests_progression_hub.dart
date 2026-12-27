@@ -547,6 +547,7 @@ class _PersonalBestsProgressionHubState
 
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Story Export'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {

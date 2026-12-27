@@ -1355,6 +1355,7 @@ class _MainShellState extends State<MainShell> {
     );
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: _shellExperience.workspaceTitle.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {

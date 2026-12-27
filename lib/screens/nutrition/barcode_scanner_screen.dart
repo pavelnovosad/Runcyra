@@ -243,6 +243,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
 
     final savedFood = await showCyraModalBottomSheet<Food>(
       context: context,
+      semanticLabel: 'Add food'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {

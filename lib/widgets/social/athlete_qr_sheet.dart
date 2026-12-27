@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../services/haptic_service.dart';
 import '../../services/social/athlete_connection_service.dart';
 import '../../screens/social/athlete_qr_scanner_screen.dart';
+import '../../localization/app_strings.dart';
 
 /// Modal bottom sheet displaying the athlete's personal QR code for quick trackside linking.
 class AthleteQrSheet extends StatelessWidget {
@@ -32,6 +33,7 @@ class AthleteQrSheet extends StatelessWidget {
     HapticService.selection();
     return showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Athlete QR code'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => AthleteQrSheet(

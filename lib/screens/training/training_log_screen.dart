@@ -487,6 +487,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       // Show import preview
       showCyraModalBottomSheet(
         context: context,
+        semanticLabel: 'Import preview'.tr(context),
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder: (ctx) => _ImportPreviewSheet(
@@ -1659,6 +1660,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
         : _volumeGoals.weeklyGoalKm;
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Edit volume goal'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) => _EditVolumeGoalSheet(

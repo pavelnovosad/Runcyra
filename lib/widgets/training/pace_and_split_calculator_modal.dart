@@ -32,6 +32,7 @@ class PaceAndSplitCalculatorModal extends StatefulWidget {
     HapticFeedback.lightImpact();
     return showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Pace and split calculator'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => PaceAndSplitCalculatorModal(

@@ -39,6 +39,7 @@ class WorkoutIngestionPickerSheet extends StatefulWidget {
     HapticService.selection();
     return showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Import workout'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => WorkoutIngestionPickerSheet(

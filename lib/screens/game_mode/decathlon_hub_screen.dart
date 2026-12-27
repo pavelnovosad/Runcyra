@@ -1170,6 +1170,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: '3D ballistic trajectory'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.shellSurface,
       shape: const RoundedRectangleBorder(
@@ -1247,6 +1248,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
   void _showPresetsSheet(BuildContext context) {
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Historic Profiles & Combined Benchmarks'.tr(context),
       backgroundColor: AppTheme.shellSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

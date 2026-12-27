@@ -802,6 +802,7 @@ class RouteItinerarySheet extends StatelessWidget {
   void _showSubtypePicker(BuildContext context) {
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Sport and bike type'.tr(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -887,6 +888,7 @@ class RouteItinerarySheet extends StatelessWidget {
     ];
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Departure time'.tr(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1465,6 +1467,7 @@ class RouteItinerarySheet extends StatelessWidget {
   void _showExportSheet(BuildContext context) {
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Route export options'.tr(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

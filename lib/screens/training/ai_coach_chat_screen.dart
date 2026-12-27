@@ -1065,6 +1065,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     if (!mounted) return;
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Voice coach'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {

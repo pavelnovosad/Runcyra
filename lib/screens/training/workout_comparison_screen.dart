@@ -83,6 +83,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
     HapticService.selection();
     final chosen = await showCyraModalBottomSheet<TrainingSession>(
       context: context,
+      semanticLabel: 'Select workout B to compare'.tr(context),
       isScrollControlled: true,
       backgroundColor: _cardSurface,
       shape: const RoundedRectangleBorder(

@@ -344,6 +344,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     double bar = 20.0;
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Plate calculator'.tr(context),
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -474,6 +475,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     Timer? searchDebounce;
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Add exercise'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
@@ -1023,6 +1025,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
 
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: ex.displayName.trim().isNotEmpty
+          ? ex.displayName.trim()
+          : 'Exercise progress'.tr(context),
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),

@@ -33,7 +33,7 @@ class ModalSemanticsScope extends StatelessWidget {
 Future<T?> showCyraModalBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
-  String? semanticLabel,
+  required String semanticLabel,
   Color? backgroundColor,
   String? barrierLabel,
   double? elevation,
@@ -54,10 +54,17 @@ Future<T?> showCyraModalBottomSheet<T>({
   AnimationStyle? sheetAnimationStyle,
   bool? requestFocus,
 }) {
+  final trimmedLabel = semanticLabel.trim();
+  assert(
+    trimmedLabel.isNotEmpty,
+    'showCyraModalBottomSheet requires a non-empty descriptive semanticLabel.',
+  );
   final localizations = MaterialLocalizations.of(context);
   final effectiveBarrierLabel =
       barrierLabel ?? localizations.modalBarrierDismissLabel;
-  final effectiveSemanticLabel = semanticLabel ?? localizations.dialogLabel;
+  final effectiveSemanticLabel = trimmedLabel.isNotEmpty
+      ? trimmedLabel
+      : localizations.dialogLabel;
 
   return showModalBottomSheet<T>(
     context: context,

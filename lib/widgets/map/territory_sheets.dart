@@ -10,6 +10,7 @@ import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import 'territory_share_card_modal.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 
 class TerritoryCommandSheet extends StatefulWidget {
   final TerritorySnapshot snapshot;
@@ -37,6 +38,7 @@ class TerritoryCommandSheet extends StatefulWidget {
   }) {
     return showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Territory command'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.shellSurface,
       barrierColor: Colors.black.withValues(alpha: 0.55),
@@ -966,6 +968,7 @@ class TerritoryDetailSheet extends StatelessWidget {
   }) {
     return showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Territory details'.tr(context),
       backgroundColor: AppTheme.shellSurface,
       barrierColor: Colors.black.withValues(alpha: 0.55),
       shape: const RoundedRectangleBorder(

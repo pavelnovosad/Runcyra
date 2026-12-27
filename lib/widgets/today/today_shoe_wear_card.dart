@@ -10,6 +10,7 @@ import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
+import '../../localization/app_strings.dart';
 
 /// Clean, high-density Apple Bento card tracking active running shoes and foam cushioning decay.
 ///
@@ -412,6 +413,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
   ) {
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Shoe rotation'.tr(context),
       backgroundColor: const Color(0xFF141416),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

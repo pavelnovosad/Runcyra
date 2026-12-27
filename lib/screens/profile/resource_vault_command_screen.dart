@@ -458,6 +458,9 @@ class _ResourceVaultCommandScreenState
   Future<void> _showResourceDetail(ResourceVaultItem item) async {
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: item.title.trim().isNotEmpty
+          ? item.title.trim()
+          : 'Education module'.tr(context),
       backgroundColor: AppTheme.primaryLightGray,
       builder: (context) {
         return Padding(

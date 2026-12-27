@@ -380,6 +380,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final colour = _rarityColour(a.rarity);
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: a.title.trim().isNotEmpty
+          ? a.title.trim()
+          : 'Achievement details'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) => ClipRRect(

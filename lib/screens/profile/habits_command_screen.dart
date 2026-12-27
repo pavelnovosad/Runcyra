@@ -840,6 +840,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
 
     final created = await showCyraModalBottomSheet<bool>(
       context: context,
+      semanticLabel: 'Create custom habit'.tr(context),
       isScrollControlled: true,
       backgroundColor: _cardSurface,
       shape: const RoundedRectangleBorder(

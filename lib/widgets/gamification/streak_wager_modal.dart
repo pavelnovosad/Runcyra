@@ -29,6 +29,7 @@ class StreakWagerModal extends StatefulWidget {
     HapticService.selection();
     return showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Streak wager'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) =>

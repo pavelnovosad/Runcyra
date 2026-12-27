@@ -357,6 +357,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final tierColor = w.tier.isNotEmpty ? _tierAccent(w.tier) : _cyan;
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: w.eventName.trim().isNotEmpty
+          ? w.eventName.trim()
+          : 'Meet details'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) => ClipRRect(

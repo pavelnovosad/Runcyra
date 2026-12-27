@@ -921,6 +921,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
 
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Race strategy'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {

@@ -1261,6 +1261,7 @@ class _AddEditTrainingSessionScreenState
     HapticService.selection();
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Equipment'.tr(context),
       backgroundColor: AppTheme.shellSurface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

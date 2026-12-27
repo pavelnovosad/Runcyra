@@ -355,6 +355,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
 
     await showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Day details'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => DayActivitySheet(
@@ -1574,6 +1575,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Edit meal'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(

@@ -189,6 +189,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
     HapticService.light();
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Add exercise'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _CatalogSearchModal(

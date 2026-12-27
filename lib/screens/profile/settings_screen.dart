@@ -2844,6 +2844,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 final timeoutReason = 'Session timeout'.tr(context);
                 final selected = await showCyraModalBottomSheet<int>(
                   context: context,
+                  semanticLabel: 'Session timeout'.tr(context),
                   builder: (sheetCtx) => SafeArea(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

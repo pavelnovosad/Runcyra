@@ -1279,6 +1279,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Edit Pace Zones'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(
@@ -1539,6 +1540,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Edit power zones'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(

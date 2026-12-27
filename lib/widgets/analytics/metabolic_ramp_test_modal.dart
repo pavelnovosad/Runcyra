@@ -9,6 +9,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import 'live_fueling_widget.dart';
 import 'metabolic_threshold_card.dart';
+import '../../localization/app_strings.dart';
 
 /// Modal dialog running the guided 15-minute metabolic ramp test.
 class MetabolicRampTestModal extends StatefulWidget {
@@ -19,6 +20,7 @@ class MetabolicRampTestModal extends StatefulWidget {
   static Future<VentilatoryThresholdProfile?> show(BuildContext context) {
     return showCyraModalBottomSheet<VentilatoryThresholdProfile>(
       context: context,
+      semanticLabel: 'Metabolic ramp test'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => const MetabolicRampTestModal(),

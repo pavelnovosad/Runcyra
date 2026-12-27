@@ -1406,6 +1406,9 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
 
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: (module['title'] as String?)?.trim().isNotEmpty == true
+          ? (module['title'] as String).trim()
+          : 'Education module'.tr(context),
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).cardColor,

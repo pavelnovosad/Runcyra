@@ -67,6 +67,7 @@ class GymWorkoutStoryShareModal extends StatefulWidget {
   }) {
     return showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Workout share card'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => GymWorkoutStoryShareModal(

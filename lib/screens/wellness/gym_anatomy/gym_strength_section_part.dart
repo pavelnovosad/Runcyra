@@ -592,6 +592,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
     HapticFeedback.selectionClick();
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Strength workout history'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.shellBackground,
       shape: const RoundedRectangleBorder(
@@ -1642,6 +1643,9 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: fullName.trim().isNotEmpty
+          ? fullName.trim()
+          : 'Log exercise set'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.shellBackground,
       shape: const RoundedRectangleBorder(

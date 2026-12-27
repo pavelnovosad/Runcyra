@@ -939,6 +939,7 @@ class _ChallengeControlCenterScreenState
 
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Forge a challenge'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(

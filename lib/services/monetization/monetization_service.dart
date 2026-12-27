@@ -12,6 +12,7 @@ import '../ads/interstitial_ad_service.dart';
 import 'athlete_wealth_service.dart';
 import '../privacy/tracking_transparency_service.dart';
 import '../../widgets/premium/pro_paywall_sheet.dart';
+import '../../localization/app_strings.dart';
 
 /// Central monetization orchestrator for the Runcyra platform.
 /// Handles subscriptions, virtual currency, in-app purchases, and adaptive AdMob ads.
@@ -296,6 +297,7 @@ class MonetizationService {
     );
     await showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Subscription'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => ProPaywallSheet(

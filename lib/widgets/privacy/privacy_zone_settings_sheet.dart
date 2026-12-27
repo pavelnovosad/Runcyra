@@ -26,6 +26,7 @@ class PrivacyZoneSettingsSheet extends StatefulWidget {
   static Future<void> show(BuildContext context) {
     return showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Privacy zones'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => const PrivacyZoneSettingsSheet(),

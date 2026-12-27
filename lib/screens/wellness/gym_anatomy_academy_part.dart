@@ -944,6 +944,9 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: (ex['name'] as String?)?.trim().isNotEmpty == true
+          ? (ex['name'] as String).trim()
+          : 'Exercise simulator'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
@@ -1803,6 +1806,7 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Custom exercise builder'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {

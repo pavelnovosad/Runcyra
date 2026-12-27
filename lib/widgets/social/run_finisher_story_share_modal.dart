@@ -117,6 +117,7 @@ class RunFinisherStoryShareModal extends StatefulWidget {
   }) {
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Run finisher share card'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) =>

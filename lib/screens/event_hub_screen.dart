@@ -1009,6 +1009,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
   void _showMeetDetailSheet(MeetData meet) {
     CyraModal.showBottomSheet<void>(
       context: context,
+      semanticLabel: meet.name,
       accent: AppTheme.cyanAccent,
       child: StatefulBuilder(
         builder: (context, setModalState) {

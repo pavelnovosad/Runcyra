@@ -19,6 +19,7 @@ class HabitImpactJournalSheet extends StatefulWidget {
     HapticFeedback.lightImpact();
     return showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Habit impact journal'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => HabitImpactJournalSheet(onSaved: onSaved),

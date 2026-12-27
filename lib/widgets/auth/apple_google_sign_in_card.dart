@@ -533,6 +533,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Cloud backup diagnostics'.tr(context),
       backgroundColor: const Color(0xFF161618),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

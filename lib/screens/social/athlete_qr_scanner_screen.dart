@@ -101,6 +101,9 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
   void _showConnectedSheet(AthleteProfileSummary athlete) {
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: athlete.name.trim().isNotEmpty
+          ? '${'Athlete connected'.tr(context)}: ${athlete.name}'
+          : 'Athlete connected'.tr(context),
       isDismissible: false,
       enableDrag: false,
       backgroundColor: Colors.transparent,

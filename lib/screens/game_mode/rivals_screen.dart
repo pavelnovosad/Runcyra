@@ -681,6 +681,9 @@ class _RivalCard extends StatelessWidget {
 
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: rival.name.trim().isNotEmpty
+          ? rival.name.trim()
+          : 'Rival details'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) => ClipRRect(

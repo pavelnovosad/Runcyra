@@ -293,6 +293,7 @@ class _NutritionCommandCenterScreenState
 
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Climate hydration plan'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {

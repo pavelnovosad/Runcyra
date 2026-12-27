@@ -30,6 +30,7 @@ class AthleteConnectionsSheet extends StatefulWidget {
     HapticService.selection();
     return showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Athlete connections'.tr(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => AthleteConnectionsSheet(

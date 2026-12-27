@@ -951,6 +951,7 @@ class _MapScreenState extends State<MapScreen> {
     HapticService.selection();
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Map layers'.tr(context),
       isScrollControlled: true,
       backgroundColor: AppTheme.shellSurface,
       barrierColor: Colors.black.withValues(alpha: 0.72),

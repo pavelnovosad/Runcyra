@@ -7,6 +7,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/garmin_race_time_predictor_service.dart';
 import '../../services/haptic_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 
 /// Luxury Bento Card showcasing Garmin-grade Race Time Predictions
 /// for 5K, 10K, Half Marathon and Marathon with trend indicators.
@@ -318,6 +319,7 @@ class GarminRacePredictorCard extends StatelessWidget {
   ) {
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Race predictor algorithm'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) {

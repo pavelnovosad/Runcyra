@@ -11,6 +11,7 @@ import '../../widgets/talent/talent_loadout_bar.dart';
 import '../../widgets/talent/talent_side_console.dart';
 import '../../widgets/talent/talent_tree_theme.dart';
 import 'talent_tree_state.dart';
+import '../../localization/app_strings.dart';
 
 /// The biometrics console: radar, resonance, convergence, race slots and the
 /// projection, assembled from the live [TalentTreeState].
@@ -105,6 +106,7 @@ Future<void> showTalentBiometricsSheet(
   HapticService.selection();
   return showCyraModalBottomSheet<void>(
     context: context,
+    semanticLabel: 'Biometrics'.tr(context),
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (BuildContext context) => AccessibleDraggableSheet(

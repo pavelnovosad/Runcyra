@@ -342,6 +342,9 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
     HapticService.selection();
     showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: meet.city.trim().isNotEmpty
+          ? meet.city.trim()
+          : 'Meet details'.tr(context),
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(22),

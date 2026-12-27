@@ -31,9 +31,15 @@ class CyraModal {
     required BuildContext context,
     required List<CyraActionSheetItem<T>> actions,
     String? title,
+    String? semanticLabel,
     String? message,
     String cancelLabel = 'Cancel',
   }) {
+    final resolvedLabel = (semanticLabel ?? title ?? '').trim();
+    assert(
+      resolvedLabel.isNotEmpty,
+      'CyraModal.showActionSheet requires a non-empty title or semanticLabel.',
+    );
     HapticService.selection();
 
     return showModalBottomSheet<T>(
@@ -51,7 +57,9 @@ class CyraModal {
         final maxHeight = mediaQuery.size.height - topInset - 20;
 
         return ModalSemanticsScope(
-          label: title ?? 'Action sheet',
+          label: resolvedLabel.isNotEmpty
+              ? resolvedLabel
+              : MaterialLocalizations.of(context).dialogLabel,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxHeight),
             child: Padding(
@@ -239,11 +247,17 @@ class CyraModal {
     required BuildContext context,
     required Widget child,
     String? title,
+    String? semanticLabel,
     String? subtitle,
     Color? accent,
     bool isDismissible = true,
     bool enableDrag = true,
   }) {
+    final resolvedLabel = (semanticLabel ?? title ?? '').trim();
+    assert(
+      resolvedLabel.isNotEmpty,
+      'CyraModal.showBottomSheet requires a non-empty title or semanticLabel.',
+    );
     HapticService.selection();
 
     return showModalBottomSheet<T>(
@@ -256,6 +270,7 @@ class CyraModal {
       elevation: 0,
       builder: (context) => _CyraBottomSheetContainer(
         title: title,
+        semanticLabel: resolvedLabel,
         subtitle: subtitle,
         accent: accent,
         child: child,
@@ -295,21 +310,26 @@ class _CyraBottomSheetContainer extends StatelessWidget {
   const _CyraBottomSheetContainer({
     required this.child,
     this.title,
+    this.semanticLabel,
     this.subtitle,
     this.accent,
   });
 
   final Widget child;
   final String? title;
+  final String? semanticLabel;
   final String? subtitle;
   final Color? accent;
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final resolvedLabel = (semanticLabel ?? title ?? '').trim();
 
     return ModalSemanticsScope(
-      label: title ?? 'Sheet',
+      label: resolvedLabel.isNotEmpty
+          ? resolvedLabel
+          : MaterialLocalizations.of(context).dialogLabel,
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         child: Container(

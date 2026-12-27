@@ -1467,6 +1467,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
     HapticService.selection();
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Training'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) => ClipRRect(
@@ -1487,6 +1488,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
     HapticService.selection();
     showCyraModalBottomSheet(
       context: context,
+      semanticLabel: 'Stats'.tr(context),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) => ClipRRect(

@@ -443,6 +443,7 @@ class _TransparentStickerExportModal extends StatefulWidget {
   }) {
     return showCyraModalBottomSheet<void>(
       context: context,
+      semanticLabel: 'Sticker export'.tr(context),
       isScrollControlled: true,
       backgroundColor: const Color(0xFF0E1016),
       shape: const RoundedRectangleBorder(
