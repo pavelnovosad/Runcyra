@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../services/accessibility_announcer.dart';
 import 'package:flutter/services.dart';
 import '../../widgets/app_cinematic_background.dart';
@@ -658,28 +659,41 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                             ),
                           ),
                           const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildAuraButton(0, 'BEAST', _neonCyan),
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: _buildAuraButton(1, 'STORM', _neonPink),
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: _buildAuraButton(2, 'FLOW', _neonGold),
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: _buildAuraButton(
-                                  3,
-                                  'SOVEREIGN',
-                                  _neonPurple,
+                          Semantics(
+                            role: SemanticsRole.radioGroup,
+                            container: true,
+                            explicitChildNodes: true,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _buildAuraButton(
+                                    0,
+                                    'BEAST',
+                                    _neonCyan,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: _buildAuraButton(
+                                    1,
+                                    'STORM',
+                                    _neonPink,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: _buildAuraButton(2, 'FLOW', _neonGold),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: _buildAuraButton(
+                                    3,
+                                    'SOVEREIGN',
+                                    _neonPurple,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

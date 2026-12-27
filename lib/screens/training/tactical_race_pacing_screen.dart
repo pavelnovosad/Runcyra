@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/race_pacing_fuel_models.dart';
@@ -508,24 +509,29 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
           width: 0.8,
         ),
       ),
-      child: Row(
-        children: [
-          _buildStrategyTab(
-            label: 'Negativní Split',
-            type: RacePacingStrategyType.negativeSplit,
-            tooltip: 'Konzervativní začátek, rychlý finiš (-2.5%)',
-          ),
-          _buildStrategyTab(
-            label: 'Rovnoměrné',
-            type: RacePacingStrategyType.evenPacing,
-            tooltip: 'Stálé tempo po celou trať',
-          ),
-          _buildStrategyTab(
-            label: 'Dle profilu',
-            type: RacePacingStrategyType.gradeAdjusted,
-            tooltip: 'Korigované tempo dle stoupání a klesání',
-          ),
-        ],
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: [
+            _buildStrategyTab(
+              label: 'Negativní Split',
+              type: RacePacingStrategyType.negativeSplit,
+              tooltip: 'Konzervativní začátek, rychlý finiš (-2.5%)',
+            ),
+            _buildStrategyTab(
+              label: 'Rovnoměrné',
+              type: RacePacingStrategyType.evenPacing,
+              tooltip: 'Stálé tempo po celou trať',
+            ),
+            _buildStrategyTab(
+              label: 'Dle profilu',
+              type: RacePacingStrategyType.gradeAdjusted,
+              tooltip: 'Korigované tempo dle stoupání a klesání',
+            ),
+          ],
+        ),
       ),
     );
   }

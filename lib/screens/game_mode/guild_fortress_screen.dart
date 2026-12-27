@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
@@ -217,77 +218,88 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                     // Quick Building Selector Bar
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: _buildings.entries.map((entry) {
-                          final isSelected = _selectedBuilding == entry.key;
-                          final col = _getBuildingColor(entry.key);
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8.0),
-                            child: Semantics(
-                              button: false,
-                              selected: isSelected,
-                              checked: isSelected,
-                              inMutuallyExclusiveGroup: true,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: () {
-                                  HapticService.selection();
-                                  setState(() => _selectedBuilding = entry.key);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? col.withValues(alpha: 0.2)
-                                        : Colors.white.withValues(alpha: 0.04),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: isSelected ? col : Colors.white12,
+                      child: Semantics(
+                        role: SemanticsRole.radioGroup,
+                        container: true,
+                        explicitChildNodes: true,
+                        child: Row(
+                          children: _buildings.entries.map((entry) {
+                            final isSelected = _selectedBuilding == entry.key;
+                            final col = _getBuildingColor(entry.key);
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8.0),
+                              child: Semantics(
+                                button: false,
+                                selected: isSelected,
+                                checked: isSelected,
+                                inMutuallyExclusiveGroup: true,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(10),
+                                  onTap: () {
+                                    HapticService.selection();
+                                    setState(
+                                      () => _selectedBuilding = entry.key,
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
                                     ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: col,
-                                        ),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? col.withValues(alpha: 0.2)
+                                          : Colors.white.withValues(
+                                              alpha: 0.04,
+                                            ),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? col
+                                            : Colors.white12,
                                       ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        entry.key,
-                                        style: TextStyle(
-                                          color: isSelected
-                                              ? Colors.white
-                                              : _textMuted,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 11,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: col,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'v${entry.value['level']}',
-                                        style: TextStyle(
-                                          color: col,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 10,
-                                          fontFeatures: const [
-                                            ui.FontFeature.tabularFigures(),
-                                          ],
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          entry.key,
+                                          style: TextStyle(
+                                            color: isSelected
+                                                ? Colors.white
+                                                : _textMuted,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 11,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'v${entry.value['level']}',
+                                          style: TextStyle(
+                                            color: col,
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 10,
+                                            fontFeatures: const [
+                                              ui.FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          );
-                        }).toList(),
+                            );
+                          }).toList(),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),

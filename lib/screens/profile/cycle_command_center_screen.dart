@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:intl/intl.dart';
@@ -278,41 +279,46 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _presetButton(
-                    label: '26d cycle',
-                    selected: settings.cycleLengthDays == 26,
-                    onTap: () =>
-                        _saveSettings(settings.copyWith(cycleLengthDays: 26)),
-                  ),
-                  _presetButton(
-                    label: '28d cycle',
-                    selected: settings.cycleLengthDays == 28,
-                    onTap: () =>
-                        _saveSettings(settings.copyWith(cycleLengthDays: 28)),
-                  ),
-                  _presetButton(
-                    label: '30d cycle',
-                    selected: settings.cycleLengthDays == 30,
-                    onTap: () =>
-                        _saveSettings(settings.copyWith(cycleLengthDays: 30)),
-                  ),
-                  _presetButton(
-                    label: '5d period',
-                    selected: settings.periodLengthDays == 5,
-                    onTap: () =>
-                        _saveSettings(settings.copyWith(periodLengthDays: 5)),
-                  ),
-                  _presetButton(
-                    label: '6d period',
-                    selected: settings.periodLengthDays == 6,
-                    onTap: () =>
-                        _saveSettings(settings.copyWith(periodLengthDays: 6)),
-                  ),
-                ],
+              Semantics(
+                role: SemanticsRole.radioGroup,
+                container: true,
+                explicitChildNodes: true,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _presetButton(
+                      label: '26d cycle',
+                      selected: settings.cycleLengthDays == 26,
+                      onTap: () =>
+                          _saveSettings(settings.copyWith(cycleLengthDays: 26)),
+                    ),
+                    _presetButton(
+                      label: '28d cycle',
+                      selected: settings.cycleLengthDays == 28,
+                      onTap: () =>
+                          _saveSettings(settings.copyWith(cycleLengthDays: 28)),
+                    ),
+                    _presetButton(
+                      label: '30d cycle',
+                      selected: settings.cycleLengthDays == 30,
+                      onTap: () =>
+                          _saveSettings(settings.copyWith(cycleLengthDays: 30)),
+                    ),
+                    _presetButton(
+                      label: '5d period',
+                      selected: settings.periodLengthDays == 5,
+                      onTap: () =>
+                          _saveSettings(settings.copyWith(periodLengthDays: 5)),
+                    ),
+                    _presetButton(
+                      label: '6d period',
+                      selected: settings.periodLengthDays == 6,
+                      onTap: () =>
+                          _saveSettings(settings.copyWith(periodLengthDays: 6)),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               Text(

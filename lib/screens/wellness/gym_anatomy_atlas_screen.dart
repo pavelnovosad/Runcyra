@@ -6235,12 +6235,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   borderRadius: BorderRadius.circular(12),
                 ),
                 padding: const EdgeInsets.all(3),
-                child: Row(
-                  children: [
-                    _buildGenderButton(true, 'MUŽ'),
-                    const SizedBox(width: 4),
-                    _buildGenderButton(false, 'ŽENA'),
-                  ],
+                child: Semantics(
+                  role: SemanticsRole.radioGroup,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    children: [
+                      _buildGenderButton(true, 'MUŽ'),
+                      const SizedBox(width: 4),
+                      _buildGenderButton(false, 'ŽENA'),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -7176,32 +7181,37 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   const SizedBox(height: 8),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildFascialSlingPill(
-                          'SBL',
-                          'SBL: Zadní povrchová linie',
-                          const Color(0xFF5AC8FA),
-                        ),
-                        const SizedBox(width: 4),
-                        _buildFascialSlingPill(
-                          'SFL',
-                          'SFL: Přední povrchová linie',
-                          const Color(0xFFFFD700),
-                        ),
-                        const SizedBox(width: 4),
-                        _buildFascialSlingPill(
-                          'LL',
-                          'LL: Laterální linie',
-                          const Color(0xFFFF2A85),
-                        ),
-                        const SizedBox(width: 4),
-                        _buildFascialSlingPill(
-                          'SPL',
-                          'SPL: Spirálová linie',
-                          const Color(0xFFBD00FF),
-                        ),
-                      ],
+                    child: Semantics(
+                      role: SemanticsRole.radioGroup,
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Row(
+                        children: [
+                          _buildFascialSlingPill(
+                            'SBL',
+                            'SBL: Zadní povrchová linie',
+                            const Color(0xFF5AC8FA),
+                          ),
+                          const SizedBox(width: 4),
+                          _buildFascialSlingPill(
+                            'SFL',
+                            'SFL: Přední povrchová linie',
+                            const Color(0xFFFFD700),
+                          ),
+                          const SizedBox(width: 4),
+                          _buildFascialSlingPill(
+                            'LL',
+                            'LL: Laterální linie',
+                            const Color(0xFFFF2A85),
+                          ),
+                          const SizedBox(width: 4),
+                          _buildFascialSlingPill(
+                            'SPL',
+                            'SPL: Spirálová linie',
+                            const Color(0xFFBD00FF),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -7223,16 +7233,21 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     const SizedBox(height: 6),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildContractionModeButton(0, 'AUTO'),
-                          const SizedBox(width: 4),
-                          _buildContractionModeButton(1, 'KONCENTRICKÁ'),
-                          const SizedBox(width: 4),
-                          _buildContractionModeButton(2, 'EXCENTRICKÁ'),
-                          const SizedBox(width: 4),
-                          _buildContractionModeButton(3, 'IZOMETRICKÁ'),
-                        ],
+                      child: Semantics(
+                        role: SemanticsRole.radioGroup,
+                        container: true,
+                        explicitChildNodes: true,
+                        child: Row(
+                          children: [
+                            _buildContractionModeButton(0, 'AUTO'),
+                            const SizedBox(width: 4),
+                            _buildContractionModeButton(1, 'KONCENTRICKÁ'),
+                            const SizedBox(width: 4),
+                            _buildContractionModeButton(2, 'EXCENTRICKÁ'),
+                            const SizedBox(width: 4),
+                            _buildContractionModeButton(3, 'IZOMETRICKÁ'),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -7797,18 +7812,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     Expanded(
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _buildLayerFilterButton(0, 'VŠECHNY VRSTVY'),
-                            const SizedBox(width: 4),
-                            _buildLayerFilterButton(1, 'POVRCHOVÉ'),
-                            const SizedBox(width: 4),
-                            _buildLayerFilterButton(2, 'HLUBOKÉ'),
-                            const SizedBox(width: 4),
-                            _buildLayerFilterButton(3, 'ŠLACHY & VAZY'),
-                            const SizedBox(width: 4),
-                            _buildLayerFilterButton(4, 'SKELET'),
-                          ],
+                        child: Semantics(
+                          role: SemanticsRole.radioGroup,
+                          container: true,
+                          explicitChildNodes: true,
+                          child: Row(
+                            children: [
+                              _buildLayerFilterButton(0, 'VŠECHNY VRSTVY'),
+                              const SizedBox(width: 4),
+                              _buildLayerFilterButton(1, 'POVRCHOVÉ'),
+                              const SizedBox(width: 4),
+                              _buildLayerFilterButton(2, 'HLUBOKÉ'),
+                              const SizedBox(width: 4),
+                              _buildLayerFilterButton(3, 'ŠLACHY & VAZY'),
+                              const SizedBox(width: 4),
+                              _buildLayerFilterButton(4, 'SKELET'),
+                            ],
+                          ),
                         ),
                       ),
                     ),

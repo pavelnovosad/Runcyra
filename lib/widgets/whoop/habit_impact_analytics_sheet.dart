@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
@@ -498,55 +499,60 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
           width: 0.5,
         ),
       ),
-      child: Row(
-        children: filters.map((item) {
-          final isSelected = _selectedFilterIndex == item.$2;
-          return Expanded(
-            child: CyraFocusableTap(
-              selected: isSelected,
-              inMutuallyExclusiveGroup: true,
-              onTap: () {
-                if (!isSelected) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedFilterIndex = item.$2);
-                }
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSelected ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(11),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Center(
-                  child: Text(
-                    item.$1,
-                    style: TextStyle(
-                      fontFamily: 'SF Pro Text',
-                      color: isSelected
-                          ? const Color(0xFF1C1C1E)
-                          : const Color(0xFF6C6C70),
-                      fontSize: 11.5,
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: filters.map((item) {
+            final isSelected = _selectedFilterIndex == item.$2;
+            return Expanded(
+              child: CyraFocusableTap(
+                selected: isSelected,
+                inMutuallyExclusiveGroup: true,
+                onTap: () {
+                  if (!isSelected) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedFilterIndex = item.$2);
+                  }
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isSelected ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(11),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Center(
+                    child: Text(
+                      item.$1,
+                      style: TextStyle(
+                        fontFamily: 'SF Pro Text',
+                        color: isSelected
+                            ? const Color(0xFF1C1C1E)
+                            : const Color(0xFF6C6C70),
+                        fontSize: 11.5,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }

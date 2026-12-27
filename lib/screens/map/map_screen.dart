@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -1007,32 +1008,37 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                     const SizedBox(height: 16),
                     // Base map style selector
-                    Row(
-                      children: [
-                        _buildStyleChip(
-                          label: 'Outdoor'.tr(context),
-                          selected: _baseStyle == _MapBaseStyle.outdoor,
-                          onTap: () => updateBoth(
-                            () => _baseStyle = _MapBaseStyle.outdoor,
+                    Semantics(
+                      role: SemanticsRole.radioGroup,
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Row(
+                        children: [
+                          _buildStyleChip(
+                            label: 'Outdoor'.tr(context),
+                            selected: _baseStyle == _MapBaseStyle.outdoor,
+                            onTap: () => updateBoth(
+                              () => _baseStyle = _MapBaseStyle.outdoor,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildStyleChip(
-                          label: 'Satellite'.tr(context),
-                          selected: _baseStyle == _MapBaseStyle.satellite,
-                          onTap: () => updateBoth(
-                            () => _baseStyle = _MapBaseStyle.satellite,
+                          const SizedBox(width: 8),
+                          _buildStyleChip(
+                            label: 'Satellite'.tr(context),
+                            selected: _baseStyle == _MapBaseStyle.satellite,
+                            onTap: () => updateBoth(
+                              () => _baseStyle = _MapBaseStyle.satellite,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildStyleChip(
-                          label: 'Terrain'.tr(context),
-                          selected: _baseStyle == _MapBaseStyle.terrain,
-                          onTap: () => updateBoth(
-                            () => _baseStyle = _MapBaseStyle.terrain,
+                          const SizedBox(width: 8),
+                          _buildStyleChip(
+                            label: 'Terrain'.tr(context),
+                            selected: _baseStyle == _MapBaseStyle.terrain,
+                            onTap: () => updateBoth(
+                              () => _baseStyle = _MapBaseStyle.terrain,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 18),
                     const Text(
@@ -1045,42 +1051,47 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        _buildStyleChip(
-                          label: 'All'.tr(context),
-                          selected: _activityFilter == _MapActivityFilter.all,
-                          onTap: () => updateBoth(
-                            () => _activityFilter = _MapActivityFilter.all,
+                    Semantics(
+                      role: SemanticsRole.radioGroup,
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Row(
+                        children: [
+                          _buildStyleChip(
+                            label: 'All'.tr(context),
+                            selected: _activityFilter == _MapActivityFilter.all,
+                            onTap: () => updateBoth(
+                              () => _activityFilter = _MapActivityFilter.all,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildStyleChip(
-                          label: 'Running'.tr(context),
-                          selected:
-                              _activityFilter == _MapActivityFilter.running,
-                          onTap: () {
-                            updateBoth(() {
-                              _activityFilter = _MapActivityFilter.running;
-                              _activeLeague = TerritoryLeague.running;
-                            });
-                            unawaited(_refreshTerritories());
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        _buildStyleChip(
-                          label: 'Kolo',
-                          selected:
-                              _activityFilter == _MapActivityFilter.cycling,
-                          onTap: () {
-                            updateBoth(() {
-                              _activityFilter = _MapActivityFilter.cycling;
-                              _activeLeague = TerritoryLeague.cycling;
-                            });
-                            unawaited(_refreshTerritories());
-                          },
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          _buildStyleChip(
+                            label: 'Running'.tr(context),
+                            selected:
+                                _activityFilter == _MapActivityFilter.running,
+                            onTap: () {
+                              updateBoth(() {
+                                _activityFilter = _MapActivityFilter.running;
+                                _activeLeague = TerritoryLeague.running;
+                              });
+                              unawaited(_refreshTerritories());
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _buildStyleChip(
+                            label: 'Kolo',
+                            selected:
+                                _activityFilter == _MapActivityFilter.cycling,
+                            onTap: () {
+                              updateBoth(() {
+                                _activityFilter = _MapActivityFilter.cycling;
+                                _activeLeague = TerritoryLeague.cycling;
+                              });
+                              unawaited(_refreshTerritories());
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 18),
                     const Divider(color: AppTheme.hairline, height: 1),

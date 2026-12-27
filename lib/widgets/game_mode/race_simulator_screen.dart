@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 
@@ -2664,33 +2665,38 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
         ? const EdgeInsets.fromLTRB(0, 0, 0, 0)
         : const EdgeInsets.fromLTRB(0, 0, 0, 0);
 
-    final content = horizontal
-        ? ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: railPadding,
-            itemCount: GameModeAthlete.supportedEvents.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final event = GameModeAthlete.supportedEvents[index];
-              final selected = event == _selectedEvent;
-              return _disciplineButton(
-                event,
-                selected,
-                best[event],
-                compact: true,
-              );
-            },
-          )
-        : ListView.separated(
-            padding: railPadding,
-            itemCount: GameModeAthlete.supportedEvents.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final event = GameModeAthlete.supportedEvents[index];
-              final selected = event == _selectedEvent;
-              return _disciplineButton(event, selected, best[event]);
-            },
-          );
+    final content = Semantics(
+      role: SemanticsRole.radioGroup,
+      container: true,
+      explicitChildNodes: true,
+      child: horizontal
+          ? ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: railPadding,
+              itemCount: GameModeAthlete.supportedEvents.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final event = GameModeAthlete.supportedEvents[index];
+                final selected = event == _selectedEvent;
+                return _disciplineButton(
+                  event,
+                  selected,
+                  best[event],
+                  compact: true,
+                );
+              },
+            )
+          : ListView.separated(
+              padding: railPadding,
+              itemCount: GameModeAthlete.supportedEvents.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final event = GameModeAthlete.supportedEvents[index];
+                final selected = event == _selectedEvent;
+                return _disciplineButton(event, selected, best[event]);
+              },
+            ),
+    );
 
     if (horizontal) {
       return SizedBox(height: 54, child: content);

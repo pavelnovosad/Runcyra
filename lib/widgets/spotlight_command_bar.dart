@@ -443,117 +443,127 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                           SizedBox(
                             height: (_filteredScreens.length * 68.0 + 16.0)
                                 .clamp(0.0, 320.0),
-                            child: ListView.builder(
-                              controller: _scrollController,
-                              itemExtent: 68,
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              itemCount: _filteredScreens.length,
-                              itemBuilder: (context, index) {
-                                final item = _filteredScreens[index];
-                                final isSelected = index == _selectedIndex;
-                                final titleText = item.title.tr(context);
-                                final subtitleText = item.subtitle.tr(context);
-                                return CyraFocusableTap(
-                                  selected: isSelected,
-                                  inMutuallyExclusiveGroup: true,
-                                  onTap: () => _navigateToItem(item),
-                                  child: Container(
-                                    height: 64,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 8,
-                                    ),
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? Colors.white.withValues(alpha: 0.08)
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
+                            child: Semantics(
+                              role: SemanticsRole.radioGroup,
+                              container: true,
+                              explicitChildNodes: true,
+                              child: ListView.builder(
+                                controller: _scrollController,
+                                itemExtent: 68,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                itemCount: _filteredScreens.length,
+                                itemBuilder: (context, index) {
+                                  final item = _filteredScreens[index];
+                                  final isSelected = index == _selectedIndex;
+                                  final titleText = item.title.tr(context);
+                                  final subtitleText = item.subtitle.tr(
+                                    context,
+                                  );
+                                  return CyraFocusableTap(
+                                    selected: isSelected,
+                                    inMutuallyExclusiveGroup: true,
+                                    onTap: () => _navigateToItem(item),
+                                    child: Container(
+                                      height: 64,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 8,
+                                      ),
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
                                         color: isSelected
                                             ? Colors.white.withValues(
-                                                alpha: 0.12,
+                                                alpha: 0.08,
                                               )
                                             : Colors.transparent,
-                                        width: 0.8,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.12,
+                                                )
+                                              : Colors.transparent,
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: item.accent.withValues(
+                                                alpha: 0.14,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Icon(
+                                              item.icon,
+                                              color: item.accent,
+                                              size: 20,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                _buildHighlightedText(
+                                                  titleText,
+                                                  _searchController.text,
+                                                  TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 15,
+                                                    fontWeight: isSelected
+                                                        ? FontWeight.w800
+                                                        : FontWeight.w600,
+                                                  ),
+                                                  TextStyle(
+                                                    color: AppTheme.cyanAccent,
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                _buildHighlightedText(
+                                                  subtitleText,
+                                                  _searchController.text,
+                                                  TextStyle(
+                                                    color: isSelected
+                                                        ? Colors.white70
+                                                        : Colors.white38,
+                                                    fontSize: 12,
+                                                  ),
+                                                  const TextStyle(
+                                                    color: AppTheme.cyanAccent,
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (isSelected)
+                                            const Icon(
+                                              Icons.keyboard_return_rounded,
+                                              color: AppTheme.cyanAccent,
+                                              size: 16,
+                                            ),
+                                        ],
                                       ),
                                     ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 40,
-                                          height: 40,
-                                          decoration: BoxDecoration(
-                                            color: item.accent.withValues(
-                                              alpha: 0.14,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            item.icon,
-                                            color: item.accent,
-                                            size: 20,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 14),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              _buildHighlightedText(
-                                                titleText,
-                                                _searchController.text,
-                                                TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 15,
-                                                  fontWeight: isSelected
-                                                      ? FontWeight.w800
-                                                      : FontWeight.w600,
-                                                ),
-                                                TextStyle(
-                                                  color: AppTheme.cyanAccent,
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              _buildHighlightedText(
-                                                subtitleText,
-                                                _searchController.text,
-                                                TextStyle(
-                                                  color: isSelected
-                                                      ? Colors.white70
-                                                      : Colors.white38,
-                                                  fontSize: 12,
-                                                ),
-                                                const TextStyle(
-                                                  color: AppTheme.cyanAccent,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        if (isSelected)
-                                          const Icon(
-                                            Icons.keyboard_return_rounded,
-                                            color: AppTheme.cyanAccent,
-                                            size: 16,
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         const Divider(color: Colors.white12, height: 1),

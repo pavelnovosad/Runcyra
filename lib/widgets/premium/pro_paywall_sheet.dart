@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import '../../services/aws/aws_auth_service.dart';
@@ -586,6 +587,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
     final isSelected = _selectedTier == tier;
     return Expanded(
       child: CyraFocusableTap(
+        semanticRole: SemanticsRole.tab,
         selected: isSelected,
         inMutuallyExclusiveGroup: true,
         onTap: () {
@@ -886,27 +888,32 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                     color: AppTheme.shellBorder,
                                   ),
                                 ),
-                                child: Row(
-                                  children: <Widget>[
-                                    _buildTierTab(
-                                      SubscriptionTier.plus,
-                                      'Runcyra PLUS'.tr(),
-                                      _plusColor,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    _buildTierTab(
-                                      SubscriptionTier.pro,
-                                      'Runcyra PRO'.tr(),
-                                      _proColor,
-                                      isRecommended: true,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    _buildTierTab(
-                                      SubscriptionTier.elite,
-                                      'Runcyra ELITE'.tr(),
-                                      _eliteColor,
-                                    ),
-                                  ],
+                                child: Semantics(
+                                  role: SemanticsRole.tabBar,
+                                  container: true,
+                                  explicitChildNodes: true,
+                                  child: Row(
+                                    children: <Widget>[
+                                      _buildTierTab(
+                                        SubscriptionTier.plus,
+                                        'Runcyra PLUS'.tr(),
+                                        _plusColor,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      _buildTierTab(
+                                        SubscriptionTier.pro,
+                                        'Runcyra PRO'.tr(),
+                                        _proColor,
+                                        isRecommended: true,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      _buildTierTab(
+                                        SubscriptionTier.elite,
+                                        'Runcyra ELITE'.tr(),
+                                        _eliteColor,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 24),

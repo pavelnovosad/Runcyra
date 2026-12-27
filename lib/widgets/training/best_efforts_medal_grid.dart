@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../models/best_estimated_effort.dart';
 import '../../services/haptic_service.dart';
@@ -57,14 +58,19 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Category Filter Tabs
-        Row(
-          children: [
-            _buildFilterChip('Všechny úseky', 0),
-            const SizedBox(width: 8),
-            _buildFilterChip('Dráha & Sprinty', 1),
-            const SizedBox(width: 8),
-            _buildFilterChip('Vytrvalost', 2),
-          ],
+        Semantics(
+          role: SemanticsRole.tabBar,
+          container: true,
+          explicitChildNodes: true,
+          child: Row(
+            children: [
+              _buildFilterChip('Všechny úseky', 0),
+              const SizedBox(width: 8),
+              _buildFilterChip('Dráha & Sprinty', 1),
+              const SizedBox(width: 8),
+              _buildFilterChip('Vytrvalost', 2),
+            ],
+          ),
         ),
         const SizedBox(height: 14),
 
@@ -128,6 +134,7 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
   Widget _buildFilterChip(String label, int index) {
     final isSelected = _selectedFilterIndex == index;
     return CyraFocusableTap(
+      semanticRole: SemanticsRole.tab,
       selected: isSelected,
       inMutuallyExclusiveGroup: true,
       onTap: () {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../cyra/modal_semantics_scope.dart';
 
 import '../../localization/app_strings.dart';
@@ -394,23 +395,28 @@ class _WorkoutIngestionPickerSheetState
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppTheme.shellBorder),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildModeTab(
-                      mode: IngestionMode.trainingPlan,
-                      icon: Icons.calendar_month_rounded,
-                      label: 'Běžecký plán',
+              child: Semantics(
+                role: SemanticsRole.tabBar,
+                container: true,
+                explicitChildNodes: true,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildModeTab(
+                        mode: IngestionMode.trainingPlan,
+                        icon: Icons.calendar_month_rounded,
+                        label: 'Běžecký plán',
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _buildModeTab(
-                      mode: IngestionMode.gymWorkout,
-                      icon: Icons.fitness_center_rounded,
-                      label: 'Posilovna',
+                    Expanded(
+                      child: _buildModeTab(
+                        mode: IngestionMode.gymWorkout,
+                        icon: Icons.fitness_center_rounded,
+                        label: 'Posilovna',
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -429,55 +435,60 @@ class _WorkoutIngestionPickerSheetState
               const SizedBox(height: 8),
               SizedBox(
                 height: 38,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: PlanSpecialization.values.length,
-                  separatorBuilder: (ctx, i) => const SizedBox(width: 8),
-                  itemBuilder: (context, idx) {
-                    final spec = PlanSpecialization.values[idx];
-                    final isSelected = _specialization == spec;
-                    return CyraFocusableTap(
-                      selected: isSelected,
-                      inMutuallyExclusiveGroup: true,
-                      onTap: () {
-                        HapticService.selection();
-                        setState(() {
-                          _specialization = spec;
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppTheme.cyanAccent
-                              : AppTheme.shellSurfaceAlt,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
+                child: Semantics(
+                  role: SemanticsRole.radioGroup,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: PlanSpecialization.values.length,
+                    separatorBuilder: (ctx, i) => const SizedBox(width: 8),
+                    itemBuilder: (context, idx) {
+                      final spec = PlanSpecialization.values[idx];
+                      final isSelected = _specialization == spec;
+                      return CyraFocusableTap(
+                        selected: isSelected,
+                        inMutuallyExclusiveGroup: true,
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() {
+                            _specialization = spec;
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
                             color: isSelected
                                 ? AppTheme.cyanAccent
-                                : AppTheme.shellBorder,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            spec.displayName,
-                            style: TextStyle(
+                                : AppTheme.shellSurfaceAlt,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
                               color: isSelected
-                                  ? Colors.black
-                                  : AppTheme.shellText,
-                              fontSize: 12,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
+                                  ? AppTheme.cyanAccent
+                                  : AppTheme.shellBorder,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              spec.displayName,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.black
+                                    : AppTheme.shellText,
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -617,6 +628,7 @@ class _WorkoutIngestionPickerSheetState
   }) {
     final isSelected = _mode == mode;
     return CyraFocusableTap(
+      semanticRole: SemanticsRole.tab,
       selected: isSelected,
       inMutuallyExclusiveGroup: true,
       onTap: () {

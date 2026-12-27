@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../models/talent_node.dart';
 import 'talent_glyph.dart';
@@ -51,18 +52,23 @@ class TalentListView extends StatelessWidget {
             return byDepth != 0 ? byDepth : a.lane.compareTo(b.lane);
           });
 
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-      itemCount: ordered.length,
-      separatorBuilder: (BuildContext context, int index) =>
-          const SizedBox(height: 8),
-      itemBuilder: (BuildContext context, int index) => _Row(
-        placement: ordered[index],
-        palette: constellation.palette,
-        state: _stateOf(ordered[index].node),
-        ambient: ambient,
-        selected: selectedId == ordered[index].node.id,
-        onTap: () => onSelect(ordered[index]),
+    return Semantics(
+      role: SemanticsRole.radioGroup,
+      container: true,
+      explicitChildNodes: true,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+        itemCount: ordered.length,
+        separatorBuilder: (BuildContext context, int index) =>
+            const SizedBox(height: 8),
+        itemBuilder: (BuildContext context, int index) => _Row(
+          placement: ordered[index],
+          palette: constellation.palette,
+          state: _stateOf(ordered[index].node),
+          ambient: ambient,
+          selected: selectedId == ordered[index].node.id,
+          onTap: () => onSelect(ordered[index]),
+        ),
       ),
     );
   }

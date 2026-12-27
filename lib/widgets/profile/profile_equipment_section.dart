@@ -3,6 +3,7 @@ import '../cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../models/equipment_intelligence_models.dart';
@@ -764,29 +765,34 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: [
-              _buildFilterChip('all', 'Všechny (${activeEquipment.length})'),
-              const SizedBox(width: 8),
-              if (shoesCount > 0 || _selectedFilter == 'shoes') ...[
-                _buildFilterChip('shoes', '👟 Běžecké ($shoesCount)'),
+          child: Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Row(
+              children: [
+                _buildFilterChip('all', 'Všechny (${activeEquipment.length})'),
                 const SizedBox(width: 8),
+                if (shoesCount > 0 || _selectedFilter == 'shoes') ...[
+                  _buildFilterChip('shoes', '👟 Běžecké ($shoesCount)'),
+                  const SizedBox(width: 8),
+                ],
+                if (spikesCount > 0 || _selectedFilter == 'spikes') ...[
+                  _buildFilterChip('spikes', '⚡ Tretry ($spikesCount)'),
+                  const SizedBox(width: 8),
+                ],
+                if (bikesCount > 0 || _selectedFilter == 'bikes') ...[
+                  _buildFilterChip('bikes', '🚲 Kola ($bikesCount)'),
+                  const SizedBox(width: 8),
+                ],
+                if (retiredEquipment.isNotEmpty || _selectedFilter == 'retired')
+                  _buildFilterChip(
+                    'retired',
+                    '📦 Vyřazené (${retiredEquipment.length})',
+                    isMuted: true,
+                  ),
               ],
-              if (spikesCount > 0 || _selectedFilter == 'spikes') ...[
-                _buildFilterChip('spikes', '⚡ Tretry ($spikesCount)'),
-                const SizedBox(width: 8),
-              ],
-              if (bikesCount > 0 || _selectedFilter == 'bikes') ...[
-                _buildFilterChip('bikes', '🚲 Kola ($bikesCount)'),
-                const SizedBox(width: 8),
-              ],
-              if (retiredEquipment.isNotEmpty || _selectedFilter == 'retired')
-                _buildFilterChip(
-                  'retired',
-                  '📦 Vyřazené (${retiredEquipment.length})',
-                  isMuted: true,
-                ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 12),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:intl/intl.dart';
 
@@ -203,83 +204,89 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _buildTypeChip(
-                        type: TrainingType.easyRun,
-                        label: 'Easy Run'.tr(context),
-                        isSelected: selectedType == TrainingType.easyRun,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.easyRun,
+                  Semantics(
+                    role: SemanticsRole.radioGroup,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _buildTypeChip(
+                          type: TrainingType.easyRun,
+                          label: 'Easy Run'.tr(context),
+                          isSelected: selectedType == TrainingType.easyRun,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.easyRun,
+                          ),
                         ),
-                      ),
-                      _buildTypeChip(
-                        type: TrainingType.intervals,
-                        label: 'Intervaly',
-                        isSelected: selectedType == TrainingType.intervals,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.intervals,
+                        _buildTypeChip(
+                          type: TrainingType.intervals,
+                          label: 'Intervaly',
+                          isSelected: selectedType == TrainingType.intervals,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.intervals,
+                          ),
                         ),
-                      ),
-                      _buildTypeChip(
-                        type: TrainingType.tempoRun,
-                        label: 'Tempo',
-                        isSelected: selectedType == TrainingType.tempoRun,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.tempoRun,
+                        _buildTypeChip(
+                          type: TrainingType.tempoRun,
+                          label: 'Tempo',
+                          isSelected: selectedType == TrainingType.tempoRun,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.tempoRun,
+                          ),
                         ),
-                      ),
-                      _buildTypeChip(
-                        type: TrainingType.longRun,
-                        label: 'Long Run'.tr(context),
-                        isSelected: selectedType == TrainingType.longRun,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.longRun,
+                        _buildTypeChip(
+                          type: TrainingType.longRun,
+                          label: 'Long Run'.tr(context),
+                          isSelected: selectedType == TrainingType.longRun,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.longRun,
+                          ),
                         ),
-                      ),
-                      _buildTypeChip(
-                        type: TrainingType.strength,
-                        label: 'Posilovna',
-                        isSelected: selectedType == TrainingType.strength,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.strength,
+                        _buildTypeChip(
+                          type: TrainingType.strength,
+                          label: 'Posilovna',
+                          isSelected: selectedType == TrainingType.strength,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.strength,
+                          ),
                         ),
-                      ),
-                      _buildTypeChip(
-                        type: TrainingType.rest,
-                        label: 'Volno',
-                        isSelected: selectedType == TrainingType.rest,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.rest,
+                        _buildTypeChip(
+                          type: TrainingType.rest,
+                          label: 'Volno',
+                          isSelected: selectedType == TrainingType.rest,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.rest,
+                          ),
                         ),
-                      ),
-                      _buildTypeChip(
-                        type: TrainingType.race,
-                        label: 'Race'.tr(context),
-                        isSelected: selectedType == TrainingType.race,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.race,
+                        _buildTypeChip(
+                          type: TrainingType.race,
+                          label: 'Race'.tr(context),
+                          isSelected: selectedType == TrainingType.race,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.race,
+                          ),
                         ),
-                      ),
-                      _buildTypeChip(
-                        type: TrainingType.recovery,
-                        label: 'Regenerace',
-                        isSelected: selectedType == TrainingType.recovery,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.recovery,
+                        _buildTypeChip(
+                          type: TrainingType.recovery,
+                          label: 'Regenerace',
+                          isSelected: selectedType == TrainingType.recovery,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.recovery,
+                          ),
                         ),
-                      ),
-                      _buildTypeChip(
-                        type: TrainingType.crossTraining,
-                        label: 'Cross-training',
-                        isSelected: selectedType == TrainingType.crossTraining,
-                        onTap: () => setModalState(
-                          () => selectedType = TrainingType.crossTraining,
+                        _buildTypeChip(
+                          type: TrainingType.crossTraining,
+                          label: 'Cross-training',
+                          isSelected:
+                              selectedType == TrainingType.crossTraining,
+                          onTap: () => setModalState(
+                            () => selectedType = TrainingType.crossTraining,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
 

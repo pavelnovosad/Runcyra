@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
@@ -253,21 +254,29 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Strike selection chips
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildStrikeChip(
-                        'HEEL STRIKE',
-                        FootStrikeType.heelStrike,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildStrikeChip('MIDFOOT', FootStrikeType.midfootStrike),
-                      const SizedBox(width: 8),
-                      _buildStrikeChip(
-                        'FOREFOOT',
-                        FootStrikeType.forefootStrike,
-                      ),
-                    ],
+                  Semantics(
+                    role: SemanticsRole.radioGroup,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildStrikeChip(
+                          'HEEL STRIKE',
+                          FootStrikeType.heelStrike,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildStrikeChip(
+                          'MIDFOOT',
+                          FootStrikeType.midfootStrike,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildStrikeChip(
+                          'FOREFOOT',
+                          FootStrikeType.forefootStrike,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

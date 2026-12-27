@@ -2757,35 +2757,41 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _sectionLabel('Discipline'),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: CoachDiscipline.values
-                      .map(
-                        (discipline) => _selectionCard(
-                          label: discipline.displayName,
-                          subtitle: switch (discipline) {
-                            CoachDiscipline.running =>
-                              'Running is the main focus of the plan'.tr(),
-                            CoachDiscipline.cycling =>
-                              'Cycling is the main focus of the plan'.tr(),
-                            CoachDiscipline.hybrid =>
-                              'Combination of running and cycling'.tr(),
-                          },
-                          selected: profile.discipline == discipline,
-                          accent: const Color(0xFF00A7C2),
-                          icon: switch (discipline) {
-                            CoachDiscipline.running =>
-                              Icons.directions_run_rounded,
-                            CoachDiscipline.cycling => Icons.pedal_bike_rounded,
-                            CoachDiscipline.hybrid => Icons.sync_alt_rounded,
-                          },
-                          onTap: () => _updateProfile(
-                            profile.copyWith(discipline: discipline),
+                Semantics(
+                  role: SemanticsRole.radioGroup,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: CoachDiscipline.values
+                        .map(
+                          (discipline) => _selectionCard(
+                            label: discipline.displayName,
+                            subtitle: switch (discipline) {
+                              CoachDiscipline.running =>
+                                'Running is the main focus of the plan'.tr(),
+                              CoachDiscipline.cycling =>
+                                'Cycling is the main focus of the plan'.tr(),
+                              CoachDiscipline.hybrid =>
+                                'Combination of running and cycling'.tr(),
+                            },
+                            selected: profile.discipline == discipline,
+                            accent: const Color(0xFF00A7C2),
+                            icon: switch (discipline) {
+                              CoachDiscipline.running =>
+                                Icons.directions_run_rounded,
+                              CoachDiscipline.cycling =>
+                                Icons.pedal_bike_rounded,
+                              CoachDiscipline.hybrid => Icons.sync_alt_rounded,
+                            },
+                            onTap: () => _updateProfile(
+                              profile.copyWith(discipline: discipline),
+                            ),
                           ),
-                        ),
-                      )
-                      .toList(),
+                        )
+                        .toList(),
+                  ),
                 ),
                 const SizedBox(height: 18),
                 _sectionLabel('Goal'),

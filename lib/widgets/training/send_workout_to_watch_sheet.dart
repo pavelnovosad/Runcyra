@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../models/training_plan.dart';
@@ -253,24 +254,29 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          _buildDeviceTab(
-            type: WearableDeviceType.garminConnect,
-            label: 'Garmin',
-            icon: Icons.navigation_rounded,
-          ),
-          _buildDeviceTab(
-            type: WearableDeviceType.appleWatch,
-            label: 'Apple Watch',
-            icon: Icons.apple_rounded,
-          ),
-          _buildDeviceTab(
-            type: WearableDeviceType.corosApp,
-            label: 'COROS / Jiné',
-            icon: Icons.sports_score_rounded,
-          ),
-        ],
+      child: Semantics(
+        role: SemanticsRole.tabBar,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: [
+            _buildDeviceTab(
+              type: WearableDeviceType.garminConnect,
+              label: 'Garmin',
+              icon: Icons.navigation_rounded,
+            ),
+            _buildDeviceTab(
+              type: WearableDeviceType.appleWatch,
+              label: 'Apple Watch',
+              icon: Icons.apple_rounded,
+            ),
+            _buildDeviceTab(
+              type: WearableDeviceType.corosApp,
+              label: 'COROS / Jiné',
+              icon: Icons.sports_score_rounded,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -283,6 +289,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
     final isSelected = _selectedDevice == type;
     return Expanded(
       child: CyraFocusableTap(
+        semanticRole: SemanticsRole.tab,
         selected: isSelected,
         inMutuallyExclusiveGroup: true,
         onTap: () {

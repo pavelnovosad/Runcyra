@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../common/accessible_visual_encoding.dart';
 import 'package:intl/intl.dart';
 
@@ -676,13 +677,18 @@ class StravaWeeklyLogView extends StatelessWidget {
           // 7-Day Columns with Strava Bubbles
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: weekDays.map((date) {
-                return Expanded(
-                  child: _buildDayCell(date, maxMetricValue, now),
-                );
-              }).toList(),
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: weekDays.map((date) {
+                  return Expanded(
+                    child: _buildDayCell(date, maxMetricValue, now),
+                  );
+                }).toList(),
+              ),
             ),
           ),
         ],
@@ -2163,31 +2169,36 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                   color: const Color(0xFFE5E5EA),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _PillTabButton(
-                        label: 'Tréninky',
-                        count: widget.trainingSessions.length,
-                        isActive: _selectedTabIndex == 0,
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _selectedTabIndex = 0);
-                        },
+                child: Semantics(
+                  role: SemanticsRole.tabBar,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _PillTabButton(
+                          label: 'Tréninky',
+                          count: widget.trainingSessions.length,
+                          isActive: _selectedTabIndex == 0,
+                          onTap: () {
+                            HapticService.selection();
+                            setState(() => _selectedTabIndex = 0);
+                          },
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: _PillTabButton(
-                        label: 'Výživa a regenerace',
-                        count: nutritionItemCount,
-                        isActive: _selectedTabIndex == 1,
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _selectedTabIndex = 1);
-                        },
+                      Expanded(
+                        child: _PillTabButton(
+                          label: 'Výživa a regenerace',
+                          count: nutritionItemCount,
+                          isActive: _selectedTabIndex == 1,
+                          onTap: () {
+                            HapticService.selection();
+                            setState(() => _selectedTabIndex = 1);
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -3088,6 +3099,7 @@ class _PillTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CyraFocusableTap(
+      semanticRole: SemanticsRole.tab,
       selected: isActive,
       inMutuallyExclusiveGroup: true,
       onTap: onTap,

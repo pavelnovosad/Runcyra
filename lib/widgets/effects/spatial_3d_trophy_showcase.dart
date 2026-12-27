@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
@@ -210,24 +211,29 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   // Material Pills
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _buildMaterialChip('GOLD', TrophyMaterial.gold24K),
-                      _buildMaterialChip(
-                        'PLATINUM',
-                        TrophyMaterial.cyberPlatinum,
-                      ),
-                      _buildMaterialChip(
-                        'BRONZE',
-                        TrophyMaterial.olympicBronze,
-                      ),
-                      _buildMaterialChip(
-                        'OBSIDIAN',
-                        TrophyMaterial.obsidianHolo,
-                      ),
-                    ],
+                  Semantics(
+                    role: SemanticsRole.radioGroup,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _buildMaterialChip('GOLD', TrophyMaterial.gold24K),
+                        _buildMaterialChip(
+                          'PLATINUM',
+                          TrophyMaterial.cyberPlatinum,
+                        ),
+                        _buildMaterialChip(
+                          'BRONZE',
+                          TrophyMaterial.olympicBronze,
+                        ),
+                        _buildMaterialChip(
+                          'OBSIDIAN',
+                          TrophyMaterial.obsidianHolo,
+                        ),
+                      ],
+                    ),
                   ),
 
                   // Reset Camera
@@ -346,33 +352,38 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
                   const SizedBox(height: 8),
 
                   // Design Selector Tabs
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildDesignButton(
-                        'CUP',
-                        Icons.emoji_events,
-                        TrophyDesign.championshipCup,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildDesignButton(
-                        'STAR',
-                        Icons.military_tech,
-                        TrophyDesign.starMedal,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildDesignButton(
-                        'CRYSTAL',
-                        Icons.diamond,
-                        TrophyDesign.crystalPrism,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildDesignButton(
-                        'SHIELD',
-                        Icons.shield,
-                        TrophyDesign.shieldAward,
-                      ),
-                    ],
+                  Semantics(
+                    role: SemanticsRole.radioGroup,
+                    container: true,
+                    explicitChildNodes: true,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildDesignButton(
+                          'CUP',
+                          Icons.emoji_events,
+                          TrophyDesign.championshipCup,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildDesignButton(
+                          'STAR',
+                          Icons.military_tech,
+                          TrophyDesign.starMedal,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildDesignButton(
+                          'CRYSTAL',
+                          Icons.diamond,
+                          TrophyDesign.crystalPrism,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildDesignButton(
+                          'SHIELD',
+                          Icons.shield,
+                          TrophyDesign.shieldAward,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

@@ -1309,57 +1309,62 @@ class _AddEditTrainingSessionScreenState
                         0.0,
                         MediaQuery.sizeOf(ctx).height * 0.55,
                       ),
-                      child: ListView.separated(
-                        itemCount: _equipmentList.length + 1,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (_, idx) {
-                          if (idx == 0) {
+                      child: Semantics(
+                        role: SemanticsRole.radioGroup,
+                        container: true,
+                        explicitChildNodes: true,
+                        child: ListView.separated(
+                          itemCount: _equipmentList.length + 1,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (_, idx) {
+                            if (idx == 0) {
+                              return _buildEquipmentOptionTile(
+                                ctx: ctx,
+                                isSelected: _equipmentId == null,
+                                title: 'No equipment'.tr(),
+                                subtitle: null,
+                                icon: Icons.block_rounded,
+                                onTap: () {
+                                  HapticService.selection();
+                                  setState(() => _equipmentId = null);
+                                  Navigator.pop(ctx);
+                                },
+                              );
+                            }
+                            final e = _equipmentList[idx - 1];
+                            final usage =
+                                _equipmentSnapshot?.usageByEquipmentId[e.id];
+                            final dist =
+                                usage?.displayDistanceKm ?? e.totalDistance;
+                            final isCarbon =
+                                e.isCarbonPlated ??
+                                (usage?.isCarbonPlated ?? false);
+                            final maxKm =
+                                e.maxDistanceKm ?? (isCarbon ? 350.0 : 700.0);
+                            final integrityPct =
+                                ((usage?.cushioningIntegrity ??
+                                            (1.0 - (dist / maxKm)).clamp(
+                                              0.0,
+                                              1.0,
+                                            )) *
+                                        100)
+                                    .round();
                             return _buildEquipmentOptionTile(
                               ctx: ctx,
-                              isSelected: _equipmentId == null,
-                              title: 'No equipment'.tr(),
-                              subtitle: null,
-                              icon: Icons.block_rounded,
+                              isSelected: _equipmentId == e.id,
+                              title: e.name,
+                              subtitle:
+                                  '${RunCyraFormatters.formatDistanceKm(dist, decimals: 0, includeUnit: false)} / ${RunCyraFormatters.formatDistanceKm(maxKm, decimals: 0)} • $integrityPct%',
+                              icon: _getEquipmentIcon(e.category),
+                              isDefault: e.isDefault,
                               onTap: () {
                                 HapticService.selection();
-                                setState(() => _equipmentId = null);
+                                setState(() => _equipmentId = e.id);
                                 Navigator.pop(ctx);
                               },
                             );
-                          }
-                          final e = _equipmentList[idx - 1];
-                          final usage =
-                              _equipmentSnapshot?.usageByEquipmentId[e.id];
-                          final dist =
-                              usage?.displayDistanceKm ?? e.totalDistance;
-                          final isCarbon =
-                              e.isCarbonPlated ??
-                              (usage?.isCarbonPlated ?? false);
-                          final maxKm =
-                              e.maxDistanceKm ?? (isCarbon ? 350.0 : 700.0);
-                          final integrityPct =
-                              ((usage?.cushioningIntegrity ??
-                                          (1.0 - (dist / maxKm)).clamp(
-                                            0.0,
-                                            1.0,
-                                          )) *
-                                      100)
-                                  .round();
-                          return _buildEquipmentOptionTile(
-                            ctx: ctx,
-                            isSelected: _equipmentId == e.id,
-                            title: e.name,
-                            subtitle:
-                                '${RunCyraFormatters.formatDistanceKm(dist, decimals: 0, includeUnit: false)} / ${RunCyraFormatters.formatDistanceKm(maxKm, decimals: 0)} • $integrityPct%',
-                            icon: _getEquipmentIcon(e.category),
-                            isDefault: e.isDefault,
-                            onTap: () {
-                              HapticService.selection();
-                              setState(() => _equipmentId = e.id);
-                              Navigator.pop(ctx);
-                            },
-                          );
-                        },
+                          },
+                        ),
                       ),
                     ),
                   ),

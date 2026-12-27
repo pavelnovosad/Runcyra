@@ -409,17 +409,22 @@ class _RunFinisherStoryShareModalState
                       color: const Color(0xFF1E1E22),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Row(
-                      children: [
-                        _buildAspectOption(
-                          StoryCardAspect.story9x16,
-                          '9:16 Story',
-                        ),
-                        _buildAspectOption(
-                          StoryCardAspect.square1x1,
-                          '1:1 Čtverec',
-                        ),
-                      ],
+                    child: Semantics(
+                      role: SemanticsRole.radioGroup,
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Row(
+                        children: [
+                          _buildAspectOption(
+                            StoryCardAspect.story9x16,
+                            '9:16 Story',
+                          ),
+                          _buildAspectOption(
+                            StoryCardAspect.square1x1,
+                            '1:1 Čtverec',
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -465,50 +470,55 @@ class _RunFinisherStoryShareModalState
                 color: const Color(0xFF1E1E22),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Row(
-                children: StoryCardTheme.values
-                    .map((t) {
-                      final isSelected = t == _selectedTheme;
-                      return Expanded(
-                        child: CyraFocusableTap(
-                          selected: isSelected,
-                          inMutuallyExclusiveGroup: true,
-                          onTap: () {
-                            HapticService.selection();
-                            setState(() => _selectedTheme = t);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.14)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Center(
-                              child: Text(
-                                t.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : const Color(0xFF8E8E93),
-                                  fontSize: 11,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
+              child: Semantics(
+                role: SemanticsRole.radioGroup,
+                container: true,
+                explicitChildNodes: true,
+                child: Row(
+                  children: StoryCardTheme.values
+                      .map((t) {
+                        final isSelected = t == _selectedTheme;
+                        return Expanded(
+                          child: CyraFocusableTap(
+                            selected: isSelected,
+                            inMutuallyExclusiveGroup: true,
+                            onTap: () {
+                              HapticService.selection();
+                              setState(() => _selectedTheme = t);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white.withValues(alpha: 0.14)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  t.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? Colors.white
+                                        : const Color(0xFF8E8E93),
+                                    fontSize: 11,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    })
-                    .toList(growable: false),
+                        );
+                      })
+                      .toList(growable: false),
+                ),
               ),
             ),
           ),

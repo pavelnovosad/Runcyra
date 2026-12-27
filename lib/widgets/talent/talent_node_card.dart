@@ -262,23 +262,31 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
             ),
             Row(
               children: <Widget>[
-                if (_node.isMaxed)
-                  _Chip(
-                    label: _node.maxRank > 1
-                        ? 'MAX ${_node.rank}/${_node.maxRank}'
-                        : 'AKTIVNÍ',
-                    color: p.core,
-                    icon: Icons.verified_rounded,
-                    filled: true,
-                  )
-                else
-                  _CostPips(
-                    cost: _node.nextRankCost,
-                    palette: p,
-                    affordable: ready,
-                    ambient: widget.ambient,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: _node.isMaxed
+                          ? _Chip(
+                              label: _node.maxRank > 1
+                                  ? 'MAX ${_node.rank}/${_node.maxRank}'
+                                  : 'AKTIVNÍ',
+                              color: p.core,
+                              icon: Icons.verified_rounded,
+                              filled: true,
+                            )
+                          : _CostPips(
+                              cost: _node.nextRankCost,
+                              palette: p,
+                              affordable: ready,
+                              ambient: widget.ambient,
+                            ),
+                    ),
                   ),
-                const Spacer(),
+                ),
+                const SizedBox(width: 4),
                 if (_node.maxRank > 1 && !_node.isMaxed)
                   _RankPips(
                     rank: _node.rank,

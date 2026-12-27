@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
@@ -358,58 +359,67 @@ class _Spatial3DPoleVaultMechanicsState
           Positioned(
             bottom: 64,
             left: 12,
-            child: Row(
-              children: PoleVaultCameraPreset.values.map((preset) {
-                final isSelected = _activeCamera == preset;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Semantics(
-                    button: false,
-                    selected: isSelected,
-                    checked: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    child: InkWell(
-                      onTap: () => _applyCameraPreset(preset),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 28,
-                          minHeight: 28,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? primaryCyan.withValues(alpha: 0.25)
-                              : const Color(0xFF161F2E).withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: isSelected
-                                ? primaryCyan
-                                : Colors.white.withValues(alpha: 0.1),
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: PoleVaultCameraPreset.values.map((preset) {
+                  final isSelected = _activeCamera == preset;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Semantics(
+                      button: false,
+                      selected: isSelected,
+                      checked: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      child: InkWell(
+                        onTap: () => _applyCameraPreset(preset),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 28,
+                            minHeight: 28,
                           ),
-                        ),
-                        child: Center(
-                          widthFactor: 1.0,
-                          heightFactor: 1.0,
-                          child: Text(
-                            preset.label,
-                            style: TextStyle(
-                              color: isSelected ? Colors.white : Colors.white60,
-                              fontSize: 10,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? primaryCyan.withValues(alpha: 0.25)
+                                : const Color(
+                                    0xFF161F2E,
+                                  ).withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isSelected
+                                  ? primaryCyan
+                                  : Colors.white.withValues(alpha: 0.1),
+                            ),
+                          ),
+                          child: Center(
+                            widthFactor: 1.0,
+                            heightFactor: 1.0,
+                            child: Text(
+                              preset.label,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white
+                                    : Colors.white60,
+                                fontSize: 10,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ),
 

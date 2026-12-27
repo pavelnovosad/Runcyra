@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../cyra/modal_semantics_scope.dart';
 
 import '../../localization/app_strings.dart';
@@ -155,52 +156,57 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: _workoutOptions.map((count) {
-                final isSelected = _selectedWorkouts == count;
-                return Expanded(
-                  child: CyraFocusableTap(
-                    selected: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    onTap: () {
-                      HapticService.selection();
-                      setState(() => _selectedWorkouts = count);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF30D158).withValues(alpha: 0.2)
-                            : Colors.white.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
+            Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: _workoutOptions.map((count) {
+                  final isSelected = _selectedWorkouts == count;
+                  return Expanded(
+                    child: CyraFocusableTap(
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _selectedWorkouts = count);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
                           color: isSelected
-                              ? const Color(0xFF30D158)
-                              : Colors.white.withValues(alpha: 0.08),
-                          width: isSelected ? 1.5 : 1.0,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          '$count běhy',
-                          style: TextStyle(
-                            fontFamily: 'SF Pro Display',
-                            fontSize: 13,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                              ? const Color(0xFF30D158).withValues(alpha: 0.2)
+                              : Colors.white.withValues(alpha: 0.04),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
                             color: isSelected
-                                ? Colors.white
-                                : AppTheme.shellMuted,
+                                ? const Color(0xFF30D158)
+                                : Colors.white.withValues(alpha: 0.08),
+                            width: isSelected ? 1.5 : 1.0,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '$count běhy',
+                            style: TextStyle(
+                              fontFamily: 'SF Pro Display',
+                              fontSize: 13,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppTheme.shellMuted,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
             const SizedBox(height: 20),
 
@@ -229,61 +235,68 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              children: _stakeOptions.map((stake) {
-                final isSelected = _selectedStake == stake;
-                final affordable = widget.profile.totalXp >= stake;
+            Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: _stakeOptions.map((stake) {
+                  final isSelected = _selectedStake == stake;
+                  final affordable = widget.profile.totalXp >= stake;
 
-                return Expanded(
-                  child: CyraFocusableTap(
-                    selected: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    exposeDisabledSemantics: true,
-                    expand: true,
-                    onTap: affordable
-                        ? () {
-                            HapticService.selection();
-                            setState(() => _selectedStake = stake);
-                          }
-                        : null,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFFFF9500).withValues(alpha: 0.2)
-                            : Colors.white.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
+                  return Expanded(
+                    child: CyraFocusableTap(
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      exposeDisabledSemantics: true,
+                      expand: true,
+                      onTap: affordable
+                          ? () {
+                              HapticService.selection();
+                              setState(() => _selectedStake = stake);
+                            }
+                          : null,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
                           color: isSelected
-                              ? const Color(0xFFFF9500)
-                              : Colors.white.withValues(alpha: 0.08),
-                          width: isSelected ? 1.5 : 1.0,
+                              ? const Color(0xFFFF9500).withValues(alpha: 0.2)
+                              : Colors.white.withValues(alpha: 0.04),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isSelected
+                                ? const Color(0xFFFF9500)
+                                : Colors.white.withValues(alpha: 0.08),
+                            width: isSelected ? 1.5 : 1.0,
+                          ),
                         ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          '$stake XP',
-                          style: TextStyle(
-                            fontFamily: 'SF Pro Display',
-                            fontSize: 13,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: affordable
-                                ? (isSelected
-                                      ? Colors.white
-                                      : AppTheme.shellMuted)
-                                : Colors.white.withValues(alpha: 0.2),
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                        child: Center(
+                          child: Text(
+                            '$stake XP',
+                            style: TextStyle(
+                              fontFamily: 'SF Pro Display',
+                              fontSize: 13,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: affordable
+                                  ? (isSelected
+                                        ? Colors.white
+                                        : AppTheme.shellMuted)
+                                  : Colors.white.withValues(alpha: 0.2),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
             const SizedBox(height: 20),
 

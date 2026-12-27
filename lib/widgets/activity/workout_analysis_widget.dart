@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Split;
+import 'package:flutter/semantics.dart';
 import '../../models/split_data.dart';
 import '../../models/training_session.dart';
 import '../../localization/app_strings.dart';
@@ -355,107 +356,112 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
             height: 210,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: splits.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final split = entry.value;
-                  final value = _metricValue(split, metric) ?? 0;
-                  final normalized = hasRange
-                      ? (metric == _AnalysisMetric.pace
-                            ? 1 - ((value - minValue) / range)
-                            : (value - minValue) / range)
-                      : 0.5;
-                  final barHeight = 72 + normalized.clamp(0.0, 1.0) * 108;
-                  final color = _metricColor(metric, value);
-                  final isSelected = index == _selectedSplitIndex;
+              child: Semantics(
+                role: SemanticsRole.radioGroup,
+                container: true,
+                explicitChildNodes: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: splits.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final split = entry.value;
+                    final value = _metricValue(split, metric) ?? 0;
+                    final normalized = hasRange
+                        ? (metric == _AnalysisMetric.pace
+                              ? 1 - ((value - minValue) / range)
+                              : (value - minValue) / range)
+                        : 0.5;
+                    final barHeight = 72 + normalized.clamp(0.0, 1.0) * 108;
+                    final color = _metricColor(metric, value);
+                    final isSelected = index == _selectedSplitIndex;
 
-                  return CyraFocusableTap(
-                    selected: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    onTap: () {
-                      setState(() {
-                        _selectedSplitIndex = index;
-                      });
-                    },
-                    child: SizedBox(
-                      width: 64,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          AnimatedOpacity(
-                            duration: const Duration(milliseconds: 180),
-                            opacity: isSelected ? 1 : 0.72,
-                            child: Text(
-                              _formatMetricValue(metric, value),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: color,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            height: barHeight,
-                            width: isSelected ? 24 : 20,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  color.withValues(
-                                    alpha: isSelected ? 0.95 : 0.80,
-                                  ),
-                                  color.withValues(alpha: 0.45),
-                                ],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ),
-                              borderRadius: BorderRadius.circular(999),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: color.withValues(alpha: 0.15),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 5),
+                    return CyraFocusableTap(
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      onTap: () {
+                        setState(() {
+                          _selectedSplitIndex = index;
+                        });
+                      },
+                      child: SizedBox(
+                        width: 64,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            AnimatedOpacity(
+                              duration: const Duration(milliseconds: 180),
+                              opacity: isSelected ? 1 : 0.72,
+                              child: Text(
+                                _formatMetricValue(metric, value),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: color,
                                 ),
-                              ],
-                              border: Border.all(
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              height: barHeight,
+                              width: isSelected ? 24 : 20,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    color.withValues(
+                                      alpha: isSelected ? 0.95 : 0.80,
+                                    ),
+                                    color.withValues(alpha: 0.45),
+                                  ],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: color.withValues(alpha: 0.15),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                                border: Border.all(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
                                 color: isSelected
-                                    ? Colors.white
+                                    ? Colors.orange.withValues(alpha: 0.12)
                                     : Colors.transparent,
-                                width: 1.5,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                _splitLabel(split),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: isSelected
+                                      ? Colors.orange.shade300
+                                      : AppTheme.shellMuted,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Colors.orange.withValues(alpha: 0.12)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              _splitLabel(split),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: isSelected
-                                    ? Colors.orange.shade300
-                                    : AppTheme.shellMuted,
-                              ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                }).toList(),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
           ),

@@ -1066,52 +1066,57 @@ class _PersonalBestsProgressionHubState
   Widget _buildCategoryFilters(BuildContext context, List<String> categories) {
     return SizedBox(
       height: 42,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: categories.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final category = categories[index];
-          final selected = category == _selectedCategory;
-          return Semantics(
-            button: false,
-            selected: selected,
-            checked: selected,
-            inMutuallyExclusiveGroup: true,
-            child: InkWell(
-              onTap: () {
-                setState(() {
-                  _selectedCategory = category;
-                });
-              },
-              borderRadius: BorderRadius.circular(999),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 240),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  color: selected ? const Color(0xFF007AFF) : Colors.white,
-                  border: Border.all(
-                    color: selected
-                        ? const Color(0xFF007AFF)
-                        : Colors.black.withValues(alpha: 0.08),
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: categories.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final category = categories[index];
+            final selected = category == _selectedCategory;
+            return Semantics(
+              button: false,
+              selected: selected,
+              checked: selected,
+              inMutuallyExclusiveGroup: true,
+              child: InkWell(
+                onTap: () {
+                  setState(() {
+                    _selectedCategory = category;
+                  });
+                },
+                borderRadius: BorderRadius.circular(999),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
                   ),
-                ),
-                child: Text(
-                  category,
-                  style: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFF1C1C1E),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    color: selected ? const Color(0xFF007AFF) : Colors.white,
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFF007AFF)
+                          : Colors.black.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: Text(
+                    category,
+                    style: TextStyle(
+                      color: selected ? Colors.white : const Color(0xFF1C1C1E),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

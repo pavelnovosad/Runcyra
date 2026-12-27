@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../widgets/common/accessible_visual_encoding.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
@@ -407,23 +408,28 @@ class _SupercompensationTaperScreenState
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStrategyButton(
-                            0,
-                            'EXPONENTIAL\n(Scientific)',
+                    Semantics(
+                      role: SemanticsRole.radioGroup,
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _buildStrategyButton(
+                              0,
+                              'EXPONENTIAL\n(Scientific)',
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _buildStrategyButton(1, 'LINEAR\n(Classic)'),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _buildStrategyButton(2, 'STEP\n(Drop)'),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _buildStrategyButton(1, 'LINEAR\n(Classic)'),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _buildStrategyButton(2, 'STEP\n(Drop)'),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

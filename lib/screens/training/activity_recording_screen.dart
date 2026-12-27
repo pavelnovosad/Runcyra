@@ -2036,30 +2036,38 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   title: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CyraStatusIndicator(
-                        shape: (isRecording && !isPaused)
-                            ? VisualGlyphShape.circle
-                            : (isPaused ? null : VisualGlyphShape.checkCircle),
-                        icon: isPaused ? Icons.pause_rounded : null,
-                        color: (isRecording && !isPaused)
-                            ? const Color(0xFFFF3B30)
-                            : (isPaused
-                                  ? const Color(0xFFFF9500)
-                                  : const Color(0xFF248A3D)),
-                        surfaceColor: const Color(0xFFF2F2F7),
-                        label: (isRecording && !isPaused)
-                            ? 'LIVE'
-                            : (isPaused ? 'PAUZA' : 'READY'.tr(context)),
-                        semanticLabel: (isRecording && !isPaused)
-                            ? 'LIVE'
-                            : (isPaused ? 'PAUZA' : 'READY'.tr(context)),
-                        liveRegion: true,
-                        pulse: isRecording && !isPaused,
-                        pill: true,
-                        size: isPaused ? 12 : 8,
-                        spacing: 4,
-                        fontSize: 9.5,
-                        letterSpacing: 0.5,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: CyraStatusIndicator(
+                            shape: (isRecording && !isPaused)
+                                ? VisualGlyphShape.circle
+                                : (isPaused
+                                      ? null
+                                      : VisualGlyphShape.checkCircle),
+                            icon: isPaused ? Icons.pause_rounded : null,
+                            color: (isRecording && !isPaused)
+                                ? const Color(0xFFFF3B30)
+                                : (isPaused
+                                      ? const Color(0xFFFF9500)
+                                      : const Color(0xFF248A3D)),
+                            surfaceColor: const Color(0xFFF2F2F7),
+                            label: (isRecording && !isPaused)
+                                ? 'LIVE'
+                                : (isPaused ? 'PAUZA' : 'READY'.tr(context)),
+                            semanticLabel: (isRecording && !isPaused)
+                                ? 'LIVE'
+                                : (isPaused ? 'PAUZA' : 'READY'.tr(context)),
+                            liveRegion: true,
+                            pulse: isRecording && !isPaused,
+                            pill: true,
+                            size: isPaused ? 12 : 8,
+                            spacing: 4,
+                            fontSize: 9.5,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Flexible(
@@ -6075,56 +6083,61 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          _buildDistanceChoice(
-                            label: UnitPreferencesService.instance.isImperial
-                                ? '3.1 mi'
-                                : '5 km',
-                            km: 5.0,
-                            selected: distanceKm == 5.0,
-                            onTap: () => setModalState(() {
-                              distanceKm = 5.0;
-                              targetMinutes = 24;
-                            }),
-                          ),
-                          const SizedBox(width: 8),
-                          _buildDistanceChoice(
-                            label: UnitPreferencesService.instance.isImperial
-                                ? '6.2 mi'
-                                : '10 km',
-                            km: 10.0,
-                            selected: distanceKm == 10.0,
-                            onTap: () => setModalState(() {
-                              distanceKm = 10.0;
-                              targetMinutes = 50;
-                            }),
-                          ),
-                          const SizedBox(width: 8),
-                          _buildDistanceChoice(
-                            label: UnitPreferencesService.instance.isImperial
-                                ? '13.1 mi'
-                                : '21.1 km',
-                            km: 21.0975,
-                            selected: (distanceKm - 21.0975).abs() < 0.1,
-                            onTap: () => setModalState(() {
-                              distanceKm = 21.0975;
-                              targetMinutes = 110;
-                            }),
-                          ),
-                          const SizedBox(width: 8),
-                          _buildDistanceChoice(
-                            label: UnitPreferencesService.instance.isImperial
-                                ? '26.2 mi'
-                                : '42.2 km',
-                            km: 42.195,
-                            selected: (distanceKm - 42.195).abs() < 0.1,
-                            onTap: () => setModalState(() {
-                              distanceKm = 42.195;
-                              targetMinutes = 230;
-                            }),
-                          ),
-                        ],
+                      Semantics(
+                        role: SemanticsRole.radioGroup,
+                        container: true,
+                        explicitChildNodes: true,
+                        child: Row(
+                          children: [
+                            _buildDistanceChoice(
+                              label: UnitPreferencesService.instance.isImperial
+                                  ? '3.1 mi'
+                                  : '5 km',
+                              km: 5.0,
+                              selected: distanceKm == 5.0,
+                              onTap: () => setModalState(() {
+                                distanceKm = 5.0;
+                                targetMinutes = 24;
+                              }),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildDistanceChoice(
+                              label: UnitPreferencesService.instance.isImperial
+                                  ? '6.2 mi'
+                                  : '10 km',
+                              km: 10.0,
+                              selected: distanceKm == 10.0,
+                              onTap: () => setModalState(() {
+                                distanceKm = 10.0;
+                                targetMinutes = 50;
+                              }),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildDistanceChoice(
+                              label: UnitPreferencesService.instance.isImperial
+                                  ? '13.1 mi'
+                                  : '21.1 km',
+                              km: 21.0975,
+                              selected: (distanceKm - 21.0975).abs() < 0.1,
+                              onTap: () => setModalState(() {
+                                distanceKm = 21.0975;
+                                targetMinutes = 110;
+                              }),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildDistanceChoice(
+                              label: UnitPreferencesService.instance.isImperial
+                                  ? '26.2 mi'
+                                  : '42.2 km',
+                              km: 42.195,
+                              selected: (distanceKm - 42.195).abs() < 0.1,
+                              onTap: () => setModalState(() {
+                                distanceKm = 42.195;
+                                targetMinutes = 230;
+                              }),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Row(
