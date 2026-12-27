@@ -263,9 +263,11 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                   const SizedBox(height: 18),
 
                   // Save Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 50,
+                    ),
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _saveCheckIn,
                       style: ElevatedButton.styleFrom(

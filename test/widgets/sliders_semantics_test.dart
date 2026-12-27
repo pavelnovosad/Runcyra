@@ -35,7 +35,8 @@ void main() {
         }
       }
 
-      expect(total, greaterThanOrEqualTo(70));
+      // 7 sliders inside dead gym_anatomy parts were removed in batch 710.
+      expect(total, greaterThanOrEqualTo(63));
       expect(
         missingFmt,
         isEmpty,

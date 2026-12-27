@@ -6829,7 +6829,7 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
               ? (_isHolding ? 1.0 : 0.0)
               : _controller.value;
           return Container(
-            height: 54,
+            constraints: const BoxConstraints(minHeight: 54),
             decoration: BoxDecoration(
               color: const Color(
                 0xFFFF3B30,
@@ -6852,37 +6852,48 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
                     ),
                   ),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _controller.value > 0.8
-                          ? Icons.check_circle_rounded
-                          : Icons.stop_rounded,
-                      color: _controller.value > 0.45
-                          ? Colors.white
-                          : const Color(0xFFD70015),
-                      size: 22,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _isHolding
-                          ? 'Hold to finish ({s}s)'.trWith({
-                              's': ((1 - _controller.value) * 1.2)
-                                  .toStringAsFixed(1),
-                            }, context)
-                          : 'Hold to finish'.tr(context),
-                      style: TextStyle(
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        _controller.value > 0.8
+                            ? Icons.check_circle_rounded
+                            : Icons.stop_rounded,
                         color: _controller.value > 0.45
                             ? Colors.white
                             : const Color(0xFFD70015),
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        size: 22,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          _isHolding
+                              ? 'Hold to finish ({s}s)'.trWith({
+                                  's': ((1 - _controller.value) * 1.2)
+                                      .toStringAsFixed(1),
+                                }, context)
+                              : 'Hold to finish'.tr(context),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _controller.value > 0.45
+                                ? Colors.white
+                                : const Color(0xFFD70015),
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

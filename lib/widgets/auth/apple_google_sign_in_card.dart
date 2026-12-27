@@ -1184,8 +1184,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
 
   /// Apple Sign-In Button strictly adhering to Apple Human Interface Guidelines
   Widget _buildAppleButton() {
-    return SizedBox(
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
       child: ElevatedButton(
         onPressed: (_isAppleLoading || _isGoogleLoading)
             ? null
@@ -1194,7 +1194,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           backgroundColor: Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -1212,15 +1212,15 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                   ),
                 ),
               )
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.apple, size: 22, color: Colors.black),
-                    const SizedBox(width: 8),
-                    Text(
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.apple, size: 22, color: Colors.black),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
                       'Continue with Apple'.tr(context),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.black,
                         fontSize: 15,
@@ -1228,8 +1228,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                         letterSpacing: -0.2,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
       ),
     );
@@ -1237,8 +1237,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
 
   /// Google Sign-In Button strictly adhering to Google Identity & Apple HIG Guidelines
   Widget _buildGoogleButton() {
-    return SizedBox(
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
       child: OutlinedButton(
         onPressed: (_isGoogleLoading || _isAppleLoading)
             ? null
@@ -1251,7 +1251,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             width: 1,
           ),
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -1269,15 +1269,15 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                   ),
                 ),
               )
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const GoogleBrandIcon(size: 19),
-                    const SizedBox(width: 10),
-                    Text(
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const GoogleBrandIcon(size: 19),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
                       'Continue with Google'.tr(context),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 15,
@@ -1285,8 +1285,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                         letterSpacing: -0.2,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
       ),
     );

@@ -101,13 +101,14 @@ void main() {
   );
 
   test(
-    'top-level hierarchy anomalies remain fixed in Map, MainShell, TalentHud, and TrainingShell',
+    'top-level hierarchy anomalies remain fixed in Map, TalentHud, and TrainingShell',
     () {
       final headingRe = RegExp(r'headingLevel\s*:\s*(\d)');
 
+      // MainShell's dead _openWorkspaceSheet was removed in batch 710; each
+      // IndexedStack tab provides its own level-1 heading.
       for (final path in const <String>[
         'lib/screens/map/map_screen.dart',
-        'lib/screens/main_shell.dart',
         'lib/widgets/talent/talent_hud.dart',
         'lib/screens/training/training_shell.dart',
       ]) {

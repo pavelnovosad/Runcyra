@@ -935,8 +935,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
 
             // Apple Sign-In Button (Mandatory for App Store review Guideline 4.8)
             if (isApplePlatform) ...[
-              SizedBox(
-                height: 46,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 46),
                 child: ElevatedButton(
                   onPressed: (_isAppleSigningIn || _isGoogleSigningIn)
                       ? null
@@ -945,6 +945,10 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     backgroundColor: const Color(0xFF1C1C1E),
                     foregroundColor: Colors.white,
                     elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -973,12 +977,15 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                               color: Colors.white,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'Continue with Apple'.tr(context),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                                fontSize: 14,
+                            Flexible(
+                              child: Text(
+                                'Continue with Apple'.tr(context),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                           ],
@@ -989,8 +996,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
             ],
 
             // Google Sign-In Button
-            SizedBox(
-              height: 46,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: OutlinedButton(
                 onPressed: (_isGoogleSigningIn || _isAppleSigningIn)
                     ? null
@@ -1000,6 +1007,10 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                   foregroundColor: AppTheme.shellText,
                   side: const BorderSide(color: Color(0xFF7A7A80), width: 1),
                   elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -1022,12 +1033,15 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                         children: [
                           const GoogleBrandIcon(size: 18),
                           const SizedBox(width: 8),
-                          Text(
-                            'Continue with Google'.tr(context),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.shellText,
-                              fontSize: 14,
+                          Flexible(
+                            child: Text(
+                              'Continue with Google'.tr(context),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.shellText,
+                                fontSize: 14,
+                              ),
                             ),
                           ),
                         ],

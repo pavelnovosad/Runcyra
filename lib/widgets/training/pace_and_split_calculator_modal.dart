@@ -739,8 +739,8 @@ class _PaceAndSplitCalculatorModalState
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: SizedBox(
-            height: 52,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
             child: ElevatedButton.icon(
               onPressed: () {
                 HapticFeedback.mediumImpact();
@@ -768,6 +768,10 @@ class _PaceAndSplitCalculatorModalState
               style: ElevatedButton.styleFrom(
                 backgroundColor: _brandOrange,
                 foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),

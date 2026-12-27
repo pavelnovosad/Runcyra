@@ -108,7 +108,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                   // Search Field
                   Expanded(
                     child: Container(
-                      height: 44,
+                      constraints: const BoxConstraints(minHeight: 44),
                       decoration: BoxDecoration(
                         color: _cardSurface,
                         borderRadius: BorderRadius.circular(22),
@@ -117,7 +117,10 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                           width: 0.8,
                         ),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
                       alignment: Alignment.center,
                       child: TextField(
                         controller: _searchController,

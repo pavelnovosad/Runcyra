@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'all 6 Batch 682 (67cdecb2) files expose live regions or polite announcements',
+    'all 5 active Batch 682 (67cdecb2) files expose live regions or polite announcements',
     () {
       const announcerChecks = <String, List<String>>{
         'lib/screens/social/weekly_aura_share_screen.dart': [
@@ -27,11 +27,6 @@ void main() {
           'liveRegion: true',
           'Nalezeno cviků:',
           'Žádné odpovídající cviky',
-        ],
-        'lib/screens/wellness/gym_anatomy_atlas_screen.dart': [
-          'liveRegion: true',
-          'Nalezeno svalů:',
-          'Žádné svaly nenalezeny',
         ],
       };
 

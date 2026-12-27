@@ -484,9 +484,11 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                   const SizedBox(height: 8),
 
                   // Quick Action: "Zde jsem doma"
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: double.infinity,
+                      minHeight: 46,
+                    ),
                     child: OutlinedButton.icon(
                       onPressed: _isLoadingGps
                           ? null
@@ -524,6 +526,10 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                         backgroundColor: const Color(
                           0xFF30D158,
                         ).withValues(alpha: 0.10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                         side: BorderSide(
                           color: const Color(
                             0xFF30D158,
@@ -690,9 +696,11 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
 
                   // Add Zone Button
                   if (_service.canAddMoreZones)
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 48,
+                      ),
                       child: ElevatedButton.icon(
                         onPressed: _saveNewZone,
                         icon: const Icon(
@@ -711,6 +719,10 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                           backgroundColor: const Color(0xFF30D158),
                           foregroundColor: Colors.black,
                           elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),

@@ -1189,9 +1189,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
               const SizedBox(width: 8),
               Flexible(
                 fit: FlexFit.loose,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
                   child: _buildEmbeddedSegmentedControl(),
                 ),
               ),
@@ -1214,24 +1213,25 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Builder(
-                        builder: (context) {
-                          final units = UnitPreferencesService.instance;
-                          final displayTotal = units.distanceInPreferredUnit(
-                            displayTotalDistance,
-                          );
-                          return DimmedFractionMetric.fromNumber(
-                            displayTotal,
-                            fractionDigits: displayTotal >= 100 ? 0 : 1,
-                            unit: ' ${units.distanceUnit}',
-                            fontSize: 26,
-                            primaryWeight: FontWeight.w700,
-                          );
-                        },
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final units = UnitPreferencesService.instance;
+                        final displayTotal = units.distanceInPreferredUnit(
+                          displayTotalDistance,
+                        );
+                        return Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            DimmedFractionMetric.fromNumber(
+                              displayTotal,
+                              fractionDigits: displayTotal >= 100 ? 0 : 1,
+                              unit: ' ${units.distanceUnit}',
+                              fontSize: 26,
+                              primaryWeight: FontWeight.w700,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),

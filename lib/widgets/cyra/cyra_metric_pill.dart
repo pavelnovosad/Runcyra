@@ -47,6 +47,7 @@ class CyraMetricPill extends StatelessWidget {
     );
     final isInteractive = onTap != null;
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     Widget pill = Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 10 : 12,
@@ -69,11 +70,12 @@ class CyraMetricPill extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 2,
         children: <Widget>[
-          if (icon != null) ...<Widget>[
+          if (icon != null)
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
@@ -86,53 +88,40 @@ class CyraMetricPill extends StatelessWidget {
                 color: effectiveIconAccent,
               ),
             ),
-            const SizedBox(width: 7),
-          ],
-          if (label != null) ...<Widget>[
-            Flexible(
-              child: Text(
-                '${label!.toUpperCase()}: ',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: compact ? 10 : 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.shellMuted,
-                  letterSpacing: 0.5,
+          if (label != null)
+            Text(
+              '${label!.toUpperCase()}: ',
+              maxLines: textScale > 1.3 ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: compact ? 10 : 11,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.shellMuted,
+                letterSpacing: 0.5,
+              ),
+            ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 3,
+            children: <Widget>[
+              Text(
+                value,
+                style: AppType.metricSmall(color: AppTheme.shellText).copyWith(
+                  fontSize: compact ? 14 : 16,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-          ],
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    value,
-                    style: AppType.metricSmall(color: AppTheme.shellText)
-                        .copyWith(
-                          fontSize: compact ? 14 : 16,
-                          fontWeight: FontWeight.w700,
-                        ),
+              if (unit != null)
+                Text(
+                  unit!,
+                  style: TextStyle(
+                    fontSize: compact ? 10 : 11,
+                    fontWeight: FontWeight.w600,
+                    color: effectiveTextAccent,
+                    letterSpacing: 0.2,
                   ),
-                  if (unit != null) ...<Widget>[
-                    const SizedBox(width: 3),
-                    Text(
-                      unit!,
-                      style: TextStyle(
-                        fontSize: compact ? 10 : 11,
-                        fontWeight: FontWeight.w600,
-                        color: effectiveTextAccent,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+                ),
+            ],
           ),
         ],
       ),

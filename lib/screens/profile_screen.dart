@@ -1072,31 +1072,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${following.length}',
-                        style: const TextStyle(
-                          color: Color(0xFF111111),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      '${following.length}',
+                      style: const TextStyle(
+                        color: Color(0xFF111111),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        'Sleduji',
-                        style: TextStyle(
-                          color: Color(0xFF6C6C70),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                        ),
+                    ),
+                    const Text(
+                      'Sleduji',
+                      style: TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1113,31 +1109,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   initialTabIndex: 1,
                 );
               },
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${followers.length}',
-                      style: const TextStyle(
-                        color: Color(0xFF111111),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [
+                  Text(
+                    '${followers.length}',
+                    style: const TextStyle(
+                      color: Color(0xFF111111),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Followers'.tr(context),
-                      style: const TextStyle(
-                        color: Color(0xFF6C6C70),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  ),
+                  Text(
+                    'Followers'.tr(context),
+                    style: const TextStyle(
+                      color: Color(0xFF6C6C70),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],

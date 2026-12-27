@@ -1050,114 +1050,116 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                     color: Colors.white.withValues(alpha: 0.05),
                                     borderRadius: BorderRadius.circular(30),
                                   ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        CyraFocusableTap(
-                                          onTap: () {
-                                            HapticService.selection();
-                                            setState(() => _isYearly = false);
-                                          },
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 6,
+                                  child: Wrap(
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    children: <Widget>[
+                                      CyraFocusableTap(
+                                        onTap: () {
+                                          HapticService.selection();
+                                          setState(() => _isYearly = false);
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: !_isYearly
+                                                ? _activeColor
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(
+                                              20,
                                             ),
-                                            decoration: BoxDecoration(
+                                          ),
+                                          child: Text(
+                                            'Monthly'.tr(context),
+                                            style: TextStyle(
                                               color: !_isYearly
-                                                  ? _activeColor
-                                                  : Colors.transparent,
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            child: Text(
-                                              'Monthly'.tr(context),
-                                              style: TextStyle(
-                                                color: !_isYearly
-                                                    ? _activeOnColor
-                                                    : Colors.white60,
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 12,
-                                              ),
+                                                  ? _activeOnColor
+                                                  : Colors.white60,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
-                                        CyraFocusableTap(
-                                          onTap: () {
-                                            HapticService.selection();
-                                            setState(() => _isYearly = true);
-                                          },
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 6,
+                                      ),
+                                      CyraFocusableTap(
+                                        onTap: () {
+                                          HapticService.selection();
+                                          setState(() => _isYearly = true);
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _isYearly
+                                                ? _activeColor
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(
+                                              20,
                                             ),
-                                            decoration: BoxDecoration(
-                                              color: _isYearly
-                                                  ? _activeColor
-                                                  : Colors.transparent,
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: <Widget>[
-                                                Text(
-                                                  'Yearly'.tr(context),
-                                                  style: TextStyle(
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              Text(
+                                                'Yearly'.tr(context),
+                                                style: TextStyle(
+                                                  color: _isYearly
+                                                      ? _activeOnColor
+                                                      : Colors.white60,
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                              if (_yearlySavingsPercent
+                                                  case final savingsPct?) ...[
+                                                const SizedBox(width: 4),
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2,
+                                                      ),
+                                                  decoration: BoxDecoration(
                                                     color: _isYearly
                                                         ? _activeOnColor
-                                                        : Colors.white60,
-                                                    fontWeight: FontWeight.w800,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                                if (_yearlySavingsPercent
-                                                    case final savingsPct?) ...[
-                                                  const SizedBox(width: 4),
-                                                  Container(
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                          horizontal: 6,
-                                                          vertical: 2,
+                                                              .withValues(
+                                                                alpha: 0.18,
+                                                              )
+                                                        : AppTheme.success
+                                                              .withValues(
+                                                                alpha: 0.85,
+                                                              ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
                                                         ),
-                                                    decoration: BoxDecoration(
+                                                  ),
+                                                  child: Text(
+                                                    '-$savingsPct%',
+                                                    style: TextStyle(
                                                       color: _isYearly
                                                           ? _activeOnColor
-                                                                .withValues(
-                                                                  alpha: 0.18,
-                                                                )
-                                                          : AppTheme.success
-                                                                .withValues(
-                                                                  alpha: 0.85,
-                                                                ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            6,
-                                                          ),
-                                                    ),
-                                                    child: Text(
-                                                      '-$savingsPct%',
-                                                      style: TextStyle(
-                                                        color: _isYearly
-                                                            ? _activeOnColor
-                                                            : Colors.white,
-                                                        fontWeight:
-                                                            FontWeight.w900,
-                                                        fontSize: 9,
-                                                      ),
+                                                          : Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      fontSize: 9,
                                                     ),
                                                   ),
-                                                ],
+                                                ),
                                               ],
-                                            ),
+                                            ],
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -1227,48 +1229,43 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                     : (_isYearly
                                                           ? _plusYearlyPrice
                                                           : _plusMonthlyPrice));
-                                          return FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.baseline,
-                                              textBaseline:
-                                                  TextBaseline.alphabetic,
-                                              children: <Widget>[
-                                                Text(
-                                                  storePrice ??
-                                                      'See store price'.tr(
-                                                        context,
-                                                      ),
-                                                  style: storePrice != null
-                                                      ? AppType.metricHero(
-                                                          color: Colors.white,
-                                                        )
-                                                      : const TextStyle(
-                                                          color: Colors.white,
-                                                          fontSize: 22,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                ),
-                                                if (storePrice != null) ...[
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    _isYearly
-                                                        ? '/ year'.tr(context)
-                                                        : '/ month'.tr(context),
-                                                    style: const TextStyle(
-                                                      color: Colors.white54,
-                                                      fontSize: 16,
-                                                      fontWeight:
-                                                          FontWeight.w600,
+                                          return Wrap(
+                                            alignment: WrapAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 4,
+                                            runSpacing: 2,
+                                            children: <Widget>[
+                                              Text(
+                                                storePrice ??
+                                                    'See store price'.tr(
+                                                      context,
                                                     ),
+                                                style: storePrice != null
+                                                    ? AppType.metricHero(
+                                                        color: Colors.white,
+                                                      )
+                                                    : const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 22,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                              ),
+                                              if (storePrice != null) ...[
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  _isYearly
+                                                      ? '/ year'.tr(context)
+                                                      : '/ month'.tr(context),
+                                                  style: const TextStyle(
+                                                    color: Colors.white54,
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w600,
                                                   ),
-                                                ],
+                                                ),
                                               ],
-                                            ),
+                                            ],
                                           );
                                         },
                                       ),

@@ -55,7 +55,7 @@ void main() {
   );
 
   test(
-    'all 9 disabled controls (9d375f9a) and 3 multi-series painters (56be3c25) remain encoded',
+    'all 9 disabled controls (9d375f9a) and 2 active multi-series painters (56be3c25) remain encoded',
     () {
       // 9d375f9a disabled controls
       expect(
@@ -92,11 +92,10 @@ void main() {
         contains('enabled: !(_isPreStart || _running)'),
       );
 
-      // 56be3c25 multi-series painters
+      // 56be3c25 multi-series painters (anatomical _BiochemicalChartPainter deleted in batch 710)
       for (final file in const <String>[
         'lib/screens/training/race_predictor_screen.dart',
         'lib/screens/training/cardio_drift_screen.dart',
-        'lib/screens/wellness/gym_anatomy/anatomical_body_painters.dart',
       ]) {
         expect(
           File(file).readAsStringSync(),
