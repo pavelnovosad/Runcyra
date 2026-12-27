@@ -636,17 +636,20 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                   ),
                 ],
               ),
-              TextButton(
-                onPressed: () {
-                  HapticService.selection();
-                  setState(() => _show3DCardio = !_show3DCardio);
-                },
-                child: Text(
-                  _show3DCardio ? 'HIDE 3D'.tr() : 'SHOW 3D'.tr(),
-                  style: const TextStyle(
-                    color: _neonCyan,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
+              CyraDisclosureToggle(
+                isExpanded: _show3DCardio,
+                child: TextButton(
+                  onPressed: () {
+                    HapticService.selection();
+                    setState(() => _show3DCardio = !_show3DCardio);
+                  },
+                  child: Text(
+                    _show3DCardio ? 'HIDE 3D'.tr() : 'SHOW 3D'.tr(),
+                    style: const TextStyle(
+                      color: _neonCyan,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ),

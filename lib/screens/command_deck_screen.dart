@@ -1352,7 +1352,8 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          CyraFocusableTap(
+          CyraDisclosureToggle.focusable(
+            isExpanded: _showAdvancedStarterDeck,
             onTap: () {
               HapticService.selection();
               setState(() {

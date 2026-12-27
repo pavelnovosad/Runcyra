@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'cyra_disclosure_toggle.dart';
 import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
@@ -209,22 +210,25 @@ class _AccessibleDraggableSheetState extends State<AccessibleDraggableSheet> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (canResize)
-                              IconButton(
-                                constraints: const BoxConstraints(
-                                  minWidth: 44,
-                                  minHeight: 44,
+                              CyraDisclosureToggle(
+                                isExpanded: _isExpanded,
+                                child: IconButton(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 44,
+                                    minHeight: 44,
+                                  ),
+                                  iconSize: 20,
+                                  color: Colors.white,
+                                  tooltip: _isExpanded
+                                      ? 'Collapse sheet'.tr(context)
+                                      : 'Expand sheet'.tr(context),
+                                  icon: Icon(
+                                    _isExpanded
+                                        ? Icons.unfold_less_rounded
+                                        : Icons.unfold_more_rounded,
+                                  ),
+                                  onPressed: _toggleExpand,
                                 ),
-                                iconSize: 20,
-                                color: Colors.white,
-                                tooltip: _isExpanded
-                                    ? 'Collapse sheet'.tr(context)
-                                    : 'Expand sheet'.tr(context),
-                                icon: Icon(
-                                  _isExpanded
-                                      ? Icons.unfold_less_rounded
-                                      : Icons.unfold_more_rounded,
-                                ),
-                                onPressed: _toggleExpand,
                               ),
                             if (widget.showCloseButton)
                               IconButton(

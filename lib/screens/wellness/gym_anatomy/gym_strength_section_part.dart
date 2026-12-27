@@ -1004,6 +1004,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           child: Row(
             children: [
               CyraFocusableTap(
+                toggled: _sortExercisesByReadiness,
                 onTap: () {
                   HapticFeedback.selectionClick();
                   _setAtlasState(

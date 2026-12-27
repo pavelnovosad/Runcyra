@@ -159,21 +159,24 @@ class _CyraTextFieldState extends State<CyraTextField> {
                 )
               : null,
           suffixIcon: widget.obscureText
-              ? IconButton(
-                  tooltip: _obscureVisible
-                      ? 'Hide password'.tr(context)
-                      : 'Show password'.tr(context),
-                  icon: Icon(
-                    _obscureVisible
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
-                    size: 18,
+              ? Semantics(
+                  toggled: _obscureVisible,
+                  child: IconButton(
+                    tooltip: _obscureVisible
+                        ? 'Hide password'.tr(context)
+                        : 'Show password'.tr(context),
+                    icon: Icon(
+                      _obscureVisible
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                      size: 18,
+                    ),
+                    color: AppTheme.shellMuted,
+                    onPressed: () {
+                      HapticService.selection();
+                      setState(() => _obscureVisible = !_obscureVisible);
+                    },
                   ),
-                  color: AppTheme.shellMuted,
-                  onPressed: () {
-                    HapticService.selection();
-                    setState(() => _obscureVisible = !_obscureVisible);
-                  },
                 )
               : widget.showClearButton && _hasText
               ? IconButton(

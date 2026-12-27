@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/matched_route_cluster.dart';
 import '../../services/haptic_service.dart';
 import 'matched_run_ghost_slider.dart';
-import '../cyra/cyra_focusable_tap.dart';
+import '../cyra/cyra_disclosure_toggle.dart';
 
 /// Full history & interactive duel card for workouts matched to a route cluster or 400m stadium track.
 class MatchedRunHistoryCard extends StatefulWidget {
@@ -94,7 +94,8 @@ class _MatchedRunHistoryCardState extends State<MatchedRunHistoryCard> {
                         ),
                       ],
                     ),
-                    CyraFocusableTap(
+                    CyraDisclosureToggle.focusable(
+                      isExpanded: _isDuelExpanded,
                       onTap: () {
                         HapticService.selection();
                         setState(() => _isDuelExpanded = !_isDuelExpanded);

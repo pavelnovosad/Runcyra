@@ -9,6 +9,7 @@ import '../../models/equipment_intelligence_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
+import '../cyra/cyra_disclosure_toggle.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 /// Overhauled, high-performance, and visually stunning Equipment & Shoes section.
@@ -449,18 +450,21 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-              IconButton.outlined(
-                tooltip: 'Zásady střídání obuvi',
-                onPressed: () {
-                  setState(() {
-                    _showRotationGuidelines = !_showRotationGuidelines;
-                  });
-                },
-                icon: Icon(
-                  _showRotationGuidelines
-                      ? Icons.lightbulb_rounded
-                      : Icons.lightbulb_outline_rounded,
-                  color: const Color(0xFFFF9500),
+              CyraDisclosureToggle(
+                isExpanded: _showRotationGuidelines,
+                child: IconButton.outlined(
+                  tooltip: 'Zásady střídání obuvi',
+                  onPressed: () {
+                    setState(() {
+                      _showRotationGuidelines = !_showRotationGuidelines;
+                    });
+                  },
+                  icon: Icon(
+                    _showRotationGuidelines
+                        ? Icons.lightbulb_rounded
+                        : Icons.lightbulb_outline_rounded,
+                    color: const Color(0xFFFF9500),
+                  ),
                 ),
               ),
             ],

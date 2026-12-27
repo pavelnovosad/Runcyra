@@ -892,11 +892,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
               ),
             ),
             const SizedBox(width: 6),
-            Semantics(
-              button: true,
-              label: (_isSearchExpanded ? 'Close search' : 'Search log').tr(
-                context,
-              ),
+            CyraDisclosureToggle.focusable(
+              isExpanded: _isSearchExpanded,
+              semanticLabel: (_isSearchExpanded ? 'Close search' : 'Search log')
+                  .tr(context),
               excludeSemantics: true,
               onTap: () {
                 HapticService.selection();
@@ -909,41 +908,28 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   }
                 });
               },
-              child: CyraFocusableTap(
-                onTap: () {
-                  HapticService.selection();
-                  setState(() {
-                    _isSearchExpanded = !_isSearchExpanded;
-                    if (!_isSearchExpanded) {
-                      _searchDebounce?.cancel();
-                      _searchController.clear();
-                      _searchQuery = '';
-                    }
-                  });
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
+              child: Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: (_isSearchExpanded || _searchQuery.isNotEmpty)
+                      ? AppTheme.blueAccent.withValues(alpha: 0.14)
+                      : Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(
                     color: (_isSearchExpanded || _searchQuery.isNotEmpty)
-                        ? AppTheme.blueAccent.withValues(alpha: 0.14)
-                        : Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: (_isSearchExpanded || _searchQuery.isNotEmpty)
-                          ? AppTheme.blueAccent.withValues(alpha: 0.45)
-                          : Colors.black.withValues(alpha: 0.08),
-                      width: 0.8,
-                    ),
+                        ? AppTheme.blueAccent.withValues(alpha: 0.45)
+                        : Colors.black.withValues(alpha: 0.08),
+                    width: 0.8,
                   ),
-                  child: Icon(
-                    _isSearchExpanded
-                        ? Icons.close_rounded
-                        : Icons.search_rounded,
-                    size: 16,
-                    color: (_isSearchExpanded || _searchQuery.isNotEmpty)
-                        ? AppTheme.blueAccent
-                        : AppTheme.shellText,
-                  ),
+                ),
+                child: Icon(
+                  _isSearchExpanded
+                      ? Icons.close_rounded
+                      : Icons.search_rounded,
+                  size: 16,
+                  color: (_isSearchExpanded || _searchQuery.isNotEmpty)
+                      ? AppTheme.blueAccent
+                      : AppTheme.shellText,
                 ),
               ),
             ),

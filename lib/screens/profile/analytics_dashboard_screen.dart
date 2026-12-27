@@ -199,19 +199,22 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: _autoRefreshPaused
-                        ? 'Resume auto-refresh'.tr()
-                        : 'Pause auto-refresh'.tr(),
-                    icon: Icon(
-                      _autoRefreshPaused
-                          ? Icons.play_circle_outline_rounded
-                          : Icons.pause_circle_outline_rounded,
-                      color: _autoRefreshPaused ? _neonGold : _textMuted,
-                      size: 22,
-                    ),
-                    onPressed: () => setState(
-                      () => _autoRefreshPaused = !_autoRefreshPaused,
+                  Semantics(
+                    toggled: _autoRefreshPaused,
+                    child: IconButton(
+                      tooltip: _autoRefreshPaused
+                          ? 'Resume auto-refresh'.tr()
+                          : 'Pause auto-refresh'.tr(),
+                      icon: Icon(
+                        _autoRefreshPaused
+                            ? Icons.play_circle_outline_rounded
+                            : Icons.pause_circle_outline_rounded,
+                        color: _autoRefreshPaused ? _neonGold : _textMuted,
+                        size: 22,
+                      ),
+                      onPressed: () => setState(
+                        () => _autoRefreshPaused = !_autoRefreshPaused,
+                      ),
                     ),
                   ),
                   IconButton(

@@ -1076,51 +1076,54 @@ extension _GymAnatomySciencePart on _GymAnatomyAtlasScreenState {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _gaitAutoPlay
-                              ? _neonCyan.withValues(alpha: 0.2)
-                              : Colors.transparent,
-                          foregroundColor: _gaitAutoPlay
-                              ? Colors.white
-                              : _textMuted,
-                          side: BorderSide(
-                            color: _gaitAutoPlay ? _neonCyan : Colors.white24,
-                            width: 1,
+                      Semantics(
+                        toggled: _gaitAutoPlay,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _gaitAutoPlay
+                                ? _neonCyan.withValues(alpha: 0.2)
+                                : Colors.transparent,
+                            foregroundColor: _gaitAutoPlay
+                                ? Colors.white
+                                : _textMuted,
+                            side: BorderSide(
+                              color: _gaitAutoPlay ? _neonCyan : Colors.white24,
+                              width: 1,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                          onPressed: () {
+                            _setAtlasState(() {
+                              _gaitAutoPlay = !_gaitAutoPlay;
+                              // Turn off exercise preview if gait runs
+                              if (_gaitAutoPlay) {
+                                _activeExerciseAnimationKey = null;
+                              }
+                            });
+                          },
+                          icon: Icon(
+                            _gaitAutoPlay
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            size: 14,
+                            color: _gaitAutoPlay ? _neonCyan : _textMuted,
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: () {
-                          _setAtlasState(() {
-                            _gaitAutoPlay = !_gaitAutoPlay;
-                            // Turn off exercise preview if gait runs
-                            if (_gaitAutoPlay) {
-                              _activeExerciseAnimationKey = null;
-                            }
-                          });
-                        },
-                        icon: Icon(
-                          _gaitAutoPlay
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          size: 14,
-                          color: _gaitAutoPlay ? _neonCyan : _textMuted,
-                        ),
-                        label: Text(
-                          _gaitAutoPlay
-                              ? 'PAUSE SLOW-MOTION'
-                              : 'SPUSTIT AUTO-BĚH',
-                          style: const TextStyle(
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
+                          label: Text(
+                            _gaitAutoPlay
+                                ? 'PAUSE SLOW-MOTION'
+                                : 'SPUSTIT AUTO-BĚH',
+                            style: const TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),

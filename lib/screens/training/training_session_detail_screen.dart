@@ -4021,6 +4021,7 @@ class _TrainingSessionDetailScreenState
                                 bottom: 12,
                                 left: 12,
                                 child: CyraFocusableTap(
+                                  toggled: _colorRouteByPace,
                                   onTap: () {
                                     HapticService.selection();
                                     setState(() {

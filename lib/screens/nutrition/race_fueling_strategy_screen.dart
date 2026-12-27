@@ -488,7 +488,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
   }) {
     return CyraFocusableTap(
       selected: active,
-      inMutuallyExclusiveGroup: true,
+      toggled: active,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),

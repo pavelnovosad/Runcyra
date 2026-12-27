@@ -514,19 +514,24 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
           child: Text('Scan Food Barcode'.tr()),
         ),
         actions: [
-          IconButton(
-            tooltip: _torchEnabled
-                ? 'Turn off flashlight'.tr(context)
-                : 'Turn on flashlight'.tr(context),
-            icon: Icon(
-              _torchEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+          Semantics(
+            toggled: _torchEnabled,
+            child: IconButton(
+              tooltip: _torchEnabled
+                  ? 'Turn off flashlight'.tr(context)
+                  : 'Turn on flashlight'.tr(context),
+              icon: Icon(
+                _torchEnabled
+                    ? Icons.flash_on_rounded
+                    : Icons.flash_off_rounded,
+              ),
+              onPressed: () async {
+                await _scannerController.toggleTorch();
+                if (mounted) {
+                  setState(() => _torchEnabled = !_torchEnabled);
+                }
+              },
             ),
-            onPressed: () async {
-              await _scannerController.toggleTorch();
-              if (mounted) {
-                setState(() => _torchEnabled = !_torchEnabled);
-              }
-            },
           ),
           IconButton(
             tooltip: 'Enter barcode manually'.tr(context),

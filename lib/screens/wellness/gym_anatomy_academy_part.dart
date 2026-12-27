@@ -1234,50 +1234,53 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: _exerciseAutoPlay
-                                        ? _neonCyan.withValues(alpha: 0.2)
-                                        : Colors.transparent,
-                                    foregroundColor: _exerciseAutoPlay
-                                        ? Colors.white
-                                        : _textMuted,
-                                    side: BorderSide(
+                                Semantics(
+                                  toggled: _exerciseAutoPlay,
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _exerciseAutoPlay
+                                          ? _neonCyan.withValues(alpha: 0.2)
+                                          : Colors.transparent,
+                                      foregroundColor: _exerciseAutoPlay
+                                          ? Colors.white
+                                          : _textMuted,
+                                      side: BorderSide(
+                                        color: _exerciseAutoPlay
+                                            ? _neonCyan
+                                            : Colors.white24,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      minimumSize: Size.zero,
+                                    ),
+                                    onPressed: () {
+                                      _setAtlasState(() {
+                                        _exerciseAutoPlay = !_exerciseAutoPlay;
+                                      });
+                                      setModalState(() {});
+                                    },
+                                    icon: Icon(
+                                      _exerciseAutoPlay
+                                          ? Icons.pause_rounded
+                                          : Icons.play_arrow_rounded,
+                                      size: 12,
                                       color: _exerciseAutoPlay
                                           ? _neonCyan
-                                          : Colors.white24,
+                                          : _textMuted,
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
-                                    minimumSize: Size.zero,
-                                  ),
-                                  onPressed: () {
-                                    _setAtlasState(() {
-                                      _exerciseAutoPlay = !_exerciseAutoPlay;
-                                    });
-                                    setModalState(() {});
-                                  },
-                                  icon: Icon(
-                                    _exerciseAutoPlay
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                    size: 12,
-                                    color: _exerciseAutoPlay
-                                        ? _neonCyan
-                                        : _textMuted,
-                                  ),
-                                  label: Text(
-                                    _exerciseAutoPlay
-                                        ? 'PAUSE AUTO-LOOP'
-                                        : 'SPUSTIT OPKOVÁNÍ',
-                                    style: const TextStyle(
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.bold,
+                                    label: Text(
+                                      _exerciseAutoPlay
+                                          ? 'PAUSE AUTO-LOOP'
+                                          : 'SPUSTIT OPKOVÁNÍ',
+                                      style: const TextStyle(
+                                        fontSize: 8,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ),

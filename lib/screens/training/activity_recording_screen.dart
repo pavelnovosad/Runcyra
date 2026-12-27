@@ -2413,21 +2413,24 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           : 'Voice AI coach off'.tr(context),
                       onPressed: _toggleVoiceCoach,
                     ),
-                    IconButton(
-                      icon: Icon(
-                        _showMap ? Icons.map_rounded : Icons.map_outlined,
-                        color: _showMap
-                            ? const Color(0xFFFF5E3A)
-                            : const Color(0xFF8E8E93),
-                        size: 22,
+                    CyraDisclosureToggle(
+                      isExpanded: _showMap,
+                      child: IconButton(
+                        icon: Icon(
+                          _showMap ? Icons.map_rounded : Icons.map_outlined,
+                          color: _showMap
+                              ? const Color(0xFFFF5E3A)
+                              : const Color(0xFF8E8E93),
+                          size: 22,
+                        ),
+                        tooltip: _showMap
+                            ? 'Hide map'.tr(context)
+                            : 'Show map'.tr(context),
+                        onPressed: () {
+                          HapticService.selection();
+                          setState(() => _showMap = !_showMap);
+                        },
                       ),
-                      tooltip: _showMap
-                          ? 'Hide map'.tr(context)
-                          : 'Show map'.tr(context),
-                      onPressed: () {
-                        HapticService.selection();
-                        setState(() => _showMap = !_showMap);
-                      },
                     ),
                     IconButton(
                       icon: const Icon(

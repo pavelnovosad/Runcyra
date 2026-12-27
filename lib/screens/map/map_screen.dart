@@ -1261,11 +1261,13 @@ class _MapScreenState extends State<MapScreen> {
     required String tooltip,
     required VoidCallback onTap,
     Color? iconColor,
+    bool? toggled,
   }) {
     return Tooltip(
       message: tooltip,
       child: CyraFocusableTap(
         semanticLabel: tooltip,
+        toggled: toggled,
         onTap: onTap,
         child: _buildGlassSurface(
           width: 44,
@@ -1582,6 +1584,7 @@ class _MapScreenState extends State<MapScreen> {
                                       ? 'Hide territories'
                                       : 'Show territories',
                                   excludeSemantics: true,
+                                  toggled: _showTerritories,
                                   onTap: () {
                                     HapticService.light();
                                     setState(
@@ -1677,6 +1680,7 @@ class _MapScreenState extends State<MapScreen> {
                       : Icons.dark_mode_rounded,
                   tooltip: (_isDarkMap ? 'Light map' : 'Dark map').tr(context),
                   iconColor: _isDarkMap ? const Color(0xFFFCD34D) : _chromeText,
+                  toggled: _isDarkMap,
                   onTap: () {
                     HapticService.light();
                     setState(() => _isDarkMap = !_isDarkMap);
