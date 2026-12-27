@@ -158,6 +158,12 @@ class _TrainingShellState extends State<TrainingShell> {
                   ),
                   // Live Training Bar (Presence of friends currently training)
                   const LiveTrainingBar(),
+                  Semantics(
+                    header: true,
+                    headingLevel: 1,
+                    label: 'Training'.tr(context),
+                    child: const SizedBox.shrink(),
+                  ),
                   // Native Apple iOS Light Segmented Control
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),

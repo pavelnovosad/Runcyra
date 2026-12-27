@@ -1027,56 +1027,62 @@ class _ShoewiseRoutePlannerScreenState
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: RouteObjective.values.map((obj) {
-                final isSelected = _selectedObjective == obj;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Semantics(
-                    button: true,
-                    selected: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    child: InkWell(
-                      onTap: () {
-                        HapticService.selection();
-                        setState(() {
-                          _selectedObjective = obj;
-                        });
-                        _generateRoute();
-                      },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? _appleBlue.withValues(alpha: 0.16)
-                              : _cardSurface,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected
-                                ? _appleBlue
-                                : Colors.white.withValues(alpha: 0.06),
-                            width: isSelected ? 1.0 : 0.6,
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: RouteObjective.values.map((obj) {
+                  final isSelected = _selectedObjective == obj;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Semantics(
+                      button: false,
+                      selected: isSelected,
+                      checked: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      child: InkWell(
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() {
+                            _selectedObjective = obj;
+                          });
+                          _generateRoute();
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 6,
                           ),
-                        ),
-                        child: Text(
-                          obj.labelCzech,
-                          style: TextStyle(
-                            color: isSelected ? _appleBlue : _textMuted,
-                            fontSize: 11.5,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? _appleBlue.withValues(alpha: 0.16)
+                                : _cardSurface,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isSelected
+                                  ? _appleBlue
+                                  : Colors.white.withValues(alpha: 0.06),
+                              width: isSelected ? 1.0 : 0.6,
+                            ),
+                          ),
+                          child: Text(
+                            obj.labelCzech,
+                            style: TextStyle(
+                              color: isSelected ? _appleBlue : _textMuted,
+                              fontSize: 11.5,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ),
         ],

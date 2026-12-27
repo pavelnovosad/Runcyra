@@ -967,8 +967,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
   }) {
     final isSelected = _selectedFilter == filterId;
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () => setState(() => _selectedFilter = filterId),
@@ -2974,8 +2975,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
   }) {
     return Expanded(
       child: Semantics(
-        button: true,
+        button: false,
         selected: isSelected,
+        checked: isSelected,
         inMutuallyExclusiveGroup: true,
         child: InkWell(
           onTap: onTap,

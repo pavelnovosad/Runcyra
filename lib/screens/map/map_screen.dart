@@ -994,7 +994,7 @@ class _MapScreenState extends State<MapScreen> {
                     const SizedBox(height: 6),
                     Semantics(
                       header: true,
-                      headingLevel: 2,
+                      headingLevel: 1,
                       child: const Text(
                         'Vrstvy mapy',
                         style: TextStyle(

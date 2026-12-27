@@ -123,4 +123,55 @@ void main() {
       );
     },
   );
+
+  test(
+    'no raw Semantics combines button: true with inMutuallyExclusiveGroup: true',
+    () {
+      final conflicts = <String>[];
+      final semanticsStart = RegExp(r'\bSemantics\s*\(');
+      final buttonTrue = RegExp(r'\bbutton\s*:\s*true\b');
+
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final path = entity.path.replaceAll('\\', '/');
+        final text = entity.readAsStringSync();
+        for (final m in semanticsStart.allMatches(text)) {
+          final start = m.start;
+          var depth = 0;
+          var headerEnd = start;
+          for (var i = start; i < text.length; i++) {
+            final ch = text[i];
+            if (ch == '(') {
+              depth++;
+            } else if (ch == ')') {
+              depth--;
+              if (depth == 0) {
+                headerEnd = i + 1;
+                break;
+              }
+            } else if (depth == 1 &&
+                i + 6 <= text.length &&
+                text.substring(i, i + 6) == 'child:') {
+              headerEnd = i;
+              break;
+            }
+          }
+          final block = text.substring(start, headerEnd);
+          if (block.contains('inMutuallyExclusiveGroup: true') &&
+              buttonTrue.hasMatch(block)) {
+            final line = '\n'.allMatches(text.substring(0, start)).length + 1;
+            conflicts.add('$path:$line');
+          }
+        }
+      }
+
+      expect(
+        conflicts,
+        isEmpty,
+        reason:
+            'Raw Semantics(button: true, inMutuallyExclusiveGroup: true) '
+            'conflicts found:\n${conflicts.join('\n')}',
+      );
+    },
+  );
 }

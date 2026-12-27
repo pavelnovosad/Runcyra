@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 import '../../services/aws/aws_backup_service.dart';
 import '../../services/crash_reporting_service.dart';
 import '../../utils/safe_url_launcher.dart';
@@ -192,13 +193,16 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Support and bug report'.tr(context),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: _inkPrimary,
-                    letterSpacing: -0.2,
+                SemanticHeading(
+                  level: 2,
+                  child: Text(
+                    'Support and bug report'.tr(context),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: _inkPrimary,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -264,13 +268,16 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Frequently Asked Questions (FAQ)'.tr(context),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: _inkPrimary,
-                    letterSpacing: -0.2,
+                SemanticHeading(
+                  level: 2,
+                  child: Text(
+                    'Frequently Asked Questions (FAQ)'.tr(context),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: _inkPrimary,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),

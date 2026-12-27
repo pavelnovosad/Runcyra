@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
@@ -3873,70 +3874,75 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: options
-                .asMap()
-                .entries
-                .map((entry) {
-                  final spm = entry.value;
-                  final isSelected = activeSpm == spm;
-                  final label = spm == null ? 'Bez' : '$spm';
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        right: entry.key < options.length - 1 ? 6 : 0,
-                      ),
-                      child: CyraFocusableTap(
-                        selected: isSelected,
-                        inMutuallyExclusiveGroup: true,
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _activeMetronomeSpm = spm);
-                          if (spm == null) {
-                            AiPaceAudioCoachService.instance
-                                .stopCadenceMetronome();
-                          } else {
-                            AiPaceAudioCoachService.instance
-                                .startCadenceMetronome(targetSpm: spm);
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? purple.withValues(alpha: 0.14)
-                                : const Color(0xFFF2F2F7),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Row(
+              children: options
+                  .asMap()
+                  .entries
+                  .map((entry) {
+                    final spm = entry.value;
+                    final isSelected = activeSpm == spm;
+                    final label = spm == null ? 'Bez' : '$spm';
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: entry.key < options.length - 1 ? 6 : 0,
+                        ),
+                        child: CyraFocusableTap(
+                          selected: isSelected,
+                          inMutuallyExclusiveGroup: true,
+                          onTap: () {
+                            HapticService.selection();
+                            setState(() => _activeMetronomeSpm = spm);
+                            if (spm == null) {
+                              AiPaceAudioCoachService.instance
+                                  .stopCadenceMetronome();
+                            } else {
+                              AiPaceAudioCoachService.instance
+                                  .startCadenceMetronome(targetSpm: spm);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
                               color: isSelected
-                                  ? purple.withValues(alpha: 0.6)
-                                  : Colors.black.withValues(alpha: 0.06),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              label,
-                              style: TextStyle(
+                                  ? purple.withValues(alpha: 0.14)
+                                  : const Color(0xFFF2F2F7),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
                                 color: isSelected
-                                    ? purple
-                                    : const Color(0xFF6C6C70),
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                fontFeatures: const [
-                                  ui.FontFeature.tabularFigures(),
-                                ],
+                                    ? purple.withValues(alpha: 0.6)
+                                    : Colors.black.withValues(alpha: 0.06),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? purple
+                                      : const Color(0xFF6C6C70),
+                                  fontSize: 12,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                })
-                .toList(growable: false),
+                    );
+                  })
+                  .toList(growable: false),
+            ),
           ),
         ],
       ),
@@ -6387,8 +6393,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   }) {
     return Expanded(
       child: Semantics(
-        button: true,
+        button: false,
         selected: selected,
+        checked: selected,
         inMutuallyExclusiveGroup: true,
         child: InkWell(
           onTap: onTap,
@@ -6564,65 +6571,70 @@ class _AppleActivityTypeSelector extends StatelessWidget {
           width: 0.8,
         ),
       ),
-      child: Row(
-        children: types.map((item) {
-          final isSelected = selectedType == item.$1;
-          return Expanded(
-            child: CyraFocusableTap(
-              selected: isSelected,
-              inMutuallyExclusiveGroup: true,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onSelect(item.$1);
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: isSelected ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      item.$3,
-                      size: 20,
-                      color: isSelected
-                          ? const Color(0xFFFF5E3A)
-                          : const Color(0xFF6C6C70),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.$2,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: types.map((item) {
+            final isSelected = selectedType == item.$1;
+            return Expanded(
+              child: CyraFocusableTap(
+                selected: isSelected,
+                inMutuallyExclusiveGroup: true,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onSelect(item.$1);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isSelected ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        item.$3,
+                        size: 20,
                         color: isSelected
-                            ? const Color(0xFF1C1C1E)
+                            ? const Color(0xFFFF5E3A)
                             : const Color(0xFF6C6C70),
                       ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        item.$2,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: isSelected
+                              ? const Color(0xFF1C1C1E)
+                              : const Color(0xFF6C6C70),
+                        ),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
@@ -6725,52 +6737,57 @@ class _LiveSharingPrivacySelector extends StatelessWidget {
                   color: const Color(0xFFE5E5EA),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
-                  children: LiveSharingPrivacy.values.map((privacy) {
-                    final selected = current == privacy;
-                    return Expanded(
-                      child: CyraFocusableTap(
-                        selected: selected,
-                        inMutuallyExclusiveGroup: true,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          LiveBroadcastService.instance.setPrivacy(privacy);
-                        },
-                        behavior: HitTestBehavior.opaque,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          constraints: const BoxConstraints(minHeight: 28),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? (privacy == LiveSharingPrivacy.off
-                                      ? Colors.white
-                                      : const Color(0xFFFF3E55))
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            privacy.label,
-                            style: TextStyle(
+                child: Semantics(
+                  role: SemanticsRole.radioGroup,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    children: LiveSharingPrivacy.values.map((privacy) {
+                      final selected = current == privacy;
+                      return Expanded(
+                        child: CyraFocusableTap(
+                          selected: selected,
+                          inMutuallyExclusiveGroup: true,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            LiveBroadcastService.instance.setPrivacy(privacy);
+                          },
+                          behavior: HitTestBehavior.opaque,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            constraints: const BoxConstraints(minHeight: 28),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
                               color: selected
                                   ? (privacy == LiveSharingPrivacy.off
-                                        ? const Color(0xFF1C1C1E)
-                                        : Colors.white)
-                                  : const Color(0xFF6C6C70),
-                              fontSize: 11,
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
+                                        ? Colors.white
+                                        : const Color(0xFFFF3E55))
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              privacy.label,
+                              style: TextStyle(
+                                color: selected
+                                    ? (privacy == LiveSharingPrivacy.off
+                                          ? const Color(0xFF1C1C1E)
+                                          : Colors.white)
+                                    : const Color(0xFF6C6C70),
+                                fontSize: 11,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  }).toList(),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ),
             ],

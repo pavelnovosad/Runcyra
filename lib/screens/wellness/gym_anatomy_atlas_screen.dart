@@ -2505,47 +2505,55 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           bottom: BorderSide(color: Color(0xFFE5E5EA), width: 0.5),
         ),
       ),
-      child: Row(
-        children: List.generate(tabs.length, (index) {
-          final isSelected = _activeTopTab == index;
-          return Expanded(
-            child: CyraFocusableTap(
-              selected: isSelected,
-              inMutuallyExclusiveGroup: true,
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                setState(() => _activeTopTab = index);
-                HapticFeedback.selectionClick();
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
+      child: Semantics(
+        role: SemanticsRole.tabBar,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: List.generate(tabs.length, (index) {
+            final isSelected = _activeTopTab == index;
+            return Expanded(
+              child: CyraFocusableTap(
+                selected: isSelected,
+                inMutuallyExclusiveGroup: true,
+                semanticRole: SemanticsRole.tab,
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  setState(() => _activeTopTab = index);
+                  HapticFeedback.selectionClick();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isSelected
+                            ? const Color(0xFF111111)
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    tabs[index],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
                       color: isSelected
                           ? const Color(0xFF111111)
-                          : Colors.transparent,
-                      width: 2,
+                          : const Color(0xFF8E8E93),
+                      fontSize: 14,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                     ),
                   ),
                 ),
-                child: Text(
-                  tabs[index],
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isSelected
-                        ? const Color(0xFF111111)
-                        : const Color(0xFF8E8E93),
-                    fontSize: 14,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
+        ),
       ),
     );
   }
@@ -3999,48 +4007,53 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           SingleChildScrollView(
             controller: _chipScrollController,
             scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildMuscleChip(
-                  'quadriceps',
-                  'Kvadricepsy',
-                  MuscleViewSide.anterior,
-                ),
-                const SizedBox(width: 6),
-                _buildMuscleChip(
-                  'hamstrings',
-                  'Hamstringy',
-                  MuscleViewSide.posterior,
-                ),
-                const SizedBox(width: 6),
-                _buildMuscleChip('glutes', 'Hýždě', MuscleViewSide.posterior),
-                const SizedBox(width: 6),
-                _buildMuscleChip(
-                  'calves',
-                  'Lýtka & Šlachy',
-                  MuscleViewSide.posterior,
-                ),
-                const SizedBox(width: 6),
-                _buildMuscleChip(
-                  'core',
-                  'Střed těla (Core)',
-                  MuscleViewSide.anterior,
-                ),
-                const SizedBox(width: 6),
-                _buildMuscleChip(
-                  'back',
-                  'Záda & Lats',
-                  MuscleViewSide.posterior,
-                ),
-                const SizedBox(width: 6),
-                _buildMuscleChip(
-                  'shoulders',
-                  'Ramena',
-                  MuscleViewSide.anterior,
-                ),
-                const SizedBox(width: 6),
-                _buildMuscleChip('chest', 'Hrudník', MuscleViewSide.anterior),
-              ],
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: [
+                  _buildMuscleChip(
+                    'quadriceps',
+                    'Kvadricepsy',
+                    MuscleViewSide.anterior,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildMuscleChip(
+                    'hamstrings',
+                    'Hamstringy',
+                    MuscleViewSide.posterior,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildMuscleChip('glutes', 'Hýždě', MuscleViewSide.posterior),
+                  const SizedBox(width: 6),
+                  _buildMuscleChip(
+                    'calves',
+                    'Lýtka & Šlachy',
+                    MuscleViewSide.posterior,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildMuscleChip(
+                    'core',
+                    'Střed těla (Core)',
+                    MuscleViewSide.anterior,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildMuscleChip(
+                    'back',
+                    'Záda & Lats',
+                    MuscleViewSide.posterior,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildMuscleChip(
+                    'shoulders',
+                    'Ramena',
+                    MuscleViewSide.anterior,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildMuscleChip('chest', 'Hrudník', MuscleViewSide.anterior),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -5365,39 +5378,44 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     const SizedBox(height: 12),
 
                     // 4 Rychlá tlačítka pro okamžité nakliknutí stavu
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        _buildPreWorkoutStateChip(
-                          label: '100% • Plně fit',
-                          targetReadiness: 100.0,
-                          currentReadiness: readinessPct,
-                          activeColor: const Color(0xFF34C759),
-                          icon: Icons.check_circle_outline_rounded,
-                        ),
-                        _buildPreWorkoutStateChip(
-                          label: '80% • Mírná ztuhlost',
-                          targetReadiness: 80.0,
-                          currentReadiness: readinessPct,
-                          activeColor: const Color(0xFFD97706),
-                          icon: Icons.schedule_rounded,
-                        ),
-                        _buildPreWorkoutStateChip(
-                          label: '50% • Znatelná únava',
-                          targetReadiness: 50.0,
-                          currentReadiness: readinessPct,
-                          activeColor: const Color(0xFFFF9500),
-                          icon: Icons.battery_3_bar_rounded,
-                        ),
-                        _buildPreWorkoutStateChip(
-                          label: '25% • Bolest / DOMS',
-                          targetReadiness: 25.0,
-                          currentReadiness: readinessPct,
-                          activeColor: const Color(0xFFFF3B30),
-                          icon: Icons.healing_rounded,
-                        ),
-                      ],
+                    Semantics(
+                      role: SemanticsRole.radioGroup,
+                      container: true,
+                      explicitChildNodes: true,
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _buildPreWorkoutStateChip(
+                            label: '100% • Plně fit',
+                            targetReadiness: 100.0,
+                            currentReadiness: readinessPct,
+                            activeColor: const Color(0xFF34C759),
+                            icon: Icons.check_circle_outline_rounded,
+                          ),
+                          _buildPreWorkoutStateChip(
+                            label: '80% • Mírná ztuhlost',
+                            targetReadiness: 80.0,
+                            currentReadiness: readinessPct,
+                            activeColor: const Color(0xFFD97706),
+                            icon: Icons.schedule_rounded,
+                          ),
+                          _buildPreWorkoutStateChip(
+                            label: '50% • Znatelná únava',
+                            targetReadiness: 50.0,
+                            currentReadiness: readinessPct,
+                            activeColor: const Color(0xFFFF9500),
+                            icon: Icons.battery_3_bar_rounded,
+                          ),
+                          _buildPreWorkoutStateChip(
+                            label: '25% • Bolest / DOMS',
+                            targetReadiness: 25.0,
+                            currentReadiness: readinessPct,
+                            activeColor: const Color(0xFFFF3B30),
+                            icon: Icons.healing_rounded,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 10),
 
@@ -5812,25 +5830,35 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         // Quick Anatomical Landmark Jump Chips
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _buildQuickJumpChip('🎯 VMO (Koleno)', 'quadriceps', 0.0, 0.0),
-              const SizedBox(width: 4),
-              _buildQuickJumpChip('⚡ Achillovka', 'calves', math.pi, 0.0),
-              const SizedBox(width: 4),
-              _buildQuickJumpChip('🛡️ Transversus', 'core', 0.0, 0.0),
-              const SizedBox(width: 4),
-              _buildQuickJumpChip('🦵 Hamstringy', 'hamstrings', math.pi, 0.0),
-              const SizedBox(width: 4),
-              _buildQuickJumpChip(
-                '🔄 Rotátory',
-                'shoulders',
-                math.pi * 0.8,
-                0.1,
-              ),
-              const SizedBox(width: 4),
-              _buildQuickJumpChip('📐 Adduktory', 'adductors', 0.0, 0.0),
-            ],
+          child: Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Row(
+              children: [
+                _buildQuickJumpChip('🎯 VMO (Koleno)', 'quadriceps', 0.0, 0.0),
+                const SizedBox(width: 4),
+                _buildQuickJumpChip('⚡ Achillovka', 'calves', math.pi, 0.0),
+                const SizedBox(width: 4),
+                _buildQuickJumpChip('🛡️ Transversus', 'core', 0.0, 0.0),
+                const SizedBox(width: 4),
+                _buildQuickJumpChip(
+                  '🦵 Hamstringy',
+                  'hamstrings',
+                  math.pi,
+                  0.0,
+                ),
+                const SizedBox(width: 4),
+                _buildQuickJumpChip(
+                  '🔄 Rotátory',
+                  'shoulders',
+                  math.pi * 0.8,
+                  0.1,
+                ),
+                const SizedBox(width: 4),
+                _buildQuickJumpChip('📐 Adduktory', 'adductors', 0.0, 0.0),
+              ],
+            ),
           ),
         ),
 
@@ -5931,8 +5959,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   ) {
     final isSelected = _selectedMuscleKey == muscleKey;
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () {
@@ -7761,64 +7790,72 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           // Horizontal muscle quick tap-selectors
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(
-              children: _muscleDatabase.keys.map((key) {
-                final isSelected = _selectedMuscleKey == key;
-                final fatigue = _muscleFatigue[key] ?? 0.0;
-                final czName = _muscleDatabase[key]!['name']!.split(' (').first;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8.0),
-                  child: Semantics(
-                    button: true,
-                    selected: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    child: InkWell(
-                      onTap: () => _selectMuscle(key),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? _neonCyan.withValues(alpha: 0.15)
-                              : Colors.white.withValues(alpha: 0.02),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected
-                                ? _neonCyan
-                                : (fatigue > 50.0
-                                      ? _neonPink.withValues(alpha: 0.5)
-                                      : Colors.white10),
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: _muscleDatabase.keys.map((key) {
+                  final isSelected = _selectedMuscleKey == key;
+                  final fatigue = _muscleFatigue[key] ?? 0.0;
+                  final czName = _muscleDatabase[key]!['name']!
+                      .split(' (')
+                      .first;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8.0),
+                    child: Semantics(
+                      button: false,
+                      selected: isSelected,
+                      checked: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      child: InkWell(
+                        onTap: () => _selectMuscle(key),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            if (fatigue > 0) ...[
-                              Icon(
-                                Icons.flash_on_rounded,
-                                color: fatigue > 50.0 ? _neonPink : _neonGold,
-                                size: 10,
-                              ),
-                              const SizedBox(width: 4),
-                            ],
-                            Text(
-                              czName,
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : _textMuted,
-                                fontSize: 9,
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                              ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? _neonCyan.withValues(alpha: 0.15)
+                                : Colors.white.withValues(alpha: 0.02),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isSelected
+                                  ? _neonCyan
+                                  : (fatigue > 50.0
+                                        ? _neonPink.withValues(alpha: 0.5)
+                                        : Colors.white10),
                             ),
-                          ],
+                          ),
+                          child: Row(
+                            children: [
+                              if (fatigue > 0) ...[
+                                Icon(
+                                  Icons.flash_on_rounded,
+                                  color: fatigue > 50.0 ? _neonPink : _neonGold,
+                                  size: 10,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Text(
+                                czName,
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : _textMuted,
+                                  fontSize: 9,
+                                  fontWeight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ),
           if (_showCrossSectionSlice) ...[

@@ -260,8 +260,9 @@ class _MetabolicZonesScreenState extends State<MetabolicZonesScreen> {
     required VoidCallback onTap,
   }) {
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: onTap,

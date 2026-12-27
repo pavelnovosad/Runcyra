@@ -37,3 +37,4 @@ export 'cyra_switch.dart';
 export 'iconly_icons.dart';
 export 'juice_metrics.dart';
 export 'modal_semantics_scope.dart';
+export 'semantic_heading.dart';

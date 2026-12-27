@@ -275,8 +275,9 @@ class _ShopItemCardState extends State<ShopItemCard> {
     final reduced = AppMotion.reduced(context);
 
     return Semantics(
-      button: true,
+      button: false,
       selected: widget.selected,
+      checked: widget.selected,
       inMutuallyExclusiveGroup: true,
       label: _semanticsLabel(),
       // Bez vyloučení potomků by čtečka přečetla nejdřív souvislý popis

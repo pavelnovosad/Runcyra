@@ -2,6 +2,7 @@ import 'dart:async';
 import '../../localization/app_strings.dart';
 import '../../services/crash_reporting_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/haptic_service.dart';
@@ -789,68 +790,78 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          ...List.generate(_runnerLevels.length, (idx) {
-            final isSelected = idx == _runnerLevelIndex;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: CyraFocusableTap(
-                selected: isSelected,
-                inMutuallyExclusiveGroup: true,
-                onTap: () {
-                  HapticService.selection();
-                  setState(() => _runnerLevelIndex = idx);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 15,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.shellSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected ? _appleBlue : Colors.transparent,
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: List.generate(_runnerLevels.length, (idx) {
+                final isSelected = idx == _runnerLevelIndex;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
+                    onTap: () {
+                      HapticService.selection();
+                      setState(() => _runnerLevelIndex = idx);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 15,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        isSelected
-                            ? Icons.radio_button_checked_rounded
-                            : Icons.radio_button_off_rounded,
-                        color: isSelected ? _appleBlue : AppTheme.shellMuted,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          UnitPreferencesService.instance.isImperial
-                              ? _runnerLevelsImperial[idx]
-                              : _runnerLevels[idx].tr(context),
-                          style: TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 14,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.shellSurface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isSelected ? _appleBlue : Colors.transparent,
+                          width: 1.5,
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
-                    ],
+                      child: Row(
+                        children: [
+                          Icon(
+                            isSelected
+                                ? Icons.radio_button_checked_rounded
+                                : Icons.radio_button_off_rounded,
+                            color: isSelected
+                                ? _appleBlue
+                                : AppTheme.shellMuted,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              UnitPreferencesService.instance.isImperial
+                                  ? _runnerLevelsImperial[idx]
+                                  : _runnerLevels[idx].tr(context),
+                              style: TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 14,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            );
-          }),
+                );
+              }),
+            ),
+          ),
           const SizedBox(height: 20),
           Text(
             'MAIN GOAL / RACE'.tr(context),
@@ -862,48 +873,55 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: QuickPlanGoal.values.map((goal) {
-              final selected = goal == _selectedGoal;
-              final label = goal == QuickPlanGoal.fitnessSpeed
-                  ? 'Fitness & speed'.tr(context)
-                  : goal.title.tr(context);
-              return CyraFocusableTap(
-                selected: selected,
-                inMutuallyExclusiveGroup: true,
-                onTap: () {
-                  HapticService.selection();
-                  setState(() => _selectedGoal = goal);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? _appleBlue.withValues(alpha: 0.12)
-                        : AppTheme.shellSurface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: selected ? _appleBlue : _hairline,
-                      width: selected ? 1.5 : 1.0,
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: QuickPlanGoal.values.map((goal) {
+                final selected = goal == _selectedGoal;
+                final label = goal == QuickPlanGoal.fitnessSpeed
+                    ? 'Fitness & speed'.tr(context)
+                    : goal.title.tr(context);
+                return CyraFocusableTap(
+                  selected: selected,
+                  inMutuallyExclusiveGroup: true,
+                  onTap: () {
+                    HapticService.selection();
+                    setState(() => _selectedGoal = goal);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? _appleBlue.withValues(alpha: 0.12)
+                          : AppTheme.shellSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selected ? _appleBlue : _hairline,
+                        width: selected ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: selected ? _appleBlue : AppTheme.shellText,
+                        fontSize: 13,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: selected ? _appleBlue : AppTheme.shellText,
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
           const SizedBox(height: 22),
           ValueListenableBuilder<double>(

@@ -19,6 +19,7 @@ import 'device_signal_command_screen.dart';
 import 'health_records_vault_screen.dart';
 import 'sleep_command_center_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 
 /// Clean Apple Human Interface Guidelines (HIG) Recovery Center.
 /// Minimalist modern athletic telemetry standard — zero AI clichés, zero glow clutter.
@@ -783,13 +784,16 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          'Next best moves'.tr(),
-          style: const TextStyle(
-            color: _textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
+        SemanticHeading(
+          level: 2,
+          child: Text(
+            'Next best moves'.tr(),
+            style: const TextStyle(
+              color: _textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+            ),
           ),
         ),
         const SizedBox(height: 4),
@@ -953,13 +957,16 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Why the center says this'.tr(),
-          style: const TextStyle(
-            color: _textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
+        SemanticHeading(
+          level: 2,
+          child: Text(
+            'Why the center says this'.tr(),
+            style: const TextStyle(
+              color: _textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+            ),
           ),
         ),
         const SizedBox(height: 12),

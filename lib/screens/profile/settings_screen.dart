@@ -715,7 +715,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             content: Text(
               context.strings.stravaConnectedImported(importedCount),
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTheme.accessibleGreen,
           ),
         );
         setState(() {
@@ -803,7 +803,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ? 'Google connected. Data were restored from AWS Cloud.'
                     : 'Google account is connected to AWS Cloud.',
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.accessibleGreen,
             ),
           );
           setState(() {});
@@ -873,7 +873,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (dialogContext) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309)),
             const SizedBox(width: 8),
             Text('Strava authorization'.tr(context)),
           ],
@@ -891,13 +891,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.1),
+                color: const Color(0xFFB91C1C).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: const Color(0xFFB91C1C).withValues(alpha: 0.35),
+                ),
               ),
               child: Text(
                 errorMessage,
-                style: const TextStyle(fontSize: 12, color: Colors.redAccent),
+                style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
               ),
             ),
           ],
@@ -953,7 +955,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Disconnected from Strava'.tr(context)),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTheme.accessibleGreen,
           ),
         );
       }
@@ -983,7 +985,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Garmin Connect connected! Synced: $importedCount activities.'
                     .tr(context),
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.accessibleGreen,
             ),
           );
         }
@@ -1127,7 +1129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Garmin Connect byl odpojen.'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTheme.accessibleGreen,
           ),
         );
       }
@@ -1257,7 +1259,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         messenger.showSnackBar(
           SnackBar(
             content: Text('$serviceName bylo odpojeno.'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTheme.accessibleGreen,
           ),
         );
       }
@@ -1514,15 +1516,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final isPro = tier.isProOrHigher;
         final isPlus = tier == SubscriptionTier.plus;
 
-        const goldAccent = Color(0xFFFFD700);
-        const cyanAccent = Color(0xFF5AC8FA);
-        const pinkAccent = Color(0xFFFF69B4);
+        const goldAccent = Color(0xFFA16207);
+        const cyanAccent = Color(0xFF0E7490);
+        const pinkAccent = Color(0xFFBE185D);
 
         final tierColor = isElite
             ? cyanAccent
             : (isPro
                   ? goldAccent
                   : (isPlus ? pinkAccent : AppTheme.shellMuted));
+        final tierTextColor = AppTheme.ensureContrast(
+          tierColor,
+          AppTheme.shellBackground,
+          minRatio: 4.5,
+        );
         final tierLabel = isElite
             ? 'RUNCYRA ELITE VIP'
             : (isPro
@@ -1543,7 +1550,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: tierColor,
+                color: tierTextColor,
               ),
             ),
           ),
@@ -1655,11 +1662,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   SnackBar(
                     content: Text(message),
                     backgroundColor: restored
-                        ? Colors.green
+                        ? AppTheme.accessibleGreen
                         : (reason == PaymentFailureReason.storeUnavailable ||
                                   reason == PaymentFailureReason.unknown
-                              ? Colors.redAccent
-                              : Colors.blueGrey),
+                              ? const Color(0xFFB91C1C)
+                              : const Color(0xFF475569)),
                   ),
                 );
               },

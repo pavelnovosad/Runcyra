@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'dart:async';
 import '../../services/crash_reporting_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -911,51 +912,62 @@ class _AddEditTrainingSessionScreenState
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: List.generate(10, (index) {
-              final step = index + 1;
-              final isSelected = _perceivedExertion == step;
-              final stepColor = getRpeColor(step);
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: index < 9 ? 4.0 : 0.0),
-                  child: CyraFocusableTap(
-                    selected: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    onTap: () {
-                      HapticService.selection();
-                      setState(() => _perceivedExertion = step);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? stepColor
-                            : stepColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isSelected ? stepColor : AppTheme.shellBorder,
-                          width: isSelected ? 1.5 : 0.8,
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Row(
+              children: List.generate(10, (index) {
+                final step = index + 1;
+                final isSelected = _perceivedExertion == step;
+                final stepColor = getRpeColor(step);
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: index < 9 ? 4.0 : 0.0),
+                    child: CyraFocusableTap(
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _perceivedExertion = step);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? stepColor
+                              : stepColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isSelected
+                                ? stepColor
+                                : AppTheme.shellBorder,
+                            width: isSelected ? 1.5 : 0.8,
+                          ),
                         ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$step',
-                        style: TextStyle(
-                          color: isSelected ? Colors.black : AppTheme.shellText,
-                          fontSize: 13,
-                          fontWeight: isSelected
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        alignment: Alignment.center,
+                        child: Text(
+                          '$step',
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.black
+                                : AppTheme.shellText,
+                            fontSize: 13,
+                            fontWeight: isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
           const SizedBox(height: 10),
           Text(
@@ -1012,68 +1024,73 @@ class _AddEditTrainingSessionScreenState
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: _supportedActivityTypes.map((type) {
-                final selected = _activityType == type;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: CyraFocusableTap(
-                    selected: selected,
-                    inMutuallyExclusiveGroup: true,
-                    onTap: () {
-                      if (_activityType == type) return;
-                      HapticService.selection();
-                      setState(() {
-                        _activityType = type;
-                        _equipmentId = null;
-                        _loadEquipment();
-                      });
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      height: 34,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? const Color(0xFFFF5E3A).withValues(alpha: 0.14)
-                            : AppTheme.shellBackground,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: _supportedActivityTypes.map((type) {
+                  final selected = _activityType == type;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: CyraFocusableTap(
+                      selected: selected,
+                      inMutuallyExclusiveGroup: true,
+                      onTap: () {
+                        if (_activityType == type) return;
+                        HapticService.selection();
+                        setState(() {
+                          _activityType = type;
+                          _equipmentId = null;
+                          _loadEquipment();
+                        });
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
                           color: selected
-                              ? const Color(0xFFFF5E3A)
-                              : AppTheme.shellBorder,
-                          width: selected ? 1.2 : 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _iconForActivity(type),
-                            size: 15,
+                              ? const Color(0xFFFF5E3A).withValues(alpha: 0.14)
+                              : AppTheme.shellBackground,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
                             color: selected
                                 ? const Color(0xFFFF5E3A)
-                                : const Color(0xFF8E8E93),
+                                : AppTheme.shellBorder,
+                            width: selected ? 1.2 : 0.8,
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            type.displayName,
-                            style: TextStyle(
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _iconForActivity(type),
+                              size: 15,
                               color: selected
                                   ? const Color(0xFFFF5E3A)
-                                  : AppTheme.shellText,
-                              fontSize: 12.5,
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
+                                  : const Color(0xFF8E8E93),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Text(
+                              type.displayName,
+                              style: TextStyle(
+                                color: selected
+                                    ? const Color(0xFFFF5E3A)
+                                    : AppTheme.shellText,
+                                fontSize: 12.5,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ),
         ],
@@ -1465,49 +1482,58 @@ class _AddEditTrainingSessionScreenState
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: List.generate(5, (index) {
-              final zone = index + 1;
-              final isSelected = selectedZone == zone;
-              final zoneColor = _zoneColor(zone);
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: index < 4 ? 6.0 : 0.0),
-                  child: CyraFocusableTap(
-                    selected: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    onTap: () {
-                      HapticService.selection();
-                      onSelect(zone);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? zoneColor.withValues(alpha: 0.16)
-                            : AppTheme.shellBackground,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isSelected ? zoneColor : AppTheme.shellBorder,
-                          width: isSelected ? 1.2 : 0.8,
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Row(
+              children: List.generate(5, (index) {
+                final zone = index + 1;
+                final isSelected = selectedZone == zone;
+                final zoneColor = _zoneColor(zone);
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: index < 4 ? 6.0 : 0.0),
+                    child: CyraFocusableTap(
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      onTap: () {
+                        HapticService.selection();
+                        onSelect(zone);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? zoneColor.withValues(alpha: 0.16)
+                              : AppTheme.shellBackground,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSelected
+                                ? zoneColor
+                                : AppTheme.shellBorder,
+                            width: isSelected ? 1.2 : 0.8,
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        'Z$zone',
-                        style: TextStyle(
-                          color: isSelected ? zoneColor : AppTheme.shellMuted,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        child: Text(
+                          'Z$zone',
+                          style: TextStyle(
+                            color: isSelected ? zoneColor : AppTheme.shellMuted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ],
       ),

@@ -587,8 +587,9 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
         : '--';
 
     return Semantics(
-      button: true,
+      button: false,
       selected: selected,
+      checked: selected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () {

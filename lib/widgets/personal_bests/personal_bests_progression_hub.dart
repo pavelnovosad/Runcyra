@@ -1073,8 +1073,9 @@ class _PersonalBestsProgressionHubState
           final category = categories[index];
           final selected = category == _selectedCategory;
           return Semantics(
-            button: true,
+            button: false,
             selected: selected,
+            checked: selected,
             inMutuallyExclusiveGroup: true,
             child: InkWell(
               onTap: () {

@@ -364,8 +364,9 @@ class _Spatial3DPoleVaultMechanicsState
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: Semantics(
-                    button: true,
+                    button: false,
                     selected: isSelected,
+                    checked: isSelected,
                     inMutuallyExclusiveGroup: true,
                     child: InkWell(
                       onTap: () => _applyCameraPreset(preset),

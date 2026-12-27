@@ -2757,8 +2757,9 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
         : _athlete.formatPerformance(event, bestMetric);
 
     return Semantics(
-      button: true,
+      button: false,
       selected: selected,
+      checked: selected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: _isPreStart || _running ? null : () => _selectEvent(event),

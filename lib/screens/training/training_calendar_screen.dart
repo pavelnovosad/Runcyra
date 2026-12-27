@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
@@ -582,47 +583,73 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           // Row 1: Editorial View Switch (Log vs Měsíc) & Inline Metric Toggles
           Row(
             children: [
-              _buildModeTab(
-                label: 'Log',
-                isActive: _viewMode == 'log',
-                onTap: () {
-                  HapticService.selection();
-                  setState(() => _viewMode = 'log');
-                },
-              ),
-              const SizedBox(width: 16),
-              _buildModeTab(
-                label: 'Month'.tr(context),
-                isActive: _viewMode == 'month',
-                onTap: () {
-                  HapticService.selection();
-                  setState(() => _viewMode = 'month');
-                },
+              Semantics(
+                role: SemanticsRole.tabBar,
+                container: true,
+                explicitChildNodes: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildModeTab(
+                      label: 'Log',
+                      isActive: _viewMode == 'log',
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _viewMode = 'log');
+                      },
+                    ),
+                    const SizedBox(width: 16),
+                    _buildModeTab(
+                      label: 'Month'.tr(context),
+                      isActive: _viewMode == 'month',
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _viewMode = 'month');
+                      },
+                    ),
+                  ],
+                ),
               ),
               const Spacer(),
-              _buildMetricLink(
-                UnitPreferencesService.instance.isImperial ? 'mi' : 'km',
-                StravaCalendarMetric.distance,
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  '·',
-                  style: TextStyle(color: Color(0xFFAEAEB2), fontSize: 13),
+              Semantics(
+                role: SemanticsRole.radioGroup,
+                container: true,
+                explicitChildNodes: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildMetricLink(
+                      UnitPreferencesService.instance.isImperial ? 'mi' : 'km',
+                      StravaCalendarMetric.distance,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '·',
+                        style: TextStyle(
+                          color: Color(0xFFAEAEB2),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    _buildMetricLink(
+                      'time'.tr(context),
+                      StravaCalendarMetric.duration,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '·',
+                        style: TextStyle(
+                          color: Color(0xFFAEAEB2),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    _buildMetricLink('m', StravaCalendarMetric.elevation),
+                  ],
                 ),
               ),
-              _buildMetricLink(
-                'time'.tr(context),
-                StravaCalendarMetric.duration,
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  '·',
-                  style: TextStyle(color: Color(0xFFAEAEB2), fontSize: 13),
-                ),
-              ),
-              _buildMetricLink('m', StravaCalendarMetric.elevation),
             ],
           ),
           const SizedBox(height: 10),
@@ -631,45 +658,53 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: [
-                _buildSportChip(label: 'All sports'.tr(context), filter: null),
-                const SizedBox(width: 6),
-                _buildSportChip(
-                  label: 'Running'.tr(context),
-                  filter: ActivityType.running,
-                  color: StravaSportPalette.runOrange,
-                  icon: Icons.directions_run_rounded,
-                ),
-                const SizedBox(width: 6),
-                _buildSportChip(
-                  label: 'Cycling'.tr(context),
-                  filter: ActivityType.cycling,
-                  color: StravaSportPalette.rideCyan,
-                  icon: Icons.directions_bike_rounded,
-                ),
-                const SizedBox(width: 6),
-                _buildSportChip(
-                  label: 'Strength'.tr(context),
-                  filter: ActivityType.strengthTraining,
-                  color: StravaSportPalette.strengthAmber,
-                  icon: Icons.fitness_center_rounded,
-                ),
-                const SizedBox(width: 6),
-                _buildSportChip(
-                  label: 'Walking'.tr(context),
-                  filter: ActivityType.walking,
-                  color: StravaSportPalette.walkGreen,
-                  icon: Icons.directions_walk_rounded,
-                ),
-                const SizedBox(width: 6),
-                _buildSportChip(
-                  label: 'Swimming'.tr(context),
-                  filter: ActivityType.swimming,
-                  color: StravaSportPalette.swimTeal,
-                  icon: Icons.pool_rounded,
-                ),
-              ],
+            child: Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: [
+                  _buildSportChip(
+                    label: 'All sports'.tr(context),
+                    filter: null,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildSportChip(
+                    label: 'Running'.tr(context),
+                    filter: ActivityType.running,
+                    color: StravaSportPalette.runOrange,
+                    icon: Icons.directions_run_rounded,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildSportChip(
+                    label: 'Cycling'.tr(context),
+                    filter: ActivityType.cycling,
+                    color: StravaSportPalette.rideCyan,
+                    icon: Icons.directions_bike_rounded,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildSportChip(
+                    label: 'Strength'.tr(context),
+                    filter: ActivityType.strengthTraining,
+                    color: StravaSportPalette.strengthAmber,
+                    icon: Icons.fitness_center_rounded,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildSportChip(
+                    label: 'Walking'.tr(context),
+                    filter: ActivityType.walking,
+                    color: StravaSportPalette.walkGreen,
+                    icon: Icons.directions_walk_rounded,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildSportChip(
+                    label: 'Swimming'.tr(context),
+                    filter: ActivityType.swimming,
+                    color: StravaSportPalette.swimTeal,
+                    icon: Icons.pool_rounded,
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -685,6 +720,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     return CyraFocusableTap(
       selected: isActive,
       inMutuallyExclusiveGroup: true,
+      semanticRole: SemanticsRole.tab,
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(

@@ -410,8 +410,9 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
   Widget _buildStrikeChip(String title, FootStrikeType type) {
     final isSelected = _currentStrike == type;
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () {

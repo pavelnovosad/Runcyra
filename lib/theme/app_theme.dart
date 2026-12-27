@@ -81,6 +81,9 @@ class AppTheme {
     return darken ? const Color(0xFF1C1C1E) : Colors.white;
   }
 
+  /// Exposed accessible slider track border color (>=4.05:1 on #F2F2F7/#FFFFFF).
+  static const Color sliderTrackBorderColor = Color(0xFF76767A);
+
   // Sovereign Functional Accents
   static const Color cyanAccent =
       SovereignColors.strainCyan; // Strain / Pace / Speed #00B2FF
@@ -423,16 +426,18 @@ class AppTheme {
 
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: accessibleBlue,
-        linearTrackColor: Color(0xFF76767A),
-        circularTrackColor: Color(0xFF76767A),
+        // Light neutral track; prefer bordered CyraProgressBar for SC 1.4.11 outlines.
+        linearTrackColor: Color(0xFFE5E5EA),
+        circularTrackColor: Color(0xFFE5E5EA),
       ),
 
       sliderTheme: SliderThemeData(
         activeTrackColor: accessibleBlue,
-        inactiveTrackColor: const Color(0xFF76767A),
+        inactiveTrackColor: const Color(0xFFE5E5EA),
         thumbColor: Colors.white,
         overlayColor: focusRingColor,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+        trackShape: const _BorderedSliderTrackShape(),
         trackHeight: 4,
       ),
 
@@ -598,4 +603,74 @@ class _DualContrastFocusBorder extends RoundedRectangleBorder {
 
   @override
   int get hashCode => borderRadius.hashCode;
+}
+
+/// Slider track shape that paints a 1px `#76767A` border around the neutral
+/// `#E5E5EA` inactive track so both active-vs-track (>=4.85:1) and
+/// track-border-vs-surface (>=4.05:1) satisfy WCAG 2.2 SC 1.4.11.
+class _BorderedSliderTrackShape extends RoundedRectSliderTrackShape {
+  const _BorderedSliderTrackShape();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 0,
+  }) {
+    final trackRect = getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
+    );
+    final radius = Radius.circular(trackRect.height / 2);
+    final fullRRect = RRect.fromRectAndRadius(trackRect, radius);
+    final canvas = context.canvas;
+
+    // Inactive neutral track fill.
+    final inactiveColor =
+        sliderTheme.inactiveTrackColor ?? const Color(0xFFE5E5EA);
+    canvas.drawRRect(fullRRect, Paint()..color = inactiveColor);
+
+    // 1.0px high-contrast outline around the full track.
+    canvas.drawRRect(
+      fullRRect.inflate(0.5),
+      Paint()
+        ..color = AppTheme.sliderTrackBorderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+
+    // Active filled segment.
+    final activeColor = sliderTheme.activeTrackColor ?? AppTheme.accessibleBlue;
+    final activeRect = switch (textDirection) {
+      TextDirection.ltr => Rect.fromLTRB(
+        trackRect.left,
+        trackRect.top - additionalActiveTrackHeight / 2,
+        thumbCenter.dx.clamp(trackRect.left, trackRect.right),
+        trackRect.bottom + additionalActiveTrackHeight / 2,
+      ),
+      TextDirection.rtl => Rect.fromLTRB(
+        thumbCenter.dx.clamp(trackRect.left, trackRect.right),
+        trackRect.top - additionalActiveTrackHeight / 2,
+        trackRect.right,
+        trackRect.bottom + additionalActiveTrackHeight / 2,
+      ),
+    };
+    if (!activeRect.isEmpty) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(activeRect, radius),
+        Paint()..color = activeColor,
+      );
+    }
+  }
 }

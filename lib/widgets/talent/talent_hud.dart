@@ -89,17 +89,13 @@ class TalentHud extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Semantics(
-                        header: true,
-                        headingLevel: 3,
-                        child: Text(
-                          'TALENTOVÝ NEXUS',
-                          style: TextStyle(
-                            color: palette.spark,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 2.2,
-                          ),
+                      Text(
+                        'TALENTOVÝ NEXUS',
+                        style: TextStyle(
+                          color: palette.spark,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2.2,
                         ),
                       ),
                       Semantics(

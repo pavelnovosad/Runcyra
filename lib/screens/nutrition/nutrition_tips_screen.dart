@@ -397,8 +397,9 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
               return Padding(
                 padding: const EdgeInsets.only(right: 10),
                 child: Semantics(
-                  button: true,
+                  button: false,
                   selected: isSelected,
+                  checked: isSelected,
                   inMutuallyExclusiveGroup: true,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),

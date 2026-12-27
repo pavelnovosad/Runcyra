@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 import 'help_center_screen.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
@@ -54,7 +55,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: _headingStyle),
+          SemanticHeading(level: 2, child: Text(title, style: _headingStyle)),
           const SizedBox(height: 8),
           Text(body, style: _bodyStyle),
           if (footer != null) ...[const SizedBox(height: 12), footer],

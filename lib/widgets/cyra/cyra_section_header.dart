@@ -13,13 +13,18 @@ class CyraSectionHeader extends StatelessWidget {
     this.subtitle,
     this.accent,
     this.trailing,
+    this.headingLevel = 2,
     this.padding = const EdgeInsets.fromLTRB(2, 4, 2, 12),
-  });
+  }) : assert(
+         headingLevel >= 1 && headingLevel <= 6,
+         'headingLevel must be between 1 and 6',
+       );
 
   final String title;
   final String? subtitle;
   final Color? accent;
   final Widget? trailing;
+  final int headingLevel;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -51,7 +56,7 @@ class CyraSectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              headingLevel: 2,
+              headingLevel: headingLevel,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,

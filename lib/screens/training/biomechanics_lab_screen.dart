@@ -478,8 +478,9 @@ class _BiomechanicsLabScreenState extends State<BiomechanicsLabScreen> {
   Widget _buildToggleChip(String label, int mode) {
     final isSelected = _footViewMode == mode;
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () {

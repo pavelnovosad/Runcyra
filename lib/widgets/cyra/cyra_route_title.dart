@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,16 +14,42 @@ class CyraRouteTitleObserver extends NavigatorObserver {
   final ValueNotifier<String> activeTitle = ValueNotifier<String>('RunCyra');
   String? _lastTabTitle;
 
+  static String _stripBrandSuffix(String raw) {
+    var value = raw.trim();
+    value = value.replaceFirst(
+      RegExp(r'^Runcyra\s+[—\-]\s+', caseSensitive: false),
+      '',
+    );
+    while (RegExp(
+      r'\s+[—\-]\s+RunCyra$',
+      caseSensitive: false,
+    ).hasMatch(value)) {
+      value = value
+          .replaceFirst(
+            RegExp(r'\s+[—\-]\s+RunCyra$', caseSensitive: false),
+            '',
+          )
+          .trim();
+    }
+    return value.isEmpty ? 'RunCyra' : value;
+  }
+
+  static String formatBrandLabel(String raw) {
+    final cleaned = _stripBrandSuffix(raw);
+    return cleaned.toLowerCase() == 'runcyra'
+        ? 'RunCyra'
+        : '$cleaned — RunCyra';
+  }
+
   void setActiveTabTitle(String title) {
-    final formatted = title.trim().isEmpty ? 'RunCyra' : title.trim();
-    _lastTabTitle = formatted == 'RunCyra' ? null : formatted;
+    final formatted = _stripBrandSuffix(title);
+    _lastTabTitle = formatted.toLowerCase() == 'runcyra' ? null : formatted;
     if (activeTitle.value != formatted) {
       activeTitle.value = formatted;
     }
-    final label = formatted == 'RunCyra' ? 'RunCyra' : '$formatted — RunCyra';
     SystemChrome.setApplicationSwitcherDescription(
       ApplicationSwitcherDescription(
-        label: label,
+        label: formatBrandLabel(formatted),
         primaryColor: AppTheme.shellText.toARGB32(),
       ),
     );
@@ -57,10 +84,9 @@ class CyraRouteTitleObserver extends NavigatorObserver {
     if (activeTitle.value != formatted) {
       activeTitle.value = formatted;
     }
-    final label = formatted == 'RunCyra' ? 'RunCyra' : '$formatted — RunCyra';
     SystemChrome.setApplicationSwitcherDescription(
       ApplicationSwitcherDescription(
-        label: label,
+        label: formatBrandLabel(formatted),
         primaryColor: AppTheme.shellText.toARGB32(),
       ),
     );
@@ -113,10 +139,10 @@ class CyraRouteTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trimmed = title.trim();
-    if (trimmed.isEmpty) return child;
+    final trimmed = CyraRouteTitleObserver._stripBrandSuffix(title);
+    if (title.trim().isEmpty) return child;
     return Title(
-      title: '$trimmed — RunCyra',
+      title: CyraRouteTitleObserver.formatBrandLabel(trimmed),
       color: AppTheme.shellText,
       child: Semantics(
         namesRoute: true,
@@ -144,5 +170,58 @@ MaterialPageRoute<T> cyraPageRoute<T>({
     fullscreenDialog: fullscreenDialog,
     maintainState: maintainState,
     builder: (context) => CyraRouteTitle(title: title, child: builder(context)),
+  );
+}
+
+/// Convenience [CupertinoPageRoute] that attaches [RouteSettings.name] and
+/// wraps the destination screen in [CyraRouteTitle].
+CupertinoPageRoute<T> cyraCupertinoPageRoute<T>({
+  required String routeName,
+  required String title,
+  required WidgetBuilder builder,
+  bool fullscreenDialog = false,
+  bool maintainState = true,
+  Object? arguments,
+}) {
+  return CupertinoPageRoute<T>(
+    settings: RouteSettings(name: routeName, arguments: arguments),
+    fullscreenDialog: fullscreenDialog,
+    maintainState: maintainState,
+    builder: (context) => CyraRouteTitle(title: title, child: builder(context)),
+  );
+}
+
+/// Convenience [PageRouteBuilder] that attaches [RouteSettings.name] and wraps
+/// the destination screen in [CyraRouteTitle].
+PageRouteBuilder<T> cyraTransitionPageRoute<T>({
+  required String routeName,
+  required String title,
+  required RoutePageBuilder pageBuilder,
+  RouteTransitionsBuilder? transitionsBuilder,
+  Duration transitionDuration = const Duration(milliseconds: 300),
+  Duration reverseTransitionDuration = const Duration(milliseconds: 300),
+  bool opaque = true,
+  bool barrierDismissible = false,
+  Color? barrierColor,
+  String? barrierLabel,
+  bool maintainState = true,
+  bool fullscreenDialog = false,
+  Object? arguments,
+}) {
+  return PageRouteBuilder<T>(
+    settings: RouteSettings(name: routeName, arguments: arguments),
+    pageBuilder: (context, animation, secondaryAnimation) => CyraRouteTitle(
+      title: title,
+      child: pageBuilder(context, animation, secondaryAnimation),
+    ),
+    transitionsBuilder: transitionsBuilder ?? (_, _, _, child) => child,
+    transitionDuration: transitionDuration,
+    reverseTransitionDuration: reverseTransitionDuration,
+    opaque: opaque,
+    barrierDismissible: barrierDismissible,
+    barrierColor: barrierColor,
+    barrierLabel: barrierLabel,
+    maintainState: maintainState,
+    fullscreenDialog: fullscreenDialog,
   );
 }

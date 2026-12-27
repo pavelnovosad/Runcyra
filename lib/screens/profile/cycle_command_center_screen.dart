@@ -698,8 +698,9 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
     return Material(
       color: Colors.transparent,
       child: Semantics(
-        button: true,
+        button: false,
         selected: selected,
+        checked: selected,
         inMutuallyExclusiveGroup: true,
         child: InkWell(
           onTap: onTap,

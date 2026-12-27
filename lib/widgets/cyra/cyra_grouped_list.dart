@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 import 'cyra_focusable_tap.dart';
 
 /// Apple Settings-style icon container with squircle radius.
@@ -25,6 +26,11 @@ class CyraGroupedIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveIconColor = AppTheme.ensureContrast(
+      iconColor,
+      backgroundColor,
+      minRatio: 4.5,
+    );
     return Container(
       width: size,
       height: size,
@@ -33,7 +39,7 @@ class CyraGroupedIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
       ),
       alignment: Alignment.center,
-      child: Icon(icon, size: iconSize, color: iconColor),
+      child: Icon(icon, size: iconSize, color: effectiveIconColor),
     );
   }
 }
@@ -51,7 +57,11 @@ class CyraGroupedSection extends StatelessWidget {
     this.backgroundColor,
     this.borderRadius = const BorderRadius.all(Radius.circular(16.0)),
     this.dividerIndent = 58.0,
-  });
+    this.headingLevel = 2,
+  }) : assert(
+         headingLevel >= 1 && headingLevel <= 6,
+         'headingLevel must be between 1 and 6',
+       );
 
   /// Uppercase header label (or custom widget) placed above the grouped card.
   final dynamic header;
@@ -77,6 +87,9 @@ class CyraGroupedSection extends StatelessWidget {
   /// Indent of hairlines between rows.
   final double dividerIndent;
 
+  /// Semantic heading level (1..6) for [header]. Defaults to 2.
+  final int headingLevel;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -87,7 +100,7 @@ class CyraGroupedSection extends StatelessWidget {
       if (header is Widget) {
         headerWidget = Semantics(
           header: true,
-          headingLevel: 2,
+          headingLevel: headingLevel,
           child: header as Widget,
         );
       } else if (header is String) {
@@ -99,7 +112,7 @@ class CyraGroupedSection extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  headingLevel: 2,
+                  headingLevel: headingLevel,
                   child: Text(
                     (header as String).toUpperCase(),
                     maxLines: 2,

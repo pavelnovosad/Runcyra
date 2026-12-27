@@ -427,8 +427,9 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
     final isSelected = _currentMaterial == mat;
     final color = _getAccentColor(mat);
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () {
@@ -470,8 +471,9 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
     final isSelected = _currentDesign == design;
     final accent = _getAccentColor(_currentMaterial);
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () {

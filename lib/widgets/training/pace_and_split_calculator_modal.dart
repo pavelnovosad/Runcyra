@@ -519,20 +519,25 @@ class _PaceAndSplitCalculatorModalState
   }
 
   Widget _buildStrategySelector() {
-    return Row(
-      children: [
-        _buildStrategyChip(title: 'Rovnoměrné', strategy: SplitStrategy.even),
-        const SizedBox(width: 6),
-        _buildStrategyChip(
-          title: 'Negativní (-1.5%)',
-          strategy: SplitStrategy.negativeSplit,
-        ),
-        const SizedBox(width: 6),
-        _buildStrategyChip(
-          title: 'Konzervativní',
-          strategy: SplitStrategy.conservativeStart,
-        ),
-      ],
+    return Semantics(
+      role: SemanticsRole.radioGroup,
+      container: true,
+      explicitChildNodes: true,
+      child: Row(
+        children: [
+          _buildStrategyChip(title: 'Rovnoměrné', strategy: SplitStrategy.even),
+          const SizedBox(width: 6),
+          _buildStrategyChip(
+            title: 'Negativní (-1.5%)',
+            strategy: SplitStrategy.negativeSplit,
+          ),
+          const SizedBox(width: 6),
+          _buildStrategyChip(
+            title: 'Konzervativní',
+            strategy: SplitStrategy.conservativeStart,
+          ),
+        ],
+      ),
     );
   }
 

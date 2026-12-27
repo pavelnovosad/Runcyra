@@ -738,13 +738,12 @@ class _MainShellState extends State<MainShell> {
     final activeTabLabel =
         (currentBarIndex >= 0 && currentBarIndex < destinations.length)
         ? destinations[currentBarIndex].label
-        : 'Runcyra';
-    final expectedTitle = 'Runcyra — $activeTabLabel';
-    if (_lastReportedTabTitle != expectedTitle) {
-      _lastReportedTabTitle = expectedTitle;
+        : 'RunCyra';
+    if (_lastReportedTabTitle != activeTabLabel) {
+      _lastReportedTabTitle = activeTabLabel;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _lastReportedTabTitle == expectedTitle) {
-          CyraRouteTitleObserver.instance.setActiveTabTitle(expectedTitle);
+        if (mounted && _lastReportedTabTitle == activeTabLabel) {
+          CyraRouteTitleObserver.instance.setActiveTabTitle(activeTabLabel);
         }
       });
     }
@@ -752,7 +751,7 @@ class _MainShellState extends State<MainShell> {
     Widget bodyContent = Stack(
       children: [
         Title(
-          title: 'Runcyra — $activeTabLabel',
+          title: CyraRouteTitleObserver.formatBrandLabel(activeTabLabel),
           color: const Color(0xFF0A0A0C),
           child: Semantics(
             namesRoute: true,
@@ -1381,7 +1380,7 @@ class _MainShellState extends State<MainShell> {
                     children: [
                       Semantics(
                         header: true,
-                        headingLevel: 2,
+                        headingLevel: 1,
                         child: Text(
                           _shellExperience.workspaceTitle.tr(context),
                           style: Theme.of(context).textTheme.titleLarge

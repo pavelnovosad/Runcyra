@@ -448,8 +448,9 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
   Widget _buildWindTypeChip(String title, SlipstreamWindType type) {
     final isSelected = _currentWindType == type;
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () {

@@ -593,8 +593,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
       child: Tooltip(
         message: tooltip,
         child: Semantics(
-          button: true,
+          button: false,
           selected: isSelected,
+          checked: isSelected,
           inMutuallyExclusiveGroup: true,
           child: InkWell(
             onTap: () {

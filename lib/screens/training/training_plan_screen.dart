@@ -1262,89 +1262,95 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
 
     return SizedBox(
       height: 60,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: groups.length,
-        itemBuilder: (context, index) {
-          final group = groups[index];
-          final isSelected = _selectedCoachStackIndex == index;
-          return Padding(
-            padding: EdgeInsets.only(
-              left: index == 0 ? 0 : 8,
-              right: index == groups.length - 1 ? 0 : 8,
-              top: 4,
-              bottom: 4,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: Semantics(
-                button: true,
-                selected: isSelected,
-                inMutuallyExclusiveGroup: true,
-                child: InkWell(
-                  onTap: () {
-                    HapticService.selection();
-                    setState(() {
-                      _selectedCoachStackIndex = index;
-                      if (_currentTab == 2 &&
-                          !_computedCoachStackGroups.contains(index)) {
-                        _ensureCoachStackGroupComputed(index);
-                      }
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Ink(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? group.accent.withValues(alpha: 0.14)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          itemCount: groups.length,
+          itemBuilder: (context, index) {
+            final group = groups[index];
+            final isSelected = _selectedCoachStackIndex == index;
+            return Padding(
+              padding: EdgeInsets.only(
+                left: index == 0 ? 0 : 8,
+                right: index == groups.length - 1 ? 0 : 8,
+                top: 4,
+                bottom: 4,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: Semantics(
+                  button: false,
+                  selected: isSelected,
+                  checked: isSelected,
+                  inMutuallyExclusiveGroup: true,
+                  child: InkWell(
+                    onTap: () {
+                      HapticService.selection();
+                      setState(() {
+                        _selectedCoachStackIndex = index;
+                        if (_currentTab == 2 &&
+                            !_computedCoachStackGroups.contains(index)) {
+                          _ensureCoachStackGroupComputed(index);
+                        }
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Ink(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
                         color: isSelected
-                            ? group.accent
-                            : Colors.black.withValues(alpha: 0.07),
-                        width: isSelected ? 1.5 : 0.8,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: isSelected
-                              ? group.accent.withValues(alpha: 0.14)
-                              : Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          group.icon,
+                            ? group.accent.withValues(alpha: 0.14)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
                           color: isSelected
                               ? group.accent
-                              : AppTheme.shellMuted,
-                          size: 18,
+                              : Colors.black.withValues(alpha: 0.07),
+                          width: isSelected ? 1.5 : 0.8,
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          group.title,
-                          style: TextStyle(
+                        boxShadow: [
+                          BoxShadow(
                             color: isSelected
-                                ? AppTheme.shellText
-                                : AppTheme.shellMuted,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
+                                ? group.accent.withValues(alpha: 0.14)
+                                : Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            group.icon,
+                            color: isSelected
+                                ? group.accent
+                                : AppTheme.shellMuted,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            group.title,
+                            style: TextStyle(
+                              color: isSelected
+                                  ? AppTheme.shellText
+                                  : AppTheme.shellMuted,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -1861,116 +1867,121 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: visibleDays.take(7).map((day) {
-              final isSelected = _sameDay(day.date, selectedDate);
-              final isToday = _sameDay(day.date, now);
-              final hasWorkout = day.workouts.isNotEmpty;
-              final dayKm = day.workouts.fold<double>(
-                0.0,
-                (sum, w) => sum + (w.distanceKm ?? 0.0),
-              );
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Row(
+              children: visibleDays.take(7).map((day) {
+                final isSelected = _sameDay(day.date, selectedDate);
+                final isToday = _sameDay(day.date, now);
+                final hasWorkout = day.workouts.isNotEmpty;
+                final dayKm = day.workouts.fold<double>(
+                  0.0,
+                  (sum, w) => sum + (w.distanceKm ?? 0.0),
+                );
 
-              final localizedDays = [
-                'MON'.tr(context),
-                'TUE'.tr(context),
-                'WED'.tr(context),
-                'THU'.tr(context),
-                'FRI'.tr(context),
-                'SAT'.tr(context),
-                'SUN'.tr(context),
-              ];
-              final dayIndex = (day.date.weekday - 1) % 7;
-              final dayName = localizedDays[dayIndex];
+                final localizedDays = [
+                  'MON'.tr(context),
+                  'TUE'.tr(context),
+                  'WED'.tr(context),
+                  'THU'.tr(context),
+                  'FRI'.tr(context),
+                  'SAT'.tr(context),
+                  'SUN'.tr(context),
+                ];
+                final dayIndex = (day.date.weekday - 1) % 7;
+                final dayName = localizedDays[dayIndex];
 
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: CyraFocusableTap(
-                    selected: isSelected,
-                    inMutuallyExclusiveGroup: true,
-                    onTap: () {
-                      HapticService.selection();
-                      setState(() {
-                        _selectedTimelineDate = day.date;
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF111111)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            dayName,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? Colors.white70
-                                  : (isToday
-                                        ? const Color(0xFFFF5E3A)
-                                        : const Color(0xFF8E8E93)),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: CyraFocusableTap(
+                      selected: isSelected,
+                      inMutuallyExclusiveGroup: true,
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() {
+                          _selectedTimelineDate = day.date;
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? const Color(0xFF111111)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              dayName,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white70
+                                    : (isToday
+                                          ? const Color(0xFFFF5E3A)
+                                          : const Color(0xFF8E8E93)),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${day.date.day}',
-                            style: TextStyle(
-                              color: isSelected
-                                  ? Colors.white
-                                  : const Color(0xFF111111),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
+                            const SizedBox(height: 4),
+                            Text(
+                              '${day.date.day}',
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white
+                                    : const Color(0xFF111111),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isSelected
-                                  ? (hasWorkout
-                                        ? const Color(0xFFFF5E3A)
-                                        : Colors.white38)
-                                  : (hasWorkout
-                                        ? (dayKm >= 15
-                                              ? const Color(0xFFFF5E3A)
-                                              : const Color(0xFF248A3D))
-                                        : const Color(0xFFD1D1D6)),
+                            const SizedBox(height: 6),
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isSelected
+                                    ? (hasWorkout
+                                          ? const Color(0xFFFF5E3A)
+                                          : Colors.white38)
+                                    : (hasWorkout
+                                          ? (dayKm >= 15
+                                                ? const Color(0xFFFF5E3A)
+                                                : const Color(0xFF248A3D))
+                                          : const Color(0xFFD1D1D6)),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            hasWorkout ? '${dayKm.toStringAsFixed(0)}k' : '—',
-                            style: TextStyle(
-                              color: isSelected
-                                  ? Colors.white70
-                                  : (hasWorkout
-                                        ? const Color(0xFF6C6C70)
-                                        : const Color(0xFFAEAEB2)),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
+                            const SizedBox(height: 4),
+                            Text(
+                              hasWorkout ? '${dayKm.toStringAsFixed(0)}k' : '—',
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white70
+                                    : (hasWorkout
+                                          ? const Color(0xFF6C6C70)
+                                          : const Color(0xFFAEAEB2)),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
           if (selectedDay != null) ...[
             const SizedBox(height: 14),
@@ -3588,17 +3599,22 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < buckets.length; i++) ...[
-                      _coachDeckBucketPill(
-                        bucket: buckets[i],
-                        selected: i == safeBucketIndex,
-                        onTap: () => _selectCoachDeckBucket(i),
-                      ),
-                      if (i != buckets.length - 1) const SizedBox(width: 10),
+                child: Semantics(
+                  role: SemanticsRole.radioGroup,
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < buckets.length; i++) ...[
+                        _coachDeckBucketPill(
+                          bucket: buckets[i],
+                          selected: i == safeBucketIndex,
+                          onTap: () => _selectCoachDeckBucket(i),
+                        ),
+                        if (i != buckets.length - 1) const SizedBox(width: 10),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -3894,8 +3910,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     required VoidCallback onTap,
   }) {
     return Semantics(
-      button: true,
+      button: false,
       selected: selected,
+      checked: selected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: onTap,

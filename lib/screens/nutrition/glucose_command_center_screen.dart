@@ -651,212 +651,24 @@ class _GlucoseCommandCenterScreenState
   }
 
   Future<void> _openManualCheckDialog() async {
-    final TextEditingController valueController = TextEditingController();
-    final TextEditingController labelController = TextEditingController(
-      text: 'Manual spot check',
-    );
-    final TextEditingController noteController = TextEditingController();
-    final FocusNode valueFocus = FocusNode();
-    String? readingError;
-
-    try {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (dialogContext, setDialogState) => AlertDialog(
-              backgroundColor: const Color(0xF20F172A),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-              ),
-              title: Text(
-                'Log Glucose Value'.tr(dialogContext),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: valueController,
-                      focusNode: valueFocus,
-                      keyboardType: TextInputType.number,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                      onChanged: (_) {
-                        if (readingError != null) {
-                          setDialogState(() => readingError = null);
-                        }
-                      },
-                      decoration: InputDecoration(
-                        labelText: 'Glucose Reading (mg/dL)'.tr(dialogContext),
-                        labelStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.6),
-                        ),
-                        hintText: 'e.g. 98',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.35),
-                        ),
-                        errorText: readingError,
-                        errorMaxLines: 2,
-                        errorStyle: const TextStyle(color: Color(0xFFFCA5A5)),
-                        filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.06),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF6366F1),
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: labelController,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        labelText: 'Context / Label'.tr(dialogContext),
-                        labelStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.6),
-                        ),
-                        hintText: 'e.g. Pre-workout, Fasting',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.35),
-                        ),
-                        filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.06),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF6366F1),
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: noteController,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        labelText: 'Notes'.tr(dialogContext),
-                        labelStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.6),
-                        ),
-                        hintText: 'Any extra context...',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.35),
-                        ),
-                        filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.06),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF6366F1),
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                CyraButton(
-                  label: 'Cancel'.tr(dialogContext),
-                  variant: CyraButtonVariant.ghost,
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                ),
-                CyraButton(
-                  label: 'Save'.tr(dialogContext),
-                  variant: CyraButtonVariant.primary,
-                  accent: const Color(0xFF6366F1),
-                  onPressed: () async {
-                    final int? mgDl = int.tryParse(valueController.text.trim());
-                    if (mgDl == null || mgDl < 40 || mgDl > 400) {
-                      setDialogState(() {
-                        readingError =
-                            'Enter a whole number between 40 and 400 mg/dL.'.tr(
-                              dialogContext,
-                            );
-                      });
-                      valueFocus.requestFocus();
-                      return;
-                    }
-                    final navigator = Navigator.of(dialogContext);
-                    final messenger = ScaffoldMessenger.of(dialogContext);
-
-                    await _service.addCustomCheckpoint(
-                      mgDl: mgDl,
-                      contextLabel: labelController.text.trim().isEmpty
-                          ? 'Manual spot check'
-                          : labelController.text.trim(),
-                      note: noteController.text.trim(),
-                    );
-
-                    navigator.pop();
-                    await _load();
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text('Manual glucose checkpoint added'.tr()),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _ManualGlucoseCheckDialog(
+        onSave: (mgDl, contextLabel, note) async {
+          await _service.addCustomCheckpoint(
+            mgDl: mgDl,
+            contextLabel: contextLabel,
+            note: note,
           );
+          await _load();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Manual glucose checkpoint added'.tr())),
+            );
+          }
         },
-      );
-    } finally {
-      valueController.dispose();
-      labelController.dispose();
-      noteController.dispose();
-      valueFocus.dispose();
-    }
+      ),
+    );
   }
 
   Future<void> _disconnectCgm() async {
@@ -1230,5 +1042,169 @@ class _GlucoseCommandCenterScreenState
       case CgmProvider.lingo:
         return 'Lifestyle-forward CGM lane for response and routine insight.';
     }
+  }
+}
+
+class _ManualGlucoseCheckDialog extends StatefulWidget {
+  const _ManualGlucoseCheckDialog({required this.onSave});
+
+  final Future<void> Function(int mgDl, String contextLabel, String note)
+  onSave;
+
+  @override
+  State<_ManualGlucoseCheckDialog> createState() =>
+      _ManualGlucoseCheckDialogState();
+}
+
+class _ManualGlucoseCheckDialogState extends State<_ManualGlucoseCheckDialog> {
+  late final TextEditingController _valueController;
+  late final TextEditingController _labelController;
+  late final TextEditingController _noteController;
+  late final FocusNode _valueFocus;
+  String? _readingError;
+
+  @override
+  void initState() {
+    super.initState();
+    _valueController = TextEditingController();
+    _labelController = TextEditingController(text: 'Manual spot check');
+    _noteController = TextEditingController();
+    _valueFocus = FocusNode();
+  }
+
+  @override
+  void dispose() {
+    _valueController.dispose();
+    _labelController.dispose();
+    _noteController.dispose();
+    _valueFocus.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _fieldDecoration(
+    BuildContext context, {
+    required String label,
+    required String hint,
+    String? errorText,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+      hintText: hint,
+      hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
+      errorText: errorText,
+      errorMaxLines: 2,
+      errorStyle: const TextStyle(color: Color(0xFFFCA5A5)),
+      filled: true,
+      fillColor: Colors.white.withValues(alpha: 0.06),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: const Color(0xF20F172A),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      title: Text(
+        'Log Glucose Value'.tr(context),
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _valueController,
+              focusNode: _valueFocus,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(
+                color: Colors.white,
+                fontFeatures: [ui.FontFeature.tabularFigures()],
+              ),
+              onChanged: (_) {
+                if (_readingError != null) {
+                  setState(() => _readingError = null);
+                }
+              },
+              decoration: _fieldDecoration(
+                context,
+                label: 'Glucose Reading (mg/dL)'.tr(context),
+                hint: 'e.g. 98',
+                errorText: _readingError,
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _labelController,
+              style: const TextStyle(color: Colors.white),
+              decoration: _fieldDecoration(
+                context,
+                label: 'Context / Label'.tr(context),
+                hint: 'e.g. Pre-workout, Fasting',
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _noteController,
+              style: const TextStyle(color: Colors.white),
+              decoration: _fieldDecoration(
+                context,
+                label: 'Notes'.tr(context),
+                hint: 'Any extra context...',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        CyraButton(
+          label: 'Cancel'.tr(context),
+          variant: CyraButtonVariant.ghost,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        CyraButton(
+          label: 'Save'.tr(context),
+          variant: CyraButtonVariant.primary,
+          accent: const Color(0xFF6366F1),
+          onPressed: () async {
+            final int? mgDl = int.tryParse(_valueController.text.trim());
+            if (mgDl == null || mgDl < 40 || mgDl > 400) {
+              setState(() {
+                _readingError = 'Enter a whole number between 40 and 400 mg/dL.'
+                    .tr(context);
+              });
+              _valueFocus.requestFocus();
+              return;
+            }
+            final label = _labelController.text.trim().isEmpty
+                ? 'Manual spot check'
+                : _labelController.text.trim();
+            final note = _noteController.text.trim();
+            if (context.mounted) {
+              Navigator.of(context).pop();
+            }
+            await widget.onSave(mgDl, label, note);
+          },
+        ),
+      ],
+    );
   }
 }

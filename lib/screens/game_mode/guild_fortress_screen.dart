@@ -231,8 +231,9 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8.0),
                             child: Semantics(
-                              button: true,
+                              button: false,
                               selected: isSelected,
+                              checked: isSelected,
                               inMutuallyExclusiveGroup: true,
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(10),

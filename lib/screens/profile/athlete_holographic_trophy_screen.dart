@@ -569,8 +569,9 @@ class _AthleteHolographicTrophyScreenState
     final isSelected = _activeMaterial == mat;
 
     return Semantics(
-      button: true,
+      button: false,
       selected: isSelected,
+      checked: isSelected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: () {
@@ -627,8 +628,9 @@ class _AthleteHolographicTrophyScreenState
                   final isSelected = _selectedTrophy?.id == t.id;
 
                   return Semantics(
-                    button: true,
+                    button: false,
                     selected: isSelected,
+                    checked: isSelected,
                     inMutuallyExclusiveGroup: true,
                     child: InkWell(
                       onTap: () {

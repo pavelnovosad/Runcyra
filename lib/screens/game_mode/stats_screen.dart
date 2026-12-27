@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/app_mode_icon.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/effects/liquid_wave_progress.dart';
 import '../../localization/app_strings.dart';
@@ -800,13 +801,16 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel({required this.text});
   final String text;
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(
-      color: Color(0xFF8A9BB5),
-      fontSize: 10,
-      letterSpacing: 1.5,
-      fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) => SemanticHeading(
+    level: 2,
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: Color(0xFF8A9BB5),
+        fontSize: 10,
+        letterSpacing: 1.5,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }

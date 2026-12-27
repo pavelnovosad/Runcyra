@@ -9,19 +9,19 @@ void main() {
       final zones = File(
         'lib/widgets/profile/profile_zones_section.dart',
       ).readAsStringSync();
-      expect(zones, contains('maxHRError'));
-      expect(zones, contains('restHRError'));
-      expect(zones, contains('errorText: maxHRError'));
-      expect(zones, contains('errorText: restHRError'));
-      expect(zones, contains('maxHRFocus.requestFocus()'));
+      expect(zones, contains('_maxHRError'));
+      expect(zones, contains('_restHRError'));
+      expect(zones, contains('errorText: _maxHRError'));
+      expect(zones, contains('errorText: _restHRError'));
+      expect(zones, contains('_maxHRFocus.requestFocus()'));
       expect(zones, contains('Enter a whole number between 101 and 249 bpm.'));
 
       final glucose = File(
         'lib/screens/nutrition/glucose_command_center_screen.dart',
       ).readAsStringSync();
-      expect(glucose, contains('readingError'));
-      expect(glucose, contains('errorText: readingError'));
-      expect(glucose, contains('valueFocus.requestFocus()'));
+      expect(glucose, contains('_readingError'));
+      expect(glucose, contains('errorText: _readingError'));
+      expect(glucose, contains('_valueFocus.requestFocus()'));
       expect(
         glucose,
         contains('Enter a whole number between 40 and 400 mg/dL.'),

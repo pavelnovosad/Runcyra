@@ -44,6 +44,80 @@ void main() {
     handle.dispose();
   });
 
+  test('CyraRouteTitleObserver.formatBrandLabel avoids double branding', () {
+    expect(CyraRouteTitleObserver.formatBrandLabel('Today'), 'Today — RunCyra');
+    expect(
+      CyraRouteTitleObserver.formatBrandLabel('Runcyra — Today'),
+      'Today — RunCyra',
+    );
+    expect(
+      CyraRouteTitleObserver.formatBrandLabel('Today — RunCyra'),
+      'Today — RunCyra',
+    );
+    expect(
+      CyraRouteTitleObserver.formatBrandLabel('Runcyra — Today — RunCyra'),
+      'Today — RunCyra',
+    );
+    expect(CyraRouteTitleObserver.formatBrandLabel('RunCyra'), 'RunCyra');
+  });
+
+  testWidgets(
+    'cyraCupertinoPageRoute and cyraTransitionPageRoute emit Title metadata',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Column(
+              children: [
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      cyraCupertinoPageRoute<void>(
+                        routeName: '/cupertino_detail',
+                        title: 'Cupertino Detail',
+                        builder: (_) => const Scaffold(body: Text('CupBody')),
+                      ),
+                    );
+                  },
+                  child: const Text('PushCup'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      cyraTransitionPageRoute<void>(
+                        routeName: '/transition_detail',
+                        title: 'Transition Detail',
+                        pageBuilder: (_, _, _) =>
+                            const Scaffold(body: Text('TransBody')),
+                      ),
+                    );
+                  },
+                  child: const Text('PushTrans'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('PushCup'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Title>(find.byType(Title).last).title,
+        'Cupertino Detail — RunCyra',
+      );
+      Navigator.of(tester.element(find.text('CupBody'))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('PushTrans'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Title>(find.byType(Title).last).title,
+        'Transition Detail — RunCyra',
+      );
+    },
+  );
+
   testWidgets(
     'CyraScaffold emits Title standalone and skips Title inside MainShell',
     (tester) async {

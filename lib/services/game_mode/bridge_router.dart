@@ -8,6 +8,7 @@ import '../../screens/game_mode/race_result_screen.dart';
 import '../../screens/game_mode/season_end_screen.dart';
 import '../../screens/game_mode/achievements_screen.dart';
 import '../../screens/game_mode/meet_lobby_screen.dart';
+import '../../widgets/cyra/cyra_route_title.dart';
 import '../push_notification_handler.dart';
 import 'unity_bridge.dart';
 
@@ -193,8 +194,9 @@ class BridgeRouter {
     }
 
     _nav?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/race_result_screen'),
+      cyraPageRoute<void>(
+        routeName: '/race_result_screen',
+        title: 'Race Results',
         builder: (_) => RaceResultScreen(result: data),
       ),
     );
@@ -203,8 +205,9 @@ class BridgeRouter {
   void _pushOfflineProgress(Map<String, dynamic> payload) {
     final data = OfflineProgressData.fromBridge(payload);
     _nav?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/offline_progress_screen'),
+      cyraPageRoute<void>(
+        routeName: '/offline_progress_screen',
+        title: 'Offline Progress',
         fullscreenDialog: true,
         builder: (_) => OfflineProgressScreen(data: data),
       ),
@@ -214,8 +217,9 @@ class BridgeRouter {
   void _pushSeasonEnd(Map<String, dynamic> payload) {
     final data = SeasonEndData.fromBridge(payload);
     _nav?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/season_end_screen'),
+      cyraPageRoute<void>(
+        routeName: '/season_end_screen',
+        title: 'Season Summary',
         fullscreenDialog: true,
         builder: (_) => SeasonEndScreen(data: data),
       ),
@@ -225,8 +229,9 @@ class BridgeRouter {
   void _pushAchievements(Map<String, dynamic> payload) {
     final data = AchievementsData.fromBridge(payload);
     _nav?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/achievements_screen'),
+      cyraPageRoute<void>(
+        routeName: '/achievements_screen',
+        title: 'Achievements',
         builder: (_) => AchievementsScreen(data: data),
       ),
     );
@@ -235,8 +240,9 @@ class BridgeRouter {
   void _pushMeetLobby(Map<String, dynamic> payload) {
     final data = MeetLobbyData.fromBridge(payload);
     _nav?.push(
-      MaterialPageRoute(
-        settings: const RouteSettings(name: '/meet_lobby_screen'),
+      cyraPageRoute<void>(
+        routeName: '/meet_lobby_screen',
+        title: 'Meet Lobby',
         fullscreenDialog: true,
         builder: (_) => MeetLobbyScreen(data: data),
       ),

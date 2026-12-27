@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import '../../../localization/app_strings.dart';
 import '../../../widgets/cyra/modal_semantics_scope.dart';
 
@@ -656,44 +657,50 @@ class RouteItinerarySheet extends StatelessWidget {
         color: const Color(0xFFF2F2F7),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: RouteTransportMode.values.map((mode) {
-          final isSelected = route.transportMode == mode;
-          return Tooltip(
-            message: mode.label,
-            child: Semantics(
-              button: true,
-              selected: isSelected,
-              inMutuallyExclusiveGroup: true,
-              child: InkWell(
-                onTap: () {
-                  HapticService.selection();
-                  onTransportModeChanged(mode);
-                },
-                borderRadius: BorderRadius.circular(16),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFF00A300)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    mode.icon,
-                    size: 20,
-                    color: isSelected ? Colors.white : Colors.black87,
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: RouteTransportMode.values.map((mode) {
+            final isSelected = route.transportMode == mode;
+            return Tooltip(
+              message: mode.label,
+              child: Semantics(
+                button: false,
+                selected: isSelected,
+                checked: isSelected,
+                inMutuallyExclusiveGroup: true,
+                child: InkWell(
+                  onTap: () {
+                    HapticService.selection();
+                    onTransportModeChanged(mode);
+                  },
+                  borderRadius: BorderRadius.circular(16),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFF00A300)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      mode.icon,
+                      size: 20,
+                      color: isSelected ? Colors.white : Colors.black87,
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
@@ -979,88 +986,96 @@ class RouteItinerarySheet extends StatelessWidget {
 
     return SizedBox(
       height: 76,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: variants.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final isSelected = index == selectedVariantIndex;
-          final v = variants[index];
+      child: Semantics(
+        role: SemanticsRole.radioGroup,
+        container: true,
+        explicitChildNodes: true,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          itemCount: variants.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 10),
+          itemBuilder: (context, index) {
+            final isSelected = index == selectedVariantIndex;
+            final v = variants[index];
 
-          return Semantics(
-            button: true,
-            selected: isSelected,
-            inMutuallyExclusiveGroup: true,
-            child: InkWell(
-              onTap: () {
-                HapticService.selection();
-                onVariantSelected?.call(index);
-              },
-              borderRadius: BorderRadius.circular(14),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                constraints: const BoxConstraints(minWidth: 130),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFF0066FF)
-                      : const Color(0xFFF2F2F7),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
+            return Semantics(
+              button: false,
+              selected: isSelected,
+              checked: isSelected,
+              inMutuallyExclusiveGroup: true,
+              child: InkWell(
+                onTap: () {
+                  HapticService.selection();
+                  onVariantSelected?.call(index);
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  constraints: const BoxConstraints(minWidth: 130),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
                     color: isSelected
                         ? const Color(0xFF0066FF)
-                        : Colors.grey.shade300,
-                    width: isSelected ? 1.5 : 1,
+                        : const Color(0xFFF2F2F7),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFF0066FF)
+                          : Colors.grey.shade300,
+                      width: isSelected ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            v['time']!,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: isSelected ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '| ${v['dist']}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: isSelected
+                                  ? Colors.white70
+                                  : Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        v['desc']!,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected
+                              ? Colors.white.withValues(alpha: 0.85)
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          v['time']!,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            color: isSelected ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '| ${v['dist']}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected ? Colors.white70 : Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      v['desc']!,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: isSelected
-                            ? Colors.white.withValues(alpha: 0.85)
-                            : Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -1199,24 +1214,29 @@ class RouteItinerarySheet extends StatelessWidget {
                           color: Colors.grey.shade200,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Row(
-                          children: [
-                            _buildWeatherSegment(
-                              label: 'Teplota',
-                              id: 'temperature',
-                              icon: Icons.thermostat_rounded,
-                            ),
-                            _buildWeatherSegment(
-                              label: 'Srážky',
-                              id: 'precipitation',
-                              icon: Icons.water_drop_rounded,
-                            ),
-                            _buildWeatherSegment(
-                              label: 'Vítr',
-                              id: 'wind',
-                              icon: Icons.air_rounded,
-                            ),
-                          ],
+                        child: Semantics(
+                          role: SemanticsRole.radioGroup,
+                          container: true,
+                          explicitChildNodes: true,
+                          child: Row(
+                            children: [
+                              _buildWeatherSegment(
+                                label: 'Teplota',
+                                id: 'temperature',
+                                icon: Icons.thermostat_rounded,
+                              ),
+                              _buildWeatherSegment(
+                                label: 'Srážky',
+                                id: 'precipitation',
+                                icon: Icons.water_drop_rounded,
+                              ),
+                              _buildWeatherSegment(
+                                label: 'Vítr',
+                                id: 'wind',
+                                icon: Icons.air_rounded,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -1380,8 +1400,9 @@ class RouteItinerarySheet extends StatelessWidget {
     final isSelected = weatherViewType == id;
     return Expanded(
       child: Semantics(
-        button: true,
+        button: false,
         selected: isSelected,
+        checked: isSelected,
         inMutuallyExclusiveGroup: true,
         child: InkWell(
           onTap: () {

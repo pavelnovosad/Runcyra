@@ -774,8 +774,9 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             children: Vo2TrendRange.values.map((range) {
               final selected = range == selectedRange;
               return Semantics(
-                button: true,
+                button: false,
                 selected: selected,
+                checked: selected,
                 inMutuallyExclusiveGroup: true,
                 child: InkWell(
                   onTap: () => _selectedVo2Range.value = range,
@@ -1228,131 +1229,23 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   }
 
   void _showEditHRDialog() {
-    final maxHRController = TextEditingController(
-      text: (widget.profile.zoneConfig.maxHeartRate).toString(),
-    );
-    final restHRController = TextEditingController(
-      text: (widget.profile.zoneConfig.restingHeartRate).toString(),
-    );
-    final maxHRFocus = FocusNode();
-    final restHRFocus = FocusNode();
-    String? maxHRError;
-    String? restHRError;
-
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text('Edit Heart Rate Settings'.tr(dialogContext)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                key: const Key('max_hr_input'),
-                controller: maxHRController,
-                focusNode: maxHRFocus,
-                decoration: InputDecoration(
-                  labelText: 'Max HR (bpm)'.tr(dialogContext),
-                  border: const OutlineInputBorder(),
-                  hintText: 'e.g., 190'.tr(dialogContext),
-                  errorText: maxHRError,
-                  errorMaxLines: 2,
-                ),
-                keyboardType: TextInputType.number,
-                autofocus: true,
-                onChanged: (_) {
-                  if (maxHRError != null) {
-                    setDialogState(() => maxHRError = null);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('rest_hr_input'),
-                controller: restHRController,
-                focusNode: restHRFocus,
-                decoration: InputDecoration(
-                  labelText: 'Resting HR (bpm)'.tr(dialogContext),
-                  border: const OutlineInputBorder(),
-                  hintText: 'e.g., 60'.tr(dialogContext),
-                  errorText: restHRError,
-                  errorMaxLines: 2,
-                ),
-                keyboardType: TextInputType.number,
-                onChanged: (_) {
-                  if (restHRError != null) {
-                    setDialogState(() => restHRError = null);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Formula: Max HR = 220 - Age is just an estimate. For accurate zones, do a max HR test.'
-                    .tr(dialogContext),
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text('Cancel'.tr(dialogContext)),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final maxHR = int.tryParse(maxHRController.text.trim());
-                final restHR = int.tryParse(restHRController.text.trim());
-                String? nextMaxErr;
-                String? nextRestErr;
-                if (maxHR == null || maxHR <= 100 || maxHR >= 250) {
-                  nextMaxErr = 'Enter a whole number between 101 and 249 bpm.'
-                      .tr(dialogContext);
-                }
-                if (restHR == null || restHR <= 30 || restHR >= 120) {
-                  nextRestErr = 'Enter a whole number between 31 and 119 bpm.'
-                      .tr(dialogContext);
-                } else if (maxHR != null &&
-                    nextMaxErr == null &&
-                    restHR >= maxHR) {
-                  nextRestErr = 'Resting HR must be lower than Max HR.'.tr(
-                    dialogContext,
-                  );
-                }
-                if (nextMaxErr != null || nextRestErr != null) {
-                  setDialogState(() {
-                    maxHRError = nextMaxErr;
-                    restHRError = nextRestErr;
-                  });
-                  if (nextMaxErr != null) {
-                    maxHRFocus.requestFocus();
-                  } else {
-                    restHRFocus.requestFocus();
-                  }
-                  return;
-                }
-                final newConfig = widget.profile.zoneConfig.copyWith(
-                  maxHeartRate: maxHR!,
-                  restingHeartRate: restHR!,
-                );
-                await _profileService.saveProfile(
-                  widget.profile.copyWith(zoneConfig: newConfig),
-                );
-                if (dialogContext.mounted) {
-                  Navigator.pop(dialogContext);
-                }
-                widget.onReloadProfile();
-              },
-              child: Text('Save'.tr(dialogContext)),
-            ),
-          ],
-        ),
+      builder: (_) => _EditHeartRateDialog(
+        initialMaxHeartRate: widget.profile.zoneConfig.maxHeartRate,
+        initialRestingHeartRate: widget.profile.zoneConfig.restingHeartRate,
+        onSave: (maxHR, restHR) async {
+          final newConfig = widget.profile.zoneConfig.copyWith(
+            maxHeartRate: maxHR,
+            restingHeartRate: restHR,
+          );
+          await _profileService.saveProfile(
+            widget.profile.copyWith(zoneConfig: newConfig),
+          );
+          widget.onReloadProfile();
+        },
       ),
-    ).whenComplete(() {
-      maxHRController.dispose();
-      restHRController.dispose();
-      maxHRFocus.dispose();
-      restHRFocus.dispose();
-    });
+    );
   }
 
   void _openZoneCalibrationScreen() {
@@ -1989,6 +1882,151 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
         _buildPowerZonesCard(isCycling: true),
         const SizedBox(height: 16),
         _buildVo2MaxCard(),
+      ],
+    );
+  }
+}
+
+class _EditHeartRateDialog extends StatefulWidget {
+  const _EditHeartRateDialog({
+    required this.initialMaxHeartRate,
+    required this.initialRestingHeartRate,
+    required this.onSave,
+  });
+
+  final int initialMaxHeartRate;
+  final int initialRestingHeartRate;
+  final Future<void> Function(int maxHR, int restHR) onSave;
+
+  @override
+  State<_EditHeartRateDialog> createState() => _EditHeartRateDialogState();
+}
+
+class _EditHeartRateDialogState extends State<_EditHeartRateDialog> {
+  late final TextEditingController _maxHRController;
+  late final TextEditingController _restHRController;
+  late final FocusNode _maxHRFocus;
+  late final FocusNode _restHRFocus;
+  String? _maxHRError;
+  String? _restHRError;
+
+  @override
+  void initState() {
+    super.initState();
+    _maxHRController = TextEditingController(
+      text: widget.initialMaxHeartRate.toString(),
+    );
+    _restHRController = TextEditingController(
+      text: widget.initialRestingHeartRate.toString(),
+    );
+    _maxHRFocus = FocusNode();
+    _restHRFocus = FocusNode();
+  }
+
+  @override
+  void dispose() {
+    _maxHRController.dispose();
+    _restHRController.dispose();
+    _maxHRFocus.dispose();
+    _restHRFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Edit Heart Rate Settings'.tr(context)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const Key('max_hr_input'),
+            controller: _maxHRController,
+            focusNode: _maxHRFocus,
+            decoration: InputDecoration(
+              labelText: 'Max HR (bpm)'.tr(context),
+              border: const OutlineInputBorder(),
+              hintText: 'e.g., 190'.tr(context),
+              errorText: _maxHRError,
+              errorMaxLines: 2,
+            ),
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            onChanged: (_) {
+              if (_maxHRError != null) {
+                setState(() => _maxHRError = null);
+              }
+            },
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('rest_hr_input'),
+            controller: _restHRController,
+            focusNode: _restHRFocus,
+            decoration: InputDecoration(
+              labelText: 'Resting HR (bpm)'.tr(context),
+              border: const OutlineInputBorder(),
+              hintText: 'e.g., 60'.tr(context),
+              errorText: _restHRError,
+              errorMaxLines: 2,
+            ),
+            keyboardType: TextInputType.number,
+            onChanged: (_) {
+              if (_restHRError != null) {
+                setState(() => _restHRError = null);
+              }
+            },
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Formula: Max HR = 220 - Age is just an estimate. For accurate zones, do a max HR test.'
+                .tr(context),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Cancel'.tr(context)),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            final maxHR = int.tryParse(_maxHRController.text.trim());
+            final restHR = int.tryParse(_restHRController.text.trim());
+            String? nextMaxErr;
+            String? nextRestErr;
+            if (maxHR == null || maxHR <= 100 || maxHR >= 250) {
+              nextMaxErr = 'Enter a whole number between 101 and 249 bpm.'.tr(
+                context,
+              );
+            }
+            if (restHR == null || restHR <= 30 || restHR >= 120) {
+              nextRestErr = 'Enter a whole number between 31 and 119 bpm.'.tr(
+                context,
+              );
+            } else if (maxHR != null && nextMaxErr == null && restHR >= maxHR) {
+              nextRestErr = 'Resting HR must be lower than Max HR.'.tr(context);
+            }
+            if (nextMaxErr != null || nextRestErr != null) {
+              setState(() {
+                _maxHRError = nextMaxErr;
+                _restHRError = nextRestErr;
+              });
+              if (nextMaxErr != null) {
+                _maxHRFocus.requestFocus();
+              } else {
+                _restHRFocus.requestFocus();
+              }
+              return;
+            }
+            await widget.onSave(maxHR!, restHR!);
+            if (context.mounted) {
+              Navigator.pop(context);
+            }
+          },
+          child: Text('Save'.tr(context)),
+        ),
       ],
     );
   }

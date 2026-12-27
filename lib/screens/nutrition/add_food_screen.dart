@@ -253,8 +253,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                         ].map((t) {
                           final isSelected = supplementTiming == t;
                           return Semantics(
-                            button: true,
+                            button: false,
                             selected: isSelected,
+                            checked: isSelected,
                             inMutuallyExclusiveGroup: true,
                             child: InkWell(
                               onTap: () {

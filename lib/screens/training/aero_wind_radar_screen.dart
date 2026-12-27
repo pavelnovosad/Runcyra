@@ -1802,8 +1802,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                     final color = isPenalty ? _neonRed : _neonGreen;
 
                     return Semantics(
-                      button: true,
+                      button: false,
                       selected: isSelected,
+                      checked: isSelected,
                       inMutuallyExclusiveGroup: true,
                       child: InkWell(
                         onTap: () {
