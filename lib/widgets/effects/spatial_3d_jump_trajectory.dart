@@ -4,7 +4,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
-import '../common/single_pointer_orbit_controls.dart';
+import 'spatial_3d_camera_mixin.dart';
 
 /// Jump or field flight discipline.
 enum JumpDiscipline {
@@ -60,25 +60,36 @@ class Spatial3DJumpTrajectory extends StatefulWidget {
 }
 
 class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
-    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
+    with
+        SingleTickerProviderStateMixin,
+        Spatial3DAnimationPauseMixin,
+        Spatial3DCameraMixin {
   late AnimationController _flightController;
   late JumpDiscipline _discipline;
   late double _takeoffSpeed;
   late double _takeoffAngle;
   late double _barHeight;
 
-  // 3D Camera Angles
-  double _pitch = 0.35;
-  double _yaw = -0.45;
-  double _zoom = 1.0;
-
-  // Kinetic momentum
-  double _velYaw = 0.0;
-  double _velPitch = 0.0;
+  @override
+  double get defaultCameraPitch => 0.35;
+  @override
+  double get defaultCameraYaw => -0.45;
+  @override
+  double get minCameraPitch => -0.2;
+  @override
+  double get maxCameraPitch => 0.75;
+  @override
+  double get minCameraZoom => 0.7;
+  @override
+  double get maxCameraZoom => 1.9;
+  @override
+  double get cameraInertiaDamping => 0.945;
 
   @override
   void initState() {
     super.initState();
+    cameraPitch = defaultCameraPitch;
+    cameraYaw = defaultCameraYaw;
     _discipline = widget.initialDiscipline;
     _takeoffSpeed = _discipline.takeoffSpeedMs;
     _takeoffAngle = _discipline.takeoffAngleDeg;
@@ -102,13 +113,8 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
   }
 
   void _applyPhysicsDecay() {
-    if (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001) {
-      setState(() {
-        _yaw += _velYaw;
-        _pitch = (_pitch + _velPitch).clamp(-0.2, 0.75);
-        _velYaw *= 0.945;
-        _velPitch *= 0.945;
-      });
+    if (stepCameraInertia()) {
+      setState(() {});
     }
   }
 
@@ -121,13 +127,7 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
 
   void _resetCamera() {
     HapticService.selection();
-    setState(() {
-      _pitch = 0.35;
-      _yaw = -0.45;
-      _zoom = 1.0;
-      _velYaw = 0.0;
-      _velPitch = 0.0;
-    });
+    resetCamera();
   }
 
   void _selectDiscipline(JumpDiscipline d) {
@@ -181,25 +181,21 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
             Positioned.fill(
               child: widget.isInteractive
                   ? GestureDetector(
-                      onScaleUpdate: (details) {
-                        setState(() {
-                          _yaw += details.focalPointDelta.dx * 0.01;
-                          _pitch = (_pitch - details.focalPointDelta.dy * 0.01)
-                              .clamp(-0.2, 0.75);
-                          _velYaw = details.focalPointDelta.dx * 0.003;
-                          _velPitch = -details.focalPointDelta.dy * 0.003;
-                          if (details.scale != 1.0) {
-                            _zoom = (_zoom * details.scale).clamp(0.7, 1.9);
-                          }
-                        });
-                      },
-                      onScaleEnd: (details) {
-                        final v = details.velocity.pixelsPerSecond;
-                        if (v.dx.abs() > 40 || v.dy.abs() > 40) {
-                          _velYaw = (v.dx * 0.00003).clamp(-0.05, 0.05);
-                          _velPitch = (-v.dy * 0.00003).clamp(-0.035, 0.035);
-                        }
-                      },
+                      onScaleStart: handleOrbitScaleStart,
+                      onScaleUpdate: (details) => handleOrbitScaleUpdate(
+                        details,
+                        sensitivity: 0.01,
+                        pitchSign: -1.0,
+                        velocityFactor: 0.3,
+                      ),
+                      onScaleEnd: (details) => handleOrbitScaleEnd(
+                        details,
+                        pitchSign: -1.0,
+                        speedThreshold: 40,
+                        velocityScale: 0.00003,
+                        maxYawVelocity: 0.05,
+                        maxPitchVelocity: 0.035,
+                      ),
                       child: _buildCanvas(),
                     )
                   : _buildCanvas(),
@@ -387,42 +383,12 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
               Positioned(
                 top: 48,
                 right: 6,
-                child: SinglePointerOrbitControls(
-                  isPaused: isSpatialAnimationPaused,
-                  onTogglePause: toggleSpatialAnimationPause,
+                child: buildSpatialOrbitControls(
+                  yawStep: 0.28,
+                  pitchStep: 0.20,
+                  zoomStep: 0.2,
                   visualSize: 28,
                   minTargetSize: 44,
-                  onRotateLeft: () {
-                    setState(() => _yaw -= 0.28);
-                  },
-                  onRotateRight: () {
-                    setState(() => _yaw += 0.28);
-                  },
-                  onTiltUp: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch - 0.20).clamp(-0.2, 0.75);
-                    });
-                  },
-                  onTiltDown: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch + 0.20).clamp(-0.2, 0.75);
-                    });
-                  },
-                  onZoomIn: () {
-                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
-                  },
-                  onZoomOut: () {
-                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
-                  },
-                  onReset: () {
-                    setState(() {
-                      _yaw = -0.45;
-                      _pitch = 0.35;
-                      _zoom = 1.0;
-                    });
-                  },
                 ),
               ),
           ],
@@ -482,8 +448,8 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
       animation: _flightController,
       builder: (context, _) {
         final double effectiveYaw = widget.autoRotate
-            ? _yaw + _flightController.value * math.pi * 2
-            : _yaw;
+            ? cameraYaw + _flightController.value * math.pi * 2
+            : cameraYaw;
 
         return Semantics(
           image: true,
@@ -496,9 +462,9 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
                 isComplex: true,
                 willChange: true,
                 painter: _JumpTrajectoryPainter(
-                  pitch: _pitch,
+                  pitch: cameraPitch,
                   yaw: effectiveYaw,
-                  zoom: _zoom,
+                  zoom: cameraZoom,
                   flightProgress: _flightController.value,
                   discipline: _discipline,
                   takeoffSpeed: _takeoffSpeed,
@@ -600,25 +566,19 @@ class _JumpTrajectoryPainter extends CustomPainter {
     final cy = size.height / 2.0 + 25.0;
     const fov = 420.0;
 
+    final projector = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: zoom,
+      center: Offset(cx, cy),
+      focalLength: fov,
+      cameraDistance: 360.0,
+      minDepth: 1.0,
+    );
+
     Vector3D project(double x, double y, double z) {
-      // Rotation Y
-      final cosY = math.cos(yaw);
-      final sinY = math.sin(yaw);
-      final x1 = x * cosY + z * sinY;
-      final z1 = -x * sinY + z * cosY;
-
-      // Rotation X
-      final cosX = math.cos(pitch);
-      final sinX = math.sin(pitch);
-      final y2 = y * cosX - z1 * sinX;
-      final z2 = y * sinX + z1 * cosX;
-
-      // Perspective projection
-      final distance = 360.0;
-      final pz = z2 + distance;
-      final scale = (pz > 1.0 ? fov / pz : 1.0) * zoom;
-
-      return Vector3D(cx + x1 * scale, cy + y2 * scale, z2);
+      final res = projector.projectWithDepth(Vector3D(x, y, z));
+      return Vector3D(res.offset.dx, res.offset.dy, res.depth - 360.0);
     }
 
     // 1. Draw Tartan Runway & Ground Grid

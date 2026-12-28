@@ -5,7 +5,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
-import '../common/single_pointer_orbit_controls.dart';
+import 'spatial_3d_camera_mixin.dart';
 
 /// Trophy geometry design type.
 enum TrophyDesign { championshipCup, starMedal, crystalPrism, shieldAward }
@@ -49,17 +49,28 @@ class Spatial3DTrophyShowcase extends StatefulWidget {
 }
 
 class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
-    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
+    with
+        SingleTickerProviderStateMixin,
+        Spatial3DAnimationPauseMixin,
+        Spatial3DCameraMixin {
   late AnimationController _rotationController;
 
-  // Camera angles & Kinetic Momentum Physics
-  double _pitch = 0.22;
-  double _yaw = 0.0;
-  double _zoom = 1.0;
-  double _baseZoom = 1.0;
-  double _velYaw = 0.0;
-  double _velPitch = 0.0;
   bool _isDragging = false;
+
+  @override
+  double get defaultCameraPitch => 0.22;
+  @override
+  double get defaultCameraYaw => 0.0;
+  @override
+  double get minCameraPitch => -0.2;
+  @override
+  double get maxCameraPitch => 0.6;
+  @override
+  double get minCameraZoom => 0.7;
+  @override
+  double get maxCameraZoom => 1.8;
+  @override
+  double get cameraInertiaDamping => 0.945;
 
   // Selected design & material
   late TrophyDesign _currentDesign;
@@ -68,6 +79,8 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
   @override
   void initState() {
     super.initState();
+    cameraPitch = defaultCameraPitch;
+    cameraYaw = defaultCameraYaw;
     _currentDesign = widget.design;
     _currentMaterial = widget.material;
 
@@ -89,13 +102,8 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
   }
 
   void _onTick() {
-    if (!_isDragging && (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001)) {
-      setState(() {
-        _yaw += _velYaw;
-        _pitch = (_pitch - _velPitch).clamp(-0.2, 0.6);
-        _velYaw *= 0.945;
-        _velPitch *= 0.945;
-      });
+    if (!_isDragging && stepCameraInertia()) {
+      setState(() {});
     }
   }
 
@@ -142,32 +150,25 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
             Positioned.fill(
               child: GestureDetector(
                 onScaleStart: (details) {
-                  _baseZoom = _zoom;
                   _isDragging = true;
-                  _velYaw = 0.0;
-                  _velPitch = 0.0;
+                  handleOrbitScaleStart(details);
                 },
-                onScaleUpdate: (details) {
-                  setState(() {
-                    if (details.pointerCount > 1) {
-                      _zoom = (_baseZoom * details.scale).clamp(0.7, 1.8);
-                    } else {
-                      final double dyaw = details.focalPointDelta.dx * 0.01;
-                      final double dpitch = details.focalPointDelta.dy * 0.01;
-                      _yaw += dyaw;
-                      _pitch = (_pitch - dpitch).clamp(-0.2, 0.6);
-                      _velYaw = dyaw * 0.5;
-                      _velPitch = dpitch * 0.5;
-                    }
-                  });
-                },
+                onScaleUpdate: (details) => handleOrbitScaleUpdate(
+                  details,
+                  sensitivity: 0.01,
+                  pitchSign: -1.0,
+                  velocityFactor: 0.5,
+                ),
                 onScaleEnd: (details) {
                   _isDragging = false;
-                  final v = details.velocity.pixelsPerSecond;
-                  if (v.distanceSquared > 100) {
-                    _velYaw = (v.dx * 0.00003).clamp(-0.04, 0.04);
-                    _velPitch = (v.dy * 0.00003).clamp(-0.03, 0.03);
-                  }
+                  handleOrbitScaleEnd(
+                    details,
+                    pitchSign: -1.0,
+                    speedThreshold: 10,
+                    velocityScale: 0.00003,
+                    maxYawVelocity: 0.04,
+                    maxPitchVelocity: 0.03,
+                  );
                 },
                 child: AnimatedBuilder(
                   animation: _rotationController,
@@ -184,9 +185,9 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
                             isComplex: true,
                             willChange: true,
                             painter: _Trophy3DPainter(
-                              pitch: _pitch,
-                              yaw: _yaw + autoYaw,
-                              zoom: _zoom,
+                              pitch: cameraPitch,
+                              yaw: cameraYaw + autoYaw,
+                              zoom: cameraZoom,
                               design: _currentDesign,
                               material: _currentMaterial,
                               showReflection: widget.showReflection,
@@ -247,11 +248,7 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
                     ),
                     onPressed: () {
                       HapticService.light();
-                      setState(() {
-                        _pitch = 0.22;
-                        _yaw = 0.0;
-                        _zoom = 1.0;
-                      });
+                      resetCamera();
                     },
                   ),
                 ],
@@ -393,42 +390,12 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
             Positioned(
               top: 48,
               right: 6,
-              child: SinglePointerOrbitControls(
-                isPaused: isSpatialAnimationPaused,
-                onTogglePause: toggleSpatialAnimationPause,
+              child: buildSpatialOrbitControls(
+                yawStep: 0.28,
+                pitchStep: 0.20,
+                zoomStep: 0.2,
                 visualSize: 28,
                 minTargetSize: 44,
-                onRotateLeft: () {
-                  setState(() => _yaw -= 0.28);
-                },
-                onRotateRight: () {
-                  setState(() => _yaw += 0.28);
-                },
-                onTiltUp: () {
-                  setState(() {
-                    _velPitch = 0;
-                    _pitch = (_pitch - 0.20).clamp(-0.2, 0.6);
-                  });
-                },
-                onTiltDown: () {
-                  setState(() {
-                    _velPitch = 0;
-                    _pitch = (_pitch + 0.20).clamp(-0.2, 0.6);
-                  });
-                },
-                onZoomIn: () {
-                  setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.8));
-                },
-                onZoomOut: () {
-                  setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.8));
-                },
-                onReset: () {
-                  setState(() {
-                    _yaw = 0.0;
-                    _pitch = 0.22;
-                    _zoom = 1.0;
-                  });
-                },
               ),
             ),
           ],
@@ -589,25 +556,20 @@ class _Trophy3DPainter extends CustomPainter {
       220.0,
     );
 
+    final projector = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: zoom,
+      center: Offset(cx, cy),
+      focalLength: fov,
+      cameraDistance: cameraDist,
+      minDepth: 10.0,
+    );
+
     // Project function with mirror support
     Offset project(Vector3D v, {bool mirror = false}) {
       final zVal = mirror ? -v.z - 20.0 : v.z;
-
-      final cosY = math.cos(yaw);
-      final sinY = math.sin(yaw);
-      final cosP = math.cos(pitch);
-      final sinP = math.sin(pitch);
-
-      final rx = v.x * cosY - v.y * sinY;
-      final ry = v.x * sinY + v.y * cosY;
-
-      final rz = ry * sinP + zVal * cosP;
-      final camY = ry * cosP - zVal * sinP;
-
-      final zTotal = cameraDist - camY;
-      final factor = (fov / (zTotal <= 10 ? 10 : zTotal)) * zoom;
-
-      return Offset(cx + rx * factor, cy - rz * factor);
+      return projector.projectZUp(Vector3D(v.x, v.y, zVal));
     }
 
     // Draw Mirror Reflection Floor Base

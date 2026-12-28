@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../utils/formatters.dart';
 import 'sovereign_master_sports_science_engine_service.dart';
 
 /// Single metabolic data point across a graded workout or ramp test stage.
@@ -435,13 +436,8 @@ class VentilatoryThresholdEngineService {
   }
 
   /// Converts speed in km/h to standard pace string "M:SS /km".
-  static String formatSpeedToPace(double speedKmh) {
-    if (speedKmh <= 0.5) return '--:-- /km';
-    final totalSec = (3600.0 / speedKmh).round();
-    final minutes = totalSec ~/ 60;
-    final seconds = totalSec % 60;
-    return '$minutes:${seconds.toString().padLeft(2, '0')} /km';
-  }
+  static String formatSpeedToPace(double speedKmh) =>
+      RunCyraFormatters.formatSpeedToPaceKmh(speedKmh);
 
   /// Full mathematical detection of VT1 and VT2 from graded ramp test data.
   ///

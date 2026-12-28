@@ -13,6 +13,7 @@ import '../../models/training_session.dart';
 import '../../services/accessibility_announcer.dart';
 import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import '../../services/training/zone_calculation_service.dart';
 import '../../services/training/vo2max_estimation_service.dart';
 import '../../utils/numeric_form_validators.dart';
@@ -26,13 +27,11 @@ String _formatZonePace(double secondsPerKm, {bool isImperial = false}) {
   final adjusted = isImperial
       ? secondsPerKm / UnitPreferencesService.kmToMiles
       : secondsPerKm;
-  var mins = adjusted ~/ 60;
-  var secs = (adjusted % 60).round();
-  if (secs >= 60) {
-    mins += 1;
-    secs = 0;
-  }
-  return '$mins:${secs.toString().padLeft(2, '0')}';
+  return RunCyraFormatters.formatPaceSeconds(
+    adjusted,
+    fallback: '0:00',
+    respectUnitPreference: false,
+  );
 }
 
 String _formatZonePaceRange(

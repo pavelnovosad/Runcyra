@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'whoop_colors.dart';
+import '../../theme/app_theme.dart';
 import 'whoop_radial_ring.dart';
 
 /// WHOOP-styled Foam Cushioning Decay ring for running shoes and track spikes.
@@ -43,19 +43,19 @@ class ShoeCushioningWhoopRing extends StatelessWidget {
     final String statusLabel;
 
     if (effectiveDistanceKm > 750 || clamped < 0.40) {
-      statusColor = WhoopColors.alertRed;
+      statusColor = SovereignColors.alertCoral;
       statusLabel = 'Nutná výměna';
     } else if (effectiveDistanceKm >= 450 || clamped < 0.65) {
-      statusColor = WhoopColors.warningYellow;
+      statusColor = SovereignColors.warningAmber;
       statusLabel = 'Opotřebení pěny';
     } else {
-      statusColor = WhoopColors.recoveryGreen;
+      statusColor = SovereignColors.recoveryEmerald;
       statusLabel = 'Vynikající stav';
     }
 
     final gradient = [
       statusColor,
-      Color.lerp(statusColor, WhoopColors.sleepCyan, 0.35)!,
+      Color.lerp(statusColor, SovereignColors.strainCyan, 0.35)!,
     ];
 
     return Column(

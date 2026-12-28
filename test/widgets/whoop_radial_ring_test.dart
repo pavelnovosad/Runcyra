@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:athletics_app/widgets/whoop/whoop_radial_ring.dart';
-import 'package:athletics_app/widgets/whoop/whoop_colors.dart';
+import 'package:athletics_app/theme/app_theme.dart';
 import 'package:athletics_app/widgets/whoop/shoe_cushioning_whoop_ring.dart';
 import 'package:athletics_app/widgets/whoop/weekly_mileage_whoop_ring.dart';
 
@@ -18,7 +18,7 @@ void main() {
                 value: 84.0,
                 maxValue: 100.0,
                 label: 'RECOVERY',
-                statusDotColor: WhoopColors.recoveryGreen,
+                statusDotColor: SovereignColors.recoveryEmerald,
               ),
             ),
           ),

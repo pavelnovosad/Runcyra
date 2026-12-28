@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../utils/formatters.dart';
 
 /// Persisted global distance/pace/speed unit preference (`metric` vs `imperial`).
 ///
@@ -133,12 +134,6 @@ class UnitPreferencesService {
       return '--:-- $paceUnit';
     }
     final adjusted = isImperial ? secondsPerKm / kmToMiles : secondsPerKm;
-    var minutes = adjusted ~/ 60;
-    var seconds = (adjusted % 60).round();
-    if (seconds >= 60) {
-      minutes += 1;
-      seconds = 0;
-    }
-    return '$minutes:${seconds.toString().padLeft(2, '0')} $paceUnit';
+    return '${RunCyraFormatters.formatPaceSeconds(adjusted, fallback: '--:--', respectUnitPreference: false)} $paceUnit';
   }
 }

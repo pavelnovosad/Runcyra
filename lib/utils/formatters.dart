@@ -83,6 +83,35 @@ class RunCyraFormatters {
     return '${seconds}s';
   }
 
+  /// Formats [duration] with spaced fueling units (`1 h 25 min` or `42 min 05 s`).
+  static String formatSpacedFuelingDuration(Duration duration) {
+    final totalSeconds = duration.inSeconds < 0 ? 0 : duration.inSeconds;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    if (hours > 0) {
+      return '$hours h ${minutes.toString().padLeft(2, '0')} min';
+    }
+    return '$minutes min ${seconds.toString().padLeft(2, '0')} s';
+  }
+
+  /// Converts speed in km/h to metric pace (`M:SS /km` or `M:SS`).
+  static String formatSpeedToPaceKmh(
+    double speedKmh, {
+    String fallback = '--:-- /km',
+    bool includeUnit = true,
+  }) {
+    if (!speedKmh.isFinite || speedKmh <= 0.5) {
+      return fallback;
+    }
+    return formatPaceSeconds(
+      3600.0 / speedKmh,
+      fallback: fallback,
+      includeUnit: includeUnit,
+      respectUnitPreference: false,
+    );
+  }
+
   /// Formats distance in kilometers with fixed decimal precision.
   /// Honors [UnitPreferencesService.instance.isImperial] when [respectUnitPreference] is true.
   static String formatDistanceKm(

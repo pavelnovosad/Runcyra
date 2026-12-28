@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'whoop_colors.dart';
+import '../../theme/app_theme.dart';
 
 /// Universal, reusable WHOOP 4.0 & Apple Minimalist biometric dial ring.
 ///
@@ -50,7 +50,7 @@ class WhoopRadialRing extends StatelessWidget {
   /// Background track stroke width. Default is 6.5 for size >= 100, 5.0 for smaller.
   final double? trackStrokeWidth;
 
-  /// Colors along the active arc. Defaults to [WhoopColors.recoveryGreen, WhoopColors.sleepCyan].
+  /// Colors along the active arc. Defaults to [SovereignColors.recoveryEmerald, SovereignColors.strainCyan].
   final List<Color>? gradientColors;
 
   /// Subtle luminous blur glow color. If null, uses the first gradient color.
@@ -92,8 +92,8 @@ class WhoopRadialRing extends StatelessWidget {
     final resolvedGradient =
         gradientColors ??
         (maxValue == 21.0
-            ? const [WhoopColors.strainBlue, WhoopColors.sleepCyan]
-            : [WhoopColors.recoveryGreen, WhoopColors.sleepCyan]);
+            ? const [SovereignColors.strainCyan, SovereignColors.strainCyan]
+            : [SovereignColors.recoveryEmerald, SovereignColors.strainCyan]);
 
     final resolvedGlow = glowColor ?? resolvedGradient.first;
 
@@ -431,9 +431,9 @@ class WhoopConcentricTriDial extends StatelessWidget {
     required this.recoveryPercent,
     required this.dayStrain,
     required this.sleepPercent,
-    this.recoveryColor = WhoopColors.recoveryGreen,
-    this.strainColor = WhoopColors.strainBlue,
-    this.sleepColor = WhoopColors.sleepPurple,
+    this.recoveryColor = SovereignColors.recoveryEmerald,
+    this.strainColor = SovereignColors.strainCyan,
+    this.sleepColor = SovereignColors.cardioPink,
     this.size = 184.0,
     this.enableAmbientGlow = true,
   });

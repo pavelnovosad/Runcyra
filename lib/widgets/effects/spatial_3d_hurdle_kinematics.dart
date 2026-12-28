@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
-import '../common/single_pointer_orbit_controls.dart';
+import 'spatial_3d_camera_mixin.dart';
 
 /// World Athletics Hurdle Discipline.
 enum HurdleDiscipline {
@@ -102,7 +102,10 @@ class Spatial3DHurdleKinematics extends StatefulWidget {
 }
 
 class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
-    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
+    with
+        SingleTickerProviderStateMixin,
+        Spatial3DAnimationPauseMixin,
+        Spatial3DCameraMixin {
   late AnimationController _animController;
   late HurdleDiscipline _discipline;
   late double _hurdleHeight;
@@ -113,14 +116,36 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
   double _phase = 0.5;
   bool _isPlaying = true;
 
-  // Camera angles
-  double _pitch = 0.30;
-  double _yaw = -0.42;
-  double _zoom = 1.0;
+  double get _pitch => cameraPitch;
+  set _pitch(double v) => cameraPitch = v;
+  double get _yaw => cameraYaw;
+  set _yaw(double v) => cameraYaw = v;
+  double get _zoom => cameraZoom;
+  set _zoom(double v) => cameraZoom = v;
+  double get _velYaw => cameraYawVelocity;
+  set _velYaw(double v) => cameraYawVelocity = v;
+  double get _velPitch => cameraPitchVelocity;
+  set _velPitch(double v) => cameraPitchVelocity = v;
 
-  // Momentum velocities
-  double _velYaw = 0.0;
-  double _velPitch = 0.0;
+  @override
+  double get defaultCameraPitch => 0.30;
+  @override
+  double get defaultCameraYaw => -0.42;
+  @override
+  double get minCameraPitch => -0.15;
+  @override
+  double get maxCameraPitch => 0.85;
+  @override
+  double get minCameraZoom => 0.7;
+  @override
+  double get maxCameraZoom => 1.9;
+  @override
+  double get cameraInertiaDamping => 0.945;
+
+  @override
+  void onSpatialCameraChanged() {
+    _frameNotifier.value++;
+  }
 
   final ValueNotifier<int> _frameNotifier = ValueNotifier<int>(0);
 
@@ -226,15 +251,6 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
     _frameNotifier.value++;
   }
 
-  void _onPanUpdate(DragUpdateDetails details) {
-    if (!widget.isInteractive) return;
-    _velYaw = details.delta.dx * 0.008;
-    _velPitch = details.delta.dy * 0.008;
-    _yaw += _velYaw;
-    _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
-    _frameNotifier.value++;
-  }
-
   @override
   Widget build(BuildContext context) {
     // Biomechanical clearance calculations
@@ -268,7 +284,13 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
             // 1. Interactive 3D Hurdle Canvas Viewport
             Positioned.fill(
               child: GestureDetector(
-                onPanUpdate: _onPanUpdate,
+                onScaleStart: widget.isInteractive
+                    ? handleOrbitScaleStart
+                    : null,
+                onScaleUpdate: widget.isInteractive
+                    ? handleOrbitScaleUpdate
+                    : null,
+                onScaleEnd: widget.isInteractive ? handleOrbitScaleEnd : null,
                 child: RepaintBoundary(
                   child: ValueListenableBuilder<int>(
                     valueListenable: _frameNotifier,
@@ -623,41 +645,10 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
               Positioned(
                 bottom: 84,
                 right: 6,
-                child: SinglePointerOrbitControls(
-                  visualSize: 28,
-                  minTargetSize: 44,
-                  onRotateLeft: () {
-                    _yaw -= 0.28;
-                    _frameNotifier.value++;
-                  },
-                  onRotateRight: () {
-                    _yaw += 0.28;
-                    _frameNotifier.value++;
-                  },
-                  onTiltUp: () {
-                    _velPitch = 0;
-                    _pitch = (_pitch - 0.20).clamp(-0.15, 0.85);
-                    _frameNotifier.value++;
-                  },
-                  onTiltDown: () {
-                    _velPitch = 0;
-                    _pitch = (_pitch + 0.20).clamp(-0.15, 0.85);
-                    _frameNotifier.value++;
-                  },
-                  onZoomIn: () {
-                    _zoom = (_zoom + 0.2).clamp(0.7, 1.9);
-                    _frameNotifier.value++;
-                  },
-                  onZoomOut: () {
-                    _zoom = (_zoom - 0.2).clamp(0.7, 1.9);
-                    _frameNotifier.value++;
-                  },
-                  onReset: () {
-                    _yaw = -0.42;
-                    _pitch = 0.30;
-                    _zoom = 1.0;
-                    _frameNotifier.value++;
-                  },
+                child: buildSpatialOrbitControls(
+                  yawStep: 0.28,
+                  pitchStep: 0.20,
+                  zoomStep: 0.2,
                 ),
               ),
           ],

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/wellness_snapshot.dart';
 import '../wellness/wellness_service.dart';
-import '../../widgets/whoop/whoop_colors.dart';
+import '../../theme/app_theme.dart';
 
 /// WHOOP 4.0 3-Zone Recovery classification.
 enum WhoopRecoveryZone {
@@ -32,11 +32,11 @@ extension WhoopRecoveryZoneX on WhoopRecoveryZone {
   Color get color {
     switch (this) {
       case WhoopRecoveryZone.green:
-        return WhoopColors.recoveryGreen;
+        return SovereignColors.recoveryEmerald;
       case WhoopRecoveryZone.yellow:
-        return WhoopColors.warningYellow;
+        return SovereignColors.warningAmber;
       case WhoopRecoveryZone.red:
-        return WhoopColors.alertRed;
+        return SovereignColors.alertCoral;
     }
   }
 }
@@ -132,7 +132,7 @@ class WhoopBiometricsSnapshot {
 
   Color get zoneColor => recoveryZone.color;
   List<Color> get recoveryGradient =>
-      WhoopColors.recoveryGradientForScore(recoveryScore);
+      AppTheme.recoveryGradientForScore(recoveryScore);
   RangeValues get strainTargetRange =>
       RangeValues(strainTargetMin, strainTargetMax);
 }

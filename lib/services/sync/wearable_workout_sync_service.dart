@@ -707,11 +707,12 @@ class WearableWorkoutSyncService {
     );
   }
 
-  static String _formatPaceStatic(int totalSeconds) {
-    final mins = totalSeconds ~/ 60;
-    final secs = totalSeconds % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}';
-  }
+  static String _formatPaceStatic(int totalSeconds) =>
+      RunCyraFormatters.formatPaceSeconds(
+        totalSeconds.toDouble(),
+        fallback: '0:00',
+        respectUnitPreference: false,
+      );
 
   /// Builds a [WearableStructuredWorkout] from a CoachWorkout model
   WearableStructuredWorkout buildFromCoachWorkout(

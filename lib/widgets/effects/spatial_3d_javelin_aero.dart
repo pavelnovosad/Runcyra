@@ -4,7 +4,7 @@ import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
-import '../common/single_pointer_orbit_controls.dart';
+import 'spatial_3d_camera_mixin.dart';
 import '../../theme/sovereign_design_system.dart';
 
 /// Implement types for field event throwing aerodynamics.
@@ -64,7 +64,10 @@ class Spatial3DJavelinAero extends StatefulWidget {
 }
 
 class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
-    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
+    with
+        SingleTickerProviderStateMixin,
+        Spatial3DAnimationPauseMixin,
+        Spatial3DCameraMixin {
   late AnimationController _flowController;
   late ThrowImplementType _selectedType;
 
@@ -74,16 +77,26 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
   double _windVelocityMs = -3.0; // -8 m/s (headwind) to +8 m/s (tailwind)
   double _spinRpm = 240.0; // Gyroscopic spin (0 to 450 RPM)
 
-  // 3D Camera Angles & Kinetic Momentum
-  double _pitch = 0.25;
-  double _yaw = -0.55;
-  double _zoom = 1.0;
-  double _velYaw = 0.0;
-  double _velPitch = 0.0;
+  @override
+  double get defaultCameraPitch => 0.25;
+  @override
+  double get defaultCameraYaw => -0.55;
+  @override
+  double get minCameraPitch => -math.pi / 3;
+  @override
+  double get maxCameraPitch => math.pi / 3;
+  @override
+  double get minCameraZoom => 0.65;
+  @override
+  double get maxCameraZoom => 2.2;
+  @override
+  double get cameraInertiaDamping => 0.945;
 
   @override
   void initState() {
     super.initState();
+    cameraPitch = defaultCameraPitch;
+    cameraYaw = defaultCameraYaw;
     _selectedType = widget.initialType;
     _flowController = AnimationController(
       vsync: this,
@@ -103,15 +116,8 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
   }
 
   void _applyPhysicsDecay() {
-    if (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001) {
-      if (mounted) {
-        setState(() {
-          _yaw += _velYaw;
-          _pitch = (_pitch + _velPitch).clamp(-math.pi / 3, math.pi / 3);
-          _velYaw *= 0.945;
-          _velPitch *= 0.945;
-        });
-      }
+    if (mounted && stepCameraInertia()) {
+      setState(() {});
     }
   }
 
@@ -252,29 +258,24 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
           children: [
             // 3D Canvas
             GestureDetector(
+              onScaleStart: widget.isInteractive ? handleOrbitScaleStart : null,
               onScaleUpdate: widget.isInteractive
-                  ? (details) {
-                      setState(() {
-                        if (details.scale != 1.0) {
-                          _zoom = (_zoom * details.scale).clamp(0.65, 2.2);
-                        } else {
-                          _yaw += details.focalPointDelta.dx * 0.01;
-                          _pitch = (_pitch - details.focalPointDelta.dy * 0.01)
-                              .clamp(-math.pi / 3, math.pi / 3);
-                          _velYaw = details.focalPointDelta.dx * 0.003;
-                          _velPitch = -details.focalPointDelta.dy * 0.003;
-                        }
-                      });
-                    }
+                  ? (details) => handleOrbitScaleUpdate(
+                      details,
+                      sensitivity: 0.01,
+                      pitchSign: -1.0,
+                      velocityFactor: 0.3,
+                    )
                   : null,
               onScaleEnd: widget.isInteractive
-                  ? (details) {
-                      final v = details.velocity.pixelsPerSecond;
-                      if (v.dx.abs() > 40 || v.dy.abs() > 40) {
-                        _velYaw = (v.dx * 0.00003).clamp(-0.05, 0.05);
-                        _velPitch = (-v.dy * 0.00003).clamp(-0.035, 0.035);
-                      }
-                    }
+                  ? (details) => handleOrbitScaleEnd(
+                      details,
+                      pitchSign: -1.0,
+                      speedThreshold: 40,
+                      velocityScale: 0.00003,
+                      maxYawVelocity: 0.05,
+                      maxPitchVelocity: 0.035,
+                    )
                   : null,
               child: AnimatedBuilder(
                 animation: _flowController,
@@ -298,9 +299,9 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                             liftForceN: _liftForceN,
                             dragForceN: _dragForceN,
                             isStalled: _isStalled,
-                            yaw: _yaw,
-                            pitch: _pitch,
-                            zoom: _zoom,
+                            yaw: cameraYaw,
+                            pitch: cameraPitch,
+                            zoom: cameraZoom,
                             accentColor: _selectedType.accentColor,
                           ),
                         ),
@@ -652,42 +653,12 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
               Positioned(
                 top: 48,
                 right: 6,
-                child: SinglePointerOrbitControls(
-                  isPaused: isSpatialAnimationPaused,
-                  onTogglePause: toggleSpatialAnimationPause,
+                child: buildSpatialOrbitControls(
+                  yawStep: 0.28,
+                  pitchStep: 0.20,
+                  zoomStep: 0.2,
                   visualSize: 28,
                   minTargetSize: 44,
-                  onRotateLeft: () {
-                    setState(() => _yaw -= 0.28);
-                  },
-                  onRotateRight: () {
-                    setState(() => _yaw += 0.28);
-                  },
-                  onTiltUp: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch - 0.20).clamp(-math.pi / 3, math.pi / 3);
-                    });
-                  },
-                  onTiltDown: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch + 0.20).clamp(-math.pi / 3, math.pi / 3);
-                    });
-                  },
-                  onZoomIn: () {
-                    setState(() => _zoom = (_zoom + 0.2).clamp(0.65, 2.2));
-                  },
-                  onZoomOut: () {
-                    setState(() => _zoom = (_zoom - 0.2).clamp(0.65, 2.2));
-                  },
-                  onReset: () {
-                    setState(() {
-                      _yaw = -0.55;
-                      _pitch = 0.25;
-                      _zoom = 1.0;
-                    });
-                  },
                 ),
               ),
           ],
@@ -818,26 +789,17 @@ class _Spatial3DJavelinAeroPainter extends CustomPainter {
   static final Path _arrowPath = Path();
 
   Vector3D _project(Vector3D p, Size size) {
-    // 1. Rotate Pitch (around X axis)
-    final cosP = math.cos(pitch);
-    final sinP = math.sin(pitch);
-    final y1 = p.y * cosP - p.z * sinP;
-    final z1 = p.y * sinP + p.z * cosP;
-
-    // 2. Rotate Yaw (around Y axis)
-    final cosY = math.cos(yaw);
-    final sinY = math.sin(yaw);
-    final x2 = p.x * cosY + z1 * sinY;
-    final z2 = -p.x * sinY + z1 * cosY;
-
-    // 3. Perspective Projection
-    final dist = (_camDist - z2 * zoom).clamp(100.0, 3000.0);
-    final scale = (_fov / dist) * zoom;
-
-    final screenX = size.width / 2 + x2 * scale;
-    final screenY = size.height / 2 - y1 * scale;
-
-    return Vector3D(screenX, screenY, z2);
+    final projector = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: zoom,
+      center: Offset(size.width / 2, size.height / 2),
+      focalLength: _fov,
+      cameraDistance: _camDist,
+      minDepth: 100.0,
+    );
+    final res = projector.projectPitchFirst(p);
+    return Vector3D(res.offset.dx, res.offset.dy, res.depth);
   }
 
   @override

@@ -4,7 +4,7 @@ import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
 import 'habit_impact_journal_sheet.dart';
-import 'whoop_colors.dart';
+import '../../theme/app_theme.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 
@@ -30,13 +30,13 @@ class HabitCorrelationData {
     required this.metricDetail,
     required this.physiologicalExplanation,
     required this.loggedDays30,
-    this.accentColor = WhoopColors.habitPositive,
+    this.accentColor = SovereignColors.recoveryEmerald,
     this.category = 'Regenerace',
   });
 
   bool get isPositive => recoveryDeltaPercent >= 0;
   Color get color =>
-      isPositive ? WhoopColors.habitPositive : WhoopColors.habitNegative;
+      isPositive ? SovereignColors.recoveryEmerald : SovereignColors.alertCoral;
 
   List<String> get metricPills => metricDetail
       .split('•')
@@ -73,7 +73,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Etanol blokuje vazokonstrikční tonus, dehydratuje kardiovaskulární systém a vyvolává sympatickou tachykardii během celého spánkového cyklu.',
       loggedDays30: 8,
-      accentColor: WhoopColors.coralRed,
+      accentColor: SovereignColors.alertCoral,
       category: 'Spánek & Toxiny',
     ),
     HabitCorrelationData(
@@ -101,7 +101,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Bisglycinát hořečnatý působí jako agonista GABA receptorů, uvolňuje napětí cévní stěny a prohlubuje fázi pomalých vln (SWS).',
       loggedDays30: 22,
-      accentColor: WhoopColors.emeraldGreen,
+      accentColor: SovereignColors.recoveryEmerald,
       category: 'Neuro-regenerace',
     ),
     HabitCorrelationData(
@@ -115,7 +115,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Stimulace bloudivého nervu (nervus vagus) urychluje noční přechod do parasympatického stavu a zkracuje latenci usnutí.',
       loggedDays30: 18,
-      accentColor: WhoopColors.iceCyan,
+      accentColor: SovereignColors.strainCyan,
       category: 'Vagusová stimulace',
     ),
     HabitCorrelationData(
@@ -129,7 +129,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Krátkovlnné modré fotony (460 nm) potlačují sekreci epifýzového melatoninu a zpožďují nástup cirkadiánní spánkové brány.',
       loggedDays30: 15,
-      accentColor: WhoopColors.electricViolet,
+      accentColor: SovereignColors.cardioPink,
       category: 'Cirkadiánní rytmus',
     ),
     HabitCorrelationData(
@@ -143,7 +143,7 @@ class HabitImpactAnalyticsSheet extends StatefulWidget {
       physiologicalExplanation:
           'Poločas rozpadu kofeinu je 5 až 7 hodin. Zbytkový kofein kompetitivně blokuje adenosinové A1/A2A receptory v mozkové kůře.',
       loggedDays30: 10,
-      accentColor: WhoopColors.amberGold,
+      accentColor: SovereignColors.warningAmber,
       category: 'Centrální stimulace',
     ),
   ];
@@ -231,7 +231,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                       width: 3,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: WhoopColors.iceCyan,
+                        color: SovereignColors.strainCyan,
                         borderRadius: BorderRadius.circular(1.5),
                       ),
                     ),
@@ -277,10 +277,10 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: WhoopColors.iceCyan.withValues(alpha: 0.10),
+                  color: SovereignColors.strainCyan.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: WhoopColors.iceCyan.withValues(alpha: 0.25),
+                    color: SovereignColors.strainCyan.withValues(alpha: 0.25),
                     width: 0.6,
                   ),
                 ),
@@ -291,7 +291,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                       width: 6,
                       height: 6,
                       decoration: const BoxDecoration(
-                        color: WhoopColors.iceCyan,
+                        color: SovereignColors.strainCyan,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -300,7 +300,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                       'CYRA PULSE • BIOMETRICKÝ VLIV NÁVYKŮ',
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
-                        color: WhoopColors.iceCyan,
+                        color: SovereignColors.strainCyan,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
@@ -384,7 +384,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
             label: 'MAX PŘÍNOS',
             value: '+11 %',
             sublabel: 'Hořčík / Melatonin',
-            color: WhoopColors.habitPositive,
+            color: SovereignColors.recoveryEmerald,
             icon: Icons.trending_up_rounded,
           ),
         ),
@@ -394,7 +394,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
             label: 'MAX PROPAD',
             value: '-22 %',
             sublabel: 'Alkohol večer',
-            color: WhoopColors.habitNegative,
+            color: SovereignColors.alertCoral,
             icon: Icons.trending_down_rounded,
           ),
         ),
@@ -404,7 +404,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
             label: 'HORIZONT',
             value: '30 dní',
             sublabel: '6 návyků v datech',
-            color: WhoopColors.iceCyan,
+            color: SovereignColors.strainCyan,
             icon: Icons.query_stats_rounded,
           ),
         ),
@@ -596,11 +596,11 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
               Row(
                 children: [
                   _buildLegendIndicator(
-                    WhoopColors.habitPositive,
+                    SovereignColors.recoveryEmerald,
                     '+ Zlepšení',
                   ),
                   const SizedBox(width: 12),
-                  _buildLegendIndicator(WhoopColors.habitNegative, '- Propad'),
+                  _buildLegendIndicator(SovereignColors.alertCoral, '- Propad'),
                 ],
               ),
             ],
@@ -794,16 +794,15 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                           height: 7,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: WhoopColors.habitPositiveGradient,
+                              colors: AppTheme.habitPositiveGradient,
                             ),
                             borderRadius: const BorderRadius.horizontal(
                               right: Radius.circular(3.5),
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: WhoopColors.habitPositive.withValues(
-                                  alpha: 0.30,
-                                ),
+                                color: SovereignColors.recoveryEmerald
+                                    .withValues(alpha: 0.30),
                                 blurRadius: 6,
                               ),
                             ],
@@ -818,14 +817,14 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
                           height: 7,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: WhoopColors.habitNegativeGradient,
+                              colors: AppTheme.habitNegativeGradient,
                             ),
                             borderRadius: const BorderRadius.horizontal(
                               left: Radius.circular(3.5),
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: WhoopColors.habitNegative.withValues(
+                                color: SovereignColors.alertCoral.withValues(
                                   alpha: 0.30,
                                 ),
                                 blurRadius: 6,

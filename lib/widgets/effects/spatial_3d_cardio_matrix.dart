@@ -4,7 +4,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
-import '../common/single_pointer_orbit_controls.dart';
+import 'spatial_3d_camera_mixin.dart';
 
 /// 5 Cardiovascular Heart Rate Training Zones.
 enum CardioTrainingZone {
@@ -61,18 +61,27 @@ class Spatial3DCardioMatrix extends StatefulWidget {
 }
 
 class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
-    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
+    with
+        SingleTickerProviderStateMixin,
+        Spatial3DAnimationPauseMixin,
+        Spatial3DCameraMixin {
   late AnimationController _pulseController;
   late int _currentBpm;
 
-  // 3D Camera Angles
-  double _pitch = 0.25;
-  double _yaw = -0.4;
-  double _zoom = 1.0;
-
-  // Kinetic momentum
-  double _velYaw = 0.0;
-  double _velPitch = 0.0;
+  @override
+  double get defaultCameraPitch => 0.25;
+  @override
+  double get defaultCameraYaw => -0.4;
+  @override
+  double get minCameraPitch => -0.4;
+  @override
+  double get maxCameraPitch => 0.6;
+  @override
+  double get minCameraZoom => 0.7;
+  @override
+  double get maxCameraZoom => 1.9;
+  @override
+  double get cameraInertiaDamping => 0.945;
 
   // ATP mitochondrial particle field
   final List<Vector3D> _particles = [];
@@ -81,6 +90,8 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
   @override
   void initState() {
     super.initState();
+    cameraPitch = defaultCameraPitch;
+    cameraYaw = defaultCameraYaw;
     _currentBpm = widget.initialBpm.clamp(50, 210);
 
     // Pulse animation cycle duration based on BPM (60 / BPM)
@@ -105,13 +116,8 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
   }
 
   void _applyPhysicsDecay() {
-    if (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001) {
-      setState(() {
-        _yaw += _velYaw;
-        _pitch = (_pitch + _velPitch).clamp(-0.4, 0.6);
-        _velYaw *= 0.945;
-        _velPitch *= 0.945;
-      });
+    if (stepCameraInertia()) {
+      setState(() {});
     }
   }
 
@@ -151,13 +157,7 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
 
   void _resetCamera() {
     HapticService.selection();
-    setState(() {
-      _pitch = 0.25;
-      _yaw = -0.4;
-      _zoom = 1.0;
-      _velYaw = 0.0;
-      _velPitch = 0.0;
-    });
+    resetCamera();
   }
 
   CardioTrainingZone get _activeZone {
@@ -201,25 +201,21 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
             Positioned.fill(
               child: widget.isInteractive
                   ? GestureDetector(
-                      onScaleUpdate: (details) {
-                        setState(() {
-                          _yaw += details.focalPointDelta.dx * 0.01;
-                          _pitch = (_pitch - details.focalPointDelta.dy * 0.01)
-                              .clamp(-0.4, 0.6);
-                          _velYaw = details.focalPointDelta.dx * 0.003;
-                          _velPitch = -details.focalPointDelta.dy * 0.003;
-                          if (details.scale != 1.0) {
-                            _zoom = (_zoom * details.scale).clamp(0.7, 1.9);
-                          }
-                        });
-                      },
-                      onScaleEnd: (details) {
-                        final v = details.velocity.pixelsPerSecond;
-                        if (v.dx.abs() > 40 || v.dy.abs() > 40) {
-                          _velYaw = (v.dx * 0.00003).clamp(-0.05, 0.05);
-                          _velPitch = (-v.dy * 0.00003).clamp(-0.035, 0.035);
-                        }
-                      },
+                      onScaleStart: handleOrbitScaleStart,
+                      onScaleUpdate: (details) => handleOrbitScaleUpdate(
+                        details,
+                        sensitivity: 0.01,
+                        pitchSign: -1.0,
+                        velocityFactor: 0.3,
+                      ),
+                      onScaleEnd: (details) => handleOrbitScaleEnd(
+                        details,
+                        pitchSign: -1.0,
+                        speedThreshold: 40,
+                        velocityScale: 0.00003,
+                        maxYawVelocity: 0.05,
+                        maxPitchVelocity: 0.035,
+                      ),
                       child: _buildCanvas(),
                     )
                   : _buildCanvas(),
@@ -408,42 +404,12 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
               Positioned(
                 top: 48,
                 right: 6,
-                child: SinglePointerOrbitControls(
-                  isPaused: isSpatialAnimationPaused,
-                  onTogglePause: toggleSpatialAnimationPause,
+                child: buildSpatialOrbitControls(
+                  yawStep: 0.28,
+                  pitchStep: 0.20,
+                  zoomStep: 0.2,
                   visualSize: 28,
                   minTargetSize: 44,
-                  onRotateLeft: () {
-                    setState(() => _yaw -= 0.28);
-                  },
-                  onRotateRight: () {
-                    setState(() => _yaw += 0.28);
-                  },
-                  onTiltUp: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch - 0.20).clamp(-0.4, 0.6);
-                    });
-                  },
-                  onTiltDown: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch + 0.20).clamp(-0.4, 0.6);
-                    });
-                  },
-                  onZoomIn: () {
-                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
-                  },
-                  onZoomOut: () {
-                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
-                  },
-                  onReset: () {
-                    setState(() {
-                      _yaw = -0.4;
-                      _pitch = 0.25;
-                      _zoom = 1.0;
-                    });
-                  },
                 ),
               ),
           ],
@@ -503,8 +469,8 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
       animation: _pulseController,
       builder: (context, _) {
         final double effectiveYaw = widget.autoRotate
-            ? _yaw + _pulseController.value * math.pi * 2
-            : _yaw;
+            ? cameraYaw + _pulseController.value * math.pi * 2
+            : cameraYaw;
 
         return Semantics(
           image: true,
@@ -516,9 +482,9 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
                 isComplex: true,
                 willChange: true,
                 painter: _CardioMatrixPainter(
-                  pitch: _pitch,
+                  pitch: cameraPitch,
                   yaw: effectiveYaw,
-                  zoom: _zoom,
+                  zoom: cameraZoom,
                   pulseProgress: _pulseController.value,
                   activeZone: _activeZone,
                   particles: _particles,
@@ -621,26 +587,21 @@ class _CardioMatrixPainter extends CustomPainter {
     }
     final scaleFactor = 1.0 - contraction * 0.18;
 
+    final projector = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: zoom,
+      center: Offset(cx, cy),
+      focalLength: fov,
+      cameraDistance: 300.0,
+      minDepth: 1.0,
+    );
+
     Vector3D project(double x, double y, double z) {
-      final sx = x * scaleFactor;
-      final sy = y * scaleFactor;
-      final sz = z * scaleFactor;
-
-      final cosY = math.cos(yaw);
-      final sinY = math.sin(yaw);
-      final x1 = sx * cosY + sz * sinY;
-      final z1 = -sx * sinY + sz * cosY;
-
-      final cosX = math.cos(pitch);
-      final sinX = math.sin(pitch);
-      final y2 = sy * cosX - z1 * sinX;
-      final z2 = sy * sinX + z1 * cosX;
-
-      final distance = 300.0;
-      final pz = z2 + distance;
-      final scale = (pz > 1.0 ? fov / pz : 1.0) * zoom;
-
-      return Vector3D(cx + x1 * scale, cy + y2 * scale, z2);
+      final res = projector.projectWithDepth(
+        Vector3D(x * scaleFactor, y * scaleFactor, z * scaleFactor),
+      );
+      return Vector3D(res.offset.dx, res.offset.dy, res.depth - 300.0);
     }
 
     // 1. Draw Myocardial Chamber Wireframe Lattice (Left + Right Ventricles)
@@ -653,7 +614,7 @@ class _CardioMatrixPainter extends CustomPainter {
     _drawSeptumCore(canvas, project);
 
     // 4. Draw Orbiting ATP Mitochondrial Particles
-    _drawMitochondrialParticles(canvas, cx, cy, fov);
+    _drawMitochondrialParticles(canvas, projector);
   }
 
   void _drawVentriclesLattice(
@@ -773,9 +734,7 @@ class _CardioMatrixPainter extends CustomPainter {
 
   void _drawMitochondrialParticles(
     Canvas canvas,
-    double cx,
-    double cy,
-    double fov,
+    Spatial3DProjector projector,
   ) {
     _particlePaint.color = activeZone.accentColor.withValues(alpha: 0.75);
 
@@ -791,26 +750,9 @@ class _CardioMatrixPainter extends CustomPainter {
 
       final px = pt.x * cosA + pt.z * sinA;
       final pz = -pt.x * sinA + pt.z * cosA;
-      final py = pt.y;
+      final offset = projector.project(Vector3D(px, pt.y, pz));
 
-      final cosY = math.cos(yaw);
-      final sinY = math.sin(yaw);
-      final x1 = px * cosY + pz * sinY;
-      final z1 = -px * sinY + pz * cosY;
-
-      final cosX = math.cos(pitch);
-      final sinX = math.sin(pitch);
-      final y2 = py * cosX - z1 * sinX;
-      final z2 = py * sinX + z1 * cosX;
-
-      final distance = 300.0;
-      final pzFinal = z2 + distance;
-      final scale = (pzFinal > 1.0 ? fov / pzFinal : 1.0) * zoom;
-
-      final screenX = cx + x1 * scale;
-      final screenY = cy + y2 * scale;
-
-      canvas.drawCircle(Offset(screenX, screenY), 1.8 * zoom, _particlePaint);
+      canvas.drawCircle(offset, 1.8 * zoom, _particlePaint);
     }
   }
 

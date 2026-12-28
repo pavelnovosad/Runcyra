@@ -4,7 +4,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
-import '../common/single_pointer_orbit_controls.dart';
+import 'spatial_3d_camera_mixin.dart';
 
 /// Sprint or middle-distance event for stadium lane tactics.
 enum TrackEventPreset {
@@ -60,21 +60,34 @@ class Spatial3DStadiumTrack extends StatefulWidget {
 }
 
 class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
-    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
+    with
+        SingleTickerProviderStateMixin,
+        Spatial3DAnimationPauseMixin,
+        Spatial3DCameraMixin {
   late AnimationController _animController;
   late int _selectedLane;
   late TrackEventPreset _selectedPreset;
 
-  // 3D Camera Angles & Kinetic Momentum
-  double _pitch = 0.55;
-  double _yaw = -0.35;
-  double _zoom = 1.0;
-  double _velYaw = 0.0;
-  double _velPitch = 0.0;
+  @override
+  double get defaultCameraPitch => 0.55;
+  @override
+  double get defaultCameraYaw => -0.35;
+  @override
+  double get minCameraPitch => 0.1;
+  @override
+  double get maxCameraPitch => 1.2;
+  @override
+  double get minCameraZoom => 0.7;
+  @override
+  double get maxCameraZoom => 1.9;
+  @override
+  double get cameraInertiaDamping => 0.945;
 
   @override
   void initState() {
     super.initState();
+    cameraPitch = defaultCameraPitch;
+    cameraYaw = defaultCameraYaw;
     _selectedLane = widget.initialLane.clamp(1, 8);
     _selectedPreset = widget.eventPreset;
 
@@ -96,15 +109,8 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
   }
 
   void _applyPhysicsDecay() {
-    if (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001) {
-      if (mounted) {
-        setState(() {
-          _yaw += _velYaw;
-          _pitch = (_pitch + _velPitch).clamp(0.1, 1.2);
-          _velYaw *= 0.945;
-          _velPitch *= 0.945;
-        });
-      }
+    if (mounted && stepCameraInertia()) {
+      setState(() {});
     }
   }
 
@@ -116,11 +122,7 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
 
   void _resetCamera() {
     HapticService.selection();
-    setState(() {
-      _pitch = 0.55;
-      _yaw = -0.35;
-      _zoom = 1.0;
-    });
+    resetCamera();
   }
 
   // Olympic lane radius (Lane 1 radius = 36.5m, lane width = 1.22m)
@@ -163,25 +165,21 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
             Positioned.fill(
               child: widget.isInteractive
                   ? GestureDetector(
-                      onScaleUpdate: (details) {
-                        setState(() {
-                          _yaw += details.focalPointDelta.dx * 0.01;
-                          _pitch = (_pitch - details.focalPointDelta.dy * 0.01)
-                              .clamp(0.1, 1.2);
-                          _velYaw = details.focalPointDelta.dx * 0.003;
-                          _velPitch = -details.focalPointDelta.dy * 0.003;
-                          if (details.scale != 1.0) {
-                            _zoom = (_zoom * details.scale).clamp(0.7, 1.9);
-                          }
-                        });
-                      },
-                      onScaleEnd: (details) {
-                        final v = details.velocity.pixelsPerSecond;
-                        if (v.dx.abs() > 40 || v.dy.abs() > 40) {
-                          _velYaw = (v.dx * 0.00003).clamp(-0.05, 0.05);
-                          _velPitch = (-v.dy * 0.00003).clamp(-0.035, 0.035);
-                        }
-                      },
+                      onScaleStart: handleOrbitScaleStart,
+                      onScaleUpdate: (details) => handleOrbitScaleUpdate(
+                        details,
+                        sensitivity: 0.01,
+                        pitchSign: -1.0,
+                        velocityFactor: 0.3,
+                      ),
+                      onScaleEnd: (details) => handleOrbitScaleEnd(
+                        details,
+                        pitchSign: -1.0,
+                        speedThreshold: 40,
+                        velocityScale: 0.00003,
+                        maxYawVelocity: 0.05,
+                        maxPitchVelocity: 0.035,
+                      ),
                       child: _buildCanvas(),
                     )
                   : _buildCanvas(),
@@ -372,42 +370,12 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
               Positioned(
                 top: 48,
                 right: 6,
-                child: SinglePointerOrbitControls(
-                  isPaused: isSpatialAnimationPaused,
-                  onTogglePause: toggleSpatialAnimationPause,
+                child: buildSpatialOrbitControls(
+                  yawStep: 0.28,
+                  pitchStep: 0.20,
+                  zoomStep: 0.2,
                   visualSize: 28,
                   minTargetSize: 44,
-                  onRotateLeft: () {
-                    setState(() => _yaw -= 0.28);
-                  },
-                  onRotateRight: () {
-                    setState(() => _yaw += 0.28);
-                  },
-                  onTiltUp: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch - 0.20).clamp(0.1, 1.2);
-                    });
-                  },
-                  onTiltDown: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch + 0.20).clamp(0.1, 1.2);
-                    });
-                  },
-                  onZoomIn: () {
-                    setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
-                  },
-                  onZoomOut: () {
-                    setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
-                  },
-                  onReset: () {
-                    setState(() {
-                      _yaw = -0.35;
-                      _pitch = 0.55;
-                      _zoom = 1.0;
-                    });
-                  },
                 ),
               ),
           ],
@@ -467,8 +435,8 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
       animation: _animController,
       builder: (context, _) {
         final double effectiveYaw = widget.autoRotate
-            ? _yaw + _animController.value * math.pi * 2
-            : _yaw;
+            ? cameraYaw + _animController.value * math.pi * 2
+            : cameraYaw;
 
         return Semantics(
           image: true,
@@ -480,9 +448,9 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
                 isComplex: true,
                 willChange: true,
                 painter: _StadiumTrackPainter(
-                  pitch: _pitch,
+                  pitch: cameraPitch,
                   yaw: effectiveYaw,
-                  zoom: _zoom,
+                  zoom: cameraZoom,
                   selectedLane: _selectedLane,
                   runnerProgress: _animController.value,
                   selectedPreset: _selectedPreset,
@@ -598,26 +566,20 @@ class _StadiumTrackPainter extends CustomPainter {
     final cy = size.height / 2.0 - 10.0;
     const fov = 420.0;
 
+    final projector = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: zoom,
+      center: Offset(cx, cy),
+      focalLength: fov,
+      cameraDistance: 360.0,
+      minDepth: 1.0,
+    );
+
     // Helper 3D transformation
     Vector3D project(double x, double y, double z) {
-      // Rotation around Y (yaw)
-      final cosY = math.cos(yaw);
-      final sinY = math.sin(yaw);
-      final x1 = x * cosY + z * sinY;
-      final z1 = -x * sinY + z * cosY;
-
-      // Rotation around X (pitch)
-      final cosX = math.cos(pitch);
-      final sinX = math.sin(pitch);
-      final y2 = y * cosX - z1 * sinX;
-      final z2 = y * sinX + z1 * cosX;
-
-      // Perspective projection
-      final distance = 360.0;
-      final pz = z2 + distance;
-      final scale = (pz > 1.0 ? fov / pz : 1.0) * zoom;
-
-      return Vector3D(cx + x1 * scale, cy + y2 * scale, z2);
+      final res = projector.projectWithDepth(Vector3D(x, y, z));
+      return Vector3D(res.offset.dx, res.offset.dy, res.depth - 360.0);
     }
 
     // 1. Draw Infield Grass Lawn

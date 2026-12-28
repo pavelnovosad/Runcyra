@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../widgets/command_center/command_screen_chrome.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 
@@ -682,31 +683,8 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
     );
   }
 
-  Widget _sectionHeader(String title, String body) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          headingLevel: 2,
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          body,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: Colors.white70, height: 1.45),
-        ),
-      ],
-    );
-  }
+  Widget _sectionHeader(String title, String body) =>
+      CommandSectionHeader(title: title, subtitle: body);
 
   Widget _chip({
     required IconData icon,
@@ -716,15 +694,8 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
     return SpaceInfoChip(icon: icon, label: '$title: $value');
   }
 
-  Color _accentFor(int score) {
-    if (score >= 82) {
-      return const Color(0xFF22C55E);
-    }
-    if (score >= 64) {
-      return const Color(0xFF38BDF8);
-    }
-    return const Color(0xFFF97316);
-  }
+  Color _accentFor(int score) =>
+      CommandScoreAccent.resolve(score, preset: CommandScorePreset.signal82);
 
   Color _sourceColor(WellnessSourceType type) {
     switch (type) {

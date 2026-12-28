@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/segment_models.dart';
+import '../../utils/formatters.dart';
 
 class LiveSegmentService {
   LiveSegmentService._();
@@ -358,9 +359,6 @@ class LiveSegmentService {
     return ll.LatLng(lat, lng);
   }
 
-  String _formatDuration(Duration d) {
-    final mins = d.inMinutes;
-    final secs = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$mins:$secs';
-  }
+  String _formatDuration(Duration d) =>
+      RunCyraFormatters.formatDuration(d, padMinutes: false);
 }

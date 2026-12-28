@@ -1,0 +1,450 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+
+import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
+import '../cyra/cyra_focusable_tap.dart';
+import '../cyra/cyra_refresh_scope.dart';
+
+/// Visual preset for [CommandScoreAccent] so intentional domain threshold and
+/// color differences remain explicit rather than drifting across copies.
+enum CommandScorePreset {
+  /// Default command-center scale: >=80 green, >=60 sky blue, else amber.
+  standard,
+
+  /// Warm-orange scale: >=80 green, >=62 sky blue, else orange.
+  warmOrange,
+
+  /// Glucose stability scale: >=80 teal, >=62 sky blue, else amber.
+  glucose,
+
+  /// Nutrition readiness scale: >=80 green, >=60 amber, else coral red.
+  nutrition,
+
+  /// Cycle phase scale: >=80 pink, >=60 purple, else sky blue.
+  cycle,
+
+  /// High-bar readiness scale: >=84 green, >=66 sky blue, else amber.
+  strict84,
+
+  /// Signal quality scale: >=82 green, >=64 sky blue, else amber.
+  signal82,
+}
+
+/// Centralized score-to-color resolver for command-center screens.
+abstract final class CommandScoreAccent {
+  static Color resolve(
+    int score, {
+    CommandScorePreset preset = CommandScorePreset.standard,
+  }) {
+    return switch (preset) {
+      CommandScorePreset.standard =>
+        score >= 80
+            ? const Color(0xFF22C55E)
+            : (score >= 60 ? const Color(0xFF38BDF8) : const Color(0xFFF59E0B)),
+      CommandScorePreset.warmOrange =>
+        score >= 80
+            ? const Color(0xFF22C55E)
+            : (score >= 62 ? const Color(0xFF38BDF8) : const Color(0xFFF97316)),
+      CommandScorePreset.glucose =>
+        score >= 80
+            ? const Color(0xFF22C55E)
+            : (score >= 62 ? const Color(0xFF14B8A6) : const Color(0xFFF97316)),
+      CommandScorePreset.nutrition =>
+        score >= 80
+            ? const Color(0xFF22C55E)
+            : (score >= 65 ? const Color(0xFFF59E0B) : const Color(0xFFEF4444)),
+      CommandScorePreset.cycle =>
+        score >= 80
+            ? const Color(0xFF22C55E)
+            : (score >= 62 ? const Color(0xFFEC4899) : const Color(0xFFF97316)),
+      CommandScorePreset.strict84 =>
+        score >= 84
+            ? const Color(0xFF22C55E)
+            : (score >= 68 ? const Color(0xFF06B6D4) : const Color(0xFFF97316)),
+      CommandScorePreset.signal82 =>
+        score >= 82
+            ? const Color(0xFF22C55E)
+            : (score >= 64 ? const Color(0xFF38BDF8) : const Color(0xFFF97316)),
+    };
+  }
+}
+
+/// Surface style variant for [CommandGhostButton].
+enum CommandGhostButtonStyle {
+  /// Dark elevated command surface (`#1C1C1E` with `#8E8E93` border).
+  darkCard,
+
+  /// Light Apple grouped surface (`AppTheme.shellSurface`).
+  shellSurface,
+}
+
+/// Shared rounded command button supporting optional haptics and icon-only use.
+class CommandGhostButton extends StatelessWidget {
+  const CommandGhostButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.semanticLabel,
+    this.enableHaptics = false,
+    this.style = CommandGhostButtonStyle.darkCard,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final String? semanticLabel;
+  final bool enableHaptics;
+  final CommandGhostButtonStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLight = style == CommandGhostButtonStyle.shellSurface;
+    final foreground = isLight ? AppTheme.shellText : Colors.white;
+    final background = isLight
+        ? AppTheme.shellSurface
+        : const Color(0xFF1C1C1E);
+    final borderColor = isLight
+        ? AppTheme.inputBorderColor
+        : const Color(0xFF8E8E93);
+    final borderRadius = isLight ? 12.0 : 14.0;
+    final hasLabel = label.isNotEmpty;
+
+    return CyraFocusableTap(
+      useMaterialInk: true,
+      semanticLabel: semanticLabel ?? (hasLabel ? label : null),
+      excludeSemantics: semanticLabel != null,
+      onTap: () {
+        if (enableHaptics) HapticService.selection();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(isLight ? 12 : 16),
+      child: Ink(
+        padding: EdgeInsets.symmetric(
+          horizontal: hasLabel ? 12 : 10,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: Border.all(color: borderColor, width: 1.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: foreground, size: 18),
+            if (hasLabel) ...[
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared dark command-center section header with `headingLevel` semantics.
+///
+/// Distinct from `CyraSectionHeader` (which uses an uppercase eyebrow and left
+/// gradient bar for light Apple grouped lists).
+class CommandSectionHeader extends StatelessWidget {
+  const CommandSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.headingLevel = 2,
+  });
+
+  final String title;
+  final String? subtitle;
+  final int headingLevel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          headingLevel: headingLevel,
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            subtitle!,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: SovereignColors.textSecondary,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Shared pill info chip with icon and tabular-figure label.
+class CommandInfoChip extends StatelessWidget {
+  const CommandInfoChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.accent,
+    this.style = CommandGhostButtonStyle.darkCard,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color? accent;
+  final CommandGhostButtonStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLight = style == CommandGhostButtonStyle.shellSurface;
+    final fg = isLight ? AppTheme.shellText : Colors.white;
+    final bg = isLight
+        ? AppTheme.shellSurface
+        : Colors.white.withValues(alpha: 0.06);
+    final border = isLight
+        ? AppTheme.shellBorder
+        : Colors.white.withValues(alpha: 0.12);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border, width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: accent ?? fg),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: fg,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shared top bar for dark command-center screens.
+class CommandTopBar extends StatelessWidget {
+  const CommandTopBar({
+    super.key,
+    required this.title,
+    this.onBack,
+    this.onRefresh,
+    this.refreshLabel = 'Refresh',
+    this.useCyraRefreshButton = false,
+    this.headingLevel = 1,
+    this.trailing,
+    this.buttonStyle = CommandGhostButtonStyle.darkCard,
+  });
+
+  final String title;
+  final VoidCallback? onBack;
+  final VoidCallback? onRefresh;
+  final String refreshLabel;
+  final bool useCyraRefreshButton;
+  final int headingLevel;
+  final Widget? trailing;
+  final CommandGhostButtonStyle buttonStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLight = buttonStyle == CommandGhostButtonStyle.shellSurface;
+    final titleColor = isLight ? AppTheme.shellText : Colors.white;
+
+    Widget? rightAction = trailing;
+    if (rightAction == null && onRefresh != null) {
+      rightAction = useCyraRefreshButton
+          ? CyraRefreshButton(
+              onRefresh: () async => onRefresh!(),
+              compact: true,
+            )
+          : CommandGhostButton(
+              icon: Icons.refresh_rounded,
+              label: refreshLabel,
+              onTap: onRefresh!,
+              style: buttonStyle,
+            );
+    }
+
+    return Row(
+      children: [
+        CommandGhostButton(
+          icon: Icons.arrow_back_ios_new_rounded,
+          label: '',
+          semanticLabel: 'Back',
+          style: buttonStyle,
+          onTap: onBack ?? () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Center(
+            child: Semantics(
+              header: true,
+              headingLevel: headingLevel,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: titleColor,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        ?rightAction,
+      ],
+    );
+  }
+}
+
+/// Immutable view-model decoupling [CommandMetricCard] from domain snapshots.
+class CommandMetricItem {
+  const CommandMetricItem({
+    required this.label,
+    required this.status,
+    required this.formattedValue,
+    required this.progress,
+    required this.accent,
+    required this.summary,
+  });
+
+  final String label;
+  final String status;
+  final String formattedValue;
+  final double progress;
+  final Color accent;
+  final String summary;
+}
+
+/// Shared dark metric progress card for command-center screens.
+class CommandMetricCard extends StatelessWidget {
+  const CommandMetricCard({super.key, required this.item});
+
+  final CommandMetricItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = item.progress.clamp(0.0, 1.0);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: SovereignColors.hairlineBorder, width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  item.label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                item.status,
+                style: TextStyle(
+                  color: item.accent,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            item.formattedValue,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: 28,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: clamped,
+              minHeight: 8,
+              color: item.accent,
+              backgroundColor: SovereignColors.progressTrack,
+              semanticsLabel: item.label,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            item.summary,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: SovereignColors.textSecondary,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shared metrics section header plus list of [CommandMetricCard] entries.
+class CommandMetricsSection extends StatelessWidget {
+  const CommandMetricsSection({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.items,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<CommandMetricItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CommandSectionHeader(title: title, subtitle: subtitle),
+        const SizedBox(height: 12),
+        for (final item in items) CommandMetricCard(item: item),
+      ],
+    );
+  }
+}

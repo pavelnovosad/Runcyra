@@ -1,8 +1,7 @@
 import '../../widgets/common/apple_metric_score_card.dart';
+import '../../widgets/command_center/command_screen_chrome.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cyra/cyra_focusable_tap.dart';
-
 import '../../models/user_profile.dart';
 import '../../models/weekly_autopilot_models.dart';
 import '../../services/autopilot/weekly_autopilot_service.dart';
@@ -172,7 +171,13 @@ class _WeeklyAutopilotCommandScreenState
             ),
           ),
           const SizedBox(width: 16),
-          _scoreOrb(snapshot.commandScore, snapshot.commandLabel, accent),
+          AppleScoreOrb(
+            score: snapshot.commandScore,
+            label: snapshot.commandLabel,
+            accent: accent,
+            size: 78,
+            strokeWidth: 5.5,
+          ),
         ],
       ),
     );
@@ -403,49 +408,7 @@ class _WeeklyAutopilotCommandScreenState
     required IconData icon,
     required String label,
     required VoidCallback onTap,
-  }) {
-    return CyraFocusableTap(
-      useMaterialInk: true,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF8E8E93), width: 1.0),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: Colors.white, size: 18),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  }) => CommandGhostButton(icon: icon, label: label, onTap: onTap);
 
-  Widget _scoreOrb(int score, String label, Color accent) {
-    return AppleScoreOrb(
-      score: score,
-      label: label,
-      accent: accent,
-      size: 78,
-      strokeWidth: 5.5,
-    );
-  }
-
-  Color _accentFor(int score) {
-    if (score >= 80) return const Color(0xFF22C55E);
-    if (score >= 60) return const Color(0xFF38BDF8);
-    return const Color(0xFFF59E0B);
-  }
+  Color _accentFor(int score) => CommandScoreAccent.resolve(score);
 }

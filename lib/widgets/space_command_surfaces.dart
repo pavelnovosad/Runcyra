@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'cyra/cyra_focusable_tap.dart';
 import '../theme/sovereign_design_system.dart';
 
-export 'whoop/whoop_colors.dart';
 export 'whoop/whoop_radial_ring.dart';
 export 'whoop/today_whoop_dashboard_card.dart';
 export 'whoop/shoe_cushioning_whoop_ring.dart';

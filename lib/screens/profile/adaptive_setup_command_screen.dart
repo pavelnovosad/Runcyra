@@ -1,13 +1,12 @@
+import '../../widgets/command_center/command_screen_chrome.dart';
 import '../../widgets/common/apple_metric_score_card.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 import '../../models/adaptive_setup_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/setup/adaptive_setup_service.dart';
 import '../../localization/app_strings.dart';
-import '../../theme/app_theme.dart';
 
 class AdaptiveSetupCommandScreen extends StatefulWidget {
   const AdaptiveSetupCommandScreen({super.key, required this.profile});
@@ -97,33 +96,7 @@ class _AdaptiveSetupCommandScreenState
   }
 
   Widget _buildTopBar() {
-    return Row(
-      children: [
-        _ghostButton(
-          icon: Icons.arrow_back_ios_new_rounded,
-          label: '',
-          onTap: () => Navigator.of(context).pop(),
-        ),
-        const Spacer(),
-        Semantics(
-          header: true,
-          headingLevel: 1,
-          child: Text(
-            'Adaptive Setup'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const Spacer(),
-        _ghostButton(
-          icon: Icons.refresh_rounded,
-          label: 'Refresh',
-          onTap: _load,
-        ),
-      ],
-    );
+    return CommandTopBar(title: 'Adaptive Setup'.tr(), onRefresh: _load);
   }
 
   Widget _buildHero(AdaptiveSetupSnapshot snapshot, Color accent) {
@@ -165,89 +138,33 @@ class _AdaptiveSetupCommandScreenState
             ),
           ),
           const SizedBox(width: 16),
-          _scoreOrb(snapshot.setupScore, snapshot.setupLabel, accent),
+          AppleScoreOrb(
+            score: snapshot.setupScore,
+            label: snapshot.setupLabel,
+            accent: accent,
+            size: 78,
+            strokeWidth: 5.5,
+          ),
         ],
       ),
     );
   }
 
   Widget _buildMetrics(AdaptiveSetupSnapshot snapshot) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          'Setup signals',
+    return CommandMetricsSection(
+      title: 'Setup signals',
+      subtitle:
           'This setup layer is better than generic onboarding because it builds an initial operating system from the current command state instead of asking the user to invent one.',
-        ),
-        const SizedBox(height: 12),
-        ...snapshot.metrics.map(
-          (metric) => Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.06),
-                width: 0.5,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        metric.label,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                    ),
-                    Text(
-                      metric.status,
-                      style: TextStyle(
-                        color: metric.accent,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '${metric.value} ${metric.unit}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 28,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: metric.progress.clamp(0.0, 1.0),
-                    minHeight: 8,
-                    color: metric.accent,
-                    backgroundColor: SovereignColors.progressTrack,
-                    semanticsLabel: metric.label,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  metric.summary,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
+      items: [
+        for (final metric in snapshot.metrics)
+          CommandMetricItem(
+            label: metric.label,
+            status: metric.status,
+            formattedValue: '${metric.value} ${metric.unit}',
+            progress: metric.progress,
+            accent: metric.accent,
+            summary: metric.summary,
           ),
-        ),
       ],
     );
   }
@@ -390,80 +307,8 @@ class _AdaptiveSetupCommandScreenState
     );
   }
 
-  Widget _sectionHeader(String title, String body) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          headingLevel: 2,
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          body,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.68),
-            height: 1.45,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _sectionHeader(String title, String body) =>
+      CommandSectionHeader(title: title, subtitle: body);
 
-  Widget _ghostButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return CyraFocusableTap(
-      useMaterialInk: true,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF8E8E93), width: 1.0),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: Colors.white, size: 18),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _scoreOrb(int score, String label, Color accent) {
-    return AppleScoreOrb(
-      score: score,
-      label: label,
-      accent: accent,
-      size: 78,
-      strokeWidth: 5.5,
-    );
-  }
-
-  Color _accentFor(int score) {
-    if (score >= 80) return const Color(0xFF22C55E);
-    if (score >= 60) return const Color(0xFF38BDF8);
-    return const Color(0xFFF59E0B);
-  }
+  Color _accentFor(int score) => CommandScoreAccent.resolve(score);
 }

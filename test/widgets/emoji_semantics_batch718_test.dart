@@ -171,9 +171,6 @@ void main() {
           "member['avatar']",
         ],
         'lib/screens/profile/athlete_holographic_trophy_screen.dart': ["'⚡'"],
-        'lib/widgets/today/interactive_team_challenge_card.dart': [
-          'Text(_statusEmoji',
-        ],
         'lib/widgets/live/live_cheer_bar.dart': [
           'Text(p.emoji',
           'Text(widget.emoji',

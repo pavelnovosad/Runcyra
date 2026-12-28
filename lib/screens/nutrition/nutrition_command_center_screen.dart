@@ -1,4 +1,5 @@
 import '../../widgets/common/apple_metric_score_card.dart';
+import '../../widgets/command_center/command_screen_chrome.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -197,7 +198,12 @@ class _NutritionCommandCenterScreenState
             ),
           ),
           const SizedBox(width: 16),
-          _scoreOrb(snapshot.fuelScore, snapshot.fuelLabel, accent),
+          AppleScoreOrb(
+            score: snapshot.fuelScore,
+            label: snapshot.fuelLabel,
+            accent: accent,
+            size: 118,
+          ),
         ],
       ),
     );
@@ -1250,67 +1256,19 @@ class _NutritionCommandCenterScreenState
     );
   }
 
-  Widget _sectionHeader(String title, String body) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          headingLevel: 2,
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          body,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.68),
-            height: 1.45,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _sectionHeader(String title, String body) =>
+      CommandSectionHeader(title: title, subtitle: body);
 
   Widget _ghostButton({
     required IconData icon,
     required String label,
     required VoidCallback onTap,
-  }) {
-    return CyraFocusableTap(
-      useMaterialInk: true,
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppTheme.shellSurface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF7A7A80), width: 1.0),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppTheme.shellText, size: 16),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppTheme.shellText,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  }) => CommandGhostButton(
+    icon: icon,
+    label: label,
+    onTap: onTap,
+    style: CommandGhostButtonStyle.shellSurface,
+  );
 
   Widget _infoChip({required IconData icon, required String label}) {
     return Container(
@@ -1341,13 +1299,6 @@ class _NutritionCommandCenterScreenState
     );
   }
 
-  Widget _scoreOrb(int score, String label, Color accent) {
-    return AppleScoreOrb(score: score, label: label, accent: accent, size: 118);
-  }
-
-  Color _accentFor(int score) {
-    if (score >= 80) return const Color(0xFF22C55E);
-    if (score >= 65) return const Color(0xFFF59E0B);
-    return const Color(0xFFEF4444);
-  }
+  Color _accentFor(int score) =>
+      CommandScoreAccent.resolve(score, preset: CommandScorePreset.nutrition);
 }

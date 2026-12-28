@@ -153,6 +153,47 @@ class AppTheme {
   static const Color accentSocial = SovereignColors.cardioPink;
   static const Color accentRecords = SovereignColors.warningAmber;
 
+  // Habit impact gradients
+  static const List<Color> habitPositiveGradient = [
+    SovereignColors.recoveryEmerald,
+    SovereignColors.strainCyan,
+  ];
+  static const List<Color> habitNegativeGradient = [
+    SovereignColors.alertCoral,
+    SovereignColors.cardioPink,
+  ];
+
+  /// Resolves recovery color according to the 3-zone autonomic scale.
+  static Color recoveryForScore(int score) {
+    if (score >= 67) return SovereignColors.recoveryEmerald;
+    if (score >= 34) return SovereignColors.warningAmber;
+    return SovereignColors.alertCoral;
+  }
+
+  /// Resolves recovery gradient for score.
+  static List<Color> recoveryGradientForScore(int score) {
+    if (score >= 67) {
+      return const [
+        SovereignColors.recoveryEmerald,
+        SovereignColors.strainCyan,
+      ];
+    }
+    if (score >= 34) {
+      return const [SovereignColors.warningAmber, orangeAccent];
+    }
+    return const [SovereignColors.alertCoral, Color(0xFFFF5252)];
+  }
+
+  /// Resolves shoe foam cushioning integrity color.
+  /// - Green (>= 65% integrity)
+  /// - Yellow (40-64% integrity)
+  /// - Red (< 40% integrity)
+  static Color cushioningColor(double integrity) {
+    if (integrity >= 0.65) return SovereignColors.recoveryEmerald;
+    if (integrity >= 0.40) return SovereignColors.warningAmber;
+    return SovereignColors.alertCoral;
+  }
+
   static ThemeData? _cachedTheme;
 
   static ThemeData getTheme() {

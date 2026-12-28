@@ -1613,14 +1613,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 );
               },
             ),
-            if (isPlus || isPro)
+            if (isPlus || tier == SubscriptionTier.pro)
               CyraGroupedTile(
                 leading: const CyraGroupedIcon(
                   icon: Icons.rocket_launch_rounded,
                   backgroundColor: Color(0xFFFF5E3A),
                 ),
                 title: 'Upgrade plan'.tr(context),
-                subtitle: isPro
+                subtitle: tier == SubscriptionTier.pro
                     ? 'RUNCYRA ELITE'.tr(context)
                     : 'RUNCYRA PRO'.tr(context),
                 valueText: 'Upgrade'.tr(context),
@@ -1628,7 +1628,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   MonetizationService.instance.showPaywall(
                     context,
                     sourceFeature: 'settings_upgrade_tier',
-                    initialTier: isPro
+                    initialTier: tier == SubscriptionTier.pro
                         ? SubscriptionTier.elite
                         : SubscriptionTier.pro,
                   );
@@ -1678,7 +1678,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 );
               },
             ),
-            if (isElite || isPro || isPlus)
+            if (tier.isPaid)
               CyraGroupedTile(
                 leading: const CyraGroupedIcon(
                   icon: Icons.open_in_new_rounded,

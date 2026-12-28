@@ -1,4 +1,5 @@
 import '../../widgets/common/apple_metric_score_card.dart';
+import '../../widgets/command_center/command_screen_chrome.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
@@ -214,7 +215,12 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
             ),
           ),
           const SizedBox(width: 16),
-          _scoreOrb(snapshot.biologyScore, snapshot.biologyLabel, accent),
+          AppleScoreOrb(
+            score: snapshot.biologyScore,
+            label: snapshot.biologyLabel,
+            accent: accent,
+            size: 118,
+          ),
         ],
       ),
     );
@@ -738,19 +744,8 @@ class _HealthRecordsVaultScreenState extends State<HealthRecordsVaultScreen> {
     );
   }
 
-  Widget _scoreOrb(int score, String label, Color accent) {
-    return AppleScoreOrb(score: score, label: label, accent: accent, size: 118);
-  }
-
-  Color _accentFor(int score) {
-    if (score >= 80) {
-      return const Color(0xFF22C55E);
-    }
-    if (score >= 62) {
-      return const Color(0xFF38BDF8);
-    }
-    return const Color(0xFFF97316);
-  }
+  Color _accentFor(int score) =>
+      CommandScoreAccent.resolve(score, preset: CommandScorePreset.warmOrange);
 
   int _decimalsFor(double value) {
     if ((value - value.round()).abs() < 0.01) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/command_center/command_screen_chrome.dart';
 import 'package:flutter/semantics.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
@@ -654,32 +655,8 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
     );
   }
 
-  Widget _sectionHeader(String title, String body) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          headingLevel: 2,
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          body,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.68),
-            height: 1.45,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _sectionHeader(String title, String body) =>
+      CommandSectionHeader(title: title, subtitle: body);
 
   Widget _infoChip({required IconData icon, required String label}) {
     return SpaceInfoChip(icon: icon, label: label);
@@ -798,15 +775,8 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
     );
   }
 
-  Color _accentFor(int score) {
-    if (score >= 80) {
-      return const Color(0xFF22C55E);
-    }
-    if (score >= 62) {
-      return const Color(0xFFEC4899);
-    }
-    return const Color(0xFFF97316);
-  }
+  Color _accentFor(int score) =>
+      CommandScoreAccent.resolve(score, preset: CommandScorePreset.cycle);
 
   Future<void> _saveSettings(CycleCommandSettings settings) async {
     await _service.saveSettings(settings);

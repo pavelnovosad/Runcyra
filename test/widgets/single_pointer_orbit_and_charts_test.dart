@@ -131,21 +131,30 @@ void main() {
         final text = file.readAsStringSync();
         if (text.contains('onPanUpdate') || text.contains('onScaleUpdate')) {
           checked++;
-          expect(
-            text,
-            contains('SinglePointerOrbitControls'),
-            reason: '${file.path} must include SinglePointerOrbitControls',
-          );
-          expect(
-            text,
-            contains('onTiltUp:'),
-            reason: '${file.path} must wire onTiltUp',
-          );
-          expect(
-            text,
-            contains('onTiltDown:'),
-            reason: '${file.path} must wire onTiltDown',
-          );
+          final usesMixin = text.contains('buildSpatialOrbitControls(');
+          if (usesMixin) {
+            expect(
+              text,
+              contains('Spatial3DCameraMixin'),
+              reason: '${file.path} must mix in Spatial3DCameraMixin',
+            );
+          } else {
+            expect(
+              text,
+              contains('SinglePointerOrbitControls'),
+              reason: '${file.path} must include SinglePointerOrbitControls',
+            );
+            expect(
+              text,
+              contains('onTiltUp:'),
+              reason: '${file.path} must wire onTiltUp',
+            );
+            expect(
+              text,
+              contains('onTiltDown:'),
+              reason: '${file.path} must wire onTiltDown',
+            );
+          }
         }
       }
       expect(checked, greaterThanOrEqualTo(12));

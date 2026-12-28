@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 
-import '../../widgets/whoop/whoop_colors.dart';
+import '../../theme/app_theme.dart';
 import '../security/secure_storage_service.dart';
 
 /// Single morning check-in entry recording the 5 rapid lifestyle habits.
@@ -102,7 +102,7 @@ class HabitImpactReport {
   final int loggedDaysCount;
 
   Color get accentColor =>
-      isPositive ? WhoopColors.recoveryGreen : WhoopColors.alertRed;
+      isPositive ? SovereignColors.recoveryEmerald : SovereignColors.alertCoral;
 }
 
 /// Service managing the 5-second rapid habit check-in and calculating biometric correlations.

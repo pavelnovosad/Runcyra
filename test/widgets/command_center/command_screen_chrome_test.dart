@@ -1,0 +1,156 @@
+import 'package:athletics_app/widgets/command_center/command_screen_chrome.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('CommandScoreAccent presets', () {
+    test('standard preset resolves >=80 green, >=60 sky, else amber', () {
+      expect(CommandScoreAccent.resolve(80), const Color(0xFF22C55E));
+      expect(CommandScoreAccent.resolve(60), const Color(0xFF38BDF8));
+      expect(CommandScoreAccent.resolve(59), const Color(0xFFF59E0B));
+    });
+
+    test('domain presets resolve intentional thresholds and palettes', () {
+      expect(
+        CommandScoreAccent.resolve(62, preset: CommandScorePreset.warmOrange),
+        const Color(0xFF38BDF8),
+      );
+      expect(
+        CommandScoreAccent.resolve(61, preset: CommandScorePreset.warmOrange),
+        const Color(0xFFF97316),
+      );
+      expect(
+        CommandScoreAccent.resolve(65, preset: CommandScorePreset.glucose),
+        const Color(0xFF14B8A6),
+      );
+      expect(
+        CommandScoreAccent.resolve(64, preset: CommandScorePreset.nutrition),
+        const Color(0xFFEF4444),
+      );
+      expect(
+        CommandScoreAccent.resolve(62, preset: CommandScorePreset.cycle),
+        const Color(0xFFEC4899),
+      );
+      expect(
+        CommandScoreAccent.resolve(68, preset: CommandScorePreset.strict84),
+        const Color(0xFF06B6D4),
+      );
+      expect(
+        CommandScoreAccent.resolve(64, preset: CommandScorePreset.signal82),
+        const Color(0xFF38BDF8),
+      );
+    });
+  });
+
+  testWidgets('CommandSectionHeader exposes headingLevel semantics', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          backgroundColor: Colors.black,
+          body: CommandSectionHeader(
+            title: 'Setup signals',
+            subtitle: 'Details here',
+          ),
+        ),
+      ),
+    );
+    final node = tester.getSemantics(find.text('Setup signals'));
+    expect(node.getSemanticsData().headingLevel, 2);
+    expect(find.text('Details here'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('CommandTopBar exposes H1 title and fires back/refresh taps', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    var backTapped = 0;
+    var refreshTapped = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          backgroundColor: Colors.black,
+          body: CommandTopBar(
+            title: 'Adaptive Setup',
+            onBack: () => backTapped++,
+            onRefresh: () => refreshTapped++,
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester
+          .getSemantics(find.text('Adaptive Setup'))
+          .getSemanticsData()
+          .headingLevel,
+      1,
+    );
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.tap(find.text('Refresh'));
+    expect(backTapped, 1);
+    expect(refreshTapped, 1);
+    handle.dispose();
+  });
+
+  testWidgets('CommandInfoChip renders tabular figures and icon', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          backgroundColor: Colors.black,
+          body: CommandInfoChip(icon: Icons.bolt_rounded, label: '92 pts'),
+        ),
+      ),
+    );
+    final text = tester.widget<Text>(find.text('92 pts'));
+    expect(text.style?.fontFeatures, isNotEmpty);
+    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
+  });
+
+  testWidgets('CommandMetricsSection clamps progress to 0.0..1.0', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          backgroundColor: Colors.black,
+          body: SingleChildScrollView(
+            child: CommandMetricsSection(
+              title: 'Metrics',
+              items: [
+                CommandMetricItem(
+                  label: 'Over',
+                  status: 'Peak',
+                  formattedValue: '120 %',
+                  progress: 1.5,
+                  accent: Color(0xFF22C55E),
+                  summary: 'Above range',
+                ),
+                CommandMetricItem(
+                  label: 'Under',
+                  status: 'Low',
+                  formattedValue: '-5 %',
+                  progress: -0.2,
+                  accent: Color(0xFFF59E0B),
+                  summary: 'Below range',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final bars = tester
+        .widgetList<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator),
+        )
+        .toList();
+    expect(bars[0].value, 1.0);
+    expect(bars[1].value, 0.0);
+  });
+}

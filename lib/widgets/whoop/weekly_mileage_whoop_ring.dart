@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/preferences/unit_preferences_service.dart';
-import 'whoop_colors.dart';
+import '../../theme/app_theme.dart';
 import 'whoop_radial_ring.dart';
 
 /// WHOOP-styled Weekly Mileage Goal dial ring with neon athletic orange gradient.
@@ -45,15 +45,12 @@ class WeeklyMileageWhoopRing extends StatelessWidget {
           size: size,
           strokeWidth: size >= 100 ? 5.8 : 4.6,
           trackStrokeWidth: size >= 100 ? 6.4 : 5.0,
-          gradientColors: const [
-            WhoopColors.mileageOrange,
-            WhoopColors.mileageAmber,
-          ],
-          glowColor: WhoopColors.mileageOrange,
+          gradientColors: const [AppTheme.trackOrange, AppTheme.orangeAccent],
+          glowColor: AppTheme.trackOrange,
           label: label,
           statusDotColor: percent >= 100
-              ? WhoopColors.recoveryGreen
-              : WhoopColors.mileageOrange,
+              ? SovereignColors.recoveryEmerald
+              : AppTheme.trackOrange,
           valueFormatter: (v) =>
               v >= 10 ? v.toStringAsFixed(0) : v.toStringAsFixed(1),
           unitText: units.distanceUnit,

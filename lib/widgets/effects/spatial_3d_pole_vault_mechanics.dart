@@ -4,7 +4,7 @@ import 'package:flutter/semantics.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
-import '../common/single_pointer_orbit_controls.dart';
+import 'spatial_3d_camera_mixin.dart';
 
 /// World Athletics Pole Vault Preset Profile.
 class PoleVaultPreset {
@@ -119,16 +119,32 @@ class Spatial3DPoleVaultMechanics extends StatefulWidget {
 
 class _Spatial3DPoleVaultMechanicsState
     extends State<Spatial3DPoleVaultMechanics>
-    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
+    with
+        SingleTickerProviderStateMixin,
+        Spatial3DAnimationPauseMixin,
+        Spatial3DCameraMixin {
   late AnimationController _animController;
   late PoleVaultPreset _currentPreset;
 
-  // Camera angles
-  double _pitch = 0.28;
-  double _yaw = -0.42;
-  double _zoom = 1.0;
-  double _pitchVelocity = 0.0;
-  double _yawVelocity = 0.0;
+  double get _pitch => cameraPitch;
+  set _pitch(double v) => cameraPitch = v;
+  double get _yaw => cameraYaw;
+  set _yaw(double v) => cameraYaw = v;
+  double get _zoom => cameraZoom;
+  set _zoom(double v) => cameraZoom = v;
+
+  @override
+  double get defaultCameraPitch => 0.28;
+  @override
+  double get defaultCameraYaw => -0.42;
+  @override
+  double get minCameraPitch => -0.2;
+  @override
+  double get maxCameraPitch => 1.4;
+  @override
+  double get minCameraZoom => 0.7;
+  @override
+  double get maxCameraZoom => 1.9;
 
   // Simulation controls
   bool _isPlaying = true;
@@ -152,10 +168,15 @@ class _Spatial3DPoleVaultMechanicsState
     _yaw = _activeCamera.yaw;
     _zoom = _activeCamera.zoom;
 
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3600),
-    );
+    _animController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 3600),
+        )..addListener(() {
+          if (stepCameraInertia()) {
+            setState(() {});
+          }
+        });
 
     if (!widget.autoPlay) {
       _animController.value = 0.55; // Apex inversion default
@@ -181,15 +202,8 @@ class _Spatial3DPoleVaultMechanicsState
   }
 
   void _applyCameraPreset(PoleVaultCameraPreset preset) {
-    setState(() {
-      _activeCamera = preset;
-      _pitch = preset.pitch;
-      _yaw = preset.yaw;
-      _zoom = preset.zoom;
-      _pitchVelocity = 0.0;
-      _yawVelocity = 0.0;
-    });
-    HapticService.selection();
+    _activeCamera = preset;
+    applyCameraPreset(pitch: preset.pitch, yaw: preset.yaw, zoom: preset.zoom);
   }
 
   void _togglePlay() {
@@ -234,16 +248,12 @@ class _Spatial3DPoleVaultMechanicsState
         children: [
           // 3D Canvas with drag gesture
           GestureDetector(
-            onPanUpdate: widget.isInteractive
-                ? (details) {
-                    setState(() {
-                      _yawVelocity = details.delta.dx * 0.007;
-                      _pitchVelocity = -details.delta.dy * 0.007;
-                      _yaw += _yawVelocity;
-                      _pitch = (_pitch + _pitchVelocity).clamp(-0.2, 1.4);
-                    });
-                  }
+            onScaleStart: widget.isInteractive ? handleOrbitScaleStart : null,
+            onScaleUpdate: widget.isInteractive
+                ? (details) =>
+                      handleOrbitScaleUpdate(details, sensitivity: 0.007)
                 : null,
+            onScaleEnd: widget.isInteractive ? handleOrbitScaleEnd : null,
             child: RepaintBoundary(
               child: AnimatedBuilder(
                 animation: _animController,
@@ -507,40 +517,10 @@ class _Spatial3DPoleVaultMechanicsState
             Positioned(
               top: 48,
               right: 6,
-              child: SinglePointerOrbitControls(
-                visualSize: 28,
-                minTargetSize: 44,
-                onRotateLeft: () {
-                  setState(() => _yaw -= 0.28);
-                },
-                onRotateRight: () {
-                  setState(() => _yaw += 0.28);
-                },
-                onTiltUp: () {
-                  setState(() {
-                    _pitchVelocity = 0;
-                    _pitch = (_pitch - 0.20).clamp(-0.2, 1.4);
-                  });
-                },
-                onTiltDown: () {
-                  setState(() {
-                    _pitchVelocity = 0;
-                    _pitch = (_pitch + 0.20).clamp(-0.2, 1.4);
-                  });
-                },
-                onZoomIn: () {
-                  setState(() => _zoom = (_zoom + 0.2).clamp(0.7, 1.9));
-                },
-                onZoomOut: () {
-                  setState(() => _zoom = (_zoom - 0.2).clamp(0.7, 1.9));
-                },
-                onReset: () {
-                  setState(() {
-                    _yaw = -0.42;
-                    _pitch = 0.28;
-                    _zoom = 1.0;
-                  });
-                },
+              child: buildSpatialOrbitControls(
+                yawStep: 0.28,
+                pitchStep: 0.20,
+                zoomStep: 0.2,
               ),
             ),
         ],

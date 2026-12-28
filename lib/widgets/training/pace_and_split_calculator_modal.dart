@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../screens/training/activity_recording_screen.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import '../common/accessible_stepper_scope.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
@@ -450,15 +451,12 @@ class _PaceAndSplitCalculatorModalState
     );
   }
 
-  String _formatPaceMmSs(double secondsPerUnit) {
-    var mins = (secondsPerUnit / 60).floor();
-    var secs = (secondsPerUnit % 60).round();
-    if (secs >= 60) {
-      mins += 1;
-      secs = 0;
-    }
-    return '$mins:${secs.toString().padLeft(2, '0')}';
-  }
+  String _formatPaceMmSs(double secondsPerUnit) =>
+      RunCyraFormatters.formatPaceSeconds(
+        secondsPerUnit,
+        fallback: '0:00',
+        respectUnitPreference: false,
+      );
 
   Widget _buildPaceTelemetryCard() {
     final units = UnitPreferencesService.instance;

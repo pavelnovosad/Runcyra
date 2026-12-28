@@ -1,9 +1,8 @@
 import '../../widgets/common/apple_metric_score_card.dart';
+import '../../widgets/command_center/command_screen_chrome.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cyra/cyra_focusable_tap.dart';
-
 import '../../models/community_command_models.dart';
 import '../../models/review_inbox_models.dart';
 import '../../models/user_profile.dart';
@@ -176,7 +175,13 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
             ),
           ),
           const SizedBox(width: 16),
-          _scoreOrb(snapshot.inboxScore, snapshot.inboxLabel, accent),
+          AppleScoreOrb(
+            score: snapshot.inboxScore,
+            label: snapshot.inboxLabel,
+            accent: accent,
+            size: 78,
+            strokeWidth: 5.5,
+          ),
         ],
       ),
     );
@@ -596,66 +601,14 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
     );
   }
 
-  Widget _sectionHeader(String title, String body) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          headingLevel: 2,
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          body,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.68),
-            height: 1.45,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _sectionHeader(String title, String body) =>
+      CommandSectionHeader(title: title, subtitle: body);
 
   Widget _ghostButton({
     required IconData icon,
     required String label,
     required VoidCallback onTap,
-  }) {
-    return CyraFocusableTap(
-      useMaterialInk: true,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF8E8E93), width: 1.0),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: Colors.white, size: 18),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  }) => CommandGhostButton(icon: icon, label: label, onTap: onTap);
 
   Widget _pill({required String label}) {
     return Container(
@@ -706,23 +659,6 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
     );
   }
 
-  Widget _scoreOrb(int score, String label, Color accent) {
-    return AppleScoreOrb(
-      score: score,
-      label: label,
-      accent: accent,
-      size: 78,
-      strokeWidth: 5.5,
-    );
-  }
-
-  Color _accentFor(int score) {
-    if (score >= 80) {
-      return const Color(0xFF22C55E);
-    }
-    if (score >= 62) {
-      return const Color(0xFF38BDF8);
-    }
-    return const Color(0xFFF97316);
-  }
+  Color _accentFor(int score) =>
+      CommandScoreAccent.resolve(score, preset: CommandScorePreset.warmOrange);
 }

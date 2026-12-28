@@ -93,12 +93,19 @@ class MonetizationService {
 
       // 2. Resolve active subscription tier immediately & credit recurring sponsor dividend
       final wealthEpoch = _wealthService.stateEpoch;
+      final profileEpoch = UserProfileService.cacheEpoch;
       final tier = await _paymentService.checkSubscriptionTier();
       if (epoch != _stateEpoch ||
           wipeEpoch != AwsBackupService.instance.wipeEpoch) {
         return;
       }
       subscriptionTierNotifier.value = tier;
+      await _persistProfileTierMirror(
+        tier,
+        expectedStateEpoch: epoch,
+        expectedWipeEpoch: wipeEpoch,
+        expectedProfileEpoch: profileEpoch,
+      );
       unawaited(
         _wealthService.claimSponsorDividendIfEligible(
           tier,
@@ -138,6 +145,7 @@ class MonetizationService {
     final epoch = _stateEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final wealthEpoch = _wealthService.stateEpoch;
+    final profileEpoch = UserProfileService.cacheEpoch;
     try {
       final tier = await _paymentService.checkSubscriptionTier();
       if (epoch != _stateEpoch ||
@@ -145,6 +153,12 @@ class MonetizationService {
         return currentTier;
       }
       subscriptionTierNotifier.value = tier;
+      await _persistProfileTierMirror(
+        tier,
+        expectedStateEpoch: epoch,
+        expectedWipeEpoch: wipeEpoch,
+        expectedProfileEpoch: profileEpoch,
+      );
       unawaited(
         _wealthService.claimSponsorDividendIfEligible(
           tier,
@@ -189,11 +203,18 @@ class MonetizationService {
   }) async {
     final epoch = _stateEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final profileEpoch = UserProfileService.cacheEpoch;
     final success = await _paymentService.purchaseTier(tier, yearly: yearly);
     if (success &&
         epoch == _stateEpoch &&
         wipeEpoch == AwsBackupService.instance.wipeEpoch) {
       subscriptionTierNotifier.value = tier;
+      await _persistProfileTierMirror(
+        tier,
+        expectedStateEpoch: epoch,
+        expectedWipeEpoch: wipeEpoch,
+        expectedProfileEpoch: profileEpoch,
+      );
     }
     return success;
   }
@@ -232,21 +253,67 @@ class MonetizationService {
     return _paymentService.openSubscriptionManagement();
   }
 
-  /// Restores past purchases and synchronizes entitlements.
+  /// Restores past purchases and synchronizes entitlements in a single call.
   Future<bool> restorePurchases() async {
     final epoch = _stateEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
-    final success = await _paymentService.restorePurchases();
+    final profileEpoch = UserProfileService.cacheEpoch;
+    final result = await _paymentService.restorePurchases();
     if (epoch != _stateEpoch ||
         wipeEpoch != AwsBackupService.instance.wipeEpoch) {
       return false;
     }
-    final tier = await _paymentService.checkSubscriptionTier();
-    if (epoch == _stateEpoch &&
-        wipeEpoch == AwsBackupService.instance.wipeEpoch) {
-      subscriptionTierNotifier.value = tier;
+    subscriptionTierNotifier.value = result.tier;
+    await _persistProfileTierMirror(
+      result.tier,
+      expectedStateEpoch: epoch,
+      expectedWipeEpoch: wipeEpoch,
+      expectedProfileEpoch: profileEpoch,
+    );
+    return result.hasActiveSubscription &&
+        epoch == _stateEpoch &&
+        wipeEpoch == AwsBackupService.instance.wipeEpoch;
+  }
+
+  /// Compatibility mirror writer keeping `UserProfile.tier` synchronized from
+  /// [MonetizationService] as the single writer.
+  Future<void> _persistProfileTierMirror(
+    SubscriptionTier tier, {
+    required int expectedStateEpoch,
+    required int expectedWipeEpoch,
+    required int expectedProfileEpoch,
+  }) async {
+    if (expectedStateEpoch != _stateEpoch ||
+        expectedWipeEpoch != AwsBackupService.instance.wipeEpoch ||
+        expectedProfileEpoch != UserProfileService.cacheEpoch) {
+      return;
     }
-    return success;
+    try {
+      final userProfileService = UserProfileService();
+      final profile = await userProfileService.getProfile();
+      if (expectedStateEpoch != _stateEpoch ||
+          expectedWipeEpoch != AwsBackupService.instance.wipeEpoch ||
+          expectedProfileEpoch != UserProfileService.cacheEpoch) {
+        return;
+      }
+      if (profile.tier == tier) return;
+      await userProfileService.saveProfile(
+        profile.copyWith(tier: tier),
+        expectedEpoch: expectedProfileEpoch,
+        expectedWipeEpoch: expectedWipeEpoch,
+      );
+      if (expectedStateEpoch != _stateEpoch ||
+          expectedWipeEpoch != AwsBackupService.instance.wipeEpoch ||
+          expectedProfileEpoch != UserProfileService.cacheEpoch) {
+        return;
+      }
+      AwsBackupService.instance.scheduleSync(
+        expectedWipeEpoch: expectedWipeEpoch,
+      );
+      debugPrint('[MonetizationService] Synced profile tier mirror: $tier');
+    } catch (e) {
+      debugPrint('[MonetizationService] Profile tier mirror update failed: $e');
+    }
   }
 
   /// Resolves the initial paywall tier from explicit caller intent, feature

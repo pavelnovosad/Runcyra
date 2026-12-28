@@ -1,4 +1,5 @@
 import '../widgets/common/apple_metric_score_card.dart';
+import '../widgets/command_center/command_screen_chrome.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -196,7 +197,12 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
             ),
           ),
           const SizedBox(width: 16),
-          _scoreOrb(snapshot.studioScore, snapshot.studioLabel, accent),
+          AppleScoreOrb(
+            score: snapshot.studioScore,
+            label: snapshot.studioLabel,
+            accent: accent,
+            size: 118,
+          ),
         ],
       ),
     );
@@ -2533,15 +2539,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     );
   }
 
-  Widget _scoreOrb(int score, String label, Color accent) {
-    return AppleScoreOrb(score: score, label: label, accent: accent, size: 118);
-  }
-
-  Color _accentFor(int score) {
-    if (score >= 80) return const Color(0xFF22C55E);
-    if (score >= 60) return const Color(0xFF38BDF8);
-    return const Color(0xFFF59E0B);
-  }
+  Color _accentFor(int score) => CommandScoreAccent.resolve(score);
 
   String _formatExportTime(DateTime? value) {
     if (value == null) {

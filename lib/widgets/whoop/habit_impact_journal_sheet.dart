@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../services/habits/habit_impact_service.dart';
 import 'habit_impact_analytics_sheet.dart';
-import 'whoop_colors.dart';
+import '../../theme/app_theme.dart';
 
 /// Interactive WHOOP Habit Impact Journal Sheet for rapid 5-second check-in
 /// and viewing personalized correlation cards.
@@ -213,7 +213,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                       children: [
                         _buildSwitchTile(
                           icon: Icons.coffee_rounded,
-                          iconColor: WhoopColors.amberGold,
+                          iconColor: SovereignColors.warningAmber,
                           title: 'Kofein po 14:00',
                           subtitle: 'Káva, energy drink, černý čaj odpoledne',
                           value: _todayEntry?.caffeineAfter14 ?? false,
@@ -222,7 +222,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildDivider(),
                         _buildSwitchTile(
                           icon: Icons.local_bar_rounded,
-                          iconColor: WhoopColors.coralRed,
+                          iconColor: SovereignColors.alertCoral,
                           title: 'Alkohol večer',
                           subtitle: 'Pivo, víno nebo koktejl před spaním',
                           value: _todayEntry?.alcoholEvening ?? false,
@@ -231,7 +231,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildDivider(),
                         _buildSwitchTile(
                           icon: Icons.medication_liquid_rounded,
-                          iconColor: WhoopColors.emeraldGreen,
+                          iconColor: SovereignColors.recoveryEmerald,
                           title: 'Hořčík / Melatonin',
                           subtitle: 'Bisglycinát, zinek, elektrolyty na noc',
                           value: _todayEntry?.magnesiumSupplements ?? false,
@@ -240,7 +240,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildDivider(),
                         _buildSwitchTile(
                           icon: Icons.ac_unit_rounded,
-                          iconColor: WhoopColors.iceCyan,
+                          iconColor: SovereignColors.strainCyan,
                           title: 'Studená sprcha / Otužování',
                           subtitle:
                               'Ranní nebo večerní chladový stimul na vagus',
@@ -250,7 +250,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         _buildDivider(),
                         _buildSwitchTile(
                           icon: Icons.smartphone_rounded,
-                          iconColor: WhoopColors.electricViolet,
+                          iconColor: SovereignColors.cardioPink,
                           title: 'Modré světlo / Mobil v posteli',
                           subtitle:
                               'Displej telefonu či notebooku < 30 min před spaním',
@@ -282,12 +282,12 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                       child: Ink(
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: WhoopColors.habitPositiveGradient,
+                            colors: AppTheme.habitPositiveGradient,
                           ),
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: WhoopColors.habitPositive.withValues(
+                              color: SovereignColors.recoveryEmerald.withValues(
                                 alpha: 0.30,
                               ),
                               blurRadius: 10,
@@ -346,7 +346,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                             width: 3,
                             height: 14,
                             decoration: BoxDecoration(
-                              color: WhoopColors.iceCyan,
+                              color: SovereignColors.strainCyan,
                               borderRadius: BorderRadius.circular(1.5),
                             ),
                           ),
@@ -383,7 +383,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                                 '30denní graf →',
                                 style: TextStyle(
                                   fontFamily: 'SF Pro Text',
-                                  color: WhoopColors.iceCyan,
+                                  color: SovereignColors.strainCyan,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -467,10 +467,10 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: WhoopColors.iceCyan.withValues(alpha: 0.10),
+                  color: SovereignColors.strainCyan.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: WhoopColors.iceCyan.withValues(alpha: 0.25),
+                    color: SovereignColors.strainCyan.withValues(alpha: 0.25),
                     width: 0.6,
                   ),
                 ),
@@ -481,7 +481,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                       width: 6,
                       height: 6,
                       decoration: const BoxDecoration(
-                        color: WhoopColors.iceCyan,
+                        color: SovereignColors.strainCyan,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -490,7 +490,7 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                       'CYRA PULSE • DENÍK NÁVYKŮ',
                       style: TextStyle(
                         fontFamily: 'SF Pro Text',
-                        color: WhoopColors.iceCyan,
+                        color: SovereignColors.strainCyan,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
@@ -534,14 +534,16 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
                         vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
-                        color: WhoopColors.iceCyan.withValues(alpha: 0.14),
+                        color: SovereignColors.strainCyan.withValues(
+                          alpha: 0.14,
+                        ),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         '$_activeCount/5',
                         style: const TextStyle(
                           fontFamily: 'SF Pro Text',
-                          color: WhoopColors.iceCyan,
+                          color: SovereignColors.strainCyan,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -672,8 +674,8 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
 
   Widget _buildImpactCard(HabitImpactReport report) {
     final Color badgeColor = report.isPositive
-        ? WhoopColors.habitPositive
-        : WhoopColors.habitNegative;
+        ? SovereignColors.recoveryEmerald
+        : SovereignColors.alertCoral;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

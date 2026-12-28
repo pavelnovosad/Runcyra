@@ -26,9 +26,7 @@ class PremiumFeatureGate extends StatelessWidget {
     return ValueListenableBuilder<SubscriptionTier>(
       valueListenable: MonetizationService.instance.subscriptionTierNotifier,
       builder: (context, tier, _) {
-        final isUnlocked = requirePro
-            ? (tier == SubscriptionTier.pro || tier == SubscriptionTier.elite)
-            : tier != SubscriptionTier.free;
+        final isUnlocked = requirePro ? tier.isProOrHigher : tier.isPaid;
 
         if (isUnlocked) {
           return child;

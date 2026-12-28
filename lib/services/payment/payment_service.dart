@@ -11,6 +11,17 @@ import '../monetization/athlete_wealth_service.dart';
 import '../monetization/release_config_guard.dart';
 import '../offline/offline_mode_service.dart';
 
+/// Typed result of a RevenueCat purchase restoration attempt.
+class PaymentRestoreResult {
+  const PaymentRestoreResult({
+    required this.tier,
+    required this.hasActiveSubscription,
+  });
+
+  final SubscriptionTier tier;
+  final bool hasActiveSubscription;
+}
+
 /// Actionable classification for why a subscription purchase or restore did not complete.
 enum PaymentFailureReason {
   none,
@@ -212,7 +223,22 @@ class PaymentService {
     return tier.isProOrHigher;
   }
 
-  /// Verifies the active subscription tier from RevenueCat and synchronizes it with the local UserProfile.
+  SubscriptionTier _tierFromCustomerInfo(CustomerInfo customerInfo) {
+    final entitlements = customerInfo.entitlements.all;
+    if (entitlements[_entitlementEliteId]?.isActive ?? false) {
+      return SubscriptionTier.elite;
+    }
+    if (entitlements[_entitlementProId]?.isActive ?? false) {
+      return SubscriptionTier.pro;
+    }
+    if (entitlements[_entitlementPlusId]?.isActive ?? false) {
+      return SubscriptionTier.plus;
+    }
+    return SubscriptionTier.free;
+  }
+
+  /// Verifies the active subscription tier from RevenueCat without mutating
+  /// local profile storage (persisted by [MonetizationService]).
   Future<SubscriptionTier> checkSubscriptionTier() async {
     final sessionEpoch = _sessionEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
@@ -246,46 +272,7 @@ class PaymentService {
         return SubscriptionTier.free;
       }
 
-      SubscriptionTier tier = SubscriptionTier.free;
-      if (customerInfo.entitlements.all[_entitlementEliteId]?.isActive ??
-          false) {
-        tier = SubscriptionTier.elite;
-      } else if (customerInfo.entitlements.all[_entitlementProId]?.isActive ??
-          false) {
-        tier = SubscriptionTier.pro;
-      } else if (customerInfo.entitlements.all[_entitlementPlusId]?.isActive ??
-          false) {
-        tier = SubscriptionTier.plus;
-      }
-
-      // Auto synchronize with user profile database service
-      final userProfileService = UserProfileService();
-      final profile = await userProfileService.getProfile();
-      if (!_isEpochCurrent(
-        sessionEpoch: sessionEpoch,
-        wipeEpoch: wipeEpoch,
-        profileEpoch: profileEpoch,
-      )) {
-        return SubscriptionTier.free;
-      }
-      if (profile.tier != tier) {
-        await userProfileService.saveProfile(
-          profile.copyWith(tier: tier),
-          expectedEpoch: profileEpoch,
-          expectedWipeEpoch: wipeEpoch,
-        );
-        if (!_isEpochCurrent(
-          sessionEpoch: sessionEpoch,
-          wipeEpoch: wipeEpoch,
-          profileEpoch: profileEpoch,
-        )) {
-          return SubscriptionTier.free;
-        }
-        AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
-        debugPrint('[PaymentService] Synced subscription tier: $tier');
-      }
-
-      return tier;
+      return _tierFromCustomerInfo(customerInfo);
     } catch (e) {
       debugPrint('[PaymentService] Error checking subscription tier: $e');
       if (!_isEpochCurrent(
@@ -381,16 +368,8 @@ class PaymentService {
               final CustomerInfo customerInfo = await Purchases.purchasePackage(
                 package,
               );
-              final entitlementId = tier == SubscriptionTier.elite
-                  ? _entitlementEliteId
-                  : (tier == SubscriptionTier.pro
-                        ? _entitlementProId
-                        : _entitlementPlusId);
-              final isActive =
-                  customerInfo.entitlements.all[entitlementId]?.isActive ??
-                  false;
-
-              if (isActive) {
+              final activeTier = _tierFromCustomerInfo(customerInfo);
+              if (activeTier.index >= tier.index) {
                 purchaseSucceeded = true;
               }
             } else {
@@ -426,17 +405,7 @@ class PaymentService {
         }
         _lastFailureReason = PaymentFailureReason.none;
         debugPrint('[PaymentService] Purchase completed successfully: $tier');
-        await _updateLocalUserSubscriptionTier(
-          tier,
-          expectedSessionEpoch: sessionEpoch,
-          expectedWipeEpoch: wipeEpoch,
-          expectedProfileEpoch: profileEpoch,
-        );
-        return _isEpochCurrent(
-          sessionEpoch: sessionEpoch,
-          wipeEpoch: wipeEpoch,
-          profileEpoch: profileEpoch,
-        );
+        return true;
       }
 
       if (_lastFailureReason == PaymentFailureReason.none) {
@@ -481,17 +450,7 @@ class PaymentService {
           return false;
         }
         _lastFailureReason = PaymentFailureReason.none;
-        await _updateLocalUserSubscriptionTier(
-          tier,
-          expectedSessionEpoch: sessionEpoch,
-          expectedWipeEpoch: wipeEpoch,
-          expectedProfileEpoch: profileEpoch,
-        );
-        return _isEpochCurrent(
-          sessionEpoch: sessionEpoch,
-          wipeEpoch: wipeEpoch,
-          profileEpoch: profileEpoch,
-        );
+        return true;
       }
       return false;
     }
@@ -701,13 +660,12 @@ class PaymentService {
     }
   }
 
-  /// Backward-compatible purchase call.
-  Future<bool> purchasePro() async {
-    return purchaseTier(SubscriptionTier.pro, yearly: false);
-  }
-
   /// Restores past purchases (Required by App Store Connect Review Guidelines).
-  Future<bool> restorePurchases() async {
+  Future<PaymentRestoreResult> restorePurchases() async {
+    const emptyResult = PaymentRestoreResult(
+      tier: SubscriptionTier.free,
+      hasActiveSubscription: false,
+    );
     _lastFailureReason = PaymentFailureReason.none;
     final sessionEpoch = _sessionEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
@@ -715,26 +673,26 @@ class PaymentService {
     try {
       if (!await ensureConfigured()) {
         _lastFailureReason = PaymentFailureReason.storeUnavailable;
-        return false;
+        return emptyResult;
       }
       if (!_isEpochCurrent(
         sessionEpoch: sessionEpoch,
         wipeEpoch: wipeEpoch,
         profileEpoch: profileEpoch,
       )) {
-        return false;
+        return emptyResult;
       }
 
       if (AwsAuthService.instance.isSignedIn) {
         if (!await _ensureRevenueCatAttribution()) {
-          return false;
+          return emptyResult;
         }
         if (!_isEpochCurrent(
           sessionEpoch: sessionEpoch,
           wipeEpoch: wipeEpoch,
           profileEpoch: profileEpoch,
         )) {
-          return false;
+          return emptyResult;
         }
       }
 
@@ -745,33 +703,14 @@ class PaymentService {
         wipeEpoch: wipeEpoch,
         profileEpoch: profileEpoch,
       )) {
-        return false;
+        return emptyResult;
       }
 
-      SubscriptionTier tier = SubscriptionTier.free;
-      if (customerInfo.entitlements.all[_entitlementEliteId]?.isActive ??
-          false) {
-        tier = SubscriptionTier.elite;
-      } else if (customerInfo.entitlements.all[_entitlementProId]?.isActive ??
-          false) {
-        tier = SubscriptionTier.pro;
-      } else if (customerInfo.entitlements.all[_entitlementPlusId]?.isActive ??
-          false) {
-        tier = SubscriptionTier.plus;
-      }
-
-      await _updateLocalUserSubscriptionTier(
-        tier,
-        expectedSessionEpoch: sessionEpoch,
-        expectedWipeEpoch: wipeEpoch,
-        expectedProfileEpoch: profileEpoch,
+      final tier = _tierFromCustomerInfo(customerInfo);
+      return PaymentRestoreResult(
+        tier: tier,
+        hasActiveSubscription: tier.isPaid,
       );
-      return tier != SubscriptionTier.free &&
-          _isEpochCurrent(
-            sessionEpoch: sessionEpoch,
-            wipeEpoch: wipeEpoch,
-            profileEpoch: profileEpoch,
-          );
     } catch (e, st) {
       _lastFailureReason = PaymentFailureReason.unknown;
       debugPrint('[PaymentService] Restore failed: $e');
@@ -780,52 +719,7 @@ class PaymentService {
         st,
         reason: 'Payment restorePurchases failed',
       );
-      return false;
-    }
-  }
-
-  Future<void> _updateLocalUserSubscriptionTier(
-    SubscriptionTier tier, {
-    int? expectedSessionEpoch,
-    int? expectedWipeEpoch,
-    int? expectedProfileEpoch,
-  }) async {
-    final sessionEpoch = expectedSessionEpoch ?? _sessionEpoch;
-    final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
-    final profileEpoch = expectedProfileEpoch ?? UserProfileService.cacheEpoch;
-    if (!_isEpochCurrent(
-      sessionEpoch: sessionEpoch,
-      wipeEpoch: wipeEpoch,
-      profileEpoch: profileEpoch,
-    )) {
-      return;
-    }
-    try {
-      final userProfileService = UserProfileService();
-      final profile = await userProfileService.getProfile();
-      if (!_isEpochCurrent(
-        sessionEpoch: sessionEpoch,
-        wipeEpoch: wipeEpoch,
-        profileEpoch: profileEpoch,
-      )) {
-        return;
-      }
-      await userProfileService.saveProfile(
-        profile.copyWith(tier: tier),
-        expectedEpoch: profileEpoch,
-        expectedWipeEpoch: wipeEpoch,
-      );
-      if (!_isEpochCurrent(
-        sessionEpoch: sessionEpoch,
-        wipeEpoch: wipeEpoch,
-        profileEpoch: profileEpoch,
-      )) {
-        return;
-      }
-      AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
-      debugPrint('[PaymentService] Database updated locally: tier = $tier');
-    } catch (e) {
-      debugPrint('[PaymentService] Database update failed: $e');
+      return emptyResult;
     }
   }
 }

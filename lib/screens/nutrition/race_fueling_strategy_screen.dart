@@ -5,6 +5,7 @@ import '../../models/nutrition/race_fueling_strategy.dart';
 import '../../services/haptic_service.dart';
 import '../../services/nutrition/race_fueling_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import 'recipe_hub_screen.dart';
@@ -950,13 +951,6 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
     );
   }
 
-  String _formatDuration(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) {
-      return '$h h ${m.toString().padLeft(2, '0')} min';
-    }
-    return '$m min ${s.toString().padLeft(2, '0')} s';
-  }
+  String _formatDuration(Duration d) =>
+      RunCyraFormatters.formatSpacedFuelingDuration(d);
 }

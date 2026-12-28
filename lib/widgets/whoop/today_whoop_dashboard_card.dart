@@ -8,7 +8,7 @@ import '../../services/wellness/wellness_service.dart';
 import '../../services/wellness/whoop_biometrics_engine_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/juice_metrics.dart';
-import 'whoop_colors.dart';
+import '../../theme/app_theme.dart';
 import 'habit_impact_journal_sheet.dart';
 import 'habit_impact_analytics_sheet.dart';
 import '../cyra/cyra_route_title.dart';
@@ -170,7 +170,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     semanticsLabel: 'Loading'.tr(),
-                    color: WhoopColors.recoveryGreen,
+                    color: SovereignColors.recoveryEmerald,
                   ),
                 ),
               ),
@@ -233,10 +233,10 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: WhoopColors.alertRed.withValues(alpha: 0.12),
+              color: SovereignColors.alertCoral.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: WhoopColors.alertRed.withValues(alpha: 0.35),
+                color: SovereignColors.alertCoral.withValues(alpha: 0.35),
                 width: 0.8,
               ),
             ),
@@ -245,7 +245,7 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
               children: [
                 const Icon(
                   Icons.warning_amber_rounded,
-                  color: WhoopColors.alertRed,
+                  color: SovereignColors.alertCoral,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -512,8 +512,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                     unit: '',
                     deltaText: '${snapshot.sleepPerformancePercent}% potřeby',
                     deltaColor: snapshot.sleepPerformancePercent >= 85
-                        ? WhoopColors.recoveryGreen
-                        : WhoopColors.warningYellow,
+                        ? SovereignColors.recoveryEmerald
+                        : SovereignColors.warningAmber,
                     subtitle: snapshot.sleepDebtMinutes > 0
                         ? 'Dluh +${snapshot.sleepDebtMinutes}m'
                         : 'Bez dluhu',
@@ -535,8 +535,8 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
                         ? 'Zvýšený'
                         : 'V normě',
                     deltaColor: snapshot.isSicknessWarning
-                        ? WhoopColors.alertRed
-                        : WhoopColors.recoveryGreen,
+                        ? SovereignColors.alertCoral
+                        : SovereignColors.recoveryEmerald,
                     subtitle: snapshot.isSicknessWarning
                         ? 'Varování'
                         : 'Stabilní',
@@ -703,10 +703,14 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
     if (delta.abs() < 0.5) return const Color(0xFF6C6C70);
     if (invertGood) {
       // Lower RHR is good
-      return delta < 0 ? WhoopColors.recoveryGreen : WhoopColors.warningYellow;
+      return delta < 0
+          ? SovereignColors.recoveryEmerald
+          : SovereignColors.warningAmber;
     } else {
       // Higher HRV is good
-      return delta > 0 ? WhoopColors.recoveryGreen : WhoopColors.warningYellow;
+      return delta > 0
+          ? SovereignColors.recoveryEmerald
+          : SovereignColors.warningAmber;
     }
   }
 

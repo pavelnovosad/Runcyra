@@ -4,7 +4,7 @@ import 'package:flutter/semantics.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
-import '../common/single_pointer_orbit_controls.dart';
+import 'spatial_3d_camera_mixin.dart';
 
 /// Foot strike biomechanical classification.
 enum FootStrikeType { heelStrike, midfootStrike, forefootStrike }
@@ -55,17 +55,26 @@ class Spatial3DFootStrikeMap extends StatefulWidget {
 }
 
 class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
-    with SingleTickerProviderStateMixin, Spatial3DAnimationPauseMixin {
+    with
+        SingleTickerProviderStateMixin,
+        Spatial3DAnimationPauseMixin,
+        Spatial3DCameraMixin {
   late AnimationController _animController;
 
-  // 3D Camera Angles
-  double _pitch = 0.55; // Angle looking down
-  double _yaw = -0.35; // Slight isometric angle
-  double _zoom = 1.0;
-
-  // Kinetic momentum
-  double _velYaw = 0.0;
-  double _velPitch = 0.0;
+  @override
+  double get defaultCameraPitch => 0.55;
+  @override
+  double get defaultCameraYaw => -0.35;
+  @override
+  double get minCameraPitch => -0.4;
+  @override
+  double get maxCameraPitch => 1.3;
+  @override
+  double get minCameraZoom => 0.6;
+  @override
+  double get maxCameraZoom => 2.0;
+  @override
+  double get cameraInertiaDamping => 0.945;
 
   // Live state
   late FootStrikeType _currentStrike;
@@ -74,6 +83,8 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
   @override
   void initState() {
     super.initState();
+    cameraPitch = defaultCameraPitch;
+    cameraYaw = defaultCameraYaw;
     _currentStrike = widget.strikeType;
     _currentPronation = widget.pronationAngleDeg;
 
@@ -96,13 +107,8 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
   }
 
   void _applyPhysicsDecay() {
-    if (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001) {
-      setState(() {
-        _yaw += _velYaw;
-        _pitch = (_pitch + _velPitch).clamp(-0.4, 1.3);
-        _velYaw *= 0.945;
-        _velPitch *= 0.945;
-      });
+    if (stepCameraInertia()) {
+      setState(() {});
     }
   }
 
@@ -191,25 +197,21 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
             Positioned.fill(
               child: widget.isInteractive
                   ? GestureDetector(
-                      onScaleUpdate: (details) {
-                        setState(() {
-                          _yaw += details.focalPointDelta.dx * 0.01;
-                          _pitch = (_pitch - details.focalPointDelta.dy * 0.01)
-                              .clamp(-0.4, 1.3);
-                          _velYaw = details.focalPointDelta.dx * 0.003;
-                          _velPitch = -details.focalPointDelta.dy * 0.003;
-                          if (details.scale != 1.0) {
-                            _zoom = (_zoom * details.scale).clamp(0.6, 2.0);
-                          }
-                        });
-                      },
-                      onScaleEnd: (details) {
-                        final v = details.velocity.pixelsPerSecond;
-                        if (v.dx.abs() > 40 || v.dy.abs() > 40) {
-                          _velYaw = (v.dx * 0.00003).clamp(-0.05, 0.05);
-                          _velPitch = (-v.dy * 0.00003).clamp(-0.035, 0.035);
-                        }
-                      },
+                      onScaleStart: handleOrbitScaleStart,
+                      onScaleUpdate: (details) => handleOrbitScaleUpdate(
+                        details,
+                        sensitivity: 0.01,
+                        pitchSign: -1.0,
+                        velocityFactor: 0.3,
+                      ),
+                      onScaleEnd: (details) => handleOrbitScaleEnd(
+                        details,
+                        pitchSign: -1.0,
+                        speedThreshold: 40,
+                        velocityScale: 0.00003,
+                        maxYawVelocity: 0.05,
+                        maxPitchVelocity: 0.035,
+                      ),
                       child: _buildCanvas(),
                     )
                   : _buildCanvas(),
@@ -295,11 +297,7 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
                 ),
                 onPressed: () {
                   HapticService.light();
-                  setState(() {
-                    _pitch = 0.55;
-                    _yaw = -0.35;
-                    _zoom = 1.0;
-                  });
+                  resetCamera();
                 },
               ),
             ),
@@ -317,42 +315,12 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
               Positioned(
                 top: 48,
                 right: 6,
-                child: SinglePointerOrbitControls(
-                  isPaused: isSpatialAnimationPaused,
-                  onTogglePause: toggleSpatialAnimationPause,
+                child: buildSpatialOrbitControls(
+                  yawStep: 0.28,
+                  pitchStep: 0.20,
+                  zoomStep: 0.2,
                   visualSize: 28,
                   minTargetSize: 44,
-                  onRotateLeft: () {
-                    setState(() => _yaw -= 0.28);
-                  },
-                  onRotateRight: () {
-                    setState(() => _yaw += 0.28);
-                  },
-                  onTiltUp: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch - 0.20).clamp(-0.4, 1.3);
-                    });
-                  },
-                  onTiltDown: () {
-                    setState(() {
-                      _velPitch = 0;
-                      _pitch = (_pitch + 0.20).clamp(-0.4, 1.3);
-                    });
-                  },
-                  onZoomIn: () {
-                    setState(() => _zoom = (_zoom + 0.2).clamp(0.6, 2.0));
-                  },
-                  onZoomOut: () {
-                    setState(() => _zoom = (_zoom - 0.2).clamp(0.6, 2.0));
-                  },
-                  onReset: () {
-                    setState(() {
-                      _yaw = -0.35;
-                      _pitch = 0.55;
-                      _zoom = 1.0;
-                    });
-                  },
                 ),
               ),
           ],
@@ -376,9 +344,9 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
                 isComplex: true,
                 willChange: true,
                 painter: _FootStrikeMap3DPainter(
-                  pitch: _pitch,
-                  yaw: _yaw,
-                  zoom: _zoom,
+                  pitch: cameraPitch,
+                  yaw: cameraYaw,
+                  zoom: cameraZoom,
                   strikeType: _currentStrike,
                   pronationDeg: _currentPronation,
                   phaseProgress: phaseProgress,
@@ -624,29 +592,25 @@ class _FootStrikeMap3DPainter extends CustomPainter {
 
     final pronationRad = (pronationDeg * math.pi / 180.0);
 
+    final projector = Spatial3DProjector(
+      pitch: pitch,
+      yaw: yaw,
+      zoom: zoom,
+      center: Offset(cx, cy),
+      focalLength: fov,
+      cameraDistance: cameraDist,
+      minDepth: 10.0,
+    );
+
     Offset project(Vector3D v) {
       final cosPro = math.cos(pronationRad);
       final sinPro = math.sin(pronationRad);
       final rolledX = v.x * cosPro - v.z * sinPro;
       final rolledZ = v.x * sinPro + v.z * cosPro;
 
-      final modV = Vector3D(rolledX, v.y, rolledZ + verticalBounce);
-
-      final cosY = math.cos(yaw);
-      final sinY = math.sin(yaw);
-      final cosP = math.cos(pitch);
-      final sinP = math.sin(pitch);
-
-      final rx = modV.x * cosY - modV.y * sinY;
-      final ry = modV.x * sinY + modV.y * cosY;
-
-      final rz = ry * sinP + modV.z * cosP;
-      final camY = ry * cosP - modV.z * sinP;
-
-      final zTotal = cameraDist - camY;
-      final factor = (fov / (zTotal <= 10 ? 10 : zTotal)) * zoom;
-
-      return Offset(cx + rx * factor, cy - rz * factor);
+      return projector.projectZUp(
+        Vector3D(rolledX, v.y, rolledZ + verticalBounce),
+      );
     }
 
     // Draw 3D Ground Shadow & Tartan Track Plane

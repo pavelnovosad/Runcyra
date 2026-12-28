@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/segment_models.dart';
 import '../../services/haptic_service.dart';
+import '../../utils/formatters.dart';
 import '../cyra/modal_semantics_scope.dart';
 
 class SegmentFinishCelebrationDialog extends StatelessWidget {
@@ -270,9 +271,6 @@ class SegmentFinishCelebrationDialog extends StatelessWidget {
     );
   }
 
-  String _formatDuration(Duration d) {
-    final mins = d.inMinutes;
-    final secs = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$mins:$secs';
-  }
+  String _formatDuration(Duration d) =>
+      RunCyraFormatters.formatDuration(d, padMinutes: false);
 }

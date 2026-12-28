@@ -106,10 +106,10 @@ void main() {
         r'\b(Scaffold|AppSectionScaffold|CyraScaffold)\(',
       );
       final h1Re = RegExp(
-        r'headingLevel\s*:\s*1\b|SemanticHeading\([^)]*level\s*:\s*1\b|CyraSectionHeader\([^)]*headingLevel\s*:\s*1\b|CyraScaffold\(|AppSectionScaffold\(|CyraSliverNavigationBar\(',
+        r'headingLevel\s*:\s*1\b|SemanticHeading\([^)]*level\s*:\s*1\b|CyraSectionHeader\([^)]*headingLevel\s*:\s*1\b|CyraScaffold\(|AppSectionScaffold\(|CyraSliverNavigationBar\(|CommandTopBar\(',
       );
       final h2Re = RegExp(
-        r'headingLevel\s*:\s*2\b|SemanticHeading\([^)]*level\s*:\s*2\b|CyraSectionHeader\(|CyraGroupedSection\(|CyraGroupedList\(',
+        r'headingLevel\s*:\s*2\b|SemanticHeading\([^)]*level\s*:\s*2\b|CyraSectionHeader\(|CyraGroupedSection\(|CyraGroupedList\(|CommandSectionHeader\(|CommandMetricsSection\(',
       );
 
       final grouped = <String, List<String>>{};
@@ -171,7 +171,7 @@ void main() {
     () {
       final partOfRe = RegExp(r'''part of\s+['"]([^'"]+)['"]''');
       final h2Re = RegExp(
-        r'headingLevel\s*:\s*2\b|SemanticHeading\([^)]*level\s*:\s*2\b|CyraSectionHeader\(|CyraGroupedSection\(|CyraGroupedList\(',
+        r'headingLevel\s*:\s*2\b|SemanticHeading\([^)]*level\s*:\s*2\b|CyraSectionHeader\(|CyraGroupedSection\(|CyraGroupedList\(|CommandSectionHeader\(|CommandMetricsSection\(',
       );
       final h3PlusRe = RegExp(
         r'headingLevel\s*:\s*[3-6]\b|SemanticHeading\([^)]*level\s*:\s*[3-6]\b',
