@@ -7,13 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('Batch 624 WCAG contrast tracks, defaults, and non-color cues', () {
     final theme = AppTheme.getTheme();
+    expect(theme.progressIndicatorTheme.color, const Color(0xFF003380));
     expect(
       theme.progressIndicatorTheme.linearTrackColor,
-      const Color(0xFFE5E5EA),
+      const Color(0xFF8A8A8E),
     );
     expect(
       theme.progressIndicatorTheme.circularTrackColor,
-      const Color(0xFFE5E5EA),
+      const Color(0xFF8A8A8E),
     );
     expect(theme.sliderTheme.inactiveTrackColor, const Color(0xFFE5E5EA));
     expect(AppTheme.sliderTrackBorderColor, const Color(0xFF76767A));
