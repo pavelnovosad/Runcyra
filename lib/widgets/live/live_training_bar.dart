@@ -10,6 +10,7 @@ import '../social/athlete_qr_sheet.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../theme/app_motion.dart';
 import '../cyra/cyra_route_title.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Top horizontal bar displayed in the Training tab showing active runners.
 ///
@@ -195,7 +196,7 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
                   Text(
                     'Přátelé na trati',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.4),
+                      color: SovereignColors.textMuted,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -409,7 +410,9 @@ class _RunnerCardState extends State<_RunnerCard> {
                       Text(
                         ' • ',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.3),
+                          color: Colors.white.withValues(
+                            alpha: 0.3,
+                          ), // wcag-inactive: decorative separator
                           fontSize: 11,
                         ),
                       ),

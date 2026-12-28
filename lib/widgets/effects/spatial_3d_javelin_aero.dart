@@ -5,6 +5,7 @@ import 'vector_3d.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
 import '../common/single_pointer_orbit_controls.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Implement types for field event throwing aerodynamics.
 enum ThrowImplementType {
@@ -704,7 +705,7 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
           child: Text(
             label,
             style: const TextStyle(
-              color: Colors.white38,
+              color: SovereignColors.textTertiary,
               fontSize: 9,
               fontWeight: FontWeight.bold,
             ),

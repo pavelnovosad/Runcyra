@@ -2,7 +2,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import '../../services/screen_registry.dart';
+import 'dart:async';
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
@@ -159,13 +161,29 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
                         width: 0.8,
                       ),
                     ),
-                    child: Text(
-                      '${widget.allCards.length} modulů',
-                      style: const TextStyle(
-                        color: Color(0xFF6E6E73),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                    child: Semantics(
+                      liveRegion: true,
+                      container: true,
+                      label: 'Category {category}: {count} shown'.trWith({
+                        'category':
+                            _categoryTabs[_selectedCategoryFilter].label,
+                        'count': '{n} module|{n} modules|{n} modules'.trPlural(
+                          _selectedCategoryFilter == 0
+                              ? widget.allCards.length
+                              : _categoryTabs[_selectedCategoryFilter].count,
+                          context,
+                        ),
+                      }, context),
+                      child: ExcludeSemantics(
+                        child: Text(
+                          '${_selectedCategoryFilter == 0 ? widget.allCards.length : _categoryTabs[_selectedCategoryFilter].count} modulů',
+                          style: const TextStyle(
+                            color: Color(0xFF6E6E73),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -213,6 +231,19 @@ class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
                           _expandedHubIndexes.add(index - 1);
                         }
                       });
+                      final visibleCount = index == 0
+                          ? widget.allCards.length
+                          : tab.count;
+                      unawaited(
+                        AccessibilityAnnouncer.announce(
+                          context,
+                          'Category {category}: {count} shown'.trWith({
+                            'category': tab.label,
+                            'count': '{n} module|{n} modules|{n} modules'
+                                .trPlural(visibleCount, context),
+                          }, context),
+                        ),
+                      );
                     },
                     borderRadius: BorderRadius.circular(20),
                     child: Container(

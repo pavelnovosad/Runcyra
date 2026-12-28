@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Minimalist horizontal dual-color Live HUD widget visualizing real-time substrate combustion
 /// (Fat % vs Carbohydrate %) and glycogen depletion during exercise.
@@ -116,7 +117,7 @@ class LiveFuelingWidget extends StatelessWidget {
         Text(
           'TYMEWEAR LIVE',
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.35),
+            color: SovereignColors.textTertiary,
             fontSize: 9,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,

@@ -234,7 +234,7 @@ class _ResourceVaultCommandScreenState
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

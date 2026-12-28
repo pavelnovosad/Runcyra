@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import 'accessible_adaptive_slider.dart';
 import 'minigame_timing_controller.dart';
 
@@ -122,55 +123,49 @@ class AccessibleTimingModeSelector extends StatelessWidget {
     final enabled = controller.canSelectMode(mode);
 
     return Expanded(
-      child: Semantics(
-        button: true,
+      child: CyraFocusableTap(
+        semanticLabel: label,
         selected: selected,
-        enabled: enabled,
-        label: label,
         excludeSemantics: true,
-        child: Material(
-          color: selected ? style.activeColor : style.surfaceColor,
-          shape: RoundedRectangleBorder(
+        exposeDisabledSemantics: true,
+        useMaterialInk: true,
+        expand: true,
+        borderRadius: BorderRadius.circular(12),
+        onTap: enabled
+            ? () {
+                HapticService.selection();
+                controller.setMode(
+                  mode,
+                  shouldAnimate: shouldAnimate,
+                  context: context,
+                );
+              }
+            : null,
+        child: Container(
+          decoration: BoxDecoration(
+            color: selected ? style.activeColor : style.surfaceColor,
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
+            border: Border.all(
               color: selected ? style.activeColor : style.borderColor,
               width: selected ? 1.5 : 1.0,
             ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: enabled
-                ? () {
-                    HapticService.selection();
-                    controller.setMode(
-                      mode,
-                      shouldAnimate: shouldAnimate,
-                      context: context,
-                    );
-                  }
-                : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                child: Center(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: !enabled
-                          ? style.disabledColor
-                          : selected
-                          ? style.activeForegroundColor
-                          : style.textColor,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: !enabled
+                  ? style.disabledColor
+                  : selected
+                  ? style.activeForegroundColor
+                  : style.textColor,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),

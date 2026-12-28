@@ -9,6 +9,7 @@ import '../../../services/haptic_service.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
 import '../../cyra/cyra_focusable_tap.dart';
+import '../../../theme/app_theme.dart';
 
 /// Sledovaný kus s postupem spoření. Hráč vidí, jak daleko je od nákupu,
 /// místo aby si cenu pamatoval a odečítal ji v hlavě.
@@ -145,9 +146,7 @@ class _WishlistRow extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: progress,
                               minHeight: 4,
-                              backgroundColor: Colors.white.withValues(
-                                alpha: 0.06,
-                              ),
+                              backgroundColor: SovereignColors.progressTrack,
                               valueColor: AlwaysStoppedAnimation(
                                 ready ? ShopTokens.good : rarity,
                               ),

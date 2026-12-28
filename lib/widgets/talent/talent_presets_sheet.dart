@@ -4,6 +4,7 @@ import '../../localization/czech_plurals.dart';
 import '../../models/talent_build.dart';
 import 'talent_tree_theme.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Saved builds, with the exact price of switching to each one.
 ///
@@ -105,7 +106,7 @@ class TalentPresetsSheet extends StatelessWidget {
                     ? 'Zatím nemáš co uložit — utrať pár bodů a build si ulož.'
                     : 'Ulož si aktuální build a můžeš se k němu kdykoliv vrátit.',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.4),
+                  color: SovereignColors.textSecondary,
                   fontSize: 12,
                   height: 1.45,
                 ),
@@ -213,7 +214,7 @@ class _PresetTile extends StatelessWidget {
                     'slots': preset.equipped.length,
                   }),
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.42),
+                    color: SovereignColors.textMuted,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -259,7 +260,9 @@ class _PresetTile extends StatelessWidget {
             child: Text(
               plan.isNoOp ? 'AKTIVNÍ' : 'NAČÍST',
               style: TextStyle(
-                color: canApply ? Colors.white : Colors.white30,
+                color: canApply
+                    ? Colors.white
+                    : Colors.white30, // wcag-inactive: disabled control
                 fontSize: 10.5,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 0.7,

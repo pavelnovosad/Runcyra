@@ -7,6 +7,7 @@ import '../../models/adaptive_setup_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/setup/adaptive_setup_service.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class AdaptiveSetupCommandScreen extends StatefulWidget {
   const AdaptiveSetupCommandScreen({super.key, required this.profile});
@@ -231,7 +232,7 @@ class _AdaptiveSetupCommandScreenState
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

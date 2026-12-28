@@ -143,4 +143,61 @@ void main() {
       handle.dispose();
     }
   });
+
+  test(
+    'SC 1.4.11 non-text contrast tokens meet >=3:1 across canonical surfaces',
+    () {
+      const lightSurfaces = <String, Color>{
+        '#FFFFFF': Color(0xFFFFFFFF),
+        '#F2F2F7': Color(0xFFF2F2F7),
+      };
+      const darkSurfaces = <String, Color>{
+        '#0A0B0E': Color(0xFF0A0B0E),
+        '#0C0C0E': Color(0xFF0C0C0E),
+        '#0F172A': Color(0xFF0F172A),
+        '#141416': Color(0xFF141416),
+        '#1C1C1E': Color(0xFF1C1C1E),
+      };
+      for (final entry in lightSurfaces.entries) {
+        expect(
+          _contrastRatio(AppTheme.inputBorderColor, entry.value),
+          greaterThanOrEqualTo(3.0),
+          reason: 'AppTheme.inputBorderColor on ${entry.key}',
+        );
+        expect(
+          _contrastRatio(AppTheme.outlinedButtonBorderColor, entry.value),
+          greaterThanOrEqualTo(3.0),
+          reason: 'AppTheme.outlinedButtonBorderColor on ${entry.key}',
+        );
+        expect(
+          _contrastRatio(AppTheme.progressTrackColor, entry.value),
+          greaterThanOrEqualTo(3.0),
+          reason: 'AppTheme.progressTrackColor on ${entry.key}',
+        );
+      }
+      for (final entry in darkSurfaces.entries) {
+        expect(
+          _contrastRatio(SovereignColors.controlBorder, entry.value),
+          greaterThanOrEqualTo(3.0),
+          reason: 'SovereignColors.controlBorder on ${entry.key}',
+        );
+        expect(
+          _contrastRatio(SovereignColors.progressTrack, entry.value),
+          greaterThanOrEqualTo(3.0),
+          reason: 'SovereignColors.progressTrack on ${entry.key}',
+        );
+      }
+      // Verify focusableBorderSide preserves AppTheme.focusRingColor when focused.
+      final side = AppTheme.focusableBorderSide(SovereignColors.controlBorder);
+      expect(
+        side.resolve(<WidgetState>{WidgetState.focused}).color,
+        AppTheme.focusRingColor,
+      );
+      expect(side.resolve(<WidgetState>{WidgetState.focused}).width, 2.5);
+      expect(
+        side.resolve(<WidgetState>{}).color,
+        SovereignColors.controlBorder,
+      );
+    },
+  );
 }

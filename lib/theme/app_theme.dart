@@ -39,6 +39,24 @@ class AppTheme {
   // Universal WCAG 2.2 focus ring color (>=3.30:1 across #000000–#FFFFFF).
   static const Color focusRingColor = Color(0xFF1476FF);
 
+  // SC 1.4.11 compliant non-text contrast tokens for light surfaces.
+  static const Color inputBorderColor = Color(0xFF7A7A80);
+  static const Color outlinedButtonBorderColor = Color(0xFF7A7A80);
+  static const Color progressTrackColor = Color(0xFF8A8A8E);
+
+  /// Returns a [WidgetStateProperty<BorderSide>] preserving [focusRingColor]
+  /// when focused and applying [restingColor] otherwise (WCAG 2.2 SC 1.4.11).
+  static WidgetStateProperty<BorderSide> focusableBorderSide(
+    Color restingColor, {
+    double width = 1.0,
+    double focusedWidth = 2.5,
+  }) => WidgetStateProperty.resolveWith((states) {
+    if (states.contains(WidgetState.focused)) {
+      return BorderSide(color: focusRingColor, width: focusedWidth);
+    }
+    return BorderSide(color: restingColor, width: width);
+  });
+
   // High-contrast accessible blue (>=5.45:1 on #F2F2F7, >=6.08:1 white text on it).
   static const Color accessibleBlue = Color(0xFF005FC6);
 
@@ -232,22 +250,14 @@ class AppTheme {
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style:
-            OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xFF7A7A80), width: 1.0),
-              foregroundColor: shellText,
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ).copyWith(
-              side: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.focused)) {
-                  return const BorderSide(color: focusRingColor, width: 2.5);
-                }
-                return const BorderSide(color: Color(0xFF7A7A80), width: 1.0);
-              }),
-            ),
+        style: OutlinedButton.styleFrom(
+          side: const BorderSide(color: outlinedButtonBorderColor, width: 1.0),
+          foregroundColor: shellText,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ).copyWith(side: focusableBorderSide(outlinedButtonBorderColor)),
       ),
 
       textButtonTheme: TextButtonThemeData(
@@ -296,11 +306,11 @@ class AppTheme {
         fillColor: shellSurface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF7A7A80), width: 1.0),
+          borderSide: const BorderSide(color: inputBorderColor, width: 1.0),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF7A7A80), width: 1.0),
+          borderSide: const BorderSide(color: inputBorderColor, width: 1.0),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -384,8 +394,8 @@ class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: Color(0xFF003380),
         // Dual-contrast pair (>=3.0:1 active-vs-track and track-vs-surface).
-        linearTrackColor: Color(0xFF8A8A8E),
-        circularTrackColor: Color(0xFF8A8A8E),
+        linearTrackColor: progressTrackColor,
+        circularTrackColor: progressTrackColor,
       ),
 
       sliderTheme: SliderThemeData(

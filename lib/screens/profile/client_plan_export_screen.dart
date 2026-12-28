@@ -11,6 +11,7 @@ import '../../services/plan_export/client_plan_export_service.dart';
 import 'plan_acknowledgment_command_screen.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
+import '../../theme/app_theme.dart';
 
 class ClientPlanExportScreen extends StatefulWidget {
   const ClientPlanExportScreen({super.key, required this.profile});
@@ -254,7 +255,7 @@ class _ClientPlanExportScreenState extends State<ClientPlanExportScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

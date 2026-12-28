@@ -236,7 +236,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             Text(
               sublabel,
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.45),
+                color: SovereignColors.textSecondary,
                 fontSize: 10,
               ),
             ),
@@ -592,16 +592,18 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                     'Uložit .FIT',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                  style:
+                      OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ).copyWith(
+                        side: AppTheme.focusableBorderSide(
+                          SovereignColors.controlBorder,
+                        ),
+                      ),
                 ),
               ),
             ],
@@ -622,14 +624,21 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             onPressed: _handleShareFitFile,
             icon: const Icon(Icons.share_rounded, size: 16),
             label: const Text('Sdílet univerzální .FIT soubor'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
+            style:
+                OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 14,
+                    horizontal: 20,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ).copyWith(
+                  side: AppTheme.focusableBorderSide(
+                    SovereignColors.controlBorder,
+                  ),
+                ),
           ),
         ],
       );
@@ -654,14 +663,18 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                 'Exportovat TCX',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
+              style:
+                  OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ).copyWith(
+                    side: AppTheme.focusableBorderSide(
+                      SovereignColors.controlBorder,
+                    ),
+                  ),
             ),
           ),
         ],

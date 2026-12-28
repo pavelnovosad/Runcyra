@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/czech_plurals.dart';
 import '../../models/equipment_catalog.dart';
@@ -348,6 +349,31 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       _cachedFilteredItems = null;
       _search.clear();
     });
+    final restoredCount = _filtered.length;
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        'Filters cleared: {count} shown'.trWith({
+          'count': '{n} item|{n} items|{n} items'.trPlural(
+            restoredCount,
+            context,
+          ),
+        }, context),
+      ),
+    );
+  }
+
+  void _toggleWishlist(EquipItem item) {
+    _shop.toggleWishlist(item);
+    HapticService.selection();
+    final added = _shop.isWishlisted(item);
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        (added ? '{item} added to wishlist' : '{item} removed from wishlist')
+            .trWith({'item': item.name}, context),
+      ),
+    );
   }
 
   // ── Detail ─────────────────────────────────────────────────────────────────
@@ -400,10 +426,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       // překreslovala plátno šedesátkrát za vteřinu pro nic.
       sheenAnimation: (kRarityTier[item.rarity] ?? 0) >= 2 ? _sheenCtrl : null,
       wishlisted: _shop.isWishlisted(item),
-      onWishlistToggle: () {
-        _shop.toggleWishlist(item);
-        HapticService.selection();
-      },
+      onWishlistToggle: () => _toggleWishlist(item),
       focus: _shop.focus,
       onClose: sheet ? () => Navigator.of(context).maybePop() : null,
       onBuy: () => _confirmPurchase(item),
@@ -541,6 +564,14 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
                 _cachedFilteredItems = null;
               });
               unawaited(ShopPreferences.saveSection(i));
+              unawaited(
+                AccessibilityAnnouncer.announce(
+                  context,
+                  'Section {section} selected'.trWith({
+                    'section': kShopSections[i].label,
+                  }, context),
+                ),
+              );
             },
           ),
         ),
@@ -558,6 +589,14 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
                   _cachedFilteredItems = null;
                 });
                 unawaited(ShopPreferences.saveSort(sort.name));
+                unawaited(
+                  AccessibilityAnnouncer.announce(
+                    context,
+                    'Sorted by {sort}'.trWith({
+                      'sort': kSortLabel[sort] ?? sort.name,
+                    }, context),
+                  ),
+                );
               },
               onlyAffordable: _onlyAffordable,
               onAffordableToggled: (v) => setState(() {
@@ -655,7 +694,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       sheen: _sheenCtrl,
       priceOf: _shop.finalCost,
       onOpenItem: _openItem,
-      onToggleWishlist: _shop.toggleWishlist,
+      onToggleWishlist: _toggleWishlist,
       onOpenBundle: _confirmBundle,
       prestigeWord: _prestigeWord,
       grid: _grid,

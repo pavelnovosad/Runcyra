@@ -7,6 +7,7 @@ import '../../localization/app_strings.dart';
 import '../../models/day_planner_command_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/day_planner/day_planner_command_service.dart';
+import '../../theme/app_theme.dart';
 
 class DayPlannerCommandScreen extends StatefulWidget {
   const DayPlannerCommandScreen({super.key, required this.profile});
@@ -230,7 +231,7 @@ class _DayPlannerCommandScreenState extends State<DayPlannerCommandScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

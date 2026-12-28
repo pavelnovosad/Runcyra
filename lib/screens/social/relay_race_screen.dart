@@ -68,7 +68,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
 
   static final AccessibleTimingGaugeStyle _gaugeStyle =
       AccessibleTimingGaugeStyle(
-        activeColor: _blue,
+        activeColor: AppTheme.accessibleBlue,
         activeForegroundColor: Colors.white,
         surfaceColor: Colors.white,
         borderColor: Colors.black.withValues(alpha: 0.14),

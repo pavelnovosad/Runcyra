@@ -10,6 +10,7 @@ import 'adaptive_alert_command_screen.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
 import '../../widgets/cyra/semantic_heading.dart';
+import '../../theme/app_theme.dart';
 
 class WeeklyAutopilotCommandScreen extends StatefulWidget {
   const WeeklyAutopilotCommandScreen({super.key, required this.profile});
@@ -369,7 +370,7 @@ class _WeeklyAutopilotCommandScreenState
               value: progress.clamp(0.0, 1.0),
               minHeight: 8,
               color: accent,
-              backgroundColor: Colors.white.withValues(alpha: 0.10),
+              backgroundColor: SovereignColors.progressTrack,
               semanticsLabel: title,
             ),
           ),

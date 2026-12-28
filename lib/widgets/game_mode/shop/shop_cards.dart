@@ -9,6 +9,7 @@ import '../../../theme/app_motion.dart';
 import 'equipment_item_art.dart';
 import '../../../localization/app_strings.dart';
 import '../../cyra/cyra_focusable_tap.dart';
+import '../../../theme/app_theme.dart';
 
 // ── Tokeny obchodu ───────────────────────────────────────────────────────────
 class ShopTokens {
@@ -211,7 +212,7 @@ class StatBar extends StatelessWidget {
               builder: (context, value, _) => LinearProgressIndicator(
                 value: value,
                 minHeight: 4,
-                backgroundColor: Colors.white.withValues(alpha: 0.06),
+                backgroundColor: SovereignColors.progressTrack,
                 valueColor: AlwaysStoppedAnimation(line.colour),
                 semanticsLabel: '${line.label}: ${line.value}',
               ),

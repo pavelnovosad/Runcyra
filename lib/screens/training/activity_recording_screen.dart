@@ -2825,16 +2825,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _discardPendingCheckpoint,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF48484A),
-                      side: BorderSide(
-                        color: Colors.black.withValues(alpha: 0.14),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
+                    style:
+                        OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF48484A),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ).copyWith(
+                          side: AppTheme.focusableBorderSide(
+                            AppTheme.outlinedButtonBorderColor,
+                          ),
+                        ),
                     child: Text(
                       'Discard'.tr(context),
                       maxLines: 1,
@@ -4198,7 +4200,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: _intervalController.phaseProgress,
-                    backgroundColor: const Color(0xFFE5E5EA),
+                    backgroundColor: AppTheme.progressTrackColor,
                     valueColor: AlwaysStoppedAnimation<Color>(accent),
                     minHeight: 6,
                     semanticsLabel: 'Interval phase progress'.tr(),
@@ -4394,7 +4396,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             child: LinearProgressIndicator(
               value: progress.progressFraction,
               minHeight: 5,
-              backgroundColor: const Color(0xFFE5E5EA),
+              backgroundColor: AppTheme.progressTrackColor,
               valueColor: AlwaysStoppedAnimation<Color>(accent),
               semanticsLabel: routeTitle,
             ),
@@ -4517,6 +4519,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             width: 22,
                             height: 22,
                             child: Semantics(
+                              excludeSemantics: true,
                               label: 'Start',
                               child: Container(
                                 alignment: Alignment.center,
@@ -4545,6 +4548,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             width: 22,
                             height: 22,
                             child: Semantics(
+                              excludeSemantics: true,
                               label: 'Finish',
                               child: Container(
                                 alignment: Alignment.center,
@@ -5459,7 +5463,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
                         value: progress,
-                        backgroundColor: const Color(0xFFE5E5EA),
+                        backgroundColor: AppTheme.progressTrackColor,
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFFFF5E3A),
                         ),
@@ -5617,19 +5621,21 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF2F2F7),
-                            side: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.10),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 9,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
+                          style:
+                              OutlinedButton.styleFrom(
+                                backgroundColor: const Color(0xFFF2F2F7),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 9,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ).copyWith(
+                                side: AppTheme.focusableBorderSide(
+                                  AppTheme.outlinedButtonBorderColor,
+                                ),
+                              ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -6267,13 +6273,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: BorderSide(
-                                color: Colors.black.withValues(alpha: 0.1),
+                                color: AppTheme.inputBorderColor,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: BorderSide(
-                                color: Colors.black.withValues(alpha: 0.1),
+                                color: AppTheme.inputBorderColor,
                               ),
                             ),
                           ),
@@ -7384,15 +7390,11 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.08),
-                  ),
+                  borderSide: BorderSide(color: AppTheme.inputBorderColor),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.08),
-                  ),
+                  borderSide: BorderSide(color: AppTheme.inputBorderColor),
                 ),
               ),
             ),
@@ -7417,15 +7419,11 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.08),
-                  ),
+                  borderSide: BorderSide(color: AppTheme.inputBorderColor),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.08),
-                  ),
+                  borderSide: BorderSide(color: AppTheme.inputBorderColor),
                 ),
               ),
             ),

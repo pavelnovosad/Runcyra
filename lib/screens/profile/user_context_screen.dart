@@ -6,6 +6,7 @@ import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/semantic_heading.dart';
+import '../../theme/app_theme.dart';
 
 class UserContextScreen extends StatefulWidget {
   const UserContextScreen({super.key});
@@ -934,15 +935,11 @@ class _UserContextScreenState extends State<UserContextScreen>
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
+                borderSide: BorderSide(color: AppTheme.inputBorderColor),
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
+                borderSide: BorderSide(color: AppTheme.inputBorderColor),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),

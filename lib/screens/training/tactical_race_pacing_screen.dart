@@ -767,7 +767,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 'Swipe finger across the graph to inspect route kilometers'
                     .tr(),
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.4),
+                  color: SovereignColors.textMuted,
                   fontSize: 10,
                 ),
               ),
@@ -867,7 +867,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
             child: LinearProgressIndicator(
               value: (energy.totalCarbsBurnedGrams / 450.0).clamp(0.0, 1.0),
               minHeight: 8,
-              backgroundColor: Colors.white12,
+              backgroundColor: SovereignColors.progressTrack,
               valueColor: AlwaysStoppedAnimation<Color>(
                 energy.isWallRiskDetected ? _accentRed : _accentGreen,
               ),

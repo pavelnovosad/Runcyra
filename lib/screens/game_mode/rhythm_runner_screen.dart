@@ -1062,7 +1062,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
               child: LinearProgressIndicator(
                 value: distancePct,
                 minHeight: 6,
-                backgroundColor: Colors.white.withValues(alpha: 0.10),
+                backgroundColor: SovereignColors.progressTrack,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   chase.distance < 30.0
                       ? const Color(0xFFEF4444)

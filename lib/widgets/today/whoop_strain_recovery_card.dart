@@ -632,6 +632,7 @@ class _FocusableCardDetectorState extends State<_FocusableCardDetector> {
     return Semantics(
       button: enabled,
       label: widget.label,
+      onTap: enabled ? _activate : null,
       child: FocusableActionDetector(
         enabled: enabled,
         actions: enabled
@@ -649,18 +650,20 @@ class _FocusableCardDetectorState extends State<_FocusableCardDetector> {
             setState(() => _isFocused = focused);
           }
         },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled ? _activate : null,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: _isFocused
-                  ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
-                  : null,
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled ? _activate : null,
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: _isFocused
+                    ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
+                    : null,
+              ),
+              child: widget.child,
             ),
-            child: widget.child,
           ),
         ),
       ),

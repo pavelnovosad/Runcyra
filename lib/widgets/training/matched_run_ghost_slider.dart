@@ -12,6 +12,7 @@ import '../../services/training/route_fingerprint_matcher.dart';
 import '../common/single_pointer_zoom_controls.dart';
 import '../../widgets/common/accessible_map_scope.dart';
 import '../../widgets/common/map_directional_pan_overlay.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Interactive Ghost Duel Map & Scrubber Slider comparing Today's Run with Athlete's Best Historical Run.
 ///
@@ -523,7 +524,7 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
                         style: TextStyle(
                           fontFamily: 'SF Pro Text',
                           fontSize: 11,
-                          color: Colors.white.withValues(alpha: 0.4),
+                          color: SovereignColors.textMuted,
                         ),
                       ),
                     ],

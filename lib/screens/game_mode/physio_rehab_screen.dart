@@ -605,7 +605,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             child: LinearProgressIndicator(
               value: _selectedMuscle.tension,
               minHeight: 6,
-              backgroundColor: AppTheme.shellSurfaceAlt,
+              backgroundColor: AppTheme.progressTrackColor,
               valueColor: AlwaysStoppedAnimation<Color>(
                 _selectedMuscle.isRehabilitated
                     ? const Color(0xFF15803D)
@@ -812,7 +812,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                   child: LinearProgressIndicator(
                     value: _rehabProgress / 100.0,
                     minHeight: 8,
-                    backgroundColor: AppTheme.shellSurfaceAlt,
+                    backgroundColor: AppTheme.progressTrackColor,
                     valueColor: const AlwaysStoppedAnimation<Color>(
                       Color(0xFF15803D),
                     ),

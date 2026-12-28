@@ -332,7 +332,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                       TextButton.icon(
                         style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
-                          foregroundColor: AppTheme.cyanAccent,
+                          foregroundColor: AppTheme.accessibleCyan,
                         ),
                         onPressed: _openAddExerciseCatalogModal,
                         icon: const Icon(Icons.add_rounded, size: 18),
@@ -448,7 +448,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                 : (workout.totalVolumeKg >= 1000
                       ? '${(workout.totalVolumeKg / 1000).toStringAsFixed(1)} t'
                       : '${workout.totalVolumeKg.toStringAsFixed(0)} kg'),
-            color: AppTheme.cyanAccent,
+            color: AppTheme.accessibleCyan,
           ),
         ),
         const SizedBox(width: 10),
@@ -456,7 +456,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
           child: _buildMetricCard(
             label: 'CELKEM SÉRIÍ',
             value: '${workout.totalSetsCount}',
-            color: AppTheme.orangeAccent,
+            color: AppTheme.accessibleAmber,
           ),
         ),
         const SizedBox(width: 10),
@@ -464,7 +464,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
           child: _buildMetricCard(
             label: 'OPAKOVÁNÍ',
             value: '${workout.totalRepsCount}',
-            color: AppTheme.greenAccent,
+            color: AppTheme.accessibleGreen,
           ),
         ),
       ],
@@ -531,7 +531,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
               Icon(
                 Icons.pie_chart_outline_rounded,
                 size: 16,
-                color: AppTheme.cyanAccent,
+                color: AppTheme.accessibleCyan,
               ),
               SizedBox(width: 8),
               Text(
@@ -819,8 +819,8 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                   Icons.remove,
                                                   size: 16,
                                                   color: canDecreaseWeight
-                                                      ? AppTheme.cyanAccent
-                                                      : AppTheme.cyanAccent
+                                                      ? AppTheme.accessibleCyan
+                                                      : AppTheme.accessibleCyan
                                                             .withValues(
                                                               alpha: 0.35,
                                                             ),
@@ -872,8 +872,8 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                   Icons.add,
                                                   size: 16,
                                                   color: canIncreaseWeight
-                                                      ? AppTheme.cyanAccent
-                                                      : AppTheme.cyanAccent
+                                                      ? AppTheme.accessibleCyan
+                                                      : AppTheme.accessibleCyan
                                                             .withValues(
                                                               alpha: 0.35,
                                                             ),
@@ -1209,7 +1209,7 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
               ),
               prefixIcon: const Icon(
                 Icons.search_rounded,
-                color: AppTheme.cyanAccent,
+                color: AppTheme.accessibleCyan,
               ),
               filled: true,
               fillColor: AppTheme.shellBackground,
@@ -1223,7 +1223,7 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.cyanAccent),
+                borderSide: const BorderSide(color: AppTheme.accessibleCyan),
               ),
             ),
             onChanged: (val) {

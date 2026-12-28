@@ -229,6 +229,7 @@ class _CyraBadgeState extends State<CyraBadge>
     if (widget.onTap == null) {
       return Semantics(
         container: true,
+        excludeSemantics: true,
         label: widget.label,
         liveRegion: widget.isLive,
         child: badgeContent,
@@ -257,19 +258,21 @@ class _CyraBadgeState extends State<CyraBadge>
             setState(() => _focused = focused);
           }
         },
-        child: GestureDetector(
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: () {
-            HapticService.selection();
-            widget.onTap!();
-          },
-          child: AnimatedScale(
-            scale: _pressed ? 0.94 : 1.0,
-            duration: AppMotion.adapt(context, AppMotion.micro),
-            curve: AppMotion.standard,
-            child: badgeContent,
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            onTapDown: (_) => setState(() => _pressed = true),
+            onTapUp: (_) => setState(() => _pressed = false),
+            onTapCancel: () => setState(() => _pressed = false),
+            onTap: () {
+              HapticService.selection();
+              widget.onTap!();
+            },
+            child: AnimatedScale(
+              scale: _pressed ? 0.94 : 1.0,
+              duration: AppMotion.adapt(context, AppMotion.micro),
+              curve: AppMotion.standard,
+              child: badgeContent,
+            ),
           ),
         ),
       ),

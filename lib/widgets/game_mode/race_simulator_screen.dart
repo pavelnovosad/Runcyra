@@ -27,6 +27,7 @@ import '../common/single_pointer_orbit_controls.dart';
 import '../cyra/accessible_in_tree_overlay_scope.dart';
 import '../cyra/cyra_status_indicator.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 
 const Color _rsNavy = Color(0xFF071428);
 const Color _rsCyan = Color(0xFF3FE1FF);
@@ -3846,16 +3847,18 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _retryRace,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.22),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
+                    style:
+                        OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ).copyWith(
+                          side: AppTheme.focusableBorderSide(
+                            SovereignColors.controlBorder,
+                          ),
+                        ),
                     child: Text(
                       'Retry'.tr(),
                       style: TextStyle(fontWeight: FontWeight.w900),
@@ -4151,7 +4154,9 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                               : _spec.actionLabel.toUpperCase().tr()),
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
-                      color: _flightProgress > 0 ? Colors.white38 : _rsNavy,
+                      color: _flightProgress > 0
+                          ? Colors.white38
+                          : _rsNavy, // wcag-inactive: disabled control
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -4190,7 +4195,9 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                                     : 'RELEASE'.tr())),
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
-                      color: _flightProgress > 0 ? Colors.white38 : _rsNavy,
+                      color: _flightProgress > 0
+                          ? Colors.white38
+                          : _rsNavy, // wcag-inactive: disabled control
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -4392,15 +4399,17 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.18),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
+                  style:
+                      OutlinedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ).copyWith(
+                        side: AppTheme.focusableBorderSide(
+                          SovereignColors.controlBorder,
+                        ),
+                      ),
                 ),
               ),
             ],

@@ -11,6 +11,7 @@ import '../../screens/social/athlete_search_screen.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../cyra/cyra_route_title.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Modal sheet for managing friends and Live Training permissions (`can_view_live_training`).
 class AthleteConnectionsSheet extends StatefulWidget {
@@ -208,7 +209,7 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                     ),
                     hintText: 'Filtrovat kamarády...',
                     hintStyle: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.35),
+                      color: SovereignColors.textMuted,
                       fontSize: 13,
                     ),
                     isDense: true,
@@ -429,7 +430,7 @@ class _FriendTile extends StatelessWidget {
                 style: TextStyle(
                   color: athlete.canViewLiveTraining
                       ? const Color(0xFFFF5A36)
-                      : Colors.white.withValues(alpha: 0.4),
+                      : SovereignColors.textMuted,
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.1,

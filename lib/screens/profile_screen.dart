@@ -556,112 +556,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: InkWell(
           onTap: _openWellnessDetail,
           borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Fitness & Recovery'.tr(context),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF111111),
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: Color(0xFFAEAEB2),
-                      size: 20,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const Divider(
-                  height: 1,
-                  thickness: 0.5,
-                  color: Color(0xFFE5E5EA),
-                ),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ExcludeSemantics(
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
                       Expanded(
-                        child: _buildAppleMetricTile(
-                          title: 'Readiness'.tr(context),
-                          value: readiness != null ? '$readiness %' : '—',
-                          subtitle: readiness != null
-                              ? (readiness >= 80 ? 'Optimal' : 'Recovery').tr(
-                                  context,
-                                )
-                              : 'Awaiting data'.tr(context),
-                          accentColor: const Color(0xFF111111),
+                        child: Text(
+                          'Fitness & Recovery'.tr(context),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF111111),
+                            letterSpacing: -0.3,
+                          ),
                         ),
                       ),
-                      const VerticalDivider(
-                        width: 24,
-                        thickness: 0.5,
-                        color: Color(0xFFE5E5EA),
-                      ),
-                      Expanded(
-                        child: _buildAppleMetricTile(
-                          title: 'Workouts'.tr(context),
-                          value: '$activityCount',
-                          subtitle: 'Recorded'.tr(context),
-                          accentColor: const Color(0xFF111111),
-                        ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFFAEAEB2),
+                        size: 20,
                       ),
                     ],
                   ),
-                ),
-                const Divider(
-                  height: 1,
-                  thickness: 0.5,
-                  color: Color(0xFFE5E5EA),
-                ),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _buildAppleMetricTile(
-                          title: 'Active Shoes'.tr(context),
-                          value: '{count} pairs'.trWith(<String, Object?>{
-                            'count': activeEquipment,
-                          }, context),
-                          subtitle: 'Tracked'.tr(context),
-                          accentColor: const Color(0xFF111111),
-                        ),
-                      ),
-                      const VerticalDivider(
-                        width: 24,
-                        thickness: 0.5,
-                        color: Color(0xFFE5E5EA),
-                      ),
-                      Expanded(
-                        child: _buildAppleMetricTile(
-                          title: 'Resting HR'.tr(context),
-                          value: restingHrValue,
-                          subtitle: restingHrSubtitle,
-                          accentColor: const Color(0xFF111111),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 14),
+                  const Divider(
+                    height: 1,
+                    thickness: 0.5,
+                    color: Color(0xFFE5E5EA),
                   ),
-                ),
-              ],
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _buildAppleMetricTile(
+                            title: 'Readiness'.tr(context),
+                            value: readiness != null ? '$readiness %' : '—',
+                            subtitle: readiness != null
+                                ? (readiness >= 80 ? 'Optimal' : 'Recovery').tr(
+                                    context,
+                                  )
+                                : 'Awaiting data'.tr(context),
+                            accentColor: const Color(0xFF111111),
+                          ),
+                        ),
+                        const VerticalDivider(
+                          width: 24,
+                          thickness: 0.5,
+                          color: Color(0xFFE5E5EA),
+                        ),
+                        Expanded(
+                          child: _buildAppleMetricTile(
+                            title: 'Workouts'.tr(context),
+                            value: '$activityCount',
+                            subtitle: 'Recorded'.tr(context),
+                            accentColor: const Color(0xFF111111),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 0.5,
+                    color: Color(0xFFE5E5EA),
+                  ),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _buildAppleMetricTile(
+                            title: 'Active Shoes'.tr(context),
+                            value: '{count} pairs'.trWith(<String, Object?>{
+                              'count': activeEquipment,
+                            }, context),
+                            subtitle: 'Tracked'.tr(context),
+                            accentColor: const Color(0xFF111111),
+                          ),
+                        ),
+                        const VerticalDivider(
+                          width: 24,
+                          thickness: 0.5,
+                          color: Color(0xFFE5E5EA),
+                        ),
+                        Expanded(
+                          child: _buildAppleMetricTile(
+                            title: 'Resting HR'.tr(context),
+                            value: restingHrValue,
+                            subtitle: restingHrSubtitle,
+                            accentColor: const Color(0xFF111111),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -770,7 +772,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final localizedTitle = title.tr(context);
     return Semantics(
       button: true,
-      label: localizedTitle,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -886,8 +887,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Semantics(
       container: true,
-      label:
-          '$displayName, ${_identity?.athleteType.tr(context) ?? 'Runner'.tr(context)}',
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,

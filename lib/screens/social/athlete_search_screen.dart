@@ -8,6 +8,7 @@ import 'athlete_qr_scanner_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
+import '../../theme/app_theme.dart';
 
 /// Minimalist Apple-inspired athlete discovery and search screen.
 class AthleteSearchScreen extends StatefulWidget {
@@ -465,16 +466,20 @@ class _FollowButton extends StatelessWidget {
     } else if (isPending) {
       return OutlinedButton(
         onPressed: null,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF8E8E93),
-          side: BorderSide(color: Colors.black.withValues(alpha: 0.14)),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF8E8E93),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ).copyWith(
+              side: AppTheme.focusableBorderSide(
+                AppTheme.outlinedButtonBorderColor,
+              ),
+            ),
         child: const Text(
           'Čeká na schválení',
           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500),

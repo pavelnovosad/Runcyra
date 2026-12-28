@@ -7,6 +7,7 @@ import '../../models/scenario_command_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/scenario/scenario_command_service.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class ScenarioCommandCenterScreen extends StatefulWidget {
   const ScenarioCommandCenterScreen({super.key, required this.profile});
@@ -228,7 +229,7 @@ class _ScenarioCommandCenterScreenState
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),
@@ -354,7 +355,7 @@ class _ScenarioCommandCenterScreenState
               value: scenario.progress.clamp(0.0, 1.0),
               minHeight: 8,
               color: scenario.accent,
-              backgroundColor: Colors.white.withValues(alpha: 0.10),
+              backgroundColor: SovereignColors.progressTrack,
               semanticsLabel: scenario.title,
             ),
           ),

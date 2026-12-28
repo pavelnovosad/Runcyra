@@ -8,6 +8,7 @@ import 'athlete_mannequin.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
 import '../../cyra/cyra_focusable_tap.dart';
+import '../../../theme/app_theme.dart';
 
 /// Přehled nasazené výbavy: figurína v aktuálním dresu, aktivní bonusy kolekcí,
 /// seznam kusů po slotech a jednorázové doplnění nejlepším vlastněným kusem.
@@ -579,6 +580,7 @@ class _CollectionProgress extends StatelessWidget {
     final percent = (ratio * 100).round();
 
     return Semantics(
+      excludeSemantics: true,
       label: 'Sbírka: $ownedCount z ${piecesWord(total)}, $percent procent',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -614,7 +616,7 @@ class _CollectionProgress extends StatelessWidget {
             child: LinearProgressIndicator(
               value: ratio,
               minHeight: 4,
-              backgroundColor: Colors.white.withValues(alpha: 0.06),
+              backgroundColor: SovereignColors.progressTrack,
               valueColor: const AlwaysStoppedAnimation(ShopTokens.gold),
               semanticsLabel: 'Collection progress',
             ),

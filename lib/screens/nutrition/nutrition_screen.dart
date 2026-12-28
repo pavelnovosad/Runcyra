@@ -878,7 +878,6 @@ class _NutritionScreenState extends State<NutritionScreen> {
   }) {
     return Semantics(
       button: true,
-      label: label,
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -938,124 +937,126 @@ class _NutritionScreenState extends State<NutritionScreen> {
               ),
             );
           },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const IconlySquircleBadge(
-                    glyph: IconlyGlyph.flame,
-                    style: IconlyStyle.bulk,
-                    color: Color(0xFFFF9500),
-                    size: 32,
-                    iconSize: 16,
-                    radius: 9,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              'RACE NUTRITION & STRATEGY'.tr(context),
-                              style: const TextStyle(
-                                color: Color(0xFFFF9500),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFFF9500,
-                                ).withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: const Text(
-                                'SGLT1+GLUT5',
-                                style: TextStyle(
+          child: ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const IconlySquircleBadge(
+                      glyph: IconlyGlyph.flame,
+                      style: IconlyStyle.bulk,
+                      color: Color(0xFFFF9500),
+                      size: 32,
+                      iconSize: 16,
+                      radius: 9,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'RACE NUTRITION & STRATEGY'.tr(context),
+                                style: const TextStyle(
                                   color: Color(0xFFFF9500),
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          'Carb, gel & hydration calculator'.tr(context),
-                          style: const TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFFFF9500,
+                                  ).withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: const Text(
+                                  'SGLT1+GLUT5',
+                                  style: TextStyle(
+                                    color: Color(0xFFFF9500),
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 1),
+                          Text(
+                            'Carb, gel & hydration calculator'.tr(context),
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    color: Color(0xFFAEAEB2),
-                    size: 13,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.shellBackground,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    width: 0.6,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    _buildRaceMetricChip(
-                      'TARGET INTAKE'.tr(context),
-                      '60–90 g/h',
-                    ),
-                    Container(
-                      width: 1,
-                      height: 18,
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      color: Colors.black.withValues(alpha: 0.08),
-                    ),
-                    _buildRaceMetricChip(
-                      'SWEAT SODIUM'.tr(context),
-                      'Individual'.tr(context),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 18,
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      color: Colors.black.withValues(alpha: 0.08),
-                    ),
-                    _buildRaceMetricChip(
-                      'CARB LOADING'.tr(context),
-                      '3 days'.tr(context),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: Color(0xFFAEAEB2),
+                      size: 13,
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.shellBackground,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      width: 0.6,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildRaceMetricChip(
+                        'TARGET INTAKE'.tr(context),
+                        '60–90 g/h',
+                      ),
+                      Container(
+                        width: 1,
+                        height: 18,
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        color: Colors.black.withValues(alpha: 0.08),
+                      ),
+                      _buildRaceMetricChip(
+                        'SWEAT SODIUM'.tr(context),
+                        'Individual'.tr(context),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 18,
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        color: Colors.black.withValues(alpha: 0.08),
+                      ),
+                      _buildRaceMetricChip(
+                        'CARB LOADING'.tr(context),
+                        '3 days'.tr(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1695,15 +1696,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   fillColor: AppTheme.shellBackground,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: Colors.black.withValues(alpha: 0.08),
-                    ),
+                    borderSide: BorderSide(color: AppTheme.inputBorderColor),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: Colors.black.withValues(alpha: 0.08),
-                    ),
+                    borderSide: BorderSide(color: AppTheme.inputBorderColor),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),

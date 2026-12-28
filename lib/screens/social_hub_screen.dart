@@ -13,6 +13,7 @@ import 'social/combined_events_screen.dart';
 import '../widgets/today/interactive_team_challenge_card.dart';
 import '../widgets/cyra/cyra_route_title.dart';
 import '../widgets/cyra/semantic_heading.dart';
+import '../theme/app_theme.dart';
 
 class SocialHubScreen extends StatelessWidget {
   const SocialHubScreen({
@@ -208,12 +209,14 @@ class SocialHubScreen extends StatelessWidget {
                             HapticService.selection();
                             onOpenGame();
                           },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _inkPrimary,
-                            side: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.14),
-                            ),
-                          ),
+                          style:
+                              OutlinedButton.styleFrom(
+                                foregroundColor: _inkPrimary,
+                              ).copyWith(
+                                side: AppTheme.focusableBorderSide(
+                                  AppTheme.outlinedButtonBorderColor,
+                                ),
+                              ),
                           icon: const Icon(Icons.sports_score_rounded),
                           label: Text('Open game'.tr()),
                         ),
@@ -222,12 +225,14 @@ class SocialHubScreen extends StatelessWidget {
                             HapticService.selection();
                             onOpenAthletics();
                           },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _inkPrimary,
-                            side: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.14),
-                            ),
-                          ),
+                          style:
+                              OutlinedButton.styleFrom(
+                                foregroundColor: _inkPrimary,
+                              ).copyWith(
+                                side: AppTheme.focusableBorderSide(
+                                  AppTheme.outlinedButtonBorderColor,
+                                ),
+                              ),
                           icon: const Icon(Icons.public_rounded),
                           label: Text('Open athletics'.tr()),
                         ),
@@ -236,12 +241,14 @@ class SocialHubScreen extends StatelessWidget {
                             HapticService.selection();
                             onOpenShareCards();
                           },
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _inkPrimary,
-                            side: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.14),
-                            ),
-                          ),
+                          style:
+                              OutlinedButton.styleFrom(
+                                foregroundColor: _inkPrimary,
+                              ).copyWith(
+                                side: AppTheme.focusableBorderSide(
+                                  AppTheme.outlinedButtonBorderColor,
+                                ),
+                              ),
                           icon: const Icon(Icons.ios_share_rounded),
                           label: Text('Open share cards'.tr()),
                         ),

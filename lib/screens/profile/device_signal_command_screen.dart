@@ -9,6 +9,7 @@ import '../../services/wellness/device_signal_command_service.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../widgets/space_command_surfaces.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class DeviceSignalCommandScreen extends StatefulWidget {
   const DeviceSignalCommandScreen({super.key, required this.onUpdated});
@@ -420,7 +421,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

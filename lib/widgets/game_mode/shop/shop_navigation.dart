@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../localization/app_strings.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../localization/czech_plurals.dart';
@@ -7,6 +8,7 @@ import '../../../models/shop_browsing.dart';
 import '../../../theme/app_motion.dart';
 import 'shop_cards.dart';
 import '../../cyra/cyra_focusable_tap.dart';
+import '../../../theme/app_theme.dart';
 
 // ── Pulty obchodu ────────────────────────────────────────────────────────────
 class SectionRail extends StatelessWidget {
@@ -191,13 +193,13 @@ class ShopToolbar extends StatelessWidget {
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: SovereignColors.controlBorder,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: SovereignColors.controlBorder,
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
@@ -212,6 +214,12 @@ class ShopToolbar extends StatelessWidget {
               _SortButton(sort: sort, onChanged: onSortChanged),
             ],
           ),
+        ),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          label: '{n} item|{n} items|{n} items'.trPlural(resultCount, context),
+          child: const SizedBox(width: double.infinity, height: 0),
         ),
         const SizedBox(height: 10),
         SizedBox(

@@ -38,6 +38,7 @@ import 'sports_intelligence_reports_screen.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/haptic_service.dart';
 
 class TrainingLogScreen extends StatefulWidget {
@@ -1000,14 +1001,14 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.08),
+                  color: AppTheme.inputBorderColor,
                   width: 0.8,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.08),
+                  color: AppTheme.inputBorderColor,
                   width: 0.8,
                 ),
               ),
@@ -1021,6 +1022,18 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             ),
           ),
         ],
+        Semantics(
+          liveRegion: true,
+          container: true,
+          label: 'Filter {filter}: {count} shown'.trWith({
+            'filter': _sportFilter.label,
+            'count': '{n} activity|{n} activities|{n} activities'.trPlural(
+              _filteredSessions.length,
+              context,
+            ),
+          }, context),
+          child: const SizedBox(width: double.infinity, height: 0),
+        ),
       ],
     );
   }
@@ -1335,9 +1348,6 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     if (goalKm == null) {
       return Semantics(
         button: true,
-        label:
-            (isMonthly ? 'Set monthly volume goal' : 'Set weekly volume goal')
-                .tr(context),
         child: Material(
           color: AppTheme.shellBackground,
           borderRadius: BorderRadius.circular(14),
@@ -1434,11 +1444,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   : AppTheme.blueAccent);
 
         return Semantics(
-          button: true,
-          label: '{goal} {dist}, tap to edit'.trWith({
-            'goal': (isMonthly ? 'Monthly goal' : 'Weekly goal').tr(context),
-            'dist': units.formatDistance(activeGoalKm, decimals: 0),
-          }, context),
+          container: true,
           child: Material(
             color: AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(14),
@@ -1450,6 +1456,13 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   CyraFocusableTap(
                     useMaterialInk: true,
                     expand: true,
+                    excludeSemantics: true,
+                    semanticLabel: '{goal} {dist}, tap to edit'.trWith({
+                      'goal': (isMonthly ? 'Monthly goal' : 'Weekly goal').tr(
+                        context,
+                      ),
+                      'dist': units.formatDistance(activeGoalKm, decimals: 0),
+                    }, context),
                     onTap: () => _showEditVolumeGoalSheet(isMonthly: isMonthly),
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
@@ -2161,6 +2174,15 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       _searchQuery = '';
                       _isSearchExpanded = false;
                     });
+                    unawaited(
+                      AccessibilityAnnouncer.announce(
+                        context,
+                        'Filters cleared: {count} shown'.trWith({
+                          'count': '{n} activity|{n} activities|{n} activities'
+                              .trPlural(_sessions.length, context),
+                        }, context),
+                      ),
+                    );
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.blueAccent,

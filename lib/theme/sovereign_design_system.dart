@@ -32,8 +32,17 @@ abstract final class SovereignColors {
   static const Color navigationGreen = Color(0xFF00A300);
 
   // Borders & Accents
+  /// Decorative-only hairline separator (1.19:1 on dark surfaces).
+  /// Do NOT use for interactive UI boundaries or progress tracks — use
+  /// [controlBorder] or [progressTrack] to satisfy WCAG 2.2 SC 1.4.11.
   static Color get hairlineBorder => Colors.white.withValues(alpha: 0.08);
   static const double hairlineBorderWidth = 0.8;
+
+  /// SC 1.4.11 compliant resting border for inputs and outlined buttons on dark surfaces (>=3.99:1).
+  static const Color controlBorder = Color(0xFF7A7A80);
+
+  /// SC 1.4.11 compliant unfilled progress track on dark surfaces (>=3.36:1).
+  static const Color progressTrack = Color(0xFF6E6E73);
 
   // Typography Tones
   static const Color textPrimary = Color(0xFFFFFFFF);

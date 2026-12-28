@@ -125,10 +125,15 @@ class _CyraListTileState extends State<CyraListTile> {
 
     if (widget.onTap == null) return content;
 
+    final semanticLabel =
+        widget.subtitle != null && widget.subtitle!.trim().isNotEmpty
+        ? '${widget.title}, ${widget.subtitle}'
+        : widget.title;
+
     return Semantics(
       button: true,
       enabled: true,
-      label: widget.title,
+      label: semanticLabel,
       onTap: widget.onTap,
       child: FocusableActionDetector(
         actions: <Type, Action<Intent>>{
@@ -144,20 +149,22 @@ class _CyraListTileState extends State<CyraListTile> {
             setState(() => _focused = focused);
           }
         },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) {
-            HapticService.light();
-            setState(() => _pressed = true);
-          },
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTap: widget.onTap,
-          child: AnimatedScale(
-            scale: _pressed ? 0.98 : 1.0,
-            duration: AppMotion.adapt(context, AppMotion.micro),
-            curve: AppMotion.applePress,
-            child: content,
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) {
+              HapticService.light();
+              setState(() => _pressed = true);
+            },
+            onTapUp: (_) => setState(() => _pressed = false),
+            onTapCancel: () => setState(() => _pressed = false),
+            onTap: widget.onTap,
+            child: AnimatedScale(
+              scale: _pressed ? 0.98 : 1.0,
+              duration: AppMotion.adapt(context, AppMotion.micro),
+              curve: AppMotion.applePress,
+              child: content,
+            ),
           ),
         ),
       ),

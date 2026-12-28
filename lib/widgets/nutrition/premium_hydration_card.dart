@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 
 class PremiumHydrationCard extends StatefulWidget {
   final double currentMl;
@@ -204,7 +205,7 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
                       child: LinearProgressIndicator(
                         minHeight: 6,
                         value: progress,
-                        backgroundColor: const Color(0xFFE5E5EA),
+                        backgroundColor: AppTheme.progressTrackColor,
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           Color(0xFF007AFF),
                         ),

@@ -624,14 +624,18 @@ class _PersonalBestsProgressionHubState
                                   ),
                             icon: const Icon(Icons.download_rounded),
                             label: const Text('Uložit PNG'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF1C1C1E),
-                              backgroundColor: Colors.white,
-                              side: BorderSide(
-                                color: Colors.black.withValues(alpha: 0.12),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                            ),
+                            style:
+                                OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF1C1C1E),
+                                  backgroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                ).copyWith(
+                                  side: AppTheme.focusableBorderSide(
+                                    AppTheme.outlinedButtonBorderColor,
+                                  ),
+                                ),
                           ),
                         ),
                         const SizedBox(width: 12),

@@ -8,6 +8,7 @@ import '../../services/social/athlete_connection_service.dart';
 import '../../screens/social/athlete_qr_scanner_screen.dart';
 import '../../localization/app_strings.dart';
 import '../cyra/cyra_route_title.dart';
+import '../../theme/app_theme.dart';
 
 /// Modal bottom sheet displaying the athlete's personal QR code for quick trackside linking.
 class AthleteQrSheet extends StatelessWidget {
@@ -201,16 +202,18 @@ class AthleteQrSheet extends StatelessWidget {
                     },
                     icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
                     label: const Text('Skenovat'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.15),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
+                    style:
+                        OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ).copyWith(
+                          side: AppTheme.focusableBorderSide(
+                            SovereignColors.controlBorder,
+                          ),
+                        ),
                   ),
                 ),
 

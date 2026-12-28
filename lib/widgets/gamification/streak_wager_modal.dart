@@ -534,7 +534,7 @@ class StreakWagerActiveCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
                   value: progress,
-                  backgroundColor: Colors.white.withValues(alpha: 0.08),
+                  backgroundColor: SovereignColors.progressTrack,
                   valueColor: AlwaysStoppedAnimation<Color>(
                     isDone ? const Color(0xFF30D158) : const Color(0xFFFF9500),
                   ),

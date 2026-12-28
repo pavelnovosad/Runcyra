@@ -15,6 +15,7 @@ import '../../models/wellness_snapshot.dart';
 import '../../theme/app_motion.dart';
 import '../common/accessible_chart_scope.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_theme.dart';
 
 // Apple OLED & Modern Telemetry Design Tokens
 const Color _cardBg = Color(0xFF141416);
@@ -3173,7 +3174,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
             child: LinearProgressIndicator(
               value: metric.progress.clamp(0, 1),
               minHeight: 4,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              backgroundColor: SovereignColors.progressTrack,
               valueColor: AlwaysStoppedAnimation<Color>(color),
               semanticsLabel: metric.label,
             ),
@@ -3261,7 +3262,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                       child: LinearProgressIndicator(
                         value: (item.score / 100).clamp(0, 1),
                         minHeight: 5,
-                        backgroundColor: Colors.white.withValues(alpha: 0.08),
+                        backgroundColor: SovereignColors.progressTrack,
                         valueColor: AlwaysStoppedAnimation<Color>(color),
                         semanticsLabel: '${item.label}: ${item.score}/100',
                       ),

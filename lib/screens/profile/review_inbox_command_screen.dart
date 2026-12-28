@@ -241,7 +241,7 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),
@@ -547,7 +547,7 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
                                   labelText: 'Type answer...',
                                   hintText: 'Type answer...',
                                   hintStyle: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.4),
+                                    color: SovereignColors.textMuted,
                                   ),
                                   filled: true,
                                   fillColor: Colors.white.withValues(

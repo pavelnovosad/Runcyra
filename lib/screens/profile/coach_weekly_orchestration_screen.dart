@@ -9,6 +9,7 @@ import '../../services/coach/coach_weekly_orchestration_service.dart';
 import '../../localization/app_strings.dart';
 import 'client_plan_export_screen.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
+import '../../theme/app_theme.dart';
 
 class CoachWeeklyOrchestrationScreen extends StatefulWidget {
   const CoachWeeklyOrchestrationScreen({super.key, required this.profile});
@@ -243,7 +244,7 @@ class _CoachWeeklyOrchestrationScreenState
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

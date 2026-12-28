@@ -165,5 +165,102 @@ void main() {
         expect(activityRecording, contains('AppTheme.accessibleBlue'));
       },
     );
+
+    test(
+      'Batch 750 fixes all 15 follow-up light-surface contrast sites (bbc3983b)',
+      () {
+        final white = AppTheme.shellSurface;
+        final amberTint16 = Color.alphaBlend(
+          const Color(0xFFFF9F0A).withValues(alpha: 0.16),
+          white,
+        );
+        final cyanTint12 = Color.alphaBlend(
+          AppTheme.cyanAccent.withValues(alpha: 0.12),
+          white,
+        );
+
+        expect(
+          AppTheme.contrastRatio(Colors.white, AppTheme.accessibleCyan),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleGreen, white),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleAmber, amberTint16),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(AppTheme.accessibleCyan, cyanTint12),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(Colors.white, AppTheme.accessibleBlue),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        final trainingReview = File(
+          'lib/screens/training/training_plan_review_screen.dart',
+        ).readAsStringSync();
+        expect(
+          trainingReview,
+          isNot(
+            contains(
+              RegExp(
+                r'backgroundColor:\s*AppTheme\.accessibleCyan,\s*foregroundColor:\s*Colors\.black',
+              ),
+            ),
+          ),
+        );
+        expect(
+          trainingReview,
+          isNot(contains('color: isSelected ? Colors.black')),
+        );
+        expect(
+          trainingReview,
+          isNot(
+            contains(
+              "semanticsLabel: 'Loading'.tr(),\n                            color: Colors.black,",
+            ),
+          ),
+        );
+
+        final gymReview = File(
+          'lib/screens/training/gym_workout_review_screen.dart',
+        ).readAsStringSync();
+        expect(
+          gymReview,
+          isNot(contains('foregroundColor: AppTheme.cyanAccent')),
+        );
+        expect(gymReview, isNot(contains('color: AppTheme.orangeAccent')));
+        expect(gymReview, isNot(contains('color: AppTheme.greenAccent')));
+        expect(
+          gymReview,
+          isNot(contains('BorderSide(color: AppTheme.cyanAccent)')),
+        );
+        expect(gymReview, contains('AppTheme.accessibleAmber'));
+        expect(gymReview, contains('AppTheme.accessibleGreen'));
+
+        final recipeHub = File(
+          'lib/screens/nutrition/recipe_hub_screen.dart',
+        ).readAsStringSync();
+        expect(
+          recipeHub,
+          isNot(contains('checkmarkColor: const Color(0xFFFF9F0A)')),
+        );
+        expect(recipeHub, contains('checkmarkColor: AppTheme.accessibleAmber'));
+
+        final ingestion = File(
+          'lib/widgets/training/workout_ingestion_picker_sheet.dart',
+        ).readAsStringSync();
+        expect(
+          ingestion,
+          contains(
+            'Icons.document_scanner_rounded,\n                    color: AppTheme.accessibleCyan,',
+          ),
+        );
+      },
+    );
   });
 }

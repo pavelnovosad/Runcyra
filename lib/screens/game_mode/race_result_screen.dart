@@ -1571,7 +1571,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: r.athleteMudSplatter,
-                    backgroundColor: Colors.white12,
+                    backgroundColor: SovereignColors.progressTrack,
                     valueColor: const AlwaysStoppedAnimation<Color>(_gold),
                     minHeight: 8,
                     semanticsLabel: 'Mud splatter',

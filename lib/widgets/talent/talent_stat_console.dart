@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'talent_tree_theme.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 /// Immutable snapshot of the six athlete attributes.
 @immutable
@@ -486,7 +487,7 @@ class _StatRail extends StatelessWidget {
                     LinearProgressIndicator(
                       value: v.clamp(0.0, 1.0),
                       minHeight: 5,
-                      backgroundColor: Colors.white.withValues(alpha: 0.06),
+                      backgroundColor: SovereignColors.progressTrack,
                       valueColor: AlwaysStoppedAnimation<Color>(color),
                       semanticsLabel:
                           '${TalentStatPalette.label(statKey)}: ${value.round()}',

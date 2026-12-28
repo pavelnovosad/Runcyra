@@ -278,6 +278,7 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                                     width: 22,
                                     height: 22,
                                     child: Semantics(
+                                      excludeSemantics: true,
                                       label: 'Start',
                                       child: Container(
                                         alignment: Alignment.center,
@@ -306,6 +307,7 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                                     width: 22,
                                     height: 22,
                                     child: Semantics(
+                                      excludeSemantics: true,
                                       label: 'Finish',
                                       child: Container(
                                         alignment: Alignment.center,

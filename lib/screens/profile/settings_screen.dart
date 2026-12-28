@@ -648,6 +648,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Expanded(
               child: Semantics(
                 container: true,
+                excludeSemantics: true,
                 label:
                     '${items[i].label}: ${items[i].connected ? 'Connected'.tr(context) : 'Disconnected'.tr(context)}',
                 child: Container(

@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../data/nutrition_recipe_catalog.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/nutrition_recipe_models.dart';
@@ -188,6 +189,18 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
       _query = '';
       _searchController.clear();
     });
+    final restoredCount = _filteredRecipes.length;
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        'Filters cleared: {count} shown'.trWith({
+          'count': '{n} recipe|{n} recipes|{n} recipes'.trPlural(
+            restoredCount,
+            context,
+          ),
+        }, context),
+      ),
+    );
   }
 
   Future<void> _saveRecipePortion(CookbookRecipe recipe) async {
@@ -387,7 +400,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
       },
       backgroundColor: AppTheme.shellSurface,
       selectedColor: const Color(0xFFFF9F0A).withValues(alpha: 0.16),
-      checkmarkColor: const Color(0xFFFF9F0A),
+      checkmarkColor: AppTheme.accessibleAmber,
       side: BorderSide(
         color: selected
             ? const Color(0xFFFF9F0A).withValues(alpha: 0.5)
@@ -506,7 +519,15 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
             values: RecipeSortOption.values,
             selected: _selectedSort,
             labelOf: (v) => v.displayName,
-            onSelected: (v) => setState(() => _selectedSort = v),
+            onSelected: (v) {
+              setState(() => _selectedSort = v);
+              unawaited(
+                AccessibilityAnnouncer.announce(
+                  context,
+                  'Sorted by {sort}'.trWith({'sort': v.displayName}, context),
+                ),
+              );
+            },
           ),
         ],
       ),

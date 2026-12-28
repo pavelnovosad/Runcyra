@@ -601,7 +601,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.accessibleCyan,
-                      foregroundColor: Colors.black,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -670,7 +670,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : AppTheme.shellText,
+            color: isSelected ? Colors.white : AppTheme.shellText,
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
@@ -838,7 +838,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.accessibleCyan,
-                  foregroundColor: Colors.black,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -929,7 +929,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.accessibleCyan,
-                foregroundColor: Colors.black,
+                foregroundColor: Colors.white,
               ),
               onPressed: () {
                 final newTitle = titleController.text.trim();
@@ -1120,7 +1120,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.accessibleCyan,
-                  foregroundColor: Colors.black,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -1136,7 +1136,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             semanticsLabel: 'Loading'.tr(),
-                            color: Colors.black,
+                            color: Colors.white,
                           ),
                         ),
                       )

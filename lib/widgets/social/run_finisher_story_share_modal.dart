@@ -18,6 +18,7 @@ import '../../services/privacy/privacy_geofence_service.dart';
 import '../../utils/formatters.dart';
 import '../map/pace_route_colorizer.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_theme.dart';
 
 enum StoryCardAspect { story9x16, square1x1 }
 
@@ -569,19 +570,21 @@ class _RunFinisherStoryShareModalState
               child: Row(
                 children: [
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.16),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 15,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
+                    style:
+                        OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 15,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ).copyWith(
+                          side: AppTheme.focusableBorderSide(
+                            SovereignColors.controlBorder,
+                          ),
+                        ),
                     onPressed: (_isSavingToGallery || _isSharing)
                         ? null
                         : _saveToGallery,

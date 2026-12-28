@@ -337,6 +337,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                 ),
                                 child: Semantics(
                                   liveRegion: true,
+                                  excludeSemantics: true,
                                   label:
                                       '${_filteredScreens.length} ${'results'.tr(context)}',
                                   child: Text(

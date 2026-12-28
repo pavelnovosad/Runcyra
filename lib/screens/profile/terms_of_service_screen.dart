@@ -82,28 +82,30 @@ class TermsOfServiceScreen extends StatelessWidget {
               Uri(scheme: 'mailto', path: _supportEmail),
               mode: LaunchMode.externalApplication,
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Icon(
-                    Icons.mail_outline_rounded,
-                    size: 16,
-                    color: Color(0xFF0056CC),
-                  ),
-                  SizedBox(width: 6),
-                  Text(
-                    _supportEmail,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+            child: ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(
+                      Icons.mail_outline_rounded,
+                      size: 16,
                       color: Color(0xFF0056CC),
-                      decoration: TextDecoration.underline,
-                      decorationColor: Color(0xFF0056CC),
                     ),
-                  ),
-                ],
+                    SizedBox(width: 6),
+                    Text(
+                      _supportEmail,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF0056CC),
+                        decoration: TextDecoration.underline,
+                        decorationColor: Color(0xFF0056CC),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

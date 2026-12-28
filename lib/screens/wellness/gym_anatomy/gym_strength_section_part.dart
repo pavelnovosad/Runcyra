@@ -1008,9 +1008,16 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 toggled: _sortExercisesByReadiness,
                 onTap: () {
                   HapticFeedback.selectionClick();
-                  _setAtlasState(
-                    () =>
-                        _sortExercisesByReadiness = !_sortExercisesByReadiness,
+                  final nextSort = !_sortExercisesByReadiness;
+                  _setAtlasState(() => _sortExercisesByReadiness = nextSort);
+                  unawaited(
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      (nextSort
+                              ? 'Readiness sort enabled'
+                              : 'Readiness sort disabled')
+                          .tr(context),
+                    ),
                   );
                 },
                 child: AnimatedContainer(
@@ -1094,6 +1101,18 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           ),
         ),
         const SizedBox(height: 14),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          label: 'Filter {filter}: {count} shown'.trWith({
+            'filter': _selectedCategoryFilter,
+            'count': '{n} exercise|{n} exercises|{n} exercises'.trPlural(
+              filteredExercises.length,
+              context,
+            ),
+          }, context),
+          child: const SizedBox(width: double.infinity, height: 0),
+        ),
 
         if (filteredExercises.isEmpty)
           Container(
@@ -1133,6 +1152,15 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       _selectedCategoryFilter = 'VŠECHNY';
                       _selectedEquipmentFilter = 'VŠE';
                     });
+                    unawaited(
+                      AccessibilityAnnouncer.announce(
+                        context,
+                        'Filters cleared: {count} shown'.trWith({
+                          'count': '{n} exercise|{n} exercises|{n} exercises'
+                              .trPlural(_exercises.length, context),
+                        }, context),
+                      ),
+                    );
                   },
                   child: const Text('Zobrazit všechny cviky'),
                 ),
@@ -1534,21 +1562,25 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 onPressed: () => _previewExerciseOnAtlas(ex),
                 icon: const Icon(Icons.accessibility_new_rounded, size: 15),
                 label: const Text('Atlas'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.shellText,
-                  side: BorderSide(color: Colors.black.withValues(alpha: 0.12)),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 11,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                style:
+                    OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.shellText,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ).copyWith(
+                      side: AppTheme.focusableBorderSide(
+                        AppTheme.outlinedButtonBorderColor,
+                      ),
+                    ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -2172,7 +2204,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                                 child: LinearProgressIndicator(
                                   value: readiness / 100.0,
                                   minHeight: 4,
-                                  backgroundColor: AppTheme.shellSurfaceAlt,
+                                  backgroundColor: AppTheme.progressTrackColor,
                                   valueColor: AlwaysStoppedAnimation<Color>(
                                     readinessColor,
                                   ),
@@ -2425,21 +2457,23 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   },
                   icon: const Icon(Icons.visibility_outlined, size: 14),
                   label: const Text('Náhled na Atlasu'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.shellText,
-                    backgroundColor: Colors.white,
-                    side: BorderSide(
-                      color: Colors.black.withValues(alpha: 0.10),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  style:
+                      OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.shellText,
+                        backgroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ).copyWith(
+                        side: AppTheme.focusableBorderSide(
+                          AppTheme.outlinedButtonBorderColor,
+                        ),
+                      ),
                 ),
               ),
               const SizedBox(width: 8),

@@ -352,7 +352,7 @@ class _WorkoutIngestionPickerSheetState
                   ),
                   child: const Icon(
                     Icons.document_scanner_rounded,
-                    color: AppTheme.cyanAccent,
+                    color: AppTheme.accessibleCyan,
                     size: 22,
                   ),
                 ),

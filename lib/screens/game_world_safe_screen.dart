@@ -426,8 +426,6 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     final atmosphereLabel = _atmosphereLabel(_atmosphereKey);
     return Semantics(
       container: true,
-      label:
-          '${_athlete.name}, $atmosphereLabel, ${'ENERGIE'.tr()}: ${_athlete.energy}%, ${'FORMA'.tr()}: ${_athlete.form}%',
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,

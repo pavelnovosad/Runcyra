@@ -670,7 +670,10 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
                           Text(
                             name.toUpperCase(),
                             style: TextStyle(
-                              color: used ? Colors.white24 : Colors.white70,
+                              color: used
+                                  ? Colors.white24
+                                  : Colors
+                                        .white70, // wcag-inactive: disabled control
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.8,

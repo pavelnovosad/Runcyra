@@ -512,7 +512,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                             child: LinearProgressIndicator(
                               value: percent,
                               minHeight: 6,
-                              backgroundColor: Colors.white10,
+                              backgroundColor: SovereignColors.progressTrack,
                               valueColor: const AlwaysStoppedAnimation<Color>(
                                 _neonGreen,
                               ),
@@ -834,7 +834,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                         child: LinearProgressIndicator(
                           value: hasData ? ratio.clamp(0.0, 1.0) : 0.0,
                           minHeight: 5,
-                          backgroundColor: Colors.white10,
+                          backgroundColor: SovereignColors.progressTrack,
                           valueColor: AlwaysStoppedAnimation<Color>(barColor),
                           semanticsLabel: hasData
                               ? 'Latency budget: ${latency}ms / ${budget}ms'

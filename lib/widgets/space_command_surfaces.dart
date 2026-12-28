@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'cyra/cyra_focusable_tap.dart';
+import '../theme/sovereign_design_system.dart';
 
 export 'whoop/whoop_colors.dart';
 export 'whoop/whoop_radial_ring.dart';
@@ -121,7 +122,7 @@ class SpaceHeroOrb extends StatelessWidget {
                           Text(
                             '/100',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.38),
+                              color: SovereignColors.textTertiary,
                               fontSize: size > 100 ? 11 : 9.5,
                               fontWeight: FontWeight.w600,
                               fontFeatures: const [

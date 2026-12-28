@@ -498,6 +498,7 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
   Widget _stateChip(String label, bool active, {String? detail}) {
     final text = detail == null ? label : '$label: $detail';
     return Semantics(
+      excludeSemantics: true,
       label: detail == null
           ? '$label: ${active ? 'Active'.tr() : 'Disconnected'.tr()}'
           : text,

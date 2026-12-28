@@ -13,6 +13,7 @@ import '../../utils/numeric_form_validators.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
 import '../cyra/cyra_disclosure_toggle.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_theme.dart';
 
 /// Overhauled, high-performance, and visually stunning Equipment & Shoes section.
 ///
@@ -1322,7 +1323,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   child: LinearProgressIndicator(
                     value: wearRatio.clamp(0.0, 1.0),
                     minHeight: 7,
-                    backgroundColor: const Color(0xFFE5E5EA),
+                    backgroundColor: AppTheme.progressTrackColor,
                     valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                     semanticsLabel: item.name,
                   ),
@@ -2365,13 +2366,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: BorderSide(
-                                color: Colors.black.withValues(alpha: 0.10),
+                                color: AppTheme.inputBorderColor,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: BorderSide(
-                                color: Colors.black.withValues(alpha: 0.10),
+                                color: AppTheme.inputBorderColor,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
@@ -2522,17 +2523,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(14),
                                         borderSide: BorderSide(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.10,
-                                          ),
+                                          color: AppTheme.inputBorderColor,
                                         ),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(14),
                                         borderSide: BorderSide(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.10,
-                                          ),
+                                          color: AppTheme.inputBorderColor,
                                         ),
                                       ),
                                     ),
@@ -2577,17 +2574,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(14),
                                         borderSide: BorderSide(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.10,
-                                          ),
+                                          color: AppTheme.inputBorderColor,
                                         ),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(14),
                                         borderSide: BorderSide(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.10,
-                                          ),
+                                          color: AppTheme.inputBorderColor,
                                         ),
                                       ),
                                     ),
@@ -2643,9 +2636,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                             14,
                                           ),
                                           borderSide: BorderSide(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.10,
-                                            ),
+                                            color: AppTheme.inputBorderColor,
                                           ),
                                         ),
                                         enabledBorder: OutlineInputBorder(
@@ -2653,9 +2644,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                             14,
                                           ),
                                           borderSide: BorderSide(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.10,
-                                            ),
+                                            color: AppTheme.inputBorderColor,
                                           ),
                                         ),
                                       ),
@@ -2702,9 +2691,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                             14,
                                           ),
                                           borderSide: BorderSide(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.10,
-                                            ),
+                                            color: AppTheme.inputBorderColor,
                                           ),
                                         ),
                                         enabledBorder: OutlineInputBorder(
@@ -2712,9 +2699,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                             14,
                                           ),
                                           borderSide: BorderSide(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.10,
-                                            ),
+                                            color: AppTheme.inputBorderColor,
                                           ),
                                         ),
                                       ),
@@ -2744,13 +2729,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: BorderSide(
-                                color: Colors.black.withValues(alpha: 0.10),
+                                color: AppTheme.inputBorderColor,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: BorderSide(
-                                color: Colors.black.withValues(alpha: 0.10),
+                                color: AppTheme.inputBorderColor,
                               ),
                             ),
                           ),
@@ -3256,15 +3241,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Colors.black.withValues(alpha: 0.10),
-                      ),
+                      borderSide: BorderSide(color: AppTheme.inputBorderColor),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Colors.black.withValues(alpha: 0.10),
-                      ),
+                      borderSide: BorderSide(color: AppTheme.inputBorderColor),
                     ),
                   ),
                 ),

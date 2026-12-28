@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/map/territory_models.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 
 class TerritoryShareCardModal extends StatefulWidget {
   final CapturedTerritory territory;
@@ -447,16 +448,18 @@ class _TerritoryShareCardModalState extends State<TerritoryShareCardModal>
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white70,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.2),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
+                    style:
+                        OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ).copyWith(
+                          side: AppTheme.focusableBorderSide(
+                            SovereignColors.controlBorder,
+                          ),
+                        ),
                     child: const Text(
                       'Zavřít',
                       style: TextStyle(fontWeight: FontWeight.w700),

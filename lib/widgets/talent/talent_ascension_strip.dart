@@ -3,6 +3,8 @@ import '../cyra/cyra_focusable_tap.dart';
 
 import '../../models/talent_ascension.dart';
 import 'talent_tree_theme.dart';
+import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Cross-branch progression: what breadth has already earned, and what the
 /// weakest branch still has to reach.
@@ -111,7 +113,7 @@ class TalentAscensionStrip extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.45),
+              color: SovereignColors.textSecondary,
               fontSize: 9.5,
               height: 1.35,
               fontWeight: FontWeight.w700,
@@ -161,7 +163,7 @@ class _Tier extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: fill,
                 minHeight: 7,
-                backgroundColor: Colors.white.withValues(alpha: 0.06),
+                backgroundColor: SovereignColors.progressTrack,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   active ? Colors.white : Colors.white.withValues(alpha: 0.45),
                 ),

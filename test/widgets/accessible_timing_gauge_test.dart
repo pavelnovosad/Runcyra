@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:athletics_app/localization/app_locale_controller.dart';
 import 'package:athletics_app/theme/app_motion.dart';
 import 'package:athletics_app/widgets/common/accessible_adaptive_slider.dart';
@@ -251,4 +253,56 @@ void main() {
     );
     expect(liveRegionFinder, findsOneWidget);
   });
+
+  testWidgets(
+    'AccessibleTimingModeSelector exposes SemanticsAction.tap, focus, and disabled Reduce Motion states (31968876)',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+
+      late MinigameTimingController controller;
+      await tester.pumpWidget(
+        MaterialApp(home: _ControllerHarness(onCreated: (c) => controller = c)),
+      );
+      await tester.pump();
+
+      final slowNode = tester.getSemantics(find.bySemanticsLabel('Slow'));
+      expect(
+        slowNode.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(
+        slowNode.getSemanticsData().hasAction(SemanticsAction.focus),
+        isTrue,
+      );
+
+      slowNode.owner!.performAction(slowNode.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(controller.mode, MinigameTimingMode.slow);
+
+      final noTimerNode = tester.getSemantics(
+        find.bySemanticsLabel('No Timer'),
+      );
+      noTimerNode.owner!.performAction(noTimerNode.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(controller.mode, MinigameTimingMode.noTimer);
+      expect(find.byType(AccessibleAdaptiveSlider), findsOneWidget);
+
+      // Under Reduce Motion, Standard and Slow remain disabled with no tap action.
+      AppMotion.reduceMotionOverride.value = true;
+      await tester.pump();
+      final standardDisabled = tester.getSemantics(
+        find.bySemanticsLabel('Standard'),
+      );
+      expect(
+        standardDisabled.getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isFalse,
+      );
+      expect(
+        standardDisabled.getSemanticsData().hasAction(SemanticsAction.tap),
+        isFalse,
+      );
+
+      handle.dispose();
+    },
+  );
 }

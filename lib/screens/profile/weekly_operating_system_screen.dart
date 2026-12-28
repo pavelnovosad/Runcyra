@@ -9,6 +9,7 @@ import '../../services/weekly/weekly_os_service.dart';
 import 'client_plan_export_screen.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
+import '../../theme/app_theme.dart';
 
 class WeeklyOperatingSystemScreen extends StatefulWidget {
   const WeeklyOperatingSystemScreen({super.key, required this.profile});
@@ -238,7 +239,7 @@ class _WeeklyOperatingSystemScreenState
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

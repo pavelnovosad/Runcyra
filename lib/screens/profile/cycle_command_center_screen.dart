@@ -8,6 +8,7 @@ import '../../localization/app_strings.dart';
 import '../../models/cycle_command_models.dart';
 import '../../services/health/cycle_command_service.dart';
 import '../../widgets/space_command_surfaces.dart';
+import '../../theme/app_theme.dart';
 
 class CycleCommandCenterScreen extends StatefulWidget {
   const CycleCommandCenterScreen({super.key});
@@ -429,7 +430,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

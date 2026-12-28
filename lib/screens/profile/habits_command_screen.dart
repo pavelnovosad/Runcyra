@@ -8,6 +8,7 @@ import '../../services/habits/habit_service.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/common/accessible_stepper_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../theme/app_theme.dart';
 
 class HabitsCommandScreen extends StatefulWidget {
   const HabitsCommandScreen({super.key});
@@ -345,15 +346,11 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
               fillColor: _bgGrouped,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
+                borderSide: BorderSide(color: AppTheme.inputBorderColor),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
+                borderSide: BorderSide(color: AppTheme.inputBorderColor),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -1050,11 +1047,11 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
       fillColor: _bgGrouped,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.06)),
+        borderSide: BorderSide(color: AppTheme.inputBorderColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.06)),
+        borderSide: BorderSide(color: AppTheme.inputBorderColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),

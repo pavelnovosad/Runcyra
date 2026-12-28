@@ -698,7 +698,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
                   Text(
                     'BENEFITS & PHYSIOLOGY'.tr().toUpperCase(),
                     style: const TextStyle(
-                      color: Colors.white38,
+                      color: SovereignColors.textMuted,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.0,
@@ -717,7 +717,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
                   Text(
                     'RECOMMENDED WORKOUTS'.tr().toUpperCase(),
                     style: const TextStyle(
-                      color: Colors.white38,
+                      color: SovereignColors.textMuted,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.0,

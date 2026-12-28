@@ -288,7 +288,7 @@ class _ChallengeControlCenterScreenState
                     value: mission.progress,
                     minHeight: 8,
                     color: mission.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel:
                         '${mission.title}: ${mission.current}/${mission.target}',
                   ),
@@ -354,7 +354,7 @@ class _ChallengeControlCenterScreenState
                     value: lane.progress,
                     minHeight: 8,
                     color: lane.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel:
                         '${lane.category.displayName}: ${lane.unlocked}/${lane.total}',
                   ),
@@ -489,7 +489,7 @@ class _ChallengeControlCenterScreenState
                       value: card.progress.clamp(0.0, 1.0),
                       minHeight: 8,
                       color: card.accent,
-                      backgroundColor: Colors.white.withValues(alpha: 0.10),
+                      backgroundColor: SovereignColors.progressTrack,
                       semanticsLabel:
                           '${card.title}: ${card.current}/${card.target}',
                     ),
@@ -582,7 +582,7 @@ class _ChallengeControlCenterScreenState
                       value: battle.progress.clamp(0.0, 1.0),
                       minHeight: 8,
                       color: battle.accent,
-                      backgroundColor: Colors.white.withValues(alpha: 0.10),
+                      backgroundColor: SovereignColors.progressTrack,
                       semanticsLabel: battle.title,
                     ),
                   ),

@@ -88,9 +88,11 @@ class LiveSplitHudBanner extends StatelessWidget {
         final unitLabel = isImperial ? 'MI' : 'KM';
         return Semantics(
           liveRegion: true,
+          excludeSemantics: true,
           label:
               '${isImperial ? 'Míle' : 'Kilometr'} ${data.kilometerNumber}, tempo ${data.splitPaceText}'
-              '${deltaLabel != null ? ', rozdíl $deltaLabel oproti průměru' : ''}',
+              '${deltaLabel != null ? ', rozdíl $deltaLabel oproti průměru' : ''}'
+              '${data.avgHeartRateBpm != null ? ', ${data.avgHeartRateBpm} bpm' : ''}',
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(

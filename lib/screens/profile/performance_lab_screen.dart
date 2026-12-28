@@ -18,6 +18,7 @@ import '../../widgets/space_command_surfaces.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/formatters.dart';
+import '../../theme/sovereign_design_system.dart';
 
 class PerformanceLabScreen extends StatefulWidget {
   const PerformanceLabScreen({
@@ -408,7 +409,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
               Text(
                 'RECOVERY TREND'.tr(),
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.4),
+                  color: SovereignColors.textMuted,
                   fontWeight: FontWeight.w700,
                   fontSize: 10,
                   letterSpacing: 0.8,
@@ -1261,7 +1262,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                   child: Text(
                     value.toInt().toString(),
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.30),
+                      color: SovereignColors.textTertiary,
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1288,7 +1289,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                     child: Text(
                       DateFormat('E').format(data[index].date).toUpperCase(),
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.40),
+                        color: SovereignColors.textTertiary,
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                       ),
@@ -1420,7 +1421,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                 Text(
                   metric.unit,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.4),
+                    color: SovereignColors.textMuted,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1492,7 +1493,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
           Text(
             title.toUpperCase(),
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.45),
+              color: SovereignColors.textSecondary,
               fontWeight: FontWeight.w700,
               fontSize: 10,
               letterSpacing: 1.0,

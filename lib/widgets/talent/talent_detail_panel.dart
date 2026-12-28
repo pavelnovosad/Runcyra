@@ -13,6 +13,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import 'talent_glyph.dart';
 import 'talent_loadout_bar.dart';
 import 'talent_tree_theme.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Diagnostic read-out for the selected talent.
 ///
@@ -367,7 +368,7 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
             Text(
               ' / 99',
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.3),
+                color: SovereignColors.textTertiary,
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
               ),
@@ -529,7 +530,9 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
                 style: TextStyle(
                   color: widget.isEquipped
                       ? const Color(0xFFFF6B6B)
-                      : (blocked ? Colors.white24 : Colors.white),
+                      : (blocked
+                            ? Colors.white24
+                            : Colors.white), // wcag-inactive: disabled control
                   fontSize: 10.5,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.7,
@@ -581,7 +584,9 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
                 style: TextStyle(
                   color: allowed
                       ? Colors.white.withValues(alpha: 0.65)
-                      : Colors.white.withValues(alpha: 0.3),
+                      : Colors.white.withValues(
+                          alpha: 0.3,
+                        ), // wcag-inactive: disabled control
                   fontSize: 9.5,
                   height: 1.3,
                   fontWeight: FontWeight.w700,
@@ -635,7 +640,9 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
                         ? 'ODEMKNOUT CELOU CESTU'
                         : 'CELÁ CESTA · CHYBÍ $missing',
                     style: TextStyle(
-                      color: affordable ? Colors.white : Colors.white30,
+                      color: affordable
+                          ? Colors.white
+                          : Colors.white30, // wcag-inactive: disabled control
                       fontSize: 10.5,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.8,
@@ -645,7 +652,7 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
                   Text(
                     '${nodesWord(widget.pathLength)} · ${pointsWord(widget.pathCost)}',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.45),
+                      color: SovereignColors.textMuted,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -730,7 +737,6 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
       child: Semantics(
         button: true,
         enabled: _canUnlock,
-        label: label,
         onTap: _canUnlock ? widget.onUnlock : null,
         child: Listener(
           onPointerDown: _canUnlock
@@ -803,7 +809,10 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
                           Text(
                             label,
                             style: TextStyle(
-                              color: _canUnlock ? Colors.white : Colors.white24,
+                              color: _canUnlock
+                                  ? Colors.white
+                                  : Colors
+                                        .white24, // wcag-inactive: disabled control
                               fontSize: 11,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 1.0,

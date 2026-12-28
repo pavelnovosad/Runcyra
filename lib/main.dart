@@ -385,12 +385,14 @@ class _DeviceCompromisedScreen extends StatelessWidget {
                           'RunCyra Security Lockout (SEC_INTEGRITY_01)',
                         ),
                       ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.24),
-                        ),
-                      ),
+                      style:
+                          OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                          ).copyWith(
+                            side: AppTheme.focusableBorderSide(
+                              SovereignColors.controlBorder,
+                            ),
+                          ),
                       icon: const Icon(Icons.support_agent_rounded, size: 18),
                       label: const Text('Kontaktovat podporu'),
                     ),
@@ -1271,7 +1273,7 @@ class _RuncyraStartupScreenState extends State<_RuncyraStartupScreen>
                           'ATHLETIC INTELLIGENCE',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.42),
+                            color: SovereignColors.textTertiary,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 3.2,

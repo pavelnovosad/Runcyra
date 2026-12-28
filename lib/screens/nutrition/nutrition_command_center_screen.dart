@@ -1095,7 +1095,7 @@ class _NutritionCommandCenterScreenState
                     value: metric.progress,
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),
@@ -1231,7 +1231,7 @@ class _NutritionCommandCenterScreenState
                     value: lane.progress,
                     minHeight: 8,
                     color: lane.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel:
                         '${lane.label}: ${lane.current}/${lane.target}',
                   ),

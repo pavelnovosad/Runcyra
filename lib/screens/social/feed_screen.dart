@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../models/social/feed_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
@@ -275,7 +276,19 @@ class _FeedScreenState extends State<FeedScreen> {
                     ),
                   ),
                   onPressed: hasAnyActivities
-                      ? () => setState(() => _selectedFilter = 0)
+                      ? () {
+                          final total = _allActivities.length;
+                          setState(() => _selectedFilter = 0);
+                          unawaited(
+                            AccessibilityAnnouncer.announce(
+                              context,
+                              'Showing all {count}'.trWith({
+                                'count': '{n} post|{n} posts|{n} posts'
+                                    .trPlural(total, context),
+                              }, context),
+                            ),
+                          );
+                        }
                       : (_isRefreshing ? null : _handleRefresh),
                   child: Text(
                     hasAnyActivities
@@ -315,12 +328,30 @@ class _FeedScreenState extends State<FeedScreen> {
     final computed = _computeFilteredFeed(allActivities);
     final activities = computed.filtered;
 
+    final activeFilterLabel = switch (_selectedFilter) {
+      1 => 'Runs'.tr(context),
+      2 => 'Favorites'.tr(context),
+      _ => 'All'.tr(context),
+    };
+
     return Column(
       children: [
         _buildFilterStrip(
           totalCount: allActivities.length,
           runCount: computed.runCount,
           favCount: computed.favCount,
+        ),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          label: 'Filter {filter}: {count} shown'.trWith({
+            'filter': activeFilterLabel,
+            'count': '{n} post|{n} posts|{n} posts'.trPlural(
+              activities.length,
+              context,
+            ),
+          }, context),
+          child: const SizedBox(width: double.infinity, height: 0),
         ),
         Expanded(
           child: activities.isEmpty
@@ -858,13 +889,13 @@ class _ActivityCard extends StatelessWidget {
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(16),
                                   borderSide: BorderSide(
-                                    color: Colors.black.withValues(alpha: 0.08),
+                                    color: AppTheme.inputBorderColor,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(16),
                                   borderSide: BorderSide(
-                                    color: Colors.black.withValues(alpha: 0.08),
+                                    color: AppTheme.inputBorderColor,
                                   ),
                                 ),
                               ),

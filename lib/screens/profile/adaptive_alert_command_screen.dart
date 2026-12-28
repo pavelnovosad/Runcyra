@@ -10,6 +10,7 @@ import 'adaptive_alert_routing_command_screen.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
 import '../../widgets/cyra/semantic_heading.dart';
+import '../../theme/app_theme.dart';
 
 class AdaptiveAlertCommandScreen extends StatefulWidget {
   const AdaptiveAlertCommandScreen({super.key, required this.profile});
@@ -305,7 +306,7 @@ class _AdaptiveAlertCommandScreenState
               value: progress.clamp(0.0, 1.0),
               minHeight: 8,
               color: accent,
-              backgroundColor: Colors.white.withValues(alpha: 0.10),
+              backgroundColor: SovereignColors.progressTrack,
               semanticsLabel: title,
             ),
           ),

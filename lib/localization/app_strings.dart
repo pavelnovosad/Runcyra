@@ -4524,6 +4524,31 @@ class AppStrings {
       'Remove "{name}" from this itinerary?':
           'Odstranit "{name}" z tohoto itineráře?',
       'Delete stop': 'Smazat zastávku',
+      '{n} exercise|{n} exercises|{n} exercises':
+          '{n} cvik|{n} cviky|{n} cviků',
+      '{n} item|{n} items|{n} items': '{n} položka|{n} položky|{n} položek',
+      '{n} recipe|{n} recipes|{n} recipes':
+          '{n} recept|{n} recepty|{n} receptů',
+      '{n} activity|{n} activities|{n} activities':
+          '{n} aktivita|{n} aktivity|{n} aktivit',
+      '{n} post|{n} posts|{n} posts':
+          '{n} příspěvek|{n} příspěvky|{n} příspěvků',
+      'Category {category}: {count} shown':
+          'Kategorie {category}: zobrazeno {count}',
+      'Selection cleared': 'Výběr vyčištěn',
+      'Preset {preset} applied: {count} selected':
+          'Předvolba {preset} použita: vybráno {count}',
+      'Removed {exercise} from session log':
+          'Cvik {exercise} odstraněn ze záznamu tréninku',
+      'Readiness sort enabled': 'Řazení podle připravenosti zapnuto',
+      'Readiness sort disabled': 'Řazení podle připravenosti vypnuto',
+      'Filters cleared: {count} shown': 'Filtry vyčištěny: zobrazeno {count}',
+      'Sorted by {sort}': 'Seřazeno podle: {sort}',
+      'Section {section} selected': 'Sekce {section} vybrána',
+      '{item} added to wishlist': '{item} přidáno do sledovaných',
+      '{item} removed from wishlist': '{item} odebráno ze sledovaných',
+      'Showing all {count}': 'Zobrazeno vše: {count}',
+      'Filter {filter}: {count} shown': 'Filtr {filter}: zobrazeno {count}',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -9010,6 +9035,31 @@ class AppStrings {
       'Remove "{name}" from this itinerary?':
           '"{name}" aus dieser Route entfernen?',
       'Delete stop': 'Stopp löschen',
+      '{n} exercise|{n} exercises|{n} exercises':
+          '{n} Übung|{n} Übungen|{n} Übungen',
+      '{n} item|{n} items|{n} items': '{n} Artikel|{n} Artikel|{n} Artikel',
+      '{n} recipe|{n} recipes|{n} recipes':
+          '{n} Rezept|{n} Rezepte|{n} Rezepte',
+      '{n} activity|{n} activities|{n} activities':
+          '{n} Aktivität|{n} Aktivitäten|{n} Aktivitäten',
+      '{n} post|{n} posts|{n} posts': '{n} Beitrag|{n} Beiträge|{n} Beiträge',
+      'Sorted by {sort}': 'Sortiert nach {sort}',
+      '{item} added to wishlist': '{item} zur Wunschliste hinzugefügt',
+      '{item} removed from wishlist': '{item} von der Wunschliste entfernt',
+      'Category {category}: {count} shown':
+          'Kategorie {category}: {count} angezeigt',
+      'Selection cleared': 'Auswahl gelöscht',
+      'Preset {preset} applied: {count} selected':
+          'Vorlage {preset} angewendet: {count} ausgewählt',
+      'Removed {exercise} from session log':
+          '{exercise} aus dem Trainingsprotokoll entfernt',
+      'Readiness sort enabled': 'Bereitschaftssortierung aktiviert',
+      'Readiness sort disabled': 'Bereitschaftssortierung deaktiviert',
+      'Filters cleared: {count} shown':
+          'Filter zurückgesetzt: {count} angezeigt',
+      'Section {section} selected': 'Bereich {section} ausgewählt',
+      'Showing all {count}': 'Alle {count} angezeigt',
+      'Filter {filter}: {count} shown': 'Filter {filter}: {count} angezeigt',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -13511,6 +13561,32 @@ class AppStrings {
       'Remove "{name}" from this itinerary?':
           '¿Eliminar "{name}" de este itinerario?',
       'Delete stop': 'Eliminar parada',
+      '{n} exercise|{n} exercises|{n} exercises':
+          '{n} ejercicio|{n} ejercicios|{n} ejercicios',
+      '{n} item|{n} items|{n} items':
+          '{n} artículo|{n} artículos|{n} artículos',
+      '{n} recipe|{n} recipes|{n} recipes':
+          '{n} receta|{n} recetas|{n} recetas',
+      '{n} activity|{n} activities|{n} activities':
+          '{n} actividad|{n} actividades|{n} actividades',
+      '{n} post|{n} posts|{n} posts':
+          '{n} publicación|{n} publicaciones|{n} publicaciones',
+      'Sorted by {sort}': 'Ordenado por {sort}',
+      '{item} added to wishlist': '{item} añadido a la lista de deseos',
+      '{item} removed from wishlist': '{item} eliminado de la lista de deseos',
+      'Category {category}: {count} shown':
+          'Categoría {category}: {count} mostrados',
+      'Selection cleared': 'Selección borrada',
+      'Preset {preset} applied: {count} selected':
+          'Preajuste {preset} aplicado: {count} seleccionados',
+      'Removed {exercise} from session log':
+          'Se eliminó {exercise} del registro de sesión',
+      'Readiness sort enabled': 'Orden por preparación activado',
+      'Readiness sort disabled': 'Orden por preparación desactivado',
+      'Filters cleared: {count} shown': 'Filtros borrados: {count} mostrados',
+      'Section {section} selected': 'Sección {section} seleccionada',
+      'Showing all {count}': 'Mostrando todos: {count}',
+      'Filter {filter}: {count} shown': 'Filtro {filter}: {count} mostrados',
     },
   };
 

@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Interactive GPS Route Recording & Elevation Tracker card widget.
 /// Styled following Apple Fitness+ and WHOOP 4.0 telemetry standards:
@@ -545,7 +546,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
         Text(
           label,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.40),
+            color: SovereignColors.textTertiary,
             fontSize: 9.5,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,

@@ -10,6 +10,7 @@ import '../../utils/formatters.dart';
 import 'live_fueling_widget.dart';
 import 'metabolic_threshold_card.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 /// Modal dialog running the guided 15-minute metabolic ramp test.
 class MetabolicRampTestModal extends StatefulWidget {
@@ -488,15 +489,17 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                     _service.cancelTest();
                     Navigator.of(context).pop();
                   },
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
+                  style:
+                      OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ).copyWith(
+                        side: AppTheme.focusableBorderSide(
+                          SovereignColors.controlBorder,
+                        ),
+                      ),
                   child: const Text(
                     'Zrušit',
                     style: TextStyle(color: Colors.white70),
@@ -629,7 +632,7 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
           Text(
             title,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.45),
+              color: SovereignColors.textMuted,
               fontSize: 8,
               fontWeight: FontWeight.w700,
             ),

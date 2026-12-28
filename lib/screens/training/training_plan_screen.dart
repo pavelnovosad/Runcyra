@@ -1736,7 +1736,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   value: progress.clamp(0.0, 1.0),
                   minHeight: 6,
                   color: accent,
-                  backgroundColor: AppTheme.shellSurfaceAlt,
+                  backgroundColor: AppTheme.progressTrackColor,
                   semanticsLabel: label,
                 ),
               ),
@@ -3784,16 +3784,18 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   ),
                   OutlinedButton.icon(
                     onPressed: _exportCurrentWeek,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.28),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 13,
-                      ),
-                    ),
+                    style:
+                        OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 13,
+                          ),
+                        ).copyWith(
+                          side: AppTheme.focusableBorderSide(
+                            SovereignColors.controlBorder,
+                          ),
+                        ),
                     icon: const Icon(Icons.calendar_month_rounded, size: 18),
                     label: Text(
                       'Send to calendar'.tr(),

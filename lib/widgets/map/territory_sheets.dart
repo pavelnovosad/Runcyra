@@ -635,9 +635,7 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                           child: LinearProgressIndicator(
                             value: ratio,
                             minHeight: 4,
-                            backgroundColor: Colors.black.withValues(
-                              alpha: 0.06,
-                            ),
+                            backgroundColor: AppTheme.progressTrackColor,
                             valueColor: AlwaysStoppedAnimation<Color>(rowColor),
                             semanticsLabel:
                                 'Territory area share: ${entry.formattedArea}',
@@ -808,7 +806,7 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                         child: LinearProgressIndicator(
                           value: t.freshness,
                           minHeight: 4,
-                          backgroundColor: Colors.black.withValues(alpha: 0.06),
+                          backgroundColor: AppTheme.progressTrackColor,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             _activeColor.color,
                           ),
@@ -1185,7 +1183,7 @@ class TerritoryDetailSheet extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: territory.freshness,
                 minHeight: 5,
-                backgroundColor: Colors.black.withValues(alpha: 0.06),
+                backgroundColor: AppTheme.progressTrackColor,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   territory.freshness >= 0.60
                       ? const Color(0xFF10B981)

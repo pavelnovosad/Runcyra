@@ -6,6 +6,7 @@ import '../../models/sleep_command_models.dart';
 import '../../services/wellness/sleep_command_service.dart';
 import '../../widgets/space_command_surfaces.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class SleepCommandCenterScreen extends StatefulWidget {
   const SleepCommandCenterScreen({super.key});
@@ -533,7 +534,7 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 6,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),

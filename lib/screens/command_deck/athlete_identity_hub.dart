@@ -128,6 +128,7 @@ class AthleteIdentityHub extends StatelessWidget {
                   width: 70,
                   height: 70,
                   child: Semantics(
+                    excludeSemantics: true,
                     label: 'Readiness score $score out of 100',
                     child: CustomPaint(
                       painter: _ReadinessArcPainter(

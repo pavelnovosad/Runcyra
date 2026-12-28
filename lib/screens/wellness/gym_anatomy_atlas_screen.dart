@@ -18,6 +18,7 @@ import '../../widgets/common/single_pointer_zoom_controls.dart';
 import '../../widgets/common/single_pointer_orbit_controls.dart';
 import '../main_shell.dart';
 import '../../localization/app_strings.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../widgets/social/gym_workout_story_share_modal.dart';
 import '../../widgets/training/workout_ingestion_picker_sheet.dart';
 import '../../services/training/workout_ingestion_service.dart';
@@ -4318,6 +4319,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     _selectedWorkoutPreset = null;
                   });
                   HapticFeedback.lightImpact();
+                  unawaited(
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      'Selection cleared'.tr(context),
+                    ),
+                  );
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -4366,12 +4373,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                 padding: const EdgeInsets.only(right: 6.0),
                 child: CyraFocusableTap(
                   onTap: () {
+                    final presetExercises = List<String>.from(
+                      preset['exercises'] as List,
+                    );
                     setState(() {
                       _selectedWorkoutPreset = preset['id'] as String;
                       _selectedExerciseNames.clear();
-                      _selectedExerciseNames.addAll(
-                        List<String>.from(preset['exercises'] as List),
-                      );
+                      _selectedExerciseNames.addAll(presetExercises);
                       // Auto-view side check
                       if (preset['id'] == 'posterior_chain') {
                         _muscleViewSide = MuscleViewSide.posterior;
@@ -4381,6 +4389,16 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       }
                     });
                     HapticFeedback.selectionClick();
+                    unawaited(
+                      AccessibilityAnnouncer.announce(
+                        context,
+                        'Preset {preset} applied: {count} selected'.trWith({
+                          'preset': preset['label'] as String,
+                          'count': '{n} exercise|{n} exercises|{n} exercises'
+                              .trPlural(presetExercises.length, context),
+                        }, context),
+                      ),
+                    );
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
@@ -4452,7 +4470,30 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                       onChanged: (val) {
                         if (val != null) {
+                          final matchCount = val == 'VŠECHNY'
+                              ? _exercises.length
+                              : _exercises
+                                    .where((e) => e['category'] == val)
+                                    .length;
+                          final categoryLabel = switch (val) {
+                            'NOHY' => 'Nohy & Běh',
+                            'TLAKOVÉ' => 'Tlaky & Prsa',
+                            'TAHOVÉ' => 'Tah & Záda',
+                            'JÁDRO' => 'Core & Břicho',
+                            _ => 'Všechny cviky',
+                          };
                           setState(() => _selectedExerciseCategory = val);
+                          unawaited(
+                            AccessibilityAnnouncer.announce(
+                              context,
+                              'Category {category}: {count} shown'.trWith({
+                                'category': categoryLabel,
+                                'count':
+                                    '{n} exercise|{n} exercises|{n} exercises'
+                                        .trPlural(matchCount, context),
+                              }, context),
+                            ),
+                          );
                         }
                       },
                       items: const [
@@ -4499,15 +4540,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           _showLogExerciseSetSheet(ex);
                         },
                         onLongPress: isSelected
-                            ? () {
-                                setState(() {
-                                  _selectedExerciseNames.remove(name);
-                                  _sessionWorkouts.removeWhere(
-                                    (w) => w['name'] == name,
-                                  );
-                                });
-                                HapticFeedback.mediumImpact();
-                              }
+                            ? () => _removeLoggedExercise(name, shortName)
                             : null,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
@@ -4561,15 +4594,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           semanticLabel: '${'Remove'.tr()} $shortName',
                           excludeSemantics: true,
                           borderRadius: BorderRadius.circular(8),
-                          onTap: () {
-                            setState(() {
-                              _selectedExerciseNames.remove(name);
-                              _sessionWorkouts.removeWhere(
-                                (w) => w['name'] == name,
-                              );
-                            });
-                            HapticFeedback.mediumImpact();
-                          },
+                          onTap: () => _removeLoggedExercise(name, shortName),
                           child: const SizedBox(
                             width: 24,
                             height: 24,
@@ -4589,6 +4614,22 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           ),
         ),
       ],
+    );
+  }
+
+  void _removeLoggedExercise(String name, String shortName) {
+    setState(() {
+      _selectedExerciseNames.remove(name);
+      _sessionWorkouts.removeWhere((w) => w['name'] == name);
+    });
+    HapticFeedback.mediumImpact();
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        'Removed {exercise} from session log'.trWith({
+          'exercise': shortName,
+        }, context),
+      ),
     );
   }
 

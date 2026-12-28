@@ -9,6 +9,7 @@ import '../../services/social/athlete_connection_service.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/sovereign_design_system.dart';
 
 /// Minimalist Apple-style QR scanner for instant trackside athlete connection.
 class AthleteQrScannerScreen extends StatefulWidget {
@@ -172,7 +173,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                   'Nyní můžete vzájemně sledovat své živé tréninky na stadionu i trati.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.45),
+                    color: SovereignColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),

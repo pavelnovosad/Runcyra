@@ -7,6 +7,7 @@ import '../../models/plan_acknowledgment_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/plan_export/plan_acknowledgment_service.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class PlanAcknowledgmentCommandScreen extends StatefulWidget {
   const PlanAcknowledgmentCommandScreen({super.key, required this.profile});
@@ -242,7 +243,7 @@ class _PlanAcknowledgmentCommandScreenState
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),
@@ -314,7 +315,7 @@ class _PlanAcknowledgmentCommandScreenState
                     value: card.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: card.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: card.title,
                   ),
                 ),

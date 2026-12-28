@@ -1090,7 +1090,6 @@ class _MainShellState extends State<MainShell> {
                         container: true,
                         button: true,
                         selected: active,
-                        label: resolvedLabel,
                         child: InkWell(
                           onTap: () => _onWorkspaceNavTap(index),
                           borderRadius: BorderRadius.circular(12),
@@ -1550,43 +1549,48 @@ class _SkipToMainContentButtonState extends State<_SkipToMainContentButton> {
           button: true,
           label: 'Skip to main content',
           onTap: widget.onActivate,
-          child: Opacity(
-            opacity: showButton ? 1.0 : 0.0,
-            child: IgnorePointer(
-              ignoring: !showButton,
-              child: GestureDetector(
-                onTap: widget.onActivate,
-                child: Container(
-                  constraints: showButton
-                      ? const BoxConstraints(minHeight: 44, minWidth: 44)
-                      : const BoxConstraints.tightFor(width: 1, height: 1),
-                  padding: showButton
-                      ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
-                      : EdgeInsets.zero,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0055CC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: showButton
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.28),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
+          child: ExcludeSemantics(
+            child: Opacity(
+              opacity: showButton ? 1.0 : 0.0,
+              child: IgnorePointer(
+                ignoring: !showButton,
+                child: GestureDetector(
+                  onTap: widget.onActivate,
+                  child: Container(
+                    constraints: showButton
+                        ? const BoxConstraints(minHeight: 44, minWidth: 44)
+                        : const BoxConstraints.tightFor(width: 1, height: 1),
+                    padding: showButton
+                        ? const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          )
+                        : EdgeInsets.zero,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0055CC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white, width: 2),
+                      boxShadow: showButton
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.28),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: showButton
+                        ? const Text(
+                            'Skip to main content',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
                             ),
-                          ]
-                        : null,
+                          )
+                        : const SizedBox.shrink(),
                   ),
-                  child: showButton
-                      ? const Text(
-                          'Skip to main content',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        )
-                      : const SizedBox.shrink(),
                 ),
               ),
             ),

@@ -13,6 +13,7 @@ import '../../localization/app_strings.dart';
 import '../../screens/wellness/gym_anatomy/realistic_muscle_model_painter.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../theme/app_theme.dart';
 
 /// Luxury Apple-style Instagram Story & Social Media sharing modal for Gym Workouts & Tonnage.
 class GymWorkoutStoryShareModal extends StatefulWidget {
@@ -1203,15 +1204,17 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.15),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
+                          style:
+                              OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ).copyWith(
+                                side: AppTheme.focusableBorderSide(
+                                  SovereignColors.controlBorder,
+                                ),
+                              ),
                         ),
                       ),
                     ],
@@ -1331,7 +1334,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             Text(
                               '(${(_tonnage / 1000.0).toStringAsFixed(1).replaceAll('.', ',')} t)',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.40),
+                                color: SovereignColors.textTertiary,
                                 fontSize: 8,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1407,7 +1410,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                           Text(
                             '• $exercisesLabel',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.40),
+                              color: SovereignColors.textTertiary,
                               fontSize: 8,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1500,7 +1503,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                 child: Text(
                   '+ ${_currentExercises.length - 3} další cviky v tréninku',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.40),
+                    color: SovereignColors.textTertiary,
                     fontSize: 7.5,
                     fontStyle: FontStyle.italic,
                     fontWeight: FontWeight.w500,
@@ -1536,9 +1539,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         child: Text(
           label,
           style: TextStyle(
-            color: selected
-                ? Colors.white
-                : Colors.white.withValues(alpha: 0.45),
+            color: selected ? Colors.white : SovereignColors.textSecondary,
             fontSize: 11,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
           ),

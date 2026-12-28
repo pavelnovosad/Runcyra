@@ -415,7 +415,7 @@ class _GlucoseCommandCenterScreenState
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: SovereignColors.progressTrack,
                     semanticsLabel: metric.label,
                   ),
                 ),
@@ -1091,7 +1091,7 @@ class _ManualGlucoseCheckDialogState extends State<_ManualGlucoseCheckDialog> {
       labelText: label,
       labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
       hintText: hint,
-      hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
+      hintStyle: TextStyle(color: SovereignColors.textMuted),
       errorText: errorText,
       errorMaxLines: 2,
       errorStyle: const TextStyle(color: Color(0xFFFCA5A5)),
@@ -1099,11 +1099,11 @@ class _ManualGlucoseCheckDialogState extends State<_ManualGlucoseCheckDialog> {
       fillColor: Colors.white.withValues(alpha: 0.06),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+        borderSide: BorderSide(color: SovereignColors.controlBorder),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+        borderSide: BorderSide(color: SovereignColors.controlBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
