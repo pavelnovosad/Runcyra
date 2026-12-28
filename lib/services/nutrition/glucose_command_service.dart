@@ -26,6 +26,27 @@ List<GlucoseCheckpoint> _decodeAndSortGlucoseCheckpointsIsolate(
   return items;
 }
 
+Map<String, String> _buildCheckpointShardedMapIsolate(
+  ({List<String> rawItems, String prefix}) args,
+) {
+  final entries = <String, String>{};
+  for (var i = 0; i < args.rawItems.length; i++) {
+    final jsonStr = args.rawItems[i];
+    var key = '${args.prefix}legacy_$i';
+    try {
+      final decoded = jsonDecode(jsonStr);
+      if (decoded is Map<String, dynamic>) {
+        final id = decoded['id'];
+        if (id is String && id.isNotEmpty) {
+          key = '${args.prefix}$id';
+        }
+      }
+    } catch (_) {}
+    entries[key] = jsonStr;
+  }
+  return entries;
+}
+
 enum GlucoseTemplateKind { fastingCheck, steadyDay, postMealCheck }
 
 class GlucoseCommandService {
@@ -311,48 +332,38 @@ class GlucoseCommandService {
   Future<void> _migrateLegacyCheckpointsIfNeeded(
     SecureStorageService secureStorage,
   ) async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = secureStorage.clearEpoch;
     var raw = secureStorage.getStringList(_storageKey);
-    var fromPrefs = false;
     if (raw == null || raw.isEmpty) {
       final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
+      if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+        return;
+      }
       final legacy = prefs.getStringList(_storageKey);
       if (legacy != null && legacy.isNotEmpty) {
         raw = legacy;
-        fromPrefs = true;
       }
     }
     if (raw == null || raw.isEmpty) return;
 
-    final entries = <String, String>{};
-    for (var i = 0; i < raw.length; i++) {
-      final jsonStr = raw[i];
-      var key = '${_checkpointKeyPrefix}legacy_$i';
-      try {
-        final decoded = jsonDecode(jsonStr);
-        if (decoded is Map<String, dynamic>) {
-          final id = decoded['id'];
-          if (id is String && id.isNotEmpty) {
-            key = _checkpointStorageKey(id);
-          }
-        }
-      } catch (_) {}
-      entries[key] = jsonStr;
+    final args = (rawItems: raw, prefix: _checkpointKeyPrefix);
+    final entries = raw.length >= 25
+        ? await compute(_buildCheckpointShardedMapIsolate, args)
+        : _buildCheckpointShardedMapIsolate(args);
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
     }
     await secureStorage.domainPutAll(
       SecureStorageDomain.glucoseHistory,
       entries,
+      expectedEpoch: storageEpoch,
     );
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     if (secureStorage.isHealthy) {
-      await secureStorage.remove(_storageKey);
-      if (fromPrefs) {
-        final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
-        await prefs.remove(_storageKey);
-      } else {
-        final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
-        if (prefs.containsKey(_storageKey)) {
-          await prefs.remove(_storageKey);
-        }
-      }
+      await secureStorage.removeBoth(_storageKey);
     }
   }
 

@@ -302,5 +302,82 @@ void main() {
         }
       },
     );
+
+    test(
+      'single >=200-point GPS workout & route save writes only target shard via isolate path (34d99205)',
+      () async {
+        final bigRoute = List<LatLng>.generate(
+          220,
+          (i) =>
+              LatLng(latitude: 50.0 + i * 0.0001, longitude: 14.4 + i * 0.0001),
+        );
+        final session = TrainingSession(
+          id: 'big-gps-727',
+          dateTime: DateTime(2026, 4, 1, 8),
+          distance: 8.5,
+          duration: const Duration(minutes: 40),
+          heartRateZone: 3,
+          paceZone: 3,
+          perceivedExertion: 6,
+          route: bigRoute,
+        );
+        final log = <(String, SecureStorageDomain, String)>[];
+        SecureStorageService.instance.debugDomainMutationLog = log;
+
+        await TrainingService().saveTrainingSession(session);
+        await MapService().upsertRouteFromSession(session);
+
+        expect(
+          log
+              .where(
+                (e) =>
+                    e.$1 == 'put' &&
+                    e.$2 == SecureStorageDomain.trainingHistory,
+              )
+              .map((e) => e.$3)
+              .toList(),
+          <String>['session_big-gps-727'],
+        );
+        expect(
+          log
+              .where(
+                (e) => e.$1 == 'put' && e.$2 == SecureStorageDomain.mapRoutes,
+              )
+              .map((e) => e.$3)
+              .toList(),
+          <String>['route_big-gps-727'],
+        );
+        TrainingService.clearCache();
+        MapService.clearCache();
+        expect(
+          (await TrainingService().getAllTrainingSessions())
+              .single
+              .route
+              ?.length,
+          220,
+        );
+        expect((await MapService().getAllRoutes()).single.points.length, 220);
+      },
+    );
+
+    test(
+      'domainGetAllStrings preserves full parity across >24 chunked keys (34d99205)',
+      () async {
+        final entries = <String, String>{
+          for (var i = 0; i < 60; i++) 'session_k$i': '{"id":"k$i"}',
+        };
+        await SecureStorageService.instance.domainPutAll(
+          SecureStorageDomain.trainingHistory,
+          entries,
+        );
+        final loaded = await SecureStorageService.instance.domainGetAllStrings(
+          SecureStorageDomain.trainingHistory,
+          prefix: 'session_',
+        );
+        expect(loaded.length, 60);
+        expect(loaded['session_k0'], '{"id":"k0"}');
+        expect(loaded['session_k59'], '{"id":"k59"}');
+      },
+    );
   });
 }

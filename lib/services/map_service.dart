@@ -24,6 +24,27 @@ bool _shouldOffloadRouteEncode(List<GpsRoute> routes) {
 List<String> _encodeGpsRoutesIsolate(List<GpsRoute> routes) =>
     routes.map((r) => jsonEncode(r.toJson())).toList(growable: false);
 
+Map<String, String> _buildMapShardedByIdIsolate(
+  ({List<String> rawItems, String prefix}) args,
+) {
+  final entries = <String, String>{};
+  for (var i = 0; i < args.rawItems.length; i++) {
+    final raw = args.rawItems[i];
+    var key = '${args.prefix}legacy_$i';
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final id = decoded['id'];
+        if (id is String && id.isNotEmpty) {
+          key = '${args.prefix}$id';
+        }
+      }
+    } catch (_) {}
+    entries[key] = raw;
+  }
+  return entries;
+}
+
 ({List<GpsRoute> routes, int corruptCount, String? firstError})
 _decodeGpsRoutesIsolate(List<String> routesJson) {
   final routes = <GpsRoute>[];
@@ -88,36 +109,40 @@ class MapService {
 
   final TrainingService _trainingService = TrainingService();
 
-  String _extractRecordKey(String rawJson, String prefix, int fallbackIndex) {
-    try {
-      final decoded = jsonDecode(rawJson);
-      if (decoded is Map<String, dynamic>) {
-        final id = decoded['id'];
-        if (id is String && id.isNotEmpty) {
-          return '$prefix$id';
-        }
-      }
-    } catch (_) {}
-    return '${prefix}legacy_$fallbackIndex';
-  }
-
   Future<void> _migrateLegacyListIfNeeded(
     String legacyKey,
     String prefix,
   ) async {
+    final epoch = _cacheEpoch;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
+    final storageEpoch = secureStorage.clearEpoch;
     List<String>? legacy = secureStorage.getStringList(legacyKey);
     if (legacy == null || legacy.isEmpty) {
       final prefs = await SharedPreferences.getInstance();
+      if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+        return;
+      }
       legacy = prefs.getStringList(legacyKey);
     }
     if (legacy == null || legacy.isEmpty) return;
-    final entries = <String, String>{};
-    for (var i = 0; i < legacy.length; i++) {
-      entries[_extractRecordKey(legacy[i], prefix, i)] = legacy[i];
+    final args = (rawItems: legacy, prefix: prefix);
+    final entries =
+        legacy.length >= 10 ||
+            _totalChars(legacy) >= _isolateDecodeThresholdChars
+        ? await compute(_buildMapShardedByIdIsolate, args)
+        : _buildMapShardedByIdIsolate(args);
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
     }
-    await secureStorage.domainPutAll(SecureStorageDomain.mapRoutes, entries);
+    await secureStorage.domainPutAll(
+      SecureStorageDomain.mapRoutes,
+      entries,
+      expectedEpoch: storageEpoch,
+    );
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     if (secureStorage.isHealthy) {
       await secureStorage.removeBoth(legacyKey);
     }
@@ -284,11 +309,16 @@ class MapService {
       activityType: session.activityType.storageKey,
     );
 
+    final singleList = <GpsRoute>[nextRoute];
+    final encodedRoute = _shouldOffloadRouteEncode(singleList)
+        ? (await compute(_encodeGpsRoutesIsolate, singleList)).first
+        : _encodeGpsRoutesIsolate(singleList).first;
+    if (epoch != _cacheEpoch) return;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.domainPut(
       SecureStorageDomain.mapRoutes,
       _routeStorageKey(nextRoute.id),
-      jsonEncode(nextRoute.toJson()),
+      encodedRoute,
       expectedEpoch: storageEpoch,
     );
     if (epoch != _cacheEpoch) return;

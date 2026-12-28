@@ -330,6 +330,8 @@ class SecureStorageService {
     return value is String ? value : null;
   }
 
+  static const int _lazyReadChunkSize = 24;
+
   Future<Map<String, String>> domainGetAllStrings(
     SecureStorageDomain domain, {
     String? prefix,
@@ -341,10 +343,20 @@ class SecureStorageService {
           .whereType<String>()
           .where((key) => prefix == null || key.startsWith(prefix))
           .toList(growable: false);
-      for (final key in keys) {
-        final value = await box.get(key);
-        if (value is String) {
-          result[key] = value;
+      for (var i = 0; i < keys.length; i += _lazyReadChunkSize) {
+        final end = (i + _lazyReadChunkSize < keys.length)
+            ? i + _lazyReadChunkSize
+            : keys.length;
+        final chunk = keys.sublist(i, end);
+        final values = await Future.wait(chunk.map((key) => box.get(key)));
+        for (var j = 0; j < chunk.length; j++) {
+          final value = values[j];
+          if (value is String) {
+            result[chunk[j]] = value;
+          }
+        }
+        if (end < keys.length) {
+          await Future<void>.delayed(Duration.zero);
         }
       }
       return result;

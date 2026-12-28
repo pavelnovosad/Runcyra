@@ -112,6 +112,27 @@ List<String> _encodeTrainingSessionsInBackground(
   List<TrainingSession> sessions,
 ) => sessions.map((s) => jsonEncode(s.toJson())).toList(growable: false);
 
+Map<String, String> _buildShardedMapByIdIsolate(
+  ({List<String> rawItems, String prefix}) args,
+) {
+  final entries = <String, String>{};
+  for (var i = 0; i < args.rawItems.length; i++) {
+    final raw = args.rawItems[i];
+    var key = '${args.prefix}legacy_$i';
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final id = decoded['id'];
+        if (id is String && id.isNotEmpty) {
+          key = '${args.prefix}$id';
+        }
+      }
+    } catch (_) {}
+    entries[key] = raw;
+  }
+  return entries;
+}
+
 Future<List<String>> _encodeSessionsForStorage(List<TrainingSession> sessions) {
   final snapshot = List<TrainingSession>.from(sessions, growable: false);
   if (_shouldOffloadSessionEncode(snapshot)) {
@@ -192,38 +213,37 @@ class TrainingService {
     _sessionsCacheVersion++;
   }
 
-  String _extractSessionKeyFromJson(String rawJson, int fallbackIndex) {
-    try {
-      final decoded = jsonDecode(rawJson);
-      if (decoded is Map<String, dynamic>) {
-        final id = decoded['id'];
-        if (id is String && id.isNotEmpty) {
-          return _sessionStorageKey(id);
-        }
-      }
-    } catch (_) {}
-    return '${_sessionKeyPrefix}legacy_$fallbackIndex';
-  }
-
   Future<void> _migrateLegacySessionsIfNeeded(
     SecureStorageService secureStorage,
   ) async {
+    final epoch = _cacheEpoch;
+    final storageEpoch = secureStorage.clearEpoch;
     List<String>? legacy = secureStorage.getStringList(_trainingSessionsKey);
     if (legacy == null || legacy.isEmpty) {
       final prefs = await _prefs();
+      if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+        return;
+      }
       legacy = prefs.getStringList(_trainingSessionsKey);
     }
     if (legacy == null || legacy.isEmpty) return;
 
-    final entries = <String, String>{};
-    for (var i = 0; i < legacy.length; i++) {
-      final raw = legacy[i];
-      entries[_extractSessionKeyFromJson(raw, i)] = raw;
+    final args = (rawItems: legacy, prefix: _sessionKeyPrefix);
+    final entries =
+        legacy.length >= 10 || _exceedsJsonCharThreshold(legacy, 8192)
+        ? await compute(_buildShardedMapByIdIsolate, args)
+        : _buildShardedMapByIdIsolate(args);
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
     }
     await secureStorage.domainPutAll(
       SecureStorageDomain.trainingHistory,
       entries,
+      expectedEpoch: storageEpoch,
     );
+    if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     if (secureStorage.isHealthy) {
       await secureStorage.removeBoth(_trainingSessionsKey);
     }
@@ -253,10 +273,12 @@ class TrainingService {
 
     if (sessionsToWrite.length == 1) {
       final single = sessionsToWrite.first;
+      final encodedList = await _encodeSessionsForStorage(sessionsToWrite);
+      if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
       await secureStorage.domainPut(
         SecureStorageDomain.trainingHistory,
         _sessionStorageKey(single.id),
-        jsonEncode(single.toJson()),
+        encodedList.first,
         expectedEpoch: expectedStorageEpoch,
       );
     } else if (sessionsToWrite.isNotEmpty) {

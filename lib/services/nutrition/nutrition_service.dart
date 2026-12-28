@@ -13,6 +13,25 @@ import '../security/secure_storage_service.dart';
 String _encodeNutritionJsonIsolate(Object value) => jsonEncode(value);
 dynamic _decodeNutritionJsonIsolate(String raw) => jsonDecode(raw);
 
+Map<String, String> _groupNutritionLegacyByMonthIsolate(
+  ({String raw, String shardPrefix}) args,
+) {
+  final List<dynamic> jsonList = jsonDecode(args.raw) as List<dynamic>;
+  final grouped = <String, List<Map<String, dynamic>>>{};
+  for (final item in jsonList) {
+    final map = item as Map<String, dynamic>;
+    final rawTs = map['timestamp'] as String?;
+    final ts = rawTs != null ? DateTime.tryParse(rawTs) : null;
+    final effectiveTs = ts ?? DateTime(1970, 1);
+    final shard =
+        '${args.shardPrefix}${effectiveTs.year.toString().padLeft(4, '0')}-${effectiveTs.month.toString().padLeft(2, '0')}';
+    grouped.putIfAbsent(shard, () => <Map<String, dynamic>>[]).add(map);
+  }
+  return <String, String>{
+    for (final entry in grouped.entries) entry.key: jsonEncode(entry.value),
+  };
+}
+
 class NutritionService {
   static const String _mealsKey = 'nutrition_meals';
   static const String _goalsKey = 'nutrition_goals';
@@ -163,30 +182,34 @@ class NutritionService {
     required DateTime Function(T) timestampOf,
     required Map<String, dynamic> Function(T) toJson,
   }) async {
+    final epoch = _cacheEpoch;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
+    final storageEpoch = secureStorage.clearEpoch;
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     var raw = secureStorage.getString(legacyKey);
     if (raw == null || raw.isEmpty) {
       raw = _prefs.getString(legacyKey);
     }
     if (raw == null || raw.isEmpty) return;
 
-    final List<dynamic> jsonList = jsonDecode(raw) as List<dynamic>;
-    final grouped = <String, List<Map<String, dynamic>>>{};
-    for (final item in jsonList) {
-      final parsed = fromJson(item as Map<String, dynamic>);
-      final shard = _monthShardKey(shardPrefix, timestampOf(parsed));
-      grouped
-          .putIfAbsent(shard, () => <Map<String, dynamic>>[])
-          .add(toJson(parsed));
+    final args = (raw: raw, shardPrefix: shardPrefix);
+    final batch = raw.length >= 4096
+        ? await compute(_groupNutritionLegacyByMonthIsolate, args)
+        : _groupNutritionLegacyByMonthIsolate(args);
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
     }
-    final batch = <String, String>{
-      for (final entry in grouped.entries) entry.key: jsonEncode(entry.value),
-    };
     await secureStorage.domainPutAll(
       SecureStorageDomain.nutritionHistory,
       batch,
+      expectedEpoch: storageEpoch,
     );
+    if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
+      return;
+    }
     if (secureStorage.isHealthy) {
       await secureStorage.removeBoth(legacyKey);
     }
