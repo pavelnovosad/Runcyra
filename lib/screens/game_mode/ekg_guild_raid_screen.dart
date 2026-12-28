@@ -376,7 +376,9 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
             right: 20,
             child: FadeTransition(
               opacity: _dragonOpacityAnimation,
-              child: const Text('🐉', style: TextStyle(fontSize: 96)),
+              child: const ExcludeSemantics(
+                child: Text('🐉', style: TextStyle(fontSize: 96)),
+              ),
             ),
           ),
 

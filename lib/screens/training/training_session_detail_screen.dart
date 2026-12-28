@@ -5619,7 +5619,9 @@ class _TrainingSessionDetailScreenState
                         ),
                         child: Row(
                           children: [
-                            const Text('🔥', style: TextStyle(fontSize: 18)),
+                            const ExcludeSemantics(
+                              child: Text('🔥', style: TextStyle(fontSize: 18)),
+                            ),
                             const SizedBox(width: 8),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -5672,7 +5674,9 @@ class _TrainingSessionDetailScreenState
                         ),
                         child: Row(
                           children: [
-                            const Text('⚡', style: TextStyle(fontSize: 18)),
+                            const ExcludeSemantics(
+                              child: Text('⚡', style: TextStyle(fontSize: 18)),
+                            ),
                             const SizedBox(width: 8),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

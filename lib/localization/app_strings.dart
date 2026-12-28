@@ -82,6 +82,14 @@ class AppStrings {
   static const Map<String, Map<String, String>>
   _translations = <String, Map<String, String>>{
     'cs': <String, String>{
+      'Day {day}: completed': 'Den {day}: splněno',
+      'Day {day}: next workout': 'Den {day}: další trénink',
+      'Day {day}: upcoming': 'Den {day}: nadcházející',
+      'Fueling reminder': 'Připomínka doplnění energie',
+      'Segment duel: you {userPct}%, ghost {ghostPct}%, ahead':
+          'Duel segmentu: ty {userPct} %, duch {ghostPct} %, ve vedení',
+      'Segment duel: you {userPct}%, ghost {ghostPct}%, behind':
+          'Duel segmentu: ty {userPct} %, duch {ghostPct} %, pozadu',
       'Quick add': 'Rychle přidat',
       'Verification failed. Please try again.':
           'Ověření selhalo. Zkus to prosím znovu.',
@@ -4492,6 +4500,14 @@ class AppStrings {
       'Delete stop': 'Smazat zastávku',
     },
     'de': <String, String>{
+      'Day {day}: completed': 'Tag {day}: abgeschlossen',
+      'Day {day}: next workout': 'Tag {day}: nächstes Training',
+      'Day {day}: upcoming': 'Tag {day}: bevorstehend',
+      'Fueling reminder': 'Erinnerung an Verpflegung',
+      'Segment duel: you {userPct}%, ghost {ghostPct}%, ahead':
+          'Segment-Duell: du {userPct} %, Ghost {ghostPct} %, in Führung',
+      'Segment duel: you {userPct}%, ghost {ghostPct}%, behind':
+          'Segment-Duell: du {userPct} %, Ghost {ghostPct} %, zurück',
       'Quick add': 'Schnell hinzufügen',
       'Verification failed. Please try again.':
           'Überprüfung fehlgeschlagen. Bitte versuche es erneut.',
@@ -8944,6 +8960,14 @@ class AppStrings {
       'Delete stop': 'Stopp löschen',
     },
     'es': <String, String>{
+      'Day {day}: completed': 'Día {day}: completado',
+      'Day {day}: next workout': 'Día {day}: próximo entrenamiento',
+      'Day {day}: upcoming': 'Día {day}: próximo',
+      'Fueling reminder': 'Recordatorio de nutrición',
+      'Segment duel: you {userPct}%, ghost {ghostPct}%, ahead':
+          'Duelo de segmento: tú {userPct} %, fantasma {ghostPct} %, delante',
+      'Segment duel: you {userPct}%, ghost {ghostPct}%, behind':
+          'Duelo de segmento: tú {userPct} %, fantasma {ghostPct} %, detrás',
       'Quick add': 'Añadir rápido',
       'Verification failed. Please try again.':
           'La verificación falló. Inténtalo de nuevo.',

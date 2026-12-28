@@ -809,7 +809,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               ],
             ),
             child: const Center(
-              child: Text('🏁', style: TextStyle(fontSize: 15)),
+              child: ExcludeSemantics(
+                child: Text('🏁', style: TextStyle(fontSize: 15)),
+              ),
             ),
           ),
           ExcludeSemantics(
@@ -971,7 +973,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('☁', style: TextStyle(fontSize: 12)),
+              const ExcludeSemantics(
+                child: Text('☁', style: TextStyle(fontSize: 12)),
+              ),
               const SizedBox(width: 3),
               Text(
                 weatherText,
@@ -1190,7 +1194,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('👑', style: TextStyle(fontSize: 12)),
+            ExcludeSemantics(child: Text('👑', style: TextStyle(fontSize: 12))),
             SizedBox(width: 4),
             Text(
               'Runcyra Pro',
@@ -1714,7 +1718,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     ),
                     child: Row(
                       children: [
-                        const Text('👑', style: TextStyle(fontSize: 18)),
+                        const ExcludeSemantics(
+                          child: Text('👑', style: TextStyle(fontSize: 18)),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(

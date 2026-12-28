@@ -157,7 +157,9 @@ class LiveFuelingWidget extends StatelessWidget {
                     ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text('🧈', style: TextStyle(fontSize: 10)),
+                          const ExcludeSemantics(
+                            child: Text('🧈', style: TextStyle(fontSize: 10)),
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             'Tuky ${(fatFrac * 100).round()}%',
@@ -192,7 +194,9 @@ class LiveFuelingWidget extends StatelessWidget {
                     ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text('🍚', style: TextStyle(fontSize: 10)),
+                          const ExcludeSemantics(
+                            child: Text('🍚', style: TextStyle(fontSize: 10)),
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             'Sacharidy ${(choFrac * 100).round()}%',

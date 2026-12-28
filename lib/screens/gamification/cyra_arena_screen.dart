@@ -444,7 +444,9 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                       ),
                     ),
                     child: const Center(
-                      child: Text('🔥', style: TextStyle(fontSize: 20)),
+                      child: ExcludeSemantics(
+                        child: Text('🔥', style: TextStyle(fontSize: 20)),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -592,41 +594,60 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
             return Expanded(
               child: Padding(
                 padding: EdgeInsets.only(right: i < target - 1 ? 8 : 0),
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: isCompleted
-                        ? const Color(0xFF30D158).withValues(alpha: 0.18)
-                        : (isNext
-                              ? const Color(0xFFFF9F0A).withValues(alpha: 0.14)
-                              : Colors.white.withValues(alpha: 0.04)),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
+                child: Semantics(
+                  label: isCompleted
+                      ? 'Day {day}: completed'.trWith({'day': '${i + 1}'})
+                      : (isNext
+                            ? 'Day {day}: next workout'.trWith({
+                                'day': '${i + 1}',
+                              })
+                            : 'Day {day}: upcoming'.trWith({
+                                'day': '${i + 1}',
+                              })),
+                  excludeSemantics: true,
+                  child: Container(
+                    height: 48,
+                    decoration: BoxDecoration(
                       color: isCompleted
-                          ? const Color(0xFF30D158).withValues(alpha: 0.6)
+                          ? const Color(0xFF30D158).withValues(alpha: 0.18)
                           : (isNext
-                                ? const Color(0xFFFF9F0A).withValues(alpha: 0.5)
-                                : Colors.white.withValues(alpha: 0.10)),
-                      width: isNext ? 1.5 : 1.0,
+                                ? const Color(
+                                    0xFFFF9F0A,
+                                  ).withValues(alpha: 0.14)
+                                : Colors.white.withValues(alpha: 0.04)),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isCompleted
+                            ? const Color(0xFF30D158).withValues(alpha: 0.6)
+                            : (isNext
+                                  ? const Color(
+                                      0xFFFF9F0A,
+                                    ).withValues(alpha: 0.5)
+                                  : Colors.white.withValues(alpha: 0.10)),
+                        width: isNext ? 1.5 : 1.0,
+                      ),
                     ),
-                  ),
-                  child: Center(
-                    child: isCompleted
-                        ? const Icon(
-                            Icons.check_circle_rounded,
-                            color: Color(0xFF30D158),
-                            size: 24,
-                          )
-                        : (isNext
-                              ? const Text('🏃', style: TextStyle(fontSize: 18))
-                              : Text(
-                                  '${i + 1}',
-                                  style: const TextStyle(
-                                    color: Color(0xFF636366),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                )),
+                    child: Center(
+                      child: isCompleted
+                          ? const Icon(
+                              Icons.check_circle_rounded,
+                              color: Color(0xFF30D158),
+                              size: 24,
+                            )
+                          : (isNext
+                                ? const Text(
+                                    '🏃',
+                                    style: TextStyle(fontSize: 18),
+                                  )
+                                : Text(
+                                    '${i + 1}',
+                                    style: const TextStyle(
+                                      color: Color(0xFF636366),
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  )),
+                    ),
                   ),
                 ),
               ),

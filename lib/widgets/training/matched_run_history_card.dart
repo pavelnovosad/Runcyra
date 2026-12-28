@@ -139,9 +139,13 @@ class _MatchedRunHistoryCardState extends State<MatchedRunHistoryCard> {
                     child: Row(
                       children: [
                         if (isBest)
-                          const Text('👑', style: TextStyle(fontSize: 14))
+                          const ExcludeSemantics(
+                            child: Text('👑', style: TextStyle(fontSize: 14)),
+                          )
                         else if (isToday)
-                          const Text('📍', style: TextStyle(fontSize: 14))
+                          const ExcludeSemantics(
+                            child: Text('📍', style: TextStyle(fontSize: 14)),
+                          )
                         else
                           Icon(
                             Icons.history_rounded,

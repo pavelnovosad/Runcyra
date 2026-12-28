@@ -155,7 +155,9 @@ class _BestEffortsSectionState extends State<BestEffortsSection> {
                   ),
                 ),
                 child: const Center(
-                  child: Text('🥇', style: TextStyle(fontSize: 18)),
+                  child: ExcludeSemantics(
+                    child: Text('🥇', style: TextStyle(fontSize: 18)),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

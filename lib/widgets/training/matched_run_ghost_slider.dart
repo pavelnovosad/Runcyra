@@ -572,7 +572,9 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('💡', style: TextStyle(fontSize: 16)),
+                const ExcludeSemantics(
+                  child: Text('💡', style: TextStyle(fontSize: 16)),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

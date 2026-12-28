@@ -267,11 +267,13 @@ class LiveSegmentDuelHud extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          '👻 ',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: ghost.type.color,
+                        ExcludeSemantics(
+                          child: Text(
+                            '👻 ',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: ghost.type.color,
+                            ),
                           ),
                         ),
                         Expanded(
@@ -329,149 +331,164 @@ class LiveSegmentDuelHud extends StatelessWidget {
   }
 
   Widget _buildDualAvatarTrack(bool isAhead) {
-    return Column(
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final trackWidth = constraints.maxWidth - 28;
-            final userX = (duelState.progressRatio * trackWidth).clamp(
-              0.0,
-              trackWidth,
-            );
-            final ghostX = (duelState.ghostProgressRatio * trackWidth).clamp(
-              0.0,
-              trackWidth,
-            );
+    final userPct = (duelState.progressRatio.clamp(0.0, 1.0) * 100).round();
+    final ghostPct = (duelState.ghostProgressRatio.clamp(0.0, 1.0) * 100)
+        .round();
+    final duelLabel = isAhead
+        ? 'Segment duel: you {userPct}%, ghost {ghostPct}%, ahead'.trWith({
+            'userPct': '$userPct',
+            'ghostPct': '$ghostPct',
+          })
+        : 'Segment duel: you {userPct}%, ghost {ghostPct}%, behind'.trWith({
+            'userPct': '$userPct',
+            'ghostPct': '$ghostPct',
+          });
+    return Semantics(
+      label: duelLabel,
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final trackWidth = constraints.maxWidth - 28;
+              final userX = (duelState.progressRatio * trackWidth).clamp(
+                0.0,
+                trackWidth,
+              );
+              final ghostX = (duelState.ghostProgressRatio * trackWidth).clamp(
+                0.0,
+                trackWidth,
+              );
 
-            return SizedBox(
-              height: 48,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Base track line
-                  Positioned(
-                    left: 14,
-                    right: 14,
-                    top: 22,
-                    child: Container(
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-
-                  // User completed progress trail
-                  Positioned(
-                    left: 14,
-                    width: userX,
-                    top: 22,
-                    child: Container(
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: _neonCyan.withValues(alpha: 0.8),
-                        borderRadius: BorderRadius.circular(3),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _neonCyan.withValues(alpha: 0.6),
-                            blurRadius: 6,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Start point pin
-                  Positioned(
-                    left: 6,
-                    top: 18,
-                    child: Container(
-                      width: 12,
-                      height: 12,
-                      decoration: const BoxDecoration(
-                        color: Colors.white38,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-
-                  // Finish checkered pin
-                  Positioned(
-                    right: 6,
-                    top: 14,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: _neonGold.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _neonGold, width: 1.5),
-                      ),
-                      child: const Icon(
-                        Icons.sports_score_rounded,
-                        color: _neonGold,
-                        size: 14,
-                      ),
-                    ),
-                  ),
-
-                  // Ghost Avatar Icon
-                  Positioned(
-                    left: ghostX + 2,
-                    top: 2,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: duelState.ghostTarget.type.color.withValues(
-                          alpha: 0.3,
+              return SizedBox(
+                height: 48,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // Base track line
+                    Positioned(
+                      left: 14,
+                      right: 14,
+                      top: 22,
+                      child: Container(
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(3),
                         ),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: duelState.ghostTarget.type.color,
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: duelState.ghostTarget.type.color.withValues(
-                              alpha: 0.5,
+                      ),
+                    ),
+
+                    // User completed progress trail
+                    Positioned(
+                      left: 14,
+                      width: userX,
+                      top: 22,
+                      child: Container(
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: _neonCyan.withValues(alpha: 0.8),
+                          borderRadius: BorderRadius.circular(3),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _neonCyan.withValues(alpha: 0.6),
+                              blurRadius: 6,
                             ),
-                            blurRadius: 8,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      child: const Text('👻', style: TextStyle(fontSize: 10)),
                     ),
-                  ),
 
-                  // User Avatar Icon
-                  Positioned(
-                    left: userX + 2,
-                    top: 24,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: _neonCyan,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: _neonCyan.withValues(alpha: 0.8),
-                            blurRadius: 10,
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.directions_run_rounded,
-                        color: Colors.black,
-                        size: 14,
+                    // Start point pin
+                    Positioned(
+                      left: 6,
+                      top: 18,
+                      child: Container(
+                        width: 12,
+                        height: 12,
+                        decoration: const BoxDecoration(
+                          color: Colors.white38,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ],
+
+                    // Finish checkered pin
+                    Positioned(
+                      right: 6,
+                      top: 14,
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: _neonGold.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _neonGold, width: 1.5),
+                        ),
+                        child: const Icon(
+                          Icons.sports_score_rounded,
+                          color: _neonGold,
+                          size: 14,
+                        ),
+                      ),
+                    ),
+
+                    // Ghost Avatar Icon
+                    Positioned(
+                      left: ghostX + 2,
+                      top: 2,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: duelState.ghostTarget.type.color.withValues(
+                            alpha: 0.3,
+                          ),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: duelState.ghostTarget.type.color,
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: duelState.ghostTarget.type.color
+                                  .withValues(alpha: 0.5),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: const Text('👻', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+
+                    // User Avatar Icon
+                    Positioned(
+                      left: userX + 2,
+                      top: 24,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: _neonCyan,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: _neonCyan.withValues(alpha: 0.8),
+                              blurRadius: 10,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.directions_run_rounded,
+                          color: Colors.black,
+                          size: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

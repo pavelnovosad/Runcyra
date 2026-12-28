@@ -749,7 +749,11 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                     ),
                   ),
                   if (inspectedSplit.fuelingCue != null)
-                    const Text('🥤', style: TextStyle(fontSize: 13)),
+                    Semantics(
+                      label: 'Fueling reminder'.tr(),
+                      excludeSemantics: true,
+                      child: const Text('🥤', style: TextStyle(fontSize: 13)),
+                    ),
                 ],
               ),
             ),
