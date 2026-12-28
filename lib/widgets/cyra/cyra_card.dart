@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -90,7 +91,18 @@ class _CyraCardState extends State<CyraCard> {
 
     if (!isInteractive) return card;
 
-    return Semantics(
+    assert(() {
+      if (CyraInteractiveAncestorScope.hasAncestor(context)) {
+        throw FlutterError(
+          'Nested interactive CyraCard detected inside an ancestor '
+          'CyraFocusableTap, interactive CyraCard, or TopLitSurface(onTap:). '
+          'Use sibling layout (Row/Column + Expanded) instead.',
+        );
+      }
+      return true;
+    }());
+
+    final interactive = Semantics(
       button: true,
       enabled: true,
       onTap: widget.onTap,
@@ -152,5 +164,9 @@ class _CyraCardState extends State<CyraCard> {
         ),
       ),
     );
+    if (kDebugMode) {
+      return CyraInteractiveAncestorScope(child: interactive);
+    }
+    return interactive;
   }
 }

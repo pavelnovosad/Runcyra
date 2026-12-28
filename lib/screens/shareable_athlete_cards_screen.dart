@@ -224,10 +224,6 @@ class _ShareableCardTileState extends State<_ShareableCardTile> {
       radius: 20,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(18),
-      onTap: () {
-        HapticService.selection();
-        widget.onOpenCreatorMode();
-      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

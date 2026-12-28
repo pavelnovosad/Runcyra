@@ -167,7 +167,6 @@ class _LaneCard extends StatelessWidget {
       elevation: lane.isPrimary ? CyraElevation.e2 : CyraElevation.e1,
       glow: lane.isPrimary ? accent : null,
       padding: const EdgeInsets.all(18),
-      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

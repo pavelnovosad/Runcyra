@@ -359,75 +359,77 @@ class StravaActivityBubble extends StatelessWidget {
     final formatted = metric.formatValue(session, compact: true);
     final isRace = session.isRace;
 
+    final bubble = Tooltip(
+      message:
+          '${session.displayTitle}\n${RunCyraFormatters.formatDistanceKm(session.distance, decimals: 1)} · ${session.duration.inMinutes}m',
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        width: scaledDiameter,
+        height: scaledDiameter,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            center: const Alignment(-0.25, -0.35),
+            radius: 0.85,
+            colors: [
+              sportColor.withValues(alpha: 0.98),
+              sportColor.withValues(alpha: 0.78),
+            ],
+          ),
+          border: Border.all(
+            color: isRace
+                ? const Color(0xFFFBBF24)
+                : Colors.white.withValues(alpha: 0.35),
+            width: isRace ? 2.0 : 0.8,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: sportColor.withValues(alpha: isRace ? 0.45 : 0.28),
+              blurRadius: isRace ? 8 : 5,
+              spreadRadius: isRace ? 1.0 : 0,
+              offset: const Offset(0, 1.5),
+            ),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (scaledDiameter >= 36) ...[
+              Icon(
+                sportIcon,
+                size: scaledDiameter >= 42 ? 13 : 11,
+                color: Colors.white.withValues(alpha: 0.95),
+              ),
+              const SizedBox(height: 1),
+            ],
+            Text(
+              formatted,
+              style: TextStyle(
+                fontSize: scaledDiameter >= 42
+                    ? 10.5
+                    : (scaledDiameter >= 34 ? 9.2 : 8.0),
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                letterSpacing: -0.2,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+            ),
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return bubble;
     return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         onTap?.call();
       },
-      child: Tooltip(
-        message:
-            '${session.displayTitle}\n${RunCyraFormatters.formatDistanceKm(session.distance, decimals: 1)} · ${session.duration.inMinutes}m',
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          width: scaledDiameter,
-          height: scaledDiameter,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              center: const Alignment(-0.25, -0.35),
-              radius: 0.85,
-              colors: [
-                sportColor.withValues(alpha: 0.98),
-                sportColor.withValues(alpha: 0.78),
-              ],
-            ),
-            border: Border.all(
-              color: isRace
-                  ? const Color(0xFFFBBF24)
-                  : Colors.white.withValues(alpha: 0.35),
-              width: isRace ? 2.0 : 0.8,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: sportColor.withValues(alpha: isRace ? 0.45 : 0.28),
-                blurRadius: isRace ? 8 : 5,
-                spreadRadius: isRace ? 1.0 : 0,
-                offset: const Offset(0, 1.5),
-              ),
-            ],
-          ),
-          alignment: Alignment.center,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (scaledDiameter >= 36) ...[
-                Icon(
-                  sportIcon,
-                  size: scaledDiameter >= 42 ? 13 : 11,
-                  color: Colors.white.withValues(alpha: 0.95),
-                ),
-                const SizedBox(height: 1),
-              ],
-              Text(
-                formatted,
-                style: TextStyle(
-                  fontSize: scaledDiameter >= 42
-                      ? 10.5
-                      : (scaledDiameter >= 34 ? 9.2 : 8.0),
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  letterSpacing: -0.2,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.clip,
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: bubble,
     );
   }
 }
@@ -788,7 +790,6 @@ class StravaWeeklyLogView extends StatelessWidget {
                               maxMetricValue: maxMetricValue,
                               minDiameter: 26.0,
                               maxDiameter: 44.0,
-                              onTap: () => onDayTap(date),
                             )
                           : _buildMultiSessionStack(
                               sessions,
@@ -851,64 +852,56 @@ class StravaWeeklyLogView extends StatelessWidget {
     double maxMetricValue,
     VoidCallback onTap,
   ) {
-    return CyraFocusableTap(
-      onTap: onTap,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          // First activity bubble
-          Positioned(
-            left: 2,
-            child: StravaActivityBubble(
-              session: sessions[0],
-              metric: metric,
-              maxMetricValue: maxMetricValue,
-              minDiameter: 22.0,
-              maxDiameter: 32.0,
-              onTap: onTap,
-            ),
+    return Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
+      children: [
+        // First activity bubble
+        Positioned(
+          left: 2,
+          child: StravaActivityBubble(
+            session: sessions[0],
+            metric: metric,
+            maxMetricValue: maxMetricValue,
+            minDiameter: 22.0,
+            maxDiameter: 32.0,
           ),
-          // Second activity bubble
-          Positioned(
-            right: 2,
-            child: StravaActivityBubble(
-              session: sessions[1],
-              metric: metric,
-              maxMetricValue: maxMetricValue,
-              minDiameter: 22.0,
-              maxDiameter: 32.0,
-              onTap: onTap,
-            ),
+        ),
+        // Second activity bubble
+        Positioned(
+          right: 2,
+          child: StravaActivityBubble(
+            session: sessions[1],
+            metric: metric,
+            maxMetricValue: maxMetricValue,
+            minDiameter: 22.0,
+            maxDiameter: 32.0,
           ),
-          if (sessions.length > 2)
-            Positioned(
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 0.5,
+        ),
+        if (sessions.length > 2)
+          Positioned(
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.8),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  width: 0.6,
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    width: 0.6,
-                  ),
-                ),
-                child: Text(
-                  '+${sessions.length - 2}',
-                  style: const TextStyle(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
+              ),
+              child: Text(
+                '+${sessions.length - 2}',
+                style: const TextStyle(
+                  fontSize: 8,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
@@ -1564,7 +1557,6 @@ class ActivityMonthCalendar extends StatelessWidget {
                               maxMetricValue: maxMetricValue,
                               minDiameter: 22.0,
                               maxDiameter: 36.0,
-                              onTap: () => onDayTap(date),
                             )
                           : _buildMiniBubbleCluster(sessions))
                     : (hasPlanned

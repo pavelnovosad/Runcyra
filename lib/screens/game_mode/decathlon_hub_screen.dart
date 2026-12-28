@@ -1005,23 +1005,23 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
     CombinedEventScoreEntry entry,
     Color accent,
   ) {
-    return CyraFocusableTap(
-      useMaterialInk: true,
-      expand: true,
-      onTap: () => _editDisciplineMark(entry.discipline, entry.mark),
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppTheme.shellSurface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppTheme.shellBorder),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.shellBorder),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: CyraFocusableTap(
+              useMaterialInk: true,
+              expand: true,
+              onTap: () => _editDisciplineMark(entry.discipline, entry.mark),
+              borderRadius: BorderRadius.circular(8),
               child: Row(
                 children: [
                   Container(
@@ -1072,56 +1072,56 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Row(
-              children: [
-                if (entry.discipline.code == 'HJ' ||
-                    entry.discipline.code == 'PV' ||
-                    entry.discipline.code == 'LJ' ||
-                    entry.discipline.code == '110H' ||
-                    entry.discipline.code == '100H' ||
-                    entry.discipline.code == 'JT' ||
-                    entry.discipline.code == 'DT' ||
-                    entry.discipline.code == '100m' ||
-                    entry.discipline.code == '400m') ...[
-                  IconButton(
-                    icon: const Icon(
-                      Icons.view_in_ar,
-                      size: 18,
-                      color: Color(0xFF0284C7),
-                    ),
-                    tooltip: '3D Event Biomechanics'.tr(),
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    padding: EdgeInsets.zero,
-                    onPressed: () {
-                      HapticService.selection();
-                      _showDiscipline3DModal(entry);
-                    },
+          ),
+          const SizedBox(width: 8),
+          Row(
+            children: [
+              if (entry.discipline.code == 'HJ' ||
+                  entry.discipline.code == 'PV' ||
+                  entry.discipline.code == 'LJ' ||
+                  entry.discipline.code == '110H' ||
+                  entry.discipline.code == '100H' ||
+                  entry.discipline.code == 'JT' ||
+                  entry.discipline.code == 'DT' ||
+                  entry.discipline.code == '100m' ||
+                  entry.discipline.code == '400m') ...[
+                IconButton(
+                  icon: const Icon(
+                    Icons.view_in_ar,
+                    size: 18,
+                    color: Color(0xFF0284C7),
                   ),
-                  const SizedBox(width: 4),
-                ],
-                Text(
-                  '{pts} pts'.trWith({'pts': '${entry.points}'}),
-                  style: const TextStyle(
-                    color: Color(0xFF059669),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  tooltip: '3D Event Biomechanics'.tr(),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
                   ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () {
+                    HapticService.selection();
+                    _showDiscipline3DModal(entry);
+                  },
                 ),
-                const SizedBox(width: 10),
-                const Icon(
-                  Icons.edit_outlined,
-                  size: 16,
-                  color: AppTheme.shellMuted,
-                ),
+                const SizedBox(width: 4),
               ],
-            ),
-          ],
-        ),
+              Text(
+                '{pts} pts'.trWith({'pts': '${entry.points}'}),
+                style: const TextStyle(
+                  color: Color(0xFF059669),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Icon(
+                Icons.edit_outlined,
+                size: 16,
+                color: AppTheme.shellMuted,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

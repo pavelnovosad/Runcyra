@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -198,7 +199,18 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
       );
     }
 
-    return Semantics(
+    assert(() {
+      if (CyraInteractiveAncestorScope.hasAncestor(context)) {
+        throw FlutterError(
+          'Nested interactive Cyra control detected inside an ancestor '
+          'CyraFocusableTap, interactive CyraCard, or TopLitSurface(onTap:). '
+          'Use sibling layout (Row/Column + Expanded) instead.',
+        );
+      }
+      return true;
+    }());
+
+    final interactive = Semantics(
       role: widget.semanticRole ?? SemanticsRole.none,
       button: !isNamedRole && !isRadioItem,
       container: true,
@@ -249,5 +261,25 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
         ),
       ),
     );
+    if (kDebugMode) {
+      return CyraInteractiveAncestorScope(child: interactive);
+    }
+    return interactive;
   }
+}
+
+/// Debug-only InheritedWidget detecting nested Cyra interactive tap surfaces.
+///
+/// Does not intercept raw Material widgets (Slider, PopupMenuButton,
+/// IconButton, TextButton); pair with semantics-tree tests for full coverage.
+class CyraInteractiveAncestorScope extends InheritedWidget {
+  const CyraInteractiveAncestorScope({super.key, required super.child});
+
+  static bool hasAncestor(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<CyraInteractiveAncestorScope>() !=
+      null;
+
+  @override
+  bool updateShouldNotify(covariant InheritedWidget oldWidget) => false;
 }

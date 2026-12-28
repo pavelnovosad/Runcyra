@@ -255,7 +255,6 @@ class _WatchlistEntryCard extends StatelessWidget {
 
     return CyraCard(
       elevation: CyraElevation.e1,
-      onTap: () => onOpenAthlete(entry),
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -3229,15 +3229,15 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
     final selectedDayKm = values[_selectedDayIndex];
     final isSelectedDayToday = _selectedDayIndex == currentDayIndex;
 
-    return _TouchScale(
-      onTap: widget.onTap,
-      child: TopLitSurface(
-        borderRadius: 22,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return TopLitSurface(
+      borderRadius: 22,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _TouchScale(
+            onTap: widget.onTap,
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
@@ -3306,318 +3306,318 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+          ),
+          const SizedBox(height: 18),
 
-            // CYRA PULSE Dial + ZIXO-inspired 7-Day Micro-Slat Bar Chart
-            Row(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: WeeklyMileageWhoopRing(
-                    currentKm: totalKm,
-                    targetKm: widget.targetKm,
-                    size: 88.0,
-                    label: 'WEEK'.tr(context),
-                  ),
-                ),
-                Expanded(
-                  child: MicroSlatBarChart(
-                    values: values,
-                    maxValue: 15.0,
-                    labels: days,
-                    selectedIndex: _selectedDayIndex,
-                    highlightIndex: currentDayIndex,
-                    onSelectIndex: (i) => setState(() => _selectedDayIndex = i),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // Interactive Selected Day Bento Breakdown
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF2F2F7),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  width: 0.8,
+          // CYRA PULSE Dial + ZIXO-inspired 7-Day Micro-Slat Bar Chart
+          Row(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: WeeklyMileageWhoopRing(
+                  currentKm: totalKm,
+                  targetKm: widget.targetKm,
+                  size: 88.0,
+                  label: 'WEEK'.tr(context),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Icon(
-                              selectedDayKm > 0
-                                  ? Icons.directions_run_rounded
-                                  : Icons.spa_rounded,
-                              size: 15,
-                              color: selectedDayKm > 0
-                                  ? const Color(0xFF34C759)
-                                  : const Color(0xFF6C6C70),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                '${fullDayNames[_selectedDayIndex]}${isSelectedDayToday ? ' (${'Today'.tr(context)})' : ''}'
-                                    .toUpperCase(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFF6C6C70),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        UnitPreferencesService.instance.formatDistance(
-                          selectedDayKm,
-                          decimals: 1,
-                        ),
-                        style: TextStyle(
-                          color: selectedDayKm > 0
-                              ? const Color(0xFF1C1C1E)
-                              : const Color(0xFF6C6C70),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (selectedDaySessions.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    ...selectedDaySessions.map((s) {
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF34C759),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                s.trainingTag ??
-                                    s.activityTypeLabel ??
-                                    s.activityType.displayName,
-                                style: const TextStyle(
-                                  color: Color(0xFF1C1C1E),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Text(
-                              '${UnitPreferencesService.instance.formatDistance(s.distance, decimals: 1)} • ${_formatPace(s)}',
+              Expanded(
+                child: MicroSlatBarChart(
+                  values: values,
+                  maxValue: 15.0,
+                  labels: days,
+                  selectedIndex: _selectedDayIndex,
+                  highlightIndex: currentDayIndex,
+                  onSelectIndex: (i) => setState(() => _selectedDayIndex = i),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Interactive Selected Day Bento Breakdown
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F2F7),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Colors.black.withValues(alpha: 0.06),
+                width: 0.8,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            selectedDayKm > 0
+                                ? Icons.directions_run_rounded
+                                : Icons.spa_rounded,
+                            size: 15,
+                            color: selectedDayKm > 0
+                                ? const Color(0xFF34C759)
+                                : const Color(0xFF6C6C70),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${fullDayNames[_selectedDayIndex]}${isSelectedDayToday ? ' (${'Today'.tr(context)})' : ''}'
+                                  .toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Color(0xFF6C6C70),
-                                fontSize: 11.5,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ] else ...[
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            isSelectedDayToday
-                                ? 'No run logged today yet. Recovery in progress.'
-                                      .tr(context)
-                                : 'No workout recorded on this day.'.tr(
-                                    context,
-                                  ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF6C6C70),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        if (isSelectedDayToday &&
-                            widget.onStartWorkout != null) ...[
-                          const SizedBox(width: 10),
-                          CyraFocusableTap(
-                            semanticLabel: 'Go run'.tr(context),
-                            excludeSemantics: true,
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: widget.onStartWorkout,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 44,
-                                minHeight: 44,
-                              ),
-                              child: Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  child: Text(
-                                    'Go run'.tr(context),
-                                    style: const TextStyle(
-                                      color: Color(0xFFC2410C),
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
                               ),
                             ),
                           ),
                         ],
-                      ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      UnitPreferencesService.instance.formatDistance(
+                        selectedDayKm,
+                        decimals: 1,
+                      ),
+                      style: TextStyle(
+                        color: selectedDayKm > 0
+                            ? const Color(0xFF1C1C1E)
+                            : const Color(0xFF6C6C70),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
-                ],
-              ),
-            ),
-            if (widget.onTargetKmChanged != null) ...[
-              const SizedBox(height: 12),
-              Builder(
-                builder: (context) {
-                  final clampedTarget = (_draftTargetKm ?? widget.targetKm)
-                      .clamp(10.0, 140.0);
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                ),
+                if (selectedDaySessions.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  ...selectedDaySessions.map((s) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
                         children: [
-                          Text(
-                            'Weekly goal'.tr(context),
-                            style: const TextStyle(
-                              color: Color(0xFF6C6C70),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF34C759),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              s.trainingTag ??
+                                  s.activityTypeLabel ??
+                                  s.activityType.displayName,
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           Text(
-                            UnitPreferencesService.instance.formatDistance(
-                              clampedTarget,
-                              decimals: 0,
-                            ),
+                            '${UnitPreferencesService.instance.formatDistance(s.distance, decimals: 1)} • ${_formatPace(s)}',
                             style: const TextStyle(
-                              color: Color(0xFF1C1C1E),
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF6C6C70),
+                              fontSize: 11.5,
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                         ],
                       ),
-                      Row(
-                        children: [
-                          IconButton(
-                            tooltip: 'Decrease'.tr(context),
-                            constraints: const BoxConstraints(
-                              minWidth: 40,
-                              minHeight: 40,
-                            ),
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(
-                              Icons.remove_circle_outline_rounded,
-                              color: Color(0xFF3A3A3C),
-                              size: 22,
-                            ),
-                            onPressed: clampedTarget <= 10.0
-                                ? null
-                                : () {
-                                    final next = (clampedTarget - 5.0).clamp(
-                                      10.0,
-                                      140.0,
-                                    );
-                                    setState(() => _draftTargetKm = next);
-                                    widget.onTargetKmChanged?.call(next);
-                                    widget.onTargetKmChangeEnd?.call(next);
-                                  },
+                    );
+                  }),
+                ] else ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isSelectedDayToday
+                              ? 'No run logged today yet. Recovery in progress.'
+                                    .tr(context)
+                              : 'No workout recorded on this day.'.tr(context),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
                           ),
-                          Expanded(
-                            child: Semantics(
-                              label: 'Weekly distance goal'.tr(context),
-                              value: UnitPreferencesService.instance
-                                  .formatDistance(clampedTarget, decimals: 0),
-                              child: Slider.adaptive(
-                                semanticFormatterCallback: (double v) =>
-                                    v == v.roundToDouble()
-                                    ? '${v.round()}'
-                                    : v.toStringAsFixed(1),
-                                value: clampedTarget,
-                                min: 10.0,
-                                max: 140.0,
-                                divisions: 26,
-                                activeColor: const Color(0xFFFF5E3A),
-                                onChanged: (v) {
-                                  setState(() => _draftTargetKm = v);
-                                },
-                                onChangeEnd: (v) {
-                                  widget.onTargetKmChanged?.call(v);
-                                  widget.onTargetKmChangeEnd?.call(v);
-                                },
+                        ),
+                      ),
+                      if (isSelectedDayToday &&
+                          widget.onStartWorkout != null) ...[
+                        const SizedBox(width: 10),
+                        CyraFocusableTap(
+                          semanticLabel: 'Go run'.tr(context),
+                          excludeSemantics: true,
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: widget.onStartWorkout,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                child: Text(
+                                  'Go run'.tr(context),
+                                  style: const TextStyle(
+                                    color: Color(0xFFC2410C),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                          IconButton(
-                            tooltip: 'Increase'.tr(context),
-                            constraints: const BoxConstraints(
-                              minWidth: 40,
-                              minHeight: 40,
-                            ),
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(
-                              Icons.add_circle_outline_rounded,
-                              color: Color(0xFF3A3A3C),
-                              size: 22,
-                            ),
-                            onPressed: clampedTarget >= 140.0
-                                ? null
-                                : () {
-                                    final next = (clampedTarget + 5.0).clamp(
-                                      10.0,
-                                      140.0,
-                                    );
-                                    setState(() => _draftTargetKm = next);
-                                    widget.onTargetKmChanged?.call(next);
-                                    widget.onTargetKmChangeEnd?.call(next);
-                                  },
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ],
-                  );
-                },
-              ),
-            ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (widget.onTargetKmChanged != null) ...[
+            const SizedBox(height: 12),
+            Builder(
+              builder: (context) {
+                final clampedTarget = (_draftTargetKm ?? widget.targetKm).clamp(
+                  10.0,
+                  140.0,
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Weekly goal'.tr(context),
+                          style: const TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          UnitPreferencesService.instance.formatDistance(
+                            clampedTarget,
+                            decimals: 0,
+                          ),
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'Decrease'.tr(context),
+                          constraints: const BoxConstraints(
+                            minWidth: 40,
+                            minHeight: 40,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(
+                            Icons.remove_circle_outline_rounded,
+                            color: Color(0xFF3A3A3C),
+                            size: 22,
+                          ),
+                          onPressed: clampedTarget <= 10.0
+                              ? null
+                              : () {
+                                  final next = (clampedTarget - 5.0).clamp(
+                                    10.0,
+                                    140.0,
+                                  );
+                                  setState(() => _draftTargetKm = next);
+                                  widget.onTargetKmChanged?.call(next);
+                                  widget.onTargetKmChangeEnd?.call(next);
+                                },
+                        ),
+                        Expanded(
+                          child: Semantics(
+                            label: 'Weekly distance goal'.tr(context),
+                            value: UnitPreferencesService.instance
+                                .formatDistance(clampedTarget, decimals: 0),
+                            child: Slider.adaptive(
+                              semanticFormatterCallback: (double v) =>
+                                  v == v.roundToDouble()
+                                  ? '${v.round()}'
+                                  : v.toStringAsFixed(1),
+                              value: clampedTarget,
+                              min: 10.0,
+                              max: 140.0,
+                              divisions: 26,
+                              activeColor: const Color(0xFFFF5E3A),
+                              onChanged: (v) {
+                                setState(() => _draftTargetKm = v);
+                              },
+                              onChangeEnd: (v) {
+                                widget.onTargetKmChanged?.call(v);
+                                widget.onTargetKmChangeEnd?.call(v);
+                              },
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Increase'.tr(context),
+                          constraints: const BoxConstraints(
+                            minWidth: 40,
+                            minHeight: 40,
+                          ),
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(
+                            Icons.add_circle_outline_rounded,
+                            color: Color(0xFF3A3A3C),
+                            size: 22,
+                          ),
+                          onPressed: clampedTarget >= 140.0
+                              ? null
+                              : () {
+                                  final next = (clampedTarget + 5.0).clamp(
+                                    10.0,
+                                    140.0,
+                                  );
+                                  setState(() => _draftTargetKm = next);
+                                  widget.onTargetKmChanged?.call(next);
+                                  widget.onTargetKmChangeEnd?.call(next);
+                                },
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

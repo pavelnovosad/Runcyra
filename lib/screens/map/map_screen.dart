@@ -1549,81 +1549,89 @@ class _MapScreenState extends State<MapScreen> {
                       const SizedBox(height: 8),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: CyraFocusableTap(
-                          onTap: _openTerritoryCommandSheet,
-                          child: _buildGlassSurface(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.shield_rounded,
-                                  size: 16,
-                                  color: snap.playerColorPreset.color,
-                                ),
-                                const SizedBox(width: 7),
-                                Flexible(
-                                  child: Text(
-                                    snap.totalPlayerAreaM2 > 0
-                                        ? '{label} • {area} • #{rank}'.trWith({
-                                            'label': 'Territory'.tr(context),
-                                            'area': formatTerritoryArea(
-                                              snap.totalPlayerAreaM2,
-                                            ),
-                                            'rank': snap.playerRank,
-                                          }, context)
-                                        : '{label} • #{rank}'.trWith({
-                                            'label': 'Territory conquest'.tr(
-                                              context,
-                                            ),
-                                            'rank': snap.playerRank,
-                                          }, context),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: _chromeText,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                CyraFocusableTap(
-                                  semanticLabel: _showTerritories
-                                      ? 'Hide territories'
-                                      : 'Show territories',
-                                  excludeSemantics: true,
-                                  toggled: _showTerritories,
-                                  onTap: () {
-                                    HapticService.light();
-                                    setState(
-                                      () =>
-                                          _showTerritories = !_showTerritories,
-                                    );
-                                  },
-                                  child: SizedBox(
-                                    width: 28,
-                                    height: 28,
-                                    child: Center(
-                                      child: Icon(
-                                        _showTerritories
-                                            ? Icons.visibility_rounded
-                                            : Icons.visibility_off_rounded,
+                        child: _buildGlassSurface(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: CyraFocusableTap(
+                                  onTap: _openTerritoryCommandSheet,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.shield_rounded,
                                         size: 16,
-                                        color: _chromeMuted,
+                                        color: snap.playerColorPreset.color,
                                       ),
+                                      const SizedBox(width: 7),
+                                      Flexible(
+                                        child: Text(
+                                          snap.totalPlayerAreaM2 > 0
+                                              ? '{label} • {area} • #{rank}'
+                                                    .trWith({
+                                                      'label': 'Territory'.tr(
+                                                        context,
+                                                      ),
+                                                      'area': formatTerritoryArea(
+                                                        snap.totalPlayerAreaM2,
+                                                      ),
+                                                      'rank': snap.playerRank,
+                                                    }, context)
+                                              : '{label} • #{rank}'.trWith({
+                                                  'label': 'Territory conquest'
+                                                      .tr(context),
+                                                  'rank': snap.playerRank,
+                                                }, context),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: _chromeText,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              CyraFocusableTap(
+                                semanticLabel: _showTerritories
+                                    ? 'Hide territories'
+                                    : 'Show territories',
+                                excludeSemantics: true,
+                                toggled: _showTerritories,
+                                onTap: () {
+                                  HapticService.light();
+                                  setState(
+                                    () => _showTerritories = !_showTerritories,
+                                  );
+                                },
+                                child: SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: Center(
+                                    child: Icon(
+                                      _showTerritories
+                                          ? Icons.visibility_rounded
+                                          : Icons.visibility_off_rounded,
+                                      size: 16,
+                                      color: _chromeMuted,
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

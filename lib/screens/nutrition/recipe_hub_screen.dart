@@ -633,180 +633,189 @@ class _RecipeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
-      child: CyraFocusableTap(
-        useMaterialInk: true,
-        expand: true,
-        borderRadius: BorderRadius.circular(20),
-        onTap: () {
-          HapticService.selection();
-          onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CyraFocusableTap(
+              useMaterialInk: true,
+              expand: true,
+              borderRadius: BorderRadius.circular(14),
+              onTap: () {
+                HapticService.selection();
+                onTap();
+              },
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: _RecipeImage(
-                      assetPath: recipe.resolvedImageAssetPath,
-                      width: 110,
-                      height: 110,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          recipe.localizedName,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                            color: AppTheme.shellText,
-                          ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: _RecipeImage(
+                          assetPath: recipe.resolvedImageAssetPath,
+                          width: 110,
+                          height: 110,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          recipe.localizedSubtitle,
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 12.5,
-                            height: 1.3,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              recipe.course.icon,
-                              size: 14,
-                              color: const Color(0xFFFF9F0A),
-                            ),
-                            const SizedBox(width: 5),
                             Text(
-                              recipe.course.displayName,
+                              recipe.localizedName,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                                color: Color(0xFFFF9F0A),
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                                color: AppTheme.shellText,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              recipe.localizedSubtitle,
+                              style: const TextStyle(
+                                color: AppTheme.shellMuted,
+                                fontSize: 12.5,
+                                height: 1.3,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Icon(
+                                  recipe.course.icon,
+                                  size: 14,
+                                  color: const Color(0xFFFF9F0A),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  recipe.course.displayName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                    color: Color(0xFFFF9F0A),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '{minutes} min • {kcal} kcal • {protein} g protein'
+                                  .trWith({
+                                    'minutes': recipe.minutes,
+                                    'kcal': recipe.caloriesPerServing.round(),
+                                    'protein': recipe.proteinPerServing
+                                        .toStringAsFixed(0),
+                                  }),
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '{minutes} min • {kcal} kcal • {protein} g protein'
-                              .trWith({
-                                'minutes': recipe.minutes,
-                                'kcal': recipe.caloriesPerServing.round(),
-                                'protein': recipe.proteinPerServing
-                                    .toStringAsFixed(0),
-                              }),
-                          style: const TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (isSaved)
-                    const Icon(
-                      Icons.bookmark,
-                      color: Color(0xFFF59E0B),
-                      size: 20,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _miniStat(
-                    '${recipe.carbsPerServing.toStringAsFixed(0)} g carbs'.tr(),
-                  ),
-                  _miniStat(
-                    '${recipe.fatPerServing.toStringAsFixed(0)} g fat'.tr(),
-                  ),
-                  _miniStat(
-                    '${recipe.servingWeight.toStringAsFixed(0)} g portion'.tr(),
-                  ),
-                  _miniStat('${recipe.ingredients.length} ingredients'.tr()),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: recipe.goals
-                    .where((goal) => goal != RecipeGoal.all)
-                    .take(3)
-                    .map(
-                      (goal) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.shellBackground,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: AppTheme.shellBorder,
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Text(
-                          goal.displayName,
-                          style: const TextStyle(
-                            color: AppTheme.shellText,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 11.5,
-                          ),
-                        ),
                       ),
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: CyraButton(
-                      label: isSaved ? 'Saved'.tr() : 'Save 1 serving'.tr(),
-                      icon: isSaved ? Icons.check : Icons.bookmark_add_outlined,
-                      variant: CyraButtonVariant.secondary,
-                      compact: true,
-                      expand: true,
-                      onPressed: onSave,
-                    ),
+                      if (isSaved)
+                        const Icon(
+                          Icons.bookmark,
+                          color: Color(0xFFF59E0B),
+                          size: 20,
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: CyraButton(
-                      label: 'Eat now'.tr(),
-                      icon: Icons.restaurant,
-                      variant: CyraButtonVariant.primary,
-                      accent: const Color(0xFFFF9F0A),
-                      compact: true,
-                      expand: true,
-                      onPressed: onLogNow,
-                    ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _miniStat(
+                        '${recipe.carbsPerServing.toStringAsFixed(0)} g carbs'
+                            .tr(),
+                      ),
+                      _miniStat(
+                        '${recipe.fatPerServing.toStringAsFixed(0)} g fat'.tr(),
+                      ),
+                      _miniStat(
+                        '${recipe.servingWeight.toStringAsFixed(0)} g portion'
+                            .tr(),
+                      ),
+                      _miniStat(
+                        '${recipe.ingredients.length} ingredients'.tr(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: recipe.goals
+                        .where((goal) => goal != RecipeGoal.all)
+                        .take(3)
+                        .map(
+                          (goal) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.shellBackground,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppTheme.shellBorder,
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              goal.displayName,
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: CyraButton(
+                    label: isSaved ? 'Saved'.tr() : 'Save 1 serving'.tr(),
+                    icon: isSaved ? Icons.check : Icons.bookmark_add_outlined,
+                    variant: CyraButtonVariant.secondary,
+                    compact: true,
+                    expand: true,
+                    onPressed: onSave,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: CyraButton(
+                    label: 'Eat now'.tr(),
+                    icon: Icons.restaurant,
+                    variant: CyraButtonVariant.primary,
+                    accent: const Color(0xFFFF9F0A),
+                    compact: true,
+                    expand: true,
+                    onPressed: onLogNow,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

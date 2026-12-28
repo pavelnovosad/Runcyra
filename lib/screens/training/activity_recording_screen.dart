@@ -3454,172 +3454,221 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 ),
                                 itemBuilder: (_, index) {
                                   final item = routes[index];
-                                  return ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    leading: MiniRouteSilhouette(
-                                      route: item.points,
-                                      accentColor: const Color(0xFF007AFF),
-                                    ),
-                                    title: Text(
-                                      item.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Color(0xFF1C1C1E),
-                                        fontWeight: FontWeight.w600,
+                                  return Row(
+                                    children: [
+                                      Expanded(
+                                        child: CyraFocusableTap(
+                                          useMaterialInk: true,
+                                          expand: true,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          onTap: () {
+                                            Navigator.of(ctx).pop();
+                                            _activateSavedRoute(item);
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 8,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                MiniRouteSilhouette(
+                                                  route: item.points,
+                                                  accentColor: const Color(
+                                                    0xFF007AFF,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 14),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        item.name,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          color: Color(
+                                                            0xFF1C1C1E,
+                                                          ),
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        '${UnitPreferencesService.instance.formatDistance(item.distanceKm, decimals: 1)} • +${UnitPreferencesService.instance.formatElevation(item.elevationGainMeters)}',
+                                                        style: const TextStyle(
+                                                          color: Color(
+                                                            0xFF6C6C70,
+                                                          ),
+                                                          fontSize: 12,
+                                                          fontFeatures: [
+                                                            ui.FontFeature.tabularFigures(),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                    subtitle: Text(
-                                      '${UnitPreferencesService.instance.formatDistance(item.distanceKm, decimals: 1)} • +${UnitPreferencesService.instance.formatElevation(item.elevationGainMeters)}',
-                                      style: const TextStyle(
-                                        color: Color(0xFF6C6C70),
-                                        fontSize: 12,
-                                        fontFeatures: [
-                                          ui.FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    ),
-                                    trailing: PopupMenuButton<String>(
-                                      tooltip: 'Saved route options'.tr(
-                                        context,
-                                      ),
-                                      color: Colors.white,
-                                      icon: const Icon(
-                                        Icons.more_horiz_rounded,
-                                        color: Color(0xFF6C6C70),
-                                        size: 20,
-                                      ),
-                                      onSelected: (action) async {
-                                        if (action == 'rename') {
-                                          final renamed =
-                                              await _promptRenameSavedRoute(
-                                                service,
-                                                item,
-                                              );
-                                          if (renamed != null) {
+                                      PopupMenuButton<String>(
+                                        tooltip: 'Saved route options'.tr(
+                                          context,
+                                        ),
+                                        color: Colors.white,
+                                        icon: const Icon(
+                                          Icons.more_horiz_rounded,
+                                          color: Color(0xFF6C6C70),
+                                          size: 20,
+                                        ),
+                                        onSelected: (action) async {
+                                          if (action == 'rename') {
+                                            final renamed =
+                                                await _promptRenameSavedRoute(
+                                                  service,
+                                                  item,
+                                                );
+                                            if (renamed != null) {
+                                              routes = routes
+                                                  .map(
+                                                    (r) => r.id == renamed.id
+                                                        ? renamed
+                                                        : r,
+                                                  )
+                                                  .toList(growable: false);
+                                              if (ctx.mounted) {
+                                                setSheetState(() {});
+                                              }
+                                            }
+                                          } else if (action == 'export_gpx') {
+                                            await _exportSavedRouteGpx(item);
+                                          } else if (action == 'delete') {
+                                            final confirmed = await showDialog<bool>(
+                                              context: ctx,
+                                              builder: (dialogCtx) =>
+                                                  AlertDialog(
+                                                    title: Semantics(
+                                                      header: true,
+                                                      headingLevel: 2,
+                                                      child: Text(
+                                                        'Delete route?'.tr(
+                                                          dialogCtx,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    content: Text(item.name),
+                                                    actions: [
+                                                      TextButton(
+                                                        onPressed: () =>
+                                                            Navigator.of(
+                                                              dialogCtx,
+                                                            ).pop(false),
+                                                        child: Text(
+                                                          'Cancel'.tr(
+                                                            dialogCtx,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      TextButton(
+                                                        onPressed: () =>
+                                                            Navigator.of(
+                                                              dialogCtx,
+                                                            ).pop(true),
+                                                        style:
+                                                            TextButton.styleFrom(
+                                                              foregroundColor:
+                                                                  const Color(
+                                                                    0xFFFF3B30,
+                                                                  ),
+                                                            ),
+                                                        child: Text(
+                                                          'Delete'.tr(
+                                                            dialogCtx,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                            );
+                                            if (confirmed != true) return;
+                                            await service.delete(item.id);
                                             routes = routes
-                                                .map(
-                                                  (r) => r.id == renamed.id
-                                                      ? renamed
-                                                      : r,
-                                                )
+                                                .where((r) => r.id != item.id)
                                                 .toList(growable: false);
                                             if (ctx.mounted) {
                                               setSheetState(() {});
                                             }
                                           }
-                                        } else if (action == 'export_gpx') {
-                                          await _exportSavedRouteGpx(item);
-                                        } else if (action == 'delete') {
-                                          final confirmed = await showDialog<bool>(
-                                            context: ctx,
-                                            builder: (dialogCtx) => AlertDialog(
-                                              title: Semantics(
-                                                header: true,
-                                                headingLevel: 2,
-                                                child: Text(
-                                                  'Delete route?'.tr(dialogCtx),
+                                        },
+                                        itemBuilder: (menuCtx) => [
+                                          PopupMenuItem<String>(
+                                            value: 'rename',
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.edit_outlined,
+                                                  size: 18,
+                                                  color: Color(0xFF48484A),
                                                 ),
-                                              ),
-                                              content: Text(item.name),
-                                              actions: [
-                                                TextButton(
-                                                  onPressed: () => Navigator.of(
-                                                    dialogCtx,
-                                                  ).pop(false),
-                                                  child: Text(
-                                                    'Cancel'.tr(dialogCtx),
-                                                  ),
-                                                ),
-                                                TextButton(
-                                                  onPressed: () => Navigator.of(
-                                                    dialogCtx,
-                                                  ).pop(true),
-                                                  style: TextButton.styleFrom(
-                                                    foregroundColor:
-                                                        const Color(0xFFFF3B30),
-                                                  ),
-                                                  child: Text(
-                                                    'Delete'.tr(dialogCtx),
+                                                const SizedBox(width: 10),
+                                                Text(
+                                                  'Rename'.tr(menuCtx),
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF1C1C1E),
                                                   ),
                                                 ),
                                               ],
                                             ),
-                                          );
-                                          if (confirmed != true) return;
-                                          await service.delete(item.id);
-                                          routes = routes
-                                              .where((r) => r.id != item.id)
-                                              .toList(growable: false);
-                                          if (ctx.mounted) {
-                                            setSheetState(() {});
-                                          }
-                                        }
-                                      },
-                                      itemBuilder: (menuCtx) => [
-                                        PopupMenuItem<String>(
-                                          value: 'rename',
-                                          child: Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.edit_outlined,
-                                                size: 18,
-                                                color: Color(0xFF48484A),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Text(
-                                                'Rename'.tr(menuCtx),
-                                                style: const TextStyle(
-                                                  color: Color(0xFF1C1C1E),
-                                                ),
-                                              ),
-                                            ],
                                           ),
-                                        ),
-                                        PopupMenuItem<String>(
-                                          value: 'export_gpx',
-                                          child: Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.ios_share_rounded,
-                                                size: 18,
-                                                color: Color(0xFF007AFF),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Text(
-                                                'Export GPX'.tr(menuCtx),
-                                                style: const TextStyle(
-                                                  color: Color(0xFF1C1C1E),
+                                          PopupMenuItem<String>(
+                                            value: 'export_gpx',
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.ios_share_rounded,
+                                                  size: 18,
+                                                  color: Color(0xFF007AFF),
                                                 ),
-                                              ),
-                                            ],
+                                                const SizedBox(width: 10),
+                                                Text(
+                                                  'Export GPX'.tr(menuCtx),
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF1C1C1E),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                        PopupMenuItem<String>(
-                                          value: 'delete',
-                                          child: Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.delete_outline_rounded,
-                                                size: 18,
-                                                color: Color(0xFFFF3B30),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Text(
-                                                'Delete'.tr(menuCtx),
-                                                style: const TextStyle(
+                                          PopupMenuItem<String>(
+                                            value: 'delete',
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.delete_outline_rounded,
+                                                  size: 18,
                                                   color: Color(0xFFFF3B30),
                                                 ),
-                                              ),
-                                            ],
+                                                const SizedBox(width: 10),
+                                                Text(
+                                                  'Delete'.tr(menuCtx),
+                                                  style: const TextStyle(
+                                                    color: Color(0xFFFF3B30),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    onTap: () {
-                                      Navigator.of(ctx).pop();
-                                      _activateSavedRoute(item);
-                                    },
+                                        ],
+                                      ),
+                                    ],
                                   );
                                 },
                               ),

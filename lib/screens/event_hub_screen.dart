@@ -874,10 +874,6 @@ class _EventHubScreenState extends State<EventHubScreen> {
             ? AppTheme.purpleAccent
             : (hasAlert ? AppTheme.goldAccent : null),
         padding: const EdgeInsets.all(18),
-        onTap: () {
-          HapticService.selection();
-          _showMeetDetailSheet(meet);
-        },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -885,44 +881,53 @@ class _EventHubScreenState extends State<EventHubScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: [
-                          CyraBadge(
-                            label: meet.tier.displayName.toUpperCase(),
-                            accent: tierColor,
-                            compact: true,
-                          ),
-                          const SizedBox(width: 8),
-                          CyraBadge(
-                            label: statusLabel,
-                            accent: statusColor,
-                            isLive: meet.isLive(now),
-                            compact: true,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        meet.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
+                  child: CyraFocusableTap(
+                    useMaterialInk: true,
+                    expand: true,
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      HapticService.selection();
+                      _showMeetDetailSheet(meet);
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: [
+                            CyraBadge(
+                              label: meet.tier.displayName.toUpperCase(),
+                              accent: tierColor,
+                              compact: true,
+                            ),
+                            const SizedBox(width: 8),
+                            CyraBadge(
+                              label: statusLabel,
+                              accent: statusColor,
+                              isLive: meet.isLive(now),
+                              compact: true,
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${meet.venue} • ${meet.countryCode}',
-                        style: TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12.5,
+                        const SizedBox(height: 10),
+                        Text(
+                          meet.name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          '${meet.venue} • ${meet.countryCode}',
+                          style: TextStyle(
+                            color: AppTheme.shellMuted,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),

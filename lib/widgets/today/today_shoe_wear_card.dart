@@ -327,12 +327,6 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
     return TopLitSurface(
       borderRadius: 22,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      onTap: onOpenEquipment == null
-          ? null
-          : () {
-              HapticService.light();
-              onOpenEquipment?.call();
-            },
       child: Row(
         children: [
           const IconlySquircleBadge(
