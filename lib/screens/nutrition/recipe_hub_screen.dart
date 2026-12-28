@@ -429,11 +429,11 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
                   },
                   icon: const Icon(
                     Icons.filter_alt_off,
-                    color: Color(0xFFFF9F0A),
+                    color: AppTheme.accessibleAmber,
                   ),
                   label: Text(
                     'Clear filters'.tr(),
-                    style: const TextStyle(color: Color(0xFFFF9F0A)),
+                    style: const TextStyle(color: AppTheme.accessibleAmber),
                   ),
                 ),
             ],
@@ -699,7 +699,7 @@ class _RecipeCard extends StatelessWidget {
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                     fontSize: 12,
-                                    color: Color(0xFFFF9F0A),
+                                    color: AppTheme.accessibleAmber,
                                   ),
                                 ),
                               ],
@@ -950,7 +950,7 @@ class RecipeDetailScreen extends StatelessWidget {
                                     'Library connection'.tr(),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFFFF9F0A),
+                                      color: AppTheme.accessibleAmber,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
@@ -1076,7 +1076,7 @@ class RecipeDetailScreen extends StatelessWidget {
                                   height: 8,
                                   margin: const EdgeInsets.only(top: 6),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFFFF9F0A),
+                                    color: AppTheme.accessibleAmber,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -1115,7 +1115,7 @@ class RecipeDetailScreen extends StatelessWidget {
                               height: 28,
                               alignment: Alignment.center,
                               decoration: const BoxDecoration(
-                                color: Color(0xFFFF9F0A),
+                                color: AppTheme.accessibleAmber,
                                 shape: BoxShape.circle,
                               ),
                               child: Text(

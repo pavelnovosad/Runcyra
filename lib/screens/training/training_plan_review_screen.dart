@@ -81,7 +81,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
             children: [
               const Icon(
                 Icons.check_circle_rounded,
-                color: AppTheme.cyanAccent,
+                color: AppTheme.accessibleCyan,
                 size: 22,
               ),
               const SizedBox(width: 12),
@@ -425,7 +425,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                               decimals: 1,
                                             ),
                                         style: const TextStyle(
-                                          color: AppTheme.cyanAccent,
+                                          color: AppTheme.accessibleCyan,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
                                         ),
@@ -600,7 +600,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   // Confirm button
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.cyanAccent,
+                      backgroundColor: AppTheme.accessibleCyan,
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
@@ -659,10 +659,12 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.cyanAccent : AppTheme.shellBackground,
+          color: isSelected
+              ? AppTheme.accessibleCyan
+              : AppTheme.shellBackground,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppTheme.cyanAccent : AppTheme.shellBorder,
+            color: isSelected ? AppTheme.accessibleCyan : AppTheme.shellBorder,
           ),
         ),
         child: Text(
@@ -835,7 +837,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.cyanAccent,
+                  backgroundColor: AppTheme.accessibleCyan,
                   foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -926,7 +928,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.cyanAccent,
+                backgroundColor: AppTheme.accessibleCyan,
                 foregroundColor: Colors.black,
               ),
               onPressed: () {
@@ -1002,7 +1004,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   'focus': _plan.specialization.displayName,
                 }, context),
                 style: const TextStyle(
-                  color: AppTheme.cyanAccent,
+                  color: AppTheme.accessibleCyan,
                   fontSize: 11,
                 ),
               ),
@@ -1013,7 +1015,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
           IconButton(
             icon: const Icon(
               Icons.text_snippet_outlined,
-              color: AppTheme.cyanAccent,
+              color: AppTheme.accessibleCyan,
               size: 22,
             ),
             tooltip: 'Show original text'.tr(context),
@@ -1054,13 +1056,15 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.cyanAccent.withValues(alpha: 0.12),
+                          color: AppTheme.accessibleCyan.withValues(
+                            alpha: 0.12,
+                          ),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           _plan.specialization.shortTag,
                           style: const TextStyle(
-                            color: AppTheme.cyanAccent,
+                            color: AppTheme.accessibleCyan,
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
@@ -1082,9 +1086,9 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   OutlinedButton.icon(
                     onPressed: _addNewDay,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.cyanAccent,
+                      foregroundColor: AppTheme.accessibleCyan,
                       side: BorderSide(
-                        color: AppTheme.cyanAccent.withValues(alpha: 0.4),
+                        color: AppTheme.accessibleCyan.withValues(alpha: 0.4),
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
@@ -1115,7 +1119,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               ),
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.cyanAccent,
+                  backgroundColor: AppTheme.accessibleCyan,
                   foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
@@ -1168,7 +1172,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               _plan.totalRunningKm,
               decimals: 1,
             ),
-            color: AppTheme.cyanAccent,
+            color: AppTheme.accessibleCyan,
           ),
         ),
         const SizedBox(width: 8),
@@ -1247,7 +1251,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     final isRace = day.trainingType == TrainingType.race;
     final isCross = day.trainingType == TrainingType.crossTraining;
 
-    Color badgeColor = AppTheme.cyanAccent;
+    Color badgeColor = AppTheme.accessibleCyan;
     IconData typeIcon = Icons.directions_run_rounded;
     String typeLabel = 'Run'.tr(context);
 
@@ -1378,7 +1382,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   const Icon(
                     Icons.straighten_rounded,
                     size: 14,
-                    color: AppTheme.cyanAccent,
+                    color: AppTheme.accessibleCyan,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -1389,7 +1393,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       ),
                     }, context),
                     style: const TextStyle(
-                      color: AppTheme.cyanAccent,
+                      color: AppTheme.accessibleCyan,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1466,10 +1470,10 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.cyanAccent.withValues(alpha: 0.15),
+                    color: AppTheme.accessibleCyan.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: AppTheme.cyanAccent.withValues(alpha: 0.4),
+                      color: AppTheme.accessibleCyan.withValues(alpha: 0.4),
                     ),
                   ),
                   child: const Row(
@@ -1478,13 +1482,13 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                       Icon(
                         Icons.watch_rounded,
                         size: 14,
-                        color: AppTheme.cyanAccent,
+                        color: AppTheme.accessibleCyan,
                       ),
                       SizedBox(width: 4),
                       Text(
                         'Do hodinek',
                         style: TextStyle(
-                          color: AppTheme.cyanAccent,
+                          color: AppTheme.accessibleCyan,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
@@ -1504,7 +1508,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               label: 'Rozklus',
               value: workout.warmup!.displayGoal,
               target: workout.warmup!.target.formattedDescription,
-              color: AppTheme.cyanAccent,
+              color: AppTheme.accessibleCyan,
             ),
 
           for (final block in workout.repeatBlocks) _buildRepeatRow(block),
@@ -1676,7 +1680,7 @@ class _WatchExportModalState extends State<_WatchExportModal> {
               children: [
                 const Icon(
                   Icons.watch_rounded,
-                  color: AppTheme.cyanAccent,
+                  color: AppTheme.accessibleCyan,
                   size: 22,
                 ),
                 const SizedBox(width: 10),
@@ -1709,7 +1713,7 @@ class _WatchExportModalState extends State<_WatchExportModal> {
                   child: Semantics(
                     liveRegion: true,
                     child: CircularProgressIndicator(
-                      color: AppTheme.cyanAccent,
+                      color: AppTheme.accessibleCyan,
                       semanticsLabel: 'Loading'.tr(),
                     ),
                   ),
@@ -1724,7 +1728,7 @@ class _WatchExportModalState extends State<_WatchExportModal> {
                       context,
                     ),
                 icon: Icons.speed_rounded,
-                color: AppTheme.cyanAccent,
+                color: AppTheme.accessibleCyan,
               ),
               const SizedBox(height: 10),
               _buildEcosystemTile(

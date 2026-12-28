@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:athletics_app/widgets/cyra/cyra_context_menu.dart';
 import 'package:athletics_app/widgets/cyra/juice_metrics.dart';
 import 'package:flutter/material.dart';
@@ -187,6 +189,39 @@ void main() {
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pumpAndSettle();
           expect(primaryActivated, 1);
+
+          // Re-open menu and confirm semantic tap invokes Primary Action and exposes focus state.
+          await tester.longPress(find.text('Trigger Card'));
+          await tester.pumpAndSettle();
+
+          SemanticsNode? primaryButtonNode;
+          void findPrimaryNode(SemanticsNode node) {
+            final d = node.getSemanticsData();
+            if (d.flagsCollection.isButton && d.label == 'Primary Action') {
+              primaryButtonNode = node;
+              return;
+            }
+            node.visitChildren((child) {
+              if (primaryButtonNode == null) findPrimaryNode(child);
+              return true;
+            });
+          }
+
+          findPrimaryNode(tester.getSemantics(find.byType(MaterialApp)));
+          expect(primaryButtonNode, isNotNull);
+          final primaryData = primaryButtonNode!.getSemanticsData();
+          expect(primaryData.label, 'Primary Action');
+          expect(primaryData.flagsCollection.isButton, isTrue);
+          expect(primaryData.flagsCollection.isFocused, Tristate.isTrue);
+          expect(primaryData.hasAction(SemanticsAction.tap), isTrue);
+
+          primaryButtonNode!.owner!.performAction(
+            primaryButtonNode!.id,
+            SemanticsAction.tap,
+          );
+          await tester.pumpAndSettle();
+          expect(primaryActivated, 2);
+          expect(find.text('Primary Action'), findsNothing);
 
           // Re-open menu and confirm preview tap is ignored (passes through to backdrop).
           await tester.longPress(find.text('Trigger Card'));

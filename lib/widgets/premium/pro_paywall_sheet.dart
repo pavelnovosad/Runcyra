@@ -287,14 +287,14 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
     }
   }
 
-  final Color _proColor =
-      AppTheme.trackOrange; // Single signature Swiss Athletic accent
-  final Color _plusColor = const Color(0xFFD1D1D6); // Clean Silver
-  final Color _eliteColor = Colors.white; // Pure Contrast White
-  final Color _darkBgColor = AppTheme.shellBackground; // Pure OLED Canvas
+  final Color _proColor = const Color(
+    0xFFC93B1A,
+  ); // Accessible light-surface Swiss Athletic accent (>=4.56:1 on #F2F2F7)
+  final Color _plusColor = AppTheme.accessibleBlue; // >=5.45:1 on #F2F2F7
+  final Color _eliteColor = AppTheme.shellText; // >=15.25:1 on #F2F2F7
+  final Color _darkBgColor = AppTheme.shellBackground; // Opaque Light Shell
 
-  Color get _activeOnColor =>
-      _activeColor == AppTheme.trackOrange ? Colors.white : Colors.black;
+  Color get _activeOnColor => Colors.white;
 
   Color get _activeColor {
     switch (_selectedTier) {
@@ -501,9 +501,9 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
   void _showWelcomeDialog({SubscriptionTier? tierOverride}) {
     final effectiveTier = tierOverride ?? _selectedTier;
     final Color tierColor = switch (effectiveTier) {
-      SubscriptionTier.elite => _eliteColor,
-      SubscriptionTier.pro => _proColor,
-      SubscriptionTier.plus || SubscriptionTier.free => _plusColor,
+      SubscriptionTier.elite => Colors.white,
+      SubscriptionTier.pro => AppTheme.trackOrange,
+      SubscriptionTier.plus || SubscriptionTier.free => const Color(0xFF60A5FA),
     };
     String tierName;
     String descText;
@@ -629,7 +629,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: isSelected ? color : Colors.white60,
+                    color: isSelected ? color : AppTheme.shellMuted,
                     fontWeight: FontWeight.w800,
                     fontSize: 12.5,
                   ),
@@ -714,18 +714,18 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: i == 0
-                            ? _activeColor.withValues(alpha: 0.2)
-                            : Colors.white.withValues(alpha: 0.06),
+                            ? _activeColor.withValues(alpha: 0.14)
+                            : AppTheme.shellBackground,
                         border: Border.all(
                           color: i == 0
-                              ? _activeColor.withValues(alpha: 0.6)
+                              ? _activeColor.withValues(alpha: 0.5)
                               : AppTheme.shellBorder,
                         ),
                       ),
                       child: Icon(
                         steps[i].icon,
                         size: 14,
-                        color: i == 0 ? _activeColor : Colors.white70,
+                        color: i == 0 ? _activeColor : AppTheme.shellMuted,
                       ),
                     ),
                     if (i < steps.length - 1)
@@ -733,7 +733,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                         width: 1,
                         height: 18,
                         margin: const EdgeInsets.symmetric(vertical: 3),
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: AppTheme.hairline,
                       ),
                   ],
                 ),
@@ -747,7 +747,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                         Text(
                           steps[i].title,
                           style: TextStyle(
-                            color: i == 0 ? _activeColor : Colors.white,
+                            color: i == 0 ? _activeColor : AppTheme.shellText,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
@@ -756,7 +756,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                         Text(
                           steps[i].subtitle,
                           style: const TextStyle(
-                            color: Colors.white60,
+                            color: AppTheme.shellMuted,
                             fontSize: 12,
                             height: 1.3,
                           ),
@@ -797,7 +797,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         child: Container(
           decoration: BoxDecoration(
-            color: _darkBgColor.withValues(alpha: 0.90),
+            color: _darkBgColor,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
             border: Border(
               top: BorderSide(
@@ -821,7 +821,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                           width: 52,
                           height: 5,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                            color: AppTheme.hairline,
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -835,7 +835,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                 child: Text(
                                   'Restore'.tr(context),
                                   style: const TextStyle(
-                                    color: Colors.white60,
+                                    color: AppTheme.shellMuted,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -858,16 +858,14 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                     height: 32,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.08,
-                                      ),
+                                      color: AppTheme.shellSurface,
                                       border: Border.all(
                                         color: AppTheme.shellBorder,
                                       ),
                                     ),
                                     child: const Icon(
                                       Icons.close_rounded,
-                                      color: Colors.white70,
+                                      color: AppTheme.shellMuted,
                                       size: 18,
                                     ),
                                   ),
@@ -884,7 +882,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                               Container(
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.05),
+                                  color: AppTheme.shellSurface,
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
                                     color: AppTheme.shellBorder,
@@ -947,7 +945,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                             : 'Runcyra PLUS'.tr(context)),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontSize: 36,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: -0.5,
@@ -966,7 +964,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                 .tr(context)),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  color: Colors.white60,
+                                  color: AppTheme.shellMuted,
                                   height: 1.4,
                                   fontSize: 14,
                                 ),
@@ -1049,8 +1047,11 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                     vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.05),
+                                    color: AppTheme.shellSurface,
                                     borderRadius: BorderRadius.circular(30),
+                                    border: Border.all(
+                                      color: AppTheme.shellBorder,
+                                    ),
                                   ),
                                   child: Wrap(
                                     alignment: WrapAlignment.center,
@@ -1082,7 +1083,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                             style: TextStyle(
                                               color: !_isYearly
                                                   ? _activeOnColor
-                                                  : Colors.white60,
+                                                  : AppTheme.shellMuted,
                                               fontWeight: FontWeight.w800,
                                               fontSize: 12,
                                             ),
@@ -1115,7 +1116,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                 style: TextStyle(
                                                   color: _isYearly
                                                       ? _activeOnColor
-                                                      : Colors.white60,
+                                                      : AppTheme.shellMuted,
                                                   fontWeight: FontWeight.w800,
                                                   fontSize: 12,
                                                 ),
@@ -1135,10 +1136,8 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                               .withValues(
                                                                 alpha: 0.18,
                                                               )
-                                                        : AppTheme.success
-                                                              .withValues(
-                                                                alpha: 0.85,
-                                                              ),
+                                                        : AppTheme
+                                                              .accessibleGreen,
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                           6,
@@ -1207,7 +1206,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                   context,
                                                 ),
                                                 style: const TextStyle(
-                                                  color: Colors.white60,
+                                                  color: AppTheme.shellMuted,
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w600,
                                                 ),
@@ -1245,10 +1244,12 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                     ),
                                                 style: storePrice != null
                                                     ? AppType.metricHero(
-                                                        color: Colors.white,
+                                                        color:
+                                                            AppTheme.shellText,
                                                       )
                                                     : const TextStyle(
-                                                        color: Colors.white,
+                                                        color:
+                                                            AppTheme.shellText,
                                                         fontSize: 22,
                                                         fontWeight:
                                                             FontWeight.w700,
@@ -1261,7 +1262,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                       ? '/ year'.tr(context)
                                                       : '/ month'.tr(context),
                                                   style: const TextStyle(
-                                                    color: Colors.white54,
+                                                    color: AppTheme.shellMuted,
                                                     fontSize: 16,
                                                     fontWeight: FontWeight.w600,
                                                   ),
@@ -1368,14 +1369,16 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                       child: Text(
                                         'Restore purchases'.tr(context),
                                         style: const TextStyle(
-                                          color: Colors.white54,
+                                          color: AppTheme.shellMuted,
                                           fontSize: 13,
                                         ),
                                       ),
                                     ),
                                     const Text(
                                       '•',
-                                      style: TextStyle(color: Colors.white24),
+                                      style: TextStyle(
+                                        color: AppTheme.shellMuted,
+                                      ),
                                     ),
                                     TextButton(
                                       onPressed: () => _launchUrlHelper(
@@ -1384,14 +1387,16 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                       child: Text(
                                         'Terms of Use'.tr(context),
                                         style: const TextStyle(
-                                          color: Colors.white54,
+                                          color: AppTheme.shellMuted,
                                           fontSize: 13,
                                         ),
                                       ),
                                     ),
                                     const Text(
                                       '•',
-                                      style: TextStyle(color: Colors.white24),
+                                      style: TextStyle(
+                                        color: AppTheme.shellMuted,
+                                      ),
                                     ),
                                     TextButton(
                                       onPressed: () => _launchUrlHelper(
@@ -1400,7 +1405,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                       child: Text(
                                         'Privacy Policy'.tr(context),
                                         style: const TextStyle(
-                                          color: Colors.white54,
+                                          color: AppTheme.shellMuted,
                                           fontSize: 13,
                                         ),
                                       ),
@@ -1417,7 +1422,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                       .openSubscriptionManagement(),
                                   icon: const Icon(
                                     Icons.settings_outlined,
-                                    color: Colors.white54,
+                                    color: AppTheme.shellMuted,
                                     size: 14,
                                   ),
                                   label: Text(
@@ -1429,7 +1434,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                               .tr(context),
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
-                                      color: Colors.white54,
+                                      color: AppTheme.shellMuted,
                                       fontSize: 12,
                                       decoration: TextDecoration.underline,
                                     ),
@@ -1445,8 +1450,11 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                   vertical: 12,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.03),
+                                  color: AppTheme.shellSurface,
                                   borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppTheme.shellBorder,
+                                  ),
                                 ),
                                 child: Text(
                                   defaultTargetPlatform == TargetPlatform.iOS
@@ -1456,7 +1464,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                             .tr(context),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    color: Colors.white38,
+                                    color: AppTheme.shellMuted,
                                     fontSize: 10,
                                     height: 1.35,
                                   ),
@@ -1468,7 +1476,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                         // Sticky Frosted Thumb-Zone Footer CTA
                         Container(
                           decoration: BoxDecoration(
-                            color: _darkBgColor.withValues(alpha: 0.94),
+                            color: _darkBgColor,
                             border: Border(
                               top: BorderSide(color: AppTheme.shellBorder),
                             ),
@@ -1497,7 +1505,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                     children: [
                                       const Icon(
                                         Icons.lock_outline_rounded,
-                                        color: Colors.white54,
+                                        color: AppTheme.shellMuted,
                                         size: 13,
                                       ),
                                       const SizedBox(width: 6),
@@ -1507,7 +1515,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                               .tr(context),
                                           textAlign: TextAlign.center,
                                           style: const TextStyle(
-                                            color: Colors.white54,
+                                            color: AppTheme.shellMuted,
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -1630,11 +1638,11 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
+              color: AppTheme.shellSurface,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppTheme.shellBorder),
             ),
-            child: Icon(icon, color: Colors.white, size: 18),
+            child: Icon(icon, color: AppTheme.shellText, size: 18),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -1644,7 +1652,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
@@ -1653,7 +1661,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                 Text(
                   desc,
                   style: const TextStyle(
-                    color: Colors.white54,
+                    color: AppTheme.shellMuted,
                     height: 1.3,
                     fontSize: 13,
                   ),

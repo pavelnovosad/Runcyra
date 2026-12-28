@@ -282,7 +282,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
             ),
             const Text(
               'Revize rozpoznaného tréninku',
-              style: TextStyle(color: AppTheme.cyanAccent, fontSize: 11),
+              style: TextStyle(color: AppTheme.accessibleCyan, fontSize: 11),
             ),
           ],
         ),

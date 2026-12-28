@@ -3754,7 +3754,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 child: Text(
                   'Save'.tr(dialogCtx),
                   style: const TextStyle(
-                    color: Color(0xFF38BDF8),
+                    color: AppTheme.accessibleBlue,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

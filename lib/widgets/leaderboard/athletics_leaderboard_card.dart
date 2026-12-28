@@ -186,8 +186,10 @@ class AthleticsLeaderboardEntryCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           '${entry.mark} • ${DateFormat('d MMM').format(entry.date)}',
-                          style: AppType.metricSmall(color: AppTheme.cyanAccent)
-                              .copyWith(
+                          style:
+                              AppType.metricSmall(
+                                color: AppTheme.accessibleCyan,
+                              ).copyWith(
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
                                 ],

@@ -956,7 +956,7 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
-                          color: Color(0xFF38BDF8),
+                          color: AppTheme.accessibleBlue,
                         ),
                       ),
                       Text(

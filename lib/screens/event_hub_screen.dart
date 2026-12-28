@@ -415,7 +415,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
               children: [
                 const Icon(
                   Icons.radar_rounded,
-                  color: AppTheme.cyanAccent,
+                  color: AppTheme.accessibleCyan,
                   size: 18,
                 ),
                 const SizedBox(width: 10),
@@ -995,14 +995,14 @@ class _EventHubScreenState extends State<EventHubScreen> {
                 Text(
                   'View details'.tr(),
                   style: const TextStyle(
-                    color: AppTheme.cyanAccent,
+                    color: AppTheme.accessibleCyan,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: AppTheme.cyanAccent,
+                  color: AppTheme.accessibleCyan,
                   size: 16,
                 ),
               ],
@@ -1273,7 +1273,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
                           Text(
                             '${res.mark} (${res.countryCode})',
                             style: const TextStyle(
-                              color: AppTheme.cyanAccent,
+                              color: AppTheme.accessibleCyan,
                               fontWeight: FontWeight.w900,
                               fontSize: 13,
                               fontFeatures: [FontFeature.tabularFigures()],

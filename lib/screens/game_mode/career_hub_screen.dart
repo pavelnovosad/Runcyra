@@ -1081,7 +1081,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                     Text(
                       'View all'.tr(),
                       style: const TextStyle(
-                        color: AppTheme.cyanAccent,
+                        color: AppTheme.accessibleCyan,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1090,7 +1090,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                     const Icon(
                       Icons.chevron_right,
                       size: 14,
-                      color: AppTheme.cyanAccent,
+                      color: AppTheme.accessibleCyan,
                     ),
                   ],
                 ),

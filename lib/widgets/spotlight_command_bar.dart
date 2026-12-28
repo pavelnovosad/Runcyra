@@ -116,14 +116,14 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(5),
             border: Border.all(color: AppTheme.shellBorder),
           ),
           child: Text(
             keycap,
             style: const TextStyle(
-              color: Colors.white70,
+              color: AppTheme.shellMuted,
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
             ),
@@ -264,7 +264,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                   color: Colors.transparent,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: AppTheme.shellSurface.withValues(alpha: 0.92),
+                      color: AppTheme.shellSurface,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
                         color: AppTheme.shellBorder,
@@ -288,7 +288,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                             children: [
                               const Icon(
                                 Icons.search_rounded,
-                                color: AppTheme.cyanAccent,
+                                color: AppTheme.accessibleCyan,
                                 size: 22,
                               ),
                               const SizedBox(width: 14),
@@ -298,7 +298,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                   focusNode: _inputFocusNode,
                                   onChanged: _onSearchChanged,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -307,14 +307,14 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                       context,
                                     ),
                                     labelStyle: const TextStyle(
-                                      color: Colors.white70,
+                                      color: AppTheme.shellMuted,
                                       fontSize: 12,
                                     ),
                                     hintText: 'Search or trigger intent...'.tr(
                                       context,
                                     ),
                                     hintStyle: const TextStyle(
-                                      color: Colors.white38,
+                                      color: AppTheme.shellMuted,
                                       fontSize: 17,
                                     ),
                                     border: InputBorder.none,
@@ -329,7 +329,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.06),
+                                  color: AppTheme.shellBackground,
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
                                     color: AppTheme.shellBorder,
@@ -358,7 +358,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                   tooltip: 'Clear'.tr(),
                                   icon: const Icon(
                                     Icons.clear_rounded,
-                                    color: Colors.white54,
+                                    color: AppTheme.shellMuted,
                                     size: 20,
                                   ),
                                   onPressed: () {
@@ -376,7 +376,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                           ),
                         ),
 
-                        const Divider(color: Colors.white12, height: 1),
+                        const Divider(color: AppTheme.hairline, height: 1),
 
                         // Suggestion List
                         if (_filteredScreens.isEmpty)
@@ -393,7 +393,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                   height: 44,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: Colors.white.withValues(alpha: 0.05),
+                                    color: AppTheme.shellBackground,
                                     border: Border.all(
                                       color: AppTheme.shellBorder,
                                     ),
@@ -413,7 +413,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                     ),
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
-                                      color: Colors.white54,
+                                      color: AppTheme.shellMuted,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -427,7 +427,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                     _inputFocusNode.requestFocus();
                                   },
                                   style: TextButton.styleFrom(
-                                    foregroundColor: AppTheme.cyanAccent,
+                                    foregroundColor: AppTheme.accessibleCyan,
                                   ),
                                   child: const Text(
                                     'Vymazat filtr',
@@ -477,16 +477,12 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? Colors.white.withValues(
-                                                alpha: 0.08,
-                                              )
+                                            ? AppTheme.shellBackground
                                             : Colors.transparent,
                                         borderRadius: BorderRadius.circular(14),
                                         border: Border.all(
                                           color: isSelected
-                                              ? Colors.white.withValues(
-                                                  alpha: 0.12,
-                                                )
+                                              ? AppTheme.shellBorder
                                               : Colors.transparent,
                                           width: 0.8,
                                         ),
@@ -521,14 +517,15 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                                   titleText,
                                                   _searchController.text,
                                                   TextStyle(
-                                                    color: Colors.white,
+                                                    color: AppTheme.shellText,
                                                     fontSize: 15,
                                                     fontWeight: isSelected
                                                         ? FontWeight.w800
                                                         : FontWeight.w600,
                                                   ),
                                                   TextStyle(
-                                                    color: AppTheme.cyanAccent,
+                                                    color:
+                                                        AppTheme.accessibleCyan,
                                                     fontSize: 15,
                                                     fontWeight: FontWeight.w800,
                                                   ),
@@ -539,12 +536,13 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                                   _searchController.text,
                                                   TextStyle(
                                                     color: isSelected
-                                                        ? Colors.white70
-                                                        : Colors.white38,
+                                                        ? AppTheme.shellText
+                                                        : AppTheme.shellMuted,
                                                     fontSize: 12,
                                                   ),
                                                   const TextStyle(
-                                                    color: AppTheme.cyanAccent,
+                                                    color:
+                                                        AppTheme.accessibleCyan,
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w700,
                                                   ),
@@ -555,7 +553,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                           if (isSelected)
                                             const Icon(
                                               Icons.keyboard_return_rounded,
-                                              color: AppTheme.cyanAccent,
+                                              color: AppTheme.accessibleCyan,
                                               size: 16,
                                             ),
                                         ],
@@ -566,7 +564,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                               ),
                             ),
                           ),
-                        const Divider(color: Colors.white12, height: 1),
+                        const Divider(color: AppTheme.hairline, height: 1),
                         Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,

@@ -403,8 +403,8 @@ class _CyraContextMenuActionRowState extends State<_CyraContextMenuActionRow> {
 
     return Semantics(
       button: true,
+      container: true,
       label: widget.action.label,
-      excludeSemantics: true,
       child: Material(
         color: bg,
         child: InkWell(
@@ -415,36 +415,38 @@ class _CyraContextMenuActionRowState extends State<_CyraContextMenuActionRow> {
           },
           focusColor: const Color(0xFF0055CC),
           onTap: widget.onActivate,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 48.0),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 10.0,
-            ),
-            alignment: Alignment.center,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    widget.action.label,
-                    maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3
-                        ? 2
-                        : 1,
-                    style: TextStyle(
-                      fontSize: 16.0,
-                      fontWeight: FontWeight.w400,
-                      color: fg,
-                      letterSpacing: -0.2,
+          child: ExcludeSemantics(
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 10.0,
+              ),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      widget.action.label,
+                      maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                          ? 2
+                          : 1,
+                      style: TextStyle(
+                        fontSize: 16.0,
+                        fontWeight: FontWeight.w400,
+                        color: fg,
+                        letterSpacing: -0.2,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                if (widget.action.trailing != null)
-                  widget.action.trailing!
-                else if (widget.action.icon != null)
-                  Icon(widget.action.icon, size: 20.0, color: fg),
-              ],
+                  if (widget.action.trailing != null)
+                    widget.action.trailing!
+                  else if (widget.action.icon != null)
+                    Icon(widget.action.icon, size: 20.0, color: fg),
+                ],
+              ),
             ),
           ),
         ),

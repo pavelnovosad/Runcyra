@@ -5,6 +5,7 @@ import '../../models/nutrition/race_fueling_strategy.dart';
 import '../../services/haptic_service.dart';
 import '../../services/nutrition/race_fueling_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import 'recipe_hub_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -156,14 +157,14 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                         children: [
                           const Icon(
                             Icons.timer_outlined,
-                            color: Color(0xFFFF9F0A),
+                            color: AppTheme.accessibleAmber,
                             size: 13,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             _formatDuration(widget.targetDuration),
                             style: const TextStyle(
-                              color: Color(0xFFFF9F0A),
+                              color: AppTheme.accessibleAmber,
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                               fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -220,7 +221,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                     Text(
                       '${_strategy.checkpoints.length} zastávek',
                       style: const TextStyle(
-                        color: Color(0xFF38BDF8),
+                        color: AppTheme.accessibleBlue,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                       ),
