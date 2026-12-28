@@ -59,8 +59,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
   // Clean Apple Light Design Palette
   static const Color _cardBg = AppTheme.shellSurface;
   static const Color _cardSubtle = AppTheme.shellBackground;
-  static const Color _accentBlue = Color(0xFF0284C7);
-  static const Color _accentGreen = Color(0xFF059669);
+  static const Color _accentBlue = AppTheme.accessibleBlue;
+  static const Color _accentGreen = AppTheme.accessibleGreen;
   static const Color _accentAmber = Color(0xFFB45309);
   static const Color _accentCoral = Color(0xFFE11D48);
 
@@ -1024,7 +1024,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                         'Profil trati',
                                     }),
                                     selected: isSelected,
-                                    selectedColor: AppTheme.blueAccent,
+                                    selectedColor: AppTheme.accessibleBlue,
                                     backgroundColor: _cardSubtle,
                                     labelStyle: TextStyle(
                                       color: isSelected
@@ -1245,7 +1245,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.blueAccent,
+                            backgroundColor: AppTheme.accessibleBlue,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),

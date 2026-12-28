@@ -13,6 +13,7 @@ import '../../widgets/live/live_telemetry_hud.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/common/accessible_map_scope.dart';
 import '../../widgets/common/map_directional_pan_overlay.dart';
 
@@ -605,15 +606,25 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
 
   Widget _buildPulsingLiveBadge() {
     if (widget.runner.isDemo) {
+      const demoTint = Color(0xFFFF9F0A);
+      final demoFg = AppTheme.ensureContrastOnTint(
+        demoTint,
+        demoTint,
+        Colors.white,
+        alpha: 0.15,
+        minRatio: 4.5,
+      );
+      final demoBorder = AppTheme.ensureContrast(
+        demoTint,
+        Colors.white,
+        minRatio: 3.0,
+      );
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFFFF9F0A).withValues(alpha: 0.15),
+          color: demoTint.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: const Color(0xFFFF9F0A).withValues(alpha: 0.4),
-            width: 0.8,
-          ),
+          border: Border.all(color: demoBorder, width: 0.8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -621,16 +632,13 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
             Container(
               width: 6,
               height: 6,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0xFFFF9F0A),
-              ),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: demoFg),
             ),
             const SizedBox(width: 5),
-            const Text(
+            Text(
               'DEMO SIMULACE',
               style: TextStyle(
-                color: Color(0xFFFF9F0A),
+                color: demoFg,
                 fontSize: 10.0,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.5,
@@ -645,15 +653,25 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
       animation: _pulseController,
       builder: (context, _) {
         final opacity = 0.5 + (_pulseController.value * 0.5);
+        const liveTint = Color(0xFFFF3E55);
+        final liveFg = AppTheme.ensureContrastOnTint(
+          const Color(0xFFFF4D6A),
+          liveTint,
+          Colors.white,
+          alpha: 0.15,
+          minRatio: 4.5,
+        );
+        final liveBorder = AppTheme.ensureContrast(
+          liveTint,
+          Colors.white,
+          minRatio: 3.0,
+        );
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFFF3E55).withValues(alpha: 0.15),
+            color: liveTint.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: const Color(0xFFFF3E55).withValues(alpha: 0.4),
-              width: 0.8,
-            ),
+            border: Border.all(color: liveBorder, width: 0.8),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -663,20 +681,20 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
                 height: 6,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFFF3E55).withValues(alpha: opacity),
+                  color: liveTint.withValues(alpha: opacity),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFFF3E55).withValues(alpha: 0.8),
+                      color: liveTint.withValues(alpha: 0.8),
                       blurRadius: 6,
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 5),
-              const Text(
+              Text(
                 'LIVE',
                 style: TextStyle(
-                  color: Color(0xFFFF4D6A),
+                  color: liveFg,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,

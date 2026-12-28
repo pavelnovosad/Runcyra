@@ -96,6 +96,8 @@ class SecureStorageService {
     'habit_definitions_v1',
     'habit_logs_v1',
     'recovery_checkins_v1',
+    'cloud_account_profile_v1',
+    'runcyra_plan_life_mode_v1',
     'map_areas',
     'runcyra_saved_routes_v1',
     'territory_capture_v1_player',
@@ -141,6 +143,7 @@ class SecureStorageService {
     'habit_definitions_v1',
     'habit_logs_v1',
     'recovery_checkins_v1',
+    'runcyra_plan_life_mode_v1',
     'map_areas',
     'runcyra_saved_routes_v1',
     'territory_capture_v1_player',
@@ -225,7 +228,7 @@ class SecureStorageService {
   }
 
   static const String _migrationVersionKey = 'runcyra_migration_schema_version';
-  static const int _migrationSchemaVersion = 2;
+  static const int _migrationSchemaVersion = 3;
 
   Future<void> _migrateLegacyData() async {
     if (_box == null) return;

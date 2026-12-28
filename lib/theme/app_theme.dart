@@ -81,6 +81,22 @@ class AppTheme {
     return darken ? const Color(0xFF1C1C1E) : Colors.white;
   }
 
+  /// Composites [tintColor] at [alpha] over [surface] and adjusts [foreground]
+  /// until it satisfies [minRatio] contrast against the true blended background.
+  static Color ensureContrastOnTint(
+    Color foreground,
+    Color tintColor,
+    Color surface, {
+    double alpha = 0.15,
+    double minRatio = 4.5,
+  }) {
+    final composited = Color.alphaBlend(
+      tintColor.withValues(alpha: alpha),
+      surface,
+    );
+    return ensureContrast(foreground, composited, minRatio: minRatio);
+  }
+
   /// Exposed accessible slider track border color (>=4.05:1 on #F2F2F7/#FFFFFF).
   static const Color sliderTrackBorderColor = Color(0xFF76767A);
 
@@ -360,10 +376,10 @@ class AppTheme {
       ),
 
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: accessibleBlue,
-        // Light neutral track; prefer bordered CyraProgressBar for SC 1.4.11 outlines.
-        linearTrackColor: Color(0xFFE5E5EA),
-        circularTrackColor: Color(0xFFE5E5EA),
+        color: Color(0xFF003380),
+        // Dual-contrast pair (>=3.0:1 active-vs-track and track-vs-surface).
+        linearTrackColor: Color(0xFF8A8A8E),
+        circularTrackColor: Color(0xFF8A8A8E),
       ),
 
       sliderTheme: SliderThemeData(

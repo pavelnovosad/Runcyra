@@ -16,6 +16,7 @@ import '../../services/nutrition/nutrition_service.dart';
 import '../../models/user_profile.dart';
 import '../../localization/app_strings.dart';
 import '../../services/privacy/local_backup_restore_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// GDPR / Privacy management screen.
@@ -68,7 +69,7 @@ class DataPrivacyScreen extends StatefulWidget {
 }
 
 class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
-  static const Color _restoreGreen = Color(0xFF30D158);
+  static const Color _restoreGreen = AppTheme.accessibleGreen;
 
   Map<DataCategory, bool> _consents = {};
   bool _loading = true;
@@ -183,7 +184,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                 child: Text(
                   'Try again'.tr(ctx),
                   style: TextStyle(
-                    color: cs.primary,
+                    color: AppTheme.accessibleBlue,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -541,7 +542,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                   'Download a JSON file with your activities, nutrition, goals, and profile (Art. 20)'
                       .tr(context),
                   Icons.download,
-                  cs.primary,
+                  AppTheme.accessibleBlue,
                   _exportData,
                 ),
                 const SizedBox(height: 8),
@@ -564,14 +565,13 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   }
 
   Widget _sectionHeader(String title) {
-    final cs = Theme.of(context).colorScheme;
     return Semantics(
       header: true,
       headingLevel: 3,
       child: Text(
         title.toUpperCase(),
         style: TextStyle(
-          color: cs.primary,
+          color: AppTheme.accessibleBlue,
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 2,
@@ -598,7 +598,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       child: SwitchListTile(
         secondary: Icon(
           icon,
-          color: granted ? cs.primary : cs.onSurfaceVariant,
+          color: granted ? AppTheme.accessibleBlue : cs.onSurfaceVariant,
           size: 22,
         ),
         title: Text(
@@ -613,8 +613,8 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
         ),
         value: granted,
-        activeThumbColor: cs.primary,
-        activeTrackColor: cs.primary.withValues(alpha: 0.4),
+        activeThumbColor: AppTheme.accessibleBlue,
+        activeTrackColor: AppTheme.accessibleBlue.withValues(alpha: 0.4),
         onChanged: (v) => _toggleConsent(cat, v),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/live/live_runner_state.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/formatters.dart';
 import 'live_cheer_bar.dart';
@@ -87,37 +88,37 @@ class LiveTelemetryHud extends StatelessWidget {
                 ? '${step.shortLabel}: $remainingText'
                 : step.name;
 
+            final stepTint = step.isWork
+                ? const Color(0xFFFF5A36)
+                : const Color(0xFF007AFF);
+            final stepFg = AppTheme.ensureContrastOnTint(
+              step.isWork ? const Color(0xFFD9381E) : const Color(0xFF0055B3),
+              stepTint,
+              Colors.white,
+              alpha: 0.12,
+              minRatio: 4.5,
+            );
+            final stepBorder = AppTheme.ensureContrast(
+              stepTint,
+              Colors.white,
+              minRatio: 3.0,
+            );
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: step.isWork
-                    ? const Color(0xFFFF5A36).withValues(alpha: 0.12)
-                    : const Color(0xFF007AFF).withValues(alpha: 0.12),
+                color: stepTint.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: step.isWork
-                      ? const Color(0xFFFF5A36).withValues(alpha: 0.45)
-                      : const Color(0xFF007AFF).withValues(alpha: 0.45),
-                  width: 1.0,
-                ),
+                border: Border.all(color: stepBorder, width: 1.0),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.play_arrow_rounded,
-                    size: 14,
-                    color: step.isWork
-                        ? const Color(0xFFD9381E)
-                        : const Color(0xFF0055B3),
-                  ),
+                  Icon(Icons.play_arrow_rounded, size: 14, color: stepFg),
                   const SizedBox(width: 4),
                   Text(
                     fullLabel,
                     style: TextStyle(
-                      color: step.isWork
-                          ? const Color(0xFFD9381E)
-                          : const Color(0xFF0055B3),
+                      color: stepFg,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.2,

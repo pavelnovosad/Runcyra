@@ -1527,10 +1527,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : (isPro
                   ? goldAccent
                   : (isPlus ? pinkAccent : AppTheme.shellMuted));
-        final tierTextColor = AppTheme.ensureContrast(
+        final tierTextColor = AppTheme.ensureContrastOnTint(
+          tierColor,
           tierColor,
           AppTheme.shellBackground,
+          alpha: 0.15,
           minRatio: 4.5,
+        );
+        final tierBorderColor = AppTheme.ensureContrast(
+          tierColor,
+          AppTheme.shellBackground,
+          minRatio: 3.0,
         );
         final tierLabel = isElite
             ? 'RUNCYRA ELITE VIP'
@@ -1545,7 +1552,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             decoration: BoxDecoration(
               color: tierColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: tierColor.withValues(alpha: 0.5)),
+              border: Border.all(color: tierBorderColor),
             ),
             child: Text(
               tierLabel,

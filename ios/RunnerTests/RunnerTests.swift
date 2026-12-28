@@ -35,6 +35,39 @@ final class RunnerTests: XCTestCase {
     XCTAssertFalse((summary["outboxDirectory"] as? String ?? "").isEmpty)
   }
 
+  func testMetricKitOutboxExcludesBackupAndAppliesFileProtection() throws {
+    let collector = RunCyraMetricKitCollector.shared
+    _ = collector.clearOutbox()
+    defer { _ = collector.clearOutbox() }
+
+    let sample = Data(#"{"hangDiagnostics":[]}"#.utf8)
+    collector.persistRawPayloadForTesting(sample, prefix: "diag_")
+
+    let summary = collector.readSummary()
+    XCTAssertEqual(summary["diagnosticReportCount"] as? Int, 1)
+    let outboxPath = try XCTUnwrap(summary["outboxDirectory"] as? String)
+    let dirURL = URL(fileURLWithPath: outboxPath, isDirectory: true)
+    let dirValues = try dirURL.resourceValues(forKeys: [.isExcludedFromBackupKey])
+    XCTAssertEqual(dirValues.isExcludedFromBackup, true)
+
+    let files = try FileManager.default.contentsOfDirectory(
+      at: dirURL,
+      includingPropertiesForKeys: [.isExcludedFromBackupKey],
+      options: [.skipsHiddenFiles]
+    ).filter { $0.pathExtension == "json" }
+    XCTAssertEqual(files.count, 1)
+    let fileValues = try files[0].resourceValues(forKeys: [.isExcludedFromBackupKey])
+    XCTAssertEqual(fileValues.isExcludedFromBackup, true)
+
+    #if !targetEnvironment(simulator)
+    let attrs = try FileManager.default.attributesOfItem(atPath: files[0].path)
+    XCTAssertEqual(
+      attrs[.protectionKey] as? FileProtectionType,
+      .completeUnlessOpen
+    )
+    #endif
+  }
+
   func testWatchBridgeSingletonAndAppBundleIdentity() {
     XCTAssertTrue(RunCyraWatchBridge.shared === RunCyraWatchBridge.shared)
     XCTAssertFalse((Bundle.main.bundleIdentifier ?? "").isEmpty)

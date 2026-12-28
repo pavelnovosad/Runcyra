@@ -378,12 +378,12 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(message),
-            backgroundColor: Colors.orangeAccent,
+            backgroundColor: const Color(0xFFB45309),
             duration: const Duration(days: 1),
             showCloseIcon: true,
             action: SnackBarAction(
               label: 'Go Online & Retry'.tr(context),
-              textColor: Colors.black,
+              textColor: Colors.white,
               onPressed: () {
                 OfflineModeService.instance.setOfflineMode(false).then((_) {
                   if (!mounted) return;
@@ -408,12 +408,12 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(message),
-            backgroundColor: Colors.orangeAccent,
+            backgroundColor: const Color(0xFFB45309),
             duration: const Duration(days: 1),
             showCloseIcon: true,
             action: SnackBarAction(
               label: 'Re-verify'.tr(context),
-              textColor: Colors.black,
+              textColor: Colors.white,
               onPressed: () async {
                 try {
                   final auth = AwsAuthService.instance;
@@ -436,7 +436,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                       content: Text(
                         'Verification failed. Please try again.'.tr(context),
                       ),
-                      backgroundColor: Colors.redAccent,
+                      backgroundColor: const Color(0xFFB91C1C),
                     ),
                   );
                 }
@@ -450,7 +450,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
         messenger.showSnackBar(
           SnackBar(
             content: Text('Purchase was cancelled.'.tr(context)),
-            backgroundColor: Colors.blueGrey,
+            backgroundColor: const Color(0xFF475569),
           ),
         );
         return;
@@ -461,7 +461,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
             content: Text(
               'Store unavailable. Please try again later.'.tr(context),
             ),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
         return;
@@ -476,7 +476,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                       context,
                     ),
             ),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
         return;
@@ -489,7 +489,9 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                   ? 'No previous purchases found to restore.'.tr(context)
                   : 'Store unavailable. Please try again later.'.tr(context),
             ),
-            backgroundColor: isRestore ? Colors.blueAccent : Colors.redAccent,
+            backgroundColor: isRestore
+                ? AppTheme.accessibleBlue
+                : const Color(0xFFB91C1C),
           ),
         );
         return;
@@ -780,7 +782,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Could not open the link.'.tr(context)),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: const Color(0xFFB91C1C),
           ),
         );
       }
@@ -1332,7 +1334,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                 context,
                                               ),
                                               style: const TextStyle(
-                                                color: Colors.orangeAccent,
+                                                color: Color(0xFFB45309),
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w600,
                                               ),

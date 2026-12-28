@@ -5,6 +5,7 @@ import '../../models/live/live_runner_state.dart';
 import '../../services/haptic_service.dart';
 import '../../services/live/live_spectator_service.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_theme.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 /// Minimalist Apple-inspired live cheer reaction bar for spectators.
@@ -223,6 +224,19 @@ class _CheerButtonState extends State<_CheerButton> {
 
   @override
   Widget build(BuildContext context) {
+    final accent = widget.accentColor;
+    final fgColor = accent != null
+        ? AppTheme.ensureContrastOnTint(
+            accent,
+            accent,
+            Colors.white,
+            alpha: 0.12,
+            minRatio: 4.5,
+          )
+        : const Color(0xFF1C1C1E);
+    final borderColor = accent != null
+        ? AppTheme.ensureContrast(accent, Colors.white, minRatio: 3.0)
+        : const Color(0xFF76767A);
     return CyraFocusableTap(
       onTapDown: (_) => setState(() => _isPressed = true),
       onTapUp: (_) {
@@ -238,16 +252,11 @@ class _CheerButtonState extends State<_CheerButton> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: widget.accentColor != null
-                ? widget.accentColor!.withValues(alpha: 0.12)
+            color: accent != null
+                ? accent.withValues(alpha: 0.12)
                 : Colors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: widget.accentColor != null
-                  ? widget.accentColor!.withValues(alpha: 0.35)
-                  : const Color(0xFFE5E5EA),
-              width: 0.8,
-            ),
+            border: Border.all(color: borderColor, width: 0.8),
           ),
           alignment: Alignment.center,
           child: Row(
@@ -262,7 +271,7 @@ class _CheerButtonState extends State<_CheerButton> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: widget.accentColor ?? const Color(0xFF1C1C1E),
+                    color: fgColor,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.1,

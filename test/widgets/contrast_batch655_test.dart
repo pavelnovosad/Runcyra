@@ -19,13 +19,33 @@ void main() {
       AppTheme.contrastRatio(border, Colors.white),
       greaterThanOrEqualTo(3.0),
     );
+    final progressActive = theme.progressIndicatorTheme.color!;
+    final linearTrack = theme.progressIndicatorTheme.linearTrackColor!;
+    final circularTrack = theme.progressIndicatorTheme.circularTrackColor!;
+
     expect(
-      theme.progressIndicatorTheme.linearTrackColor,
-      const Color(0xFFE5E5EA),
+      AppTheme.contrastRatio(progressActive, linearTrack),
+      greaterThanOrEqualTo(3.0),
     );
     expect(
-      theme.progressIndicatorTheme.circularTrackColor,
-      const Color(0xFFE5E5EA),
+      AppTheme.contrastRatio(linearTrack, Colors.white),
+      greaterThanOrEqualTo(3.0),
+    );
+    expect(
+      AppTheme.contrastRatio(linearTrack, AppTheme.shellBackground),
+      greaterThanOrEqualTo(3.0),
+    );
+    expect(
+      AppTheme.contrastRatio(progressActive, circularTrack),
+      greaterThanOrEqualTo(3.0),
+    );
+    expect(
+      AppTheme.contrastRatio(circularTrack, Colors.white),
+      greaterThanOrEqualTo(3.0),
+    );
+    expect(
+      AppTheme.contrastRatio(circularTrack, AppTheme.shellBackground),
+      greaterThanOrEqualTo(3.0),
     );
     expect(theme.sliderTheme.trackShape, isNotNull);
   });

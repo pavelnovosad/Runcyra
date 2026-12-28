@@ -147,7 +147,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                     )
                   : 'Google account connected successfully.'.tr(context),
             ),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: AppTheme.accessibleGreen,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -163,7 +163,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             content: Text(
               'Google sign-in failed: {error}'.trWith({'error': '$e'}, context),
             ),
-            backgroundColor: const Color(0xFFFF3B30),
+            backgroundColor: const Color(0xFFB91C1C),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -215,7 +215,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                     )
                   : 'Apple account connected successfully.'.tr(context),
             ),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: AppTheme.accessibleGreen,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -231,7 +231,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             content: Text(
               'Apple sign-in failed: {error}'.trWith({'error': '$e'}, context),
             ),
-            backgroundColor: const Color(0xFFFF3B30),
+            backgroundColor: const Color(0xFFB91C1C),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -294,7 +294,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('You have been signed out.'.tr(context)),
-          backgroundColor: const Color(0xFF34C759),
+          backgroundColor: AppTheme.accessibleGreen,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -326,8 +326,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                   }, context),
           ),
           backgroundColor: res.success
-              ? const Color(0xFF34C759)
-              : const Color(0xFFFF9500),
+              ? AppTheme.accessibleGreen
+              : const Color(0xFFB45309),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -390,12 +390,12 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                 : 'No cloud backup found.'.tr(context),
           ),
           backgroundColor: res.restored
-              ? const Color(0xFF34C759)
+              ? AppTheme.accessibleGreen
               : restoreFailed
-              ? const Color(0xFFFF3B30)
+              ? const Color(0xFFB91C1C)
               : (res.cloud.exists
-                    ? const Color(0xFF007AFF)
-                    : const Color(0xFFFF9500)),
+                    ? AppTheme.accessibleBlue
+                    : const Color(0xFFB45309)),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -476,7 +476,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                 'Failed to delete cloud data. Local data was preserved — check your connection and try again.'
                     .tr(context),
               ),
-              backgroundColor: const Color(0xFFFF3B30),
+              backgroundColor: const Color(0xFFB91C1C),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -493,7 +493,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
               'Your account and all associated data were permanently deleted.'
                   .tr(context),
             ),
-            backgroundColor: const Color(0xFF34C759),
+            backgroundColor: AppTheme.accessibleGreen,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -509,7 +509,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                 'error': '$e',
               }, context),
             ),
-            backgroundColor: const Color(0xFFFF3B30),
+            backgroundColor: const Color(0xFFB91C1C),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -889,7 +889,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.sync_rounded,
-            backgroundColor: Color(0xFF007AFF),
+            backgroundColor: AppTheme.accessibleBlue,
           ),
           title: 'Sync now'.tr(context),
           subtitle: AwsConfig.isConfigured
@@ -918,7 +918,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.cloud_download_rounded,
-            backgroundColor: Color(0xFF34C759),
+            backgroundColor: AppTheme.accessibleGreen,
           ),
           title: 'Restore from backup'.tr(context),
           subtitle: AwsConfig.isConfigured
@@ -959,7 +959,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.logout_rounded,
-            backgroundColor: Color(0xFFFF9500),
+            backgroundColor: Color(0xFFB45309),
           ),
           title: 'Sign out'.tr(context),
           onTap: _handleSignOut,
@@ -969,7 +969,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         CyraGroupedTile(
           leading: const CyraGroupedIcon(
             icon: Icons.delete_forever_rounded,
-            backgroundColor: Color(0xFFFF3B30),
+            backgroundColor: Color(0xFFB91C1C),
           ),
           title: 'Delete account and personal data'.tr(context),
           subtitle:

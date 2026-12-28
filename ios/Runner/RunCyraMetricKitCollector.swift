@@ -24,12 +24,20 @@ final class RunCyraMetricKitCollector: NSObject {
     queue.async { [weak self] in
       guard let self, !self.isStarted else { return }
       self.isStarted = true
+      self.hardenExistingOutboxUnlocked()
       #if canImport(MetricKit)
       let manager = MXMetricManager.shared
       manager.add(self)
       self.persistMetricPayloads(manager.pastPayloads)
       self.persistDiagnosticPayloads(manager.pastDiagnosticPayloads)
       #endif
+    }
+  }
+
+  /// Test entry point for verifying outbox file protection and backup exclusion.
+  func persistRawPayloadForTesting(_ data: Data, prefix: String) {
+    queue.sync {
+      persistRawPayload(data, prefix: prefix)
     }
   }
 
@@ -135,6 +143,24 @@ final class RunCyraMetricKitCollector: NSObject {
       return allDeleted
   }
 
+  private func applyProtectionAndBackupExclusion(to url: URL) {
+    var resourceURL = url
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? resourceURL.setResourceValues(values)
+    try? FileManager.default.setAttributes(
+      [.protectionKey: FileProtectionType.completeUnlessOpen],
+      ofItemAtPath: url.path
+    )
+  }
+
+  private func hardenExistingOutboxUnlocked() {
+    guard let dir = outboxDirectoryURL() else { return }
+    for file in listOutboxFiles(in: dir) {
+      applyProtectionAndBackupExclusion(to: file)
+    }
+  }
+
   private func outboxDirectoryURL() -> URL? {
     guard
       let appSupport = FileManager.default.urls(
@@ -146,8 +172,13 @@ final class RunCyraMetricKitCollector: NSObject {
     }
     let dir = appSupport.appendingPathComponent("RunCyraMetricKitOutbox", isDirectory: true)
     if !FileManager.default.fileExists(atPath: dir.path) {
-      try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+      try? FileManager.default.createDirectory(
+        at: dir,
+        withIntermediateDirectories: true,
+        attributes: [.protectionKey: FileProtectionType.completeUnlessOpen]
+      )
     }
+    applyProtectionAndBackupExclusion(to: dir)
     return dir
   }
 
@@ -168,8 +199,9 @@ final class RunCyraMetricKitCollector: NSObject {
     let hexPrefix = digest.prefix(8).map { String(format: "%02x", $0) }.joined()
     let targetURL = dir.appendingPathComponent("\(prefix)\(hexPrefix).json")
     if !FileManager.default.fileExists(atPath: targetURL.path) {
-      try? data.write(to: targetURL, options: .atomic)
+      try? data.write(to: targetURL, options: [.atomic, .completeFileProtectionUnlessOpen])
     }
+    applyProtectionAndBackupExclusion(to: targetURL)
     pruneOldFiles(in: dir, prefix: prefix)
   }
 

@@ -20,6 +20,7 @@ import 'package:athletics_app/services/offline/offline_mutation_queue.dart';
 import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/setup/athlete_identity_service.dart';
+import 'package:athletics_app/services/training/adaptive_plan_companion_service.dart';
 import 'package:athletics_app/services/training/elevation_dem_service.dart';
 import 'package:athletics_app/services/wellness/wellness_service.dart';
 
@@ -331,6 +332,98 @@ void main() {
           expect(outsideEle, hasLength(1));
           expect(calls, 2);
           expect(lastUri!.queryParameters['positions'], '14.534,50.133');
+        },
+      );
+    },
+  );
+
+  group(
+    'Account PII & health life-mode encryption & sign-out cache clear (77f673ae)',
+    () {
+      test(
+        'classifies cloud_account_profile_v1 as secure and runcyra_plan_life_mode_v1 as secure + device-only',
+        () {
+          expect(
+            SecureStorageService.instance.isSecureKey(
+              'cloud_account_profile_v1',
+            ),
+            isTrue,
+          );
+          expect(
+            SecureStorageService.instance.isSecureKey(
+              'runcyra_plan_life_mode_v1',
+            ),
+            isTrue,
+          );
+          expect(
+            SecureStorageService.instance.isDeviceOnlySecretKey(
+              'runcyra_plan_life_mode_v1',
+            ),
+            isTrue,
+          );
+        },
+      );
+
+      test(
+        'AdaptivePlanCompanionService migrates legacy life-mode, encrypts writes, excludes from cloud backup, and clears cache on sign-out',
+        () async {
+          final prefs = await SharedPreferences.getInstance();
+          final legacyState = PlanLifeModeState(
+            mode: PlanLifeMode.illness,
+            startedAt: DateTime(2026, 12, 20),
+            untilDate: DateTime(2026, 12, 24),
+            note: 'Fever 38.2C',
+          );
+          await prefs.setString(
+            'runcyra_plan_life_mode_v1',
+            jsonEncode(legacyState.toJson()),
+          );
+
+          final loaded = await AdaptivePlanCompanionService.instance
+              .getLifeMode();
+          expect(loaded.mode, PlanLifeMode.illness);
+          expect(loaded.note, 'Fever 38.2C');
+          expect(prefs.getString('runcyra_plan_life_mode_v1'), isNull);
+          expect(
+            SecureStorageService.instance.getString(
+              'runcyra_plan_life_mode_v1',
+            ),
+            contains('Fever 38.2C'),
+          );
+
+          await AdaptivePlanCompanionService.instance.setLifeMode(
+            PlanLifeModeState(
+              mode: PlanLifeMode.injury,
+              startedAt: DateTime(2026, 12, 25),
+              note: 'Left calf strain',
+            ),
+          );
+          expect(prefs.getString('runcyra_plan_life_mode_v1'), isNull);
+          expect(
+            SecureStorageService.instance.getString(
+              'runcyra_plan_life_mode_v1',
+            ),
+            contains('Left calf strain'),
+          );
+
+          final backupPayload = await AwsBackupService.instance
+              .captureLocalStateForTesting();
+          expect(
+            backupPayload.containsKey('runcyra_plan_life_mode_v1'),
+            isFalse,
+          );
+
+          await AdaptivePlanCompanionService.instance.applyPaceInsightDelta(-6);
+          await AwsBackupService.instance.clearLocalData();
+          final afterSignOut = await AdaptivePlanCompanionService.instance
+              .getLifeMode();
+          expect(afterSignOut.mode, PlanLifeMode.normal);
+          expect(afterSignOut.note, isNull);
+          expect(
+            await AdaptivePlanCompanionService.instance
+                .getAppliedPaceDeltaSecPerKm(),
+            0,
+          );
         },
       );
     },

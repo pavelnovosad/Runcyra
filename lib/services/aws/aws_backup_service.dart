@@ -14,6 +14,7 @@ import 'aws_auth_service.dart';
 import '../sync/activity_sync_service.dart';
 import '../sync/aws_sync_service.dart';
 import '../sync/health_sync_worker.dart';
+import '../training/adaptive_plan_companion_service.dart';
 import '../security/app_security_service.dart';
 import '../security/secure_storage_service.dart';
 import '../offline/offline_mode_service.dart';
@@ -257,6 +258,7 @@ class AwsBackupService {
     'habit_definitions_v1',
     'habit_logs_v1',
     'recovery_checkins_v1',
+    'runcyra_plan_life_mode_v1',
     'map_areas',
     'runcyra_saved_routes_v1',
     'active_recording_checkpoint_v1',
@@ -1227,6 +1229,7 @@ class AwsBackupService {
     CommandDeckService.clearCache();
     TrainingService.clearCache();
     TrainingPlanService.clearCache();
+    AdaptivePlanCompanionService.instance.clearCache();
     HealthRecordsService.clearCache();
     AiChatService.clearCache();
     GarminRaceTimePredictorService.clearCache();
@@ -1410,24 +1413,29 @@ class AwsBackupService {
   }
 
   Future<void> _persistCurrentAccountSnapshot() async {
-    final prefs = await SharedPreferences.getInstance();
+    final epoch = SecureStorageService.instance.clearEpoch;
     final snapshot = _buildCurrentAccountSnapshot();
     if (snapshot == null) {
-      await prefs.remove(_authProfileKey);
+      await SecureStorageService.instance.removeBoth(_authProfileKey);
       return;
     }
 
     final encoded = jsonEncode(snapshot);
-    if (prefs.getString(_authProfileKey) == encoded) {
+    await SecureStorageService.instance.init();
+    if (epoch != SecureStorageService.instance.clearEpoch) return;
+    if (SecureStorageService.instance.getString(_authProfileKey) == encoded) {
       return;
     }
 
-    await prefs.setString(_authProfileKey, encoded);
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _authProfileKey,
+      encoded,
+      expectedEpoch: epoch,
+    );
   }
 
   Future<void> _removeStoredAccountSnapshot() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_authProfileKey);
+    await SecureStorageService.instance.removeBoth(_authProfileKey);
   }
 
   dynamic _readPreferenceValue(SharedPreferences prefs, String key) {

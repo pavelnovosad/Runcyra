@@ -3,11 +3,14 @@
 <plist version="1.0">
 <dict>
 	<!-- Temporarily disabled for local Apple Personal Team (8R3H3UVGRP) signing.
-	     Uncomment when switching to a paid Apple Developer Team to re-enable Sign in with Apple:
+	     Uncomment when switching to a paid Apple Developer Team to re-enable Sign in with Apple
+	     and container-wide default data protection:
 	<key>com.apple.developer.applesignin</key>
 	<array>
 		<string>Default</string>
 	</array>
+	<key>com.apple.developer.default-data-protection</key>
+	<string>NSFileProtectionCompleteUntilFirstUserAuthentication</string>
 	-->
 	<key>com.apple.developer.healthkit</key>
 	<true/>

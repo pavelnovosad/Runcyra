@@ -5448,8 +5448,18 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     icon: const Icon(Icons.event_repeat_rounded, size: 18),
                     label: Text('Move'.tr(context)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: color,
-                      side: BorderSide(color: color.withValues(alpha: 0.4)),
+                      foregroundColor: AppTheme.ensureContrast(
+                        color,
+                        Colors.white,
+                        minRatio: 4.5,
+                      ),
+                      side: BorderSide(
+                        color: AppTheme.ensureContrast(
+                          color,
+                          Colors.white,
+                          minRatio: 3.0,
+                        ),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -5465,7 +5475,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     icon: const Icon(Icons.play_arrow_rounded, size: 18),
                     label: Text('Start workout'.tr(context)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: color,
+                      backgroundColor: AppTheme.ensureContrast(
+                        color,
+                        Colors.white,
+                        minRatio: 4.5,
+                      ),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 11),

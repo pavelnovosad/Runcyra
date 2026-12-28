@@ -203,10 +203,16 @@ void main() {
     test(
       'Native MetricKit, Control Center, AppIntents, and Apple Watch configuration exist and degrade safely',
       () async {
+        final metricKitSwift = File(
+          'ios/Runner/RunCyraMetricKitCollector.swift',
+        ).readAsStringSync();
+        expect(metricKitSwift, contains('MXMetricManagerSubscriber'));
+        expect(metricKitSwift, contains('.completeFileProtectionUnlessOpen'));
         expect(
-          File('ios/Runner/RunCyraMetricKitCollector.swift').readAsStringSync(),
-          contains('MXMetricManagerSubscriber'),
+          metricKitSwift,
+          contains('FileProtectionType.completeUnlessOpen'),
         );
+        expect(metricKitSwift, contains('isExcludedFromBackup = true'));
         expect(
           File(
             'ios/RunCyraWidgets/RunCyraControlWidgets.swift',

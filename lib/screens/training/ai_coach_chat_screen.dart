@@ -172,7 +172,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                         _savePersona(key);
                       }
                     },
-                    selectedColor: AppTheme.blueAccent,
+                    selectedColor: AppTheme.accessibleBlue,
                     backgroundColor: AppTheme.shellSurface,
                     labelStyle: TextStyle(
                       color: isSelected ? Colors.white : _textPrimary,
@@ -186,7 +186,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                       side: BorderSide(
                         color: isSelected
                             ? Colors.transparent
-                            : AppTheme.shellBorder,
+                            : AppTheme.sliderTrackBorderColor,
                       ),
                     ),
                     showCheckmark: false,
@@ -862,7 +862,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                 Text(
                   'AI TRAINING COACH'.tr(context),
                   style: const TextStyle(
-                    color: AppTheme.trackOrange,
+                    color: Color(0xFFC93B1A),
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 2.0,
@@ -914,7 +914,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                             child: Text(
                               item.index,
                               style: const TextStyle(
-                                color: AppTheme.trackOrange,
+                                color: Color(0xFFC93B1A),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -1113,7 +1113,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isCoach ? _cardBg : AppTheme.blueAccent,
+                color: isCoach ? _cardBg : AppTheme.accessibleBlue,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: isCoach ? AppTheme.shellBorder : Colors.transparent,
@@ -1133,9 +1133,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                   .toUpperCase()
                             : 'YOU'.tr(),
                         style: TextStyle(
-                          color: isCoach
-                              ? _textMuted
-                              : Colors.white.withValues(alpha: 0.82),
+                          color: isCoach ? _textMuted : Colors.white,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.9,
@@ -1239,7 +1237,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                           : Icons.copy_rounded,
                                       size: 12,
                                       color: _copiedMessageId == msg.id
-                                          ? const Color(0xFF059669)
+                                          ? AppTheme.accessibleGreen
                                           : _textMuted,
                                     ),
                                     const SizedBox(width: 4),
@@ -1249,7 +1247,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                           : 'Copy'.tr(context),
                                       style: TextStyle(
                                         color: _copiedMessageId == msg.id
-                                            ? const Color(0xFF059669)
+                                            ? AppTheme.accessibleGreen
                                             : _textMuted,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,

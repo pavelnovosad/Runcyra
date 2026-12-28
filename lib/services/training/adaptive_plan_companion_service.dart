@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_strings.dart';
 import '../../models/training_plan.dart';
 import '../../models/training_session.dart';
+import '../security/secure_storage_service.dart';
 
 /// Runna-inspired life modes that safely adapt a weekly plan without losing structure.
 enum PlanLifeMode {
@@ -176,9 +177,21 @@ class AdaptivePlanCompanionService {
   String? _cachedPaceStateRaw;
   Map<String, dynamic>? _cachedPaceState;
 
+  void clearCache() {
+    _cachedLifeModeRaw = null;
+    _cachedLifeMode = null;
+    _cachedPaceStateRaw = null;
+    _cachedPaceState = null;
+  }
+
   Future<PlanLifeModeState> getLifeMode() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_lifeModePrefKey);
+    final epoch = SecureStorageService.instance.clearEpoch;
+    final raw = await SecureStorageService.instance.getStringMigrated(
+      _lifeModePrefKey,
+    );
+    if (epoch != SecureStorageService.instance.clearEpoch) {
+      return PlanLifeModeState.normal();
+    }
     if (raw == null || raw.isEmpty) {
       _cachedLifeModeRaw = null;
       _cachedLifeMode = null;
@@ -200,9 +213,14 @@ class AdaptivePlanCompanionService {
   }
 
   Future<void> setLifeMode(PlanLifeModeState state) async {
-    final prefs = await SharedPreferences.getInstance();
+    final epoch = SecureStorageService.instance.clearEpoch;
     final encoded = jsonEncode(state.toJson());
-    await prefs.setString(_lifeModePrefKey, encoded);
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _lifeModePrefKey,
+      encoded,
+      expectedEpoch: epoch,
+    );
+    if (epoch != SecureStorageService.instance.clearEpoch) return;
     _cachedLifeModeRaw = encoded;
     _cachedLifeMode = state;
   }

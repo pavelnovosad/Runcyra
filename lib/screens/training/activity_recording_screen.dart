@@ -1274,7 +1274,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(errorMsg),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFB91C1C),
           duration: const Duration(days: 1),
           showCloseIcon: true,
           action: SnackBarAction(
@@ -1760,7 +1760,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(ctx, true),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF3B30),
+                        backgroundColor: const Color(0xFFB91C1C),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -2139,12 +2139,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           builder: (context, beaconSyncState, _) {
                             final Color iconColor;
                             if (!isOn) {
-                              iconColor = const Color(0xFF8E8E93);
+                              iconColor = const Color(0xFF52525B);
                             } else if (beaconSyncState ==
                                 LiveBeaconSyncState.synced) {
-                              iconColor = const Color(0xFF30D158);
+                              iconColor = AppTheme.accessibleGreen;
                             } else {
-                              iconColor = const Color(0xFFFF9F0A);
+                              iconColor = const Color(0xFFB45309);
                             }
 
                             final String statusText;
@@ -2298,8 +2298,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                                       OutlinedButton.styleFrom(
                                                         foregroundColor:
                                                             const Color(
-                                                              0xFFFF3B30,
+                                                              0xFFB91C1C,
                                                             ),
+                                                        side: const BorderSide(
+                                                          color: Color(
+                                                            0xFFB91C1C,
+                                                          ),
+                                                        ),
                                                       ),
                                                   icon: const Icon(
                                                     Icons.stop_circle_outlined,
@@ -2385,8 +2390,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               ? Icons.headphones_rounded
                               : Icons.headphones_outlined,
                           color: _isVoiceCoachEnabled
-                              ? const Color(0xFF38BDF8)
-                              : const Color(0xFF8E8E93),
+                              ? AppTheme.accessibleBlue
+                              : const Color(0xFF52525B),
                           size: 22,
                         ),
                         tooltip: _isVoiceCoachEnabled
@@ -2401,8 +2406,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         icon: Icon(
                           _showMap ? Icons.map_rounded : Icons.map_outlined,
                           color: _showMap
-                              ? const Color(0xFFFF5E3A)
-                              : const Color(0xFF8E8E93),
+                              ? const Color(0xFFC93B1A)
+                              : const Color(0xFF52525B),
                           size: 22,
                         ),
                         tooltip: _showMap
@@ -2417,7 +2422,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     IconButton(
                       icon: const Icon(
                         Icons.more_horiz_rounded,
-                        color: Color(0xFF8E8E93),
+                        color: Color(0xFF52525B),
                         size: 24,
                       ),
                       tooltip: 'Workout options'.tr(context),
