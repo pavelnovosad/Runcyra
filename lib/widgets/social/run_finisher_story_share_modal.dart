@@ -1011,7 +1011,7 @@ class _RunFinisherStoryShareModalState
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
               // Metrics 4-Col Grid
               Row(

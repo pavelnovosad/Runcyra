@@ -169,7 +169,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Vrstvy mapy'), findsOneWidget);
+        expect(find.text('Map layers'), findsOneWidget);
         expect(find.text('Satellite'), findsOneWidget);
         expect(find.text('Heatmap'), findsOneWidget);
         expect(find.text('Claimed territories'), findsOneWidget);

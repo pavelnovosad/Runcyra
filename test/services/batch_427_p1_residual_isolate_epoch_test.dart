@@ -29,8 +29,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('supabase_backup_pending_sync'), isNot(true));
-      expect(prefs.getString('supabase_backup_local_changed_at'), isNull);
+      expect(prefs.getBool('aws_backup_pending_sync'), isNot(true));
+      expect(prefs.getString('aws_backup_local_changed_at'), isNull);
     },
   );
 

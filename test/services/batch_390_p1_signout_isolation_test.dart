@@ -161,7 +161,7 @@ void main() {
       await glucoseWrite;
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('supabase_backup_pending_sync'), isNot(isTrue));
+      expect(prefs.getBool('aws_backup_pending_sync'), isNot(isTrue));
     },
   );
 }

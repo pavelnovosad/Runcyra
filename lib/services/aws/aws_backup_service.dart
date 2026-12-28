@@ -175,15 +175,44 @@ class AwsBackupService {
   static final AwsBackupService instance = AwsBackupService._();
 
   static const String _authProfileKey = 'cloud_account_profile_v1';
-  static const String _backupMarkerKey = 'supabase_backup_restored_at';
-  static const String _pendingRestoreKey =
-      'supabase_pending_restore_after_sign_out';
-  static const String _pendingSyncKey = 'supabase_backup_pending_sync';
-  static const String _lastSyncHashKey = 'supabase_backup_last_sync_hash';
-  static const String _lastSyncAtKey = 'supabase_backup_last_sync_at';
-  static const String _lastSyncAttemptAtKey = 'supabase_backup_last_attempt_at';
-  static const String _lastSyncErrorKey = 'supabase_backup_last_sync_error';
-  static const String _localChangedAtKey = 'supabase_backup_local_changed_at';
+  static const String _backupMarkerKey = 'aws_backup_restored_at';
+  static const String _pendingRestoreKey = 'aws_pending_restore_after_sign_out';
+  static const String _pendingSyncKey = 'aws_backup_pending_sync';
+  static const String _lastSyncHashKey = 'aws_backup_last_sync_hash';
+  static const String _lastSyncAtKey = 'aws_backup_last_sync_at';
+  static const String _lastSyncAttemptAtKey = 'aws_backup_last_attempt_at';
+  static const String _lastSyncErrorKey = 'aws_backup_last_sync_error';
+  static const String _localChangedAtKey = 'aws_backup_local_changed_at';
+
+  static const Map<String, String> _legacyBackupKeyMap = <String, String>{
+    'supabase_backup_restored_at': _backupMarkerKey,
+    'supabase_pending_restore_after_sign_out': _pendingRestoreKey,
+    'supabase_backup_pending_sync': _pendingSyncKey,
+    'supabase_backup_last_sync_hash': _lastSyncHashKey,
+    'supabase_backup_last_sync_at': _lastSyncAtKey,
+    'supabase_backup_last_attempt_at': _lastSyncAttemptAtKey,
+    'supabase_backup_last_sync_error': _lastSyncErrorKey,
+    'supabase_backup_local_changed_at': _localChangedAtKey,
+  };
+
+  static Future<SharedPreferences> _getMigratedPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final entry in _legacyBackupKeyMap.entries) {
+      final legacyKey = entry.key;
+      final newKey = entry.value;
+      if (!prefs.containsKey(legacyKey)) continue;
+      if (!prefs.containsKey(newKey)) {
+        final raw = prefs.get(legacyKey);
+        if (raw is bool) {
+          await prefs.setBool(newKey, raw);
+        } else if (raw is String) {
+          await prefs.setString(newKey, raw);
+        }
+      }
+      await prefs.remove(legacyKey);
+    }
+    return prefs;
+  }
 
   static const Set<String> _meaningfulKeys = {
     'user_profile',
@@ -495,7 +524,7 @@ class AwsBackupService {
     _syncInProgress = true;
     _activeSyncFuture = () async {
       try {
-        final prefs = await SharedPreferences.getInstance();
+        final prefs = await _getMigratedPrefs();
         // A backup replaces the whole cloud record, so an empty local state
         // does not read as "nothing changed" — it erases the athlete's only
         // remaining copy. When the encrypted box failed to open, every secure
@@ -723,7 +752,7 @@ class AwsBackupService {
 
   Future<void> _applyRestoredPayload(Map<String, dynamic> payload) async {
     await _restoreLocalState(payload);
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     final now = DateTime.now().toIso8601String();
     final hash = await _payloadHash(payload);
     await Future.wait(<Future<dynamic>>[
@@ -860,22 +889,22 @@ class AwsBackupService {
   }
 
   Future<void> markRestorePendingAfterSignOut() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     await prefs.setBool(_pendingRestoreKey, true);
   }
 
   Future<bool> hasPendingRestoreAfterSignOut() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     return prefs.getBool(_pendingRestoreKey) ?? false;
   }
 
   Future<void> clearPendingRestoreAfterSignOut() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     await prefs.remove(_pendingRestoreKey);
   }
 
   Future<BackupSyncStatus> getSyncStatus() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     return BackupSyncStatus(
       pendingChanges: prefs.getBool(_pendingSyncKey) ?? false,
       lastSuccessfulSyncAt: _parseStoredDate(prefs.getString(_lastSyncAtKey)),
@@ -888,7 +917,7 @@ class AwsBackupService {
   }
 
   Future<BackupDiagnostics> getLocalDiagnostics() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     final keys = <String>[];
     var meaningfulCount = 0;
 
@@ -961,7 +990,7 @@ class AwsBackupService {
   Future<Map<String, dynamic>> _captureLocalState({
     VoidCallback? onChunkYield,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     final payload = <String, dynamic>{};
 
     // 1. Capture only explicitly allowlisted non-sensitive SharedPreferences keys
@@ -1012,7 +1041,7 @@ class AwsBackupService {
   }
 
   Future<void> _restoreLocalState(Map<String, dynamic> payload) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     await SecureStorageService.instance.init();
 
     // 1. Clear allowlisted non-sensitive SharedPreferences keys and non-secret
@@ -1322,7 +1351,7 @@ class AwsBackupService {
     // clearLiveWorkoutTelemetry() cannot overwrite the signedOut context.
     await ActivityRecordingService.shared.resetForSignOut();
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     await prefs.clear();
     await _removeStoredAccountSnapshot();
 
@@ -1698,7 +1727,7 @@ class AwsBackupService {
   }) async {
     if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _getMigratedPrefs();
       if (expectedWipeEpoch != null && expectedWipeEpoch != _wipeEpoch) return;
       await prefs.setBool(_pendingSyncKey, true);
       if (touchLocalChange) {
@@ -1716,7 +1745,7 @@ class AwsBackupService {
   }
 
   Future<void> _storeSyncError(String error) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getMigratedPrefs();
     await prefs.setString(_lastSyncErrorKey, error);
   }
 

@@ -38,6 +38,26 @@ TRANSLATIONS_RE = re.compile(
 )
 OVERRIDES_RE = re.compile(r"_englishSourceOverrides\s*=\s*<String,\s*String>\s*\{")
 
+# Core Training, Map, and Onboarding screens locked against Czech UI regressions.
+LOCKED_NO_CZECH_SCREENS = (
+    "lib/screens/training/training_calendar_screen.dart",
+    "lib/screens/training/training_plan_screen.dart",
+    "lib/screens/map/map_screen.dart",
+    "lib/screens/setup/welcome_onboarding_screen.dart",
+)
+CZECH_DIACRITIC_RE = re.compile(r"[ěščřžýáíéůúďťňĚŠČŘŽÝÁÍÉŮÚĎŤŇ]")
+NON_DIACRITIC_CZ_BLOCKLIST = (
+    "VRSTVY MAPY",
+    "Vrstvy mapy",
+    "FILTR AKTIVIT",
+    "Moje trasy",
+    "Moje poloha",
+    "Den volna a regenerace",
+    "Chyba synchronizace",
+    "'Dnes'",
+    "'Kolo'",
+)
+
 
 def normalize_escapes(raw: str) -> str:
     """Normalize quote escapes so single- and double-quoted literals compare equal."""
@@ -316,6 +336,25 @@ def main() -> int:
             errors.append(f"parity mismatch: {loc} missing {k[:60]!r}")
         for k in extra[:10]:
             errors.append(f"parity mismatch: {loc} has extra {k[:60]!r}")
+
+    for rel in LOCKED_NO_CZECH_SCREENS:
+        screen_path = REPO_ROOT / rel
+        if not screen_path.is_file():
+            continue
+        for idx, line in enumerate(
+            screen_path.read_text(encoding="utf-8").splitlines(), start=1
+        ):
+            stripped = line.strip()
+            if stripped.startswith("//") or stripped.startswith("///"):
+                continue
+            code = line.split("//", 1)[0]
+            if CZECH_DIACRITIC_RE.search(code):
+                errors.append(f"czech diacritic leak in {rel}:{idx}: {stripped[:60]!r}")
+            for token in NON_DIACRITIC_CZ_BLOCKLIST:
+                if token in code:
+                    errors.append(
+                        f"czech UI token leak ({token}) in {rel}:{idx}: {stripped[:60]!r}"
+                    )
 
     if errors:
         print(f"Localization hygiene FAILED ({len(errors)} issue(s)):")

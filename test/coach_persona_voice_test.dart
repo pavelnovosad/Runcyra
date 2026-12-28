@@ -81,7 +81,15 @@ void main() {
 
       // Verify Zen suggestions are shown (scroll horizontal list for 3rd chip)
       expect(find.text('How should I breathe today?'), findsOneWidget);
-      await tester.drag(find.byType(ListView).first, const Offset(-300, 0));
+      await tester.drag(
+        find
+            .ancestor(
+              of: find.text('How should I breathe today?'),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first,
+        const Offset(-300, 0),
+      );
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('What to do for calf tightness?'), findsOneWidget);
 
