@@ -98,7 +98,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   void _syncAnimationLoop() {
     if (!mounted) return;
-    if (_needsContinuousAnimation && !AppMotion.reduced(context)) {
+    if (_needsContinuousAnimation &&
+        !AppMotion.shouldPauseContinuous(context)) {
       if (!_animationController.isAnimating) {
         _animationController.repeat();
       }
@@ -1985,6 +1986,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       vsync: this,
       duration: const Duration(seconds: 12),
     );
+    AppMotion.pauseLiveUpdates.addListener(_syncAnimationLoop);
 
     _animationController.addListener(() {
       if (mounted) {
@@ -2039,6 +2041,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   @override
   void dispose() {
+    AppMotion.pauseLiveUpdates.removeListener(_syncAnimationLoop);
     _searchDebounce?.cancel();
     _exerciseSearchDebounce?.cancel();
     _searchController.dispose();
@@ -2610,6 +2613,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               CyraFocusableTap(
                 toggled: _use3DModelInAtlas,
                 semanticLabel: _use3DModelInAtlas ? '3D' : '2D',
+                excludeSemantics: true,
                 onTap: () {
                   HapticFeedback.selectionClick();
                   setState(() {
@@ -2756,516 +2760,752 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
               return ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: FocusableActionDetector(
-                        onShowFocusHighlight: (focused) {
-                          if (_bodyCanvasFocused != focused && mounted) {
-                            setState(() => _bodyCanvasFocused = focused);
-                          }
-                        },
-                        shortcuts: const <ShortcutActivator, Intent>{
-                          SingleActivator(LogicalKeyboardKey.enter):
-                              ActivateIntent(),
-                          SingleActivator(LogicalKeyboardKey.space):
-                              ActivateIntent(),
-                          SingleActivator(LogicalKeyboardKey.arrowLeft):
-                              DirectionalFocusIntent(TraversalDirection.left),
-                          SingleActivator(LogicalKeyboardKey.arrowRight):
-                              DirectionalFocusIntent(TraversalDirection.right),
-                          SingleActivator(LogicalKeyboardKey.arrowUp):
-                              DirectionalFocusIntent(TraversalDirection.up),
-                          SingleActivator(LogicalKeyboardKey.arrowDown):
-                              DirectionalFocusIntent(TraversalDirection.down),
-                        },
-                        actions: <Type, Action<Intent>>{
-                          ActivateIntent: CallbackAction<ActivateIntent>(
-                            onInvoke: (_) {
-                              setState(() {
-                                final nextSide =
-                                    _muscleViewSide == MuscleViewSide.anterior
-                                    ? MuscleViewSide.posterior
-                                    : MuscleViewSide.anterior;
-                                _muscleViewSide = nextSide;
-                                if (nextSide == MuscleViewSide.anterior &&
-                                    (_selectedMuscleKey == 'glutes' ||
-                                        _selectedMuscleKey == 'hamstrings' ||
-                                        _selectedMuscleKey == 'back')) {
-                                  _selectedMuscleKey = 'quadriceps';
-                                } else if (nextSide ==
-                                        MuscleViewSide.posterior &&
-                                    (_selectedMuscleKey == 'chest' ||
-                                        _selectedMuscleKey == 'quadriceps' ||
-                                        _selectedMuscleKey == 'core')) {
-                                  _selectedMuscleKey = 'glutes';
-                                }
-                              });
-                              _scrollToSelectedChip(_selectedMuscleKey);
-                              HapticFeedback.mediumImpact();
-                              return null;
-                            },
-                          ),
-                          DirectionalFocusIntent:
-                              CallbackAction<DirectionalFocusIntent>(
-                                onInvoke: (intent) {
-                                  final keys = <String>[];
-                                  for (final lm in activeLandmarks) {
-                                    final k = lm['key'] as String?;
-                                    if (k != null && !keys.contains(k)) {
-                                      keys.add(k);
-                                    }
-                                  }
-                                  if (keys.isEmpty) return null;
-                                  final idx = keys.indexOf(_selectedMuscleKey);
-                                  final step =
-                                      (intent.direction ==
-                                              TraversalDirection.right ||
-                                          intent.direction ==
-                                              TraversalDirection.down)
-                                      ? 1
-                                      : -1;
-                                  final nextKey =
-                                      keys[(idx < 0
-                                              ? 0
-                                              : idx + step + keys.length) %
-                                          keys.length];
-                                  _selectMuscle(nextKey);
-                                  _scrollToSelectedChip(nextKey);
-                                  HapticFeedback.selectionClick();
-                                  return null;
-                                },
-                              ),
-                        },
-                        child: Semantics(
-                          button: true,
-                          label:
-                              'Interactive muscle anatomy map, ${_muscleViewSide == MuscleViewSide.anterior ? 'front' : 'back'} view, selected ${_muscleDatabase[_selectedMuscleKey]?['name'] ?? _selectedMuscleKey}. Use arrows to change muscle, Enter to flip view.',
-                          child: Container(
-                            height: canvasHeight,
-                            width: double.infinity,
-                            foregroundDecoration: _bodyCanvasFocused
-                                ? BoxDecoration(
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: const Color(0xFF0055CC),
-                                      width: 2.5,
-                                    ),
-                                  )
-                                : null,
-                            decoration: BoxDecoration(
-                              gradient: const RadialGradient(
-                                center: Alignment(0.0, -0.15),
-                                radius: 0.95,
-                                colors: [
-                                  Color(0xFFFFFFFF),
-                                  Color(0xFFF2F2F7),
-                                  Color(0xFFE5E5EA),
-                                ],
-                                stops: [0.0, 0.58, 1.0],
-                              ),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: Colors.black.withValues(alpha: 0.05),
-                              ),
+                child: SizedBox(
+                  height: canvasHeight,
+                  width: double.infinity,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: FocusableActionDetector(
+                          onShowFocusHighlight: (focused) {
+                            if (_bodyCanvasFocused != focused && mounted) {
+                              setState(() => _bodyCanvasFocused = focused);
+                            }
+                          },
+                          shortcuts: const <ShortcutActivator, Intent>{
+                            SingleActivator(LogicalKeyboardKey.enter):
+                                ActivateIntent(),
+                            SingleActivator(LogicalKeyboardKey.space):
+                                ActivateIntent(),
+                            SingleActivator(LogicalKeyboardKey.arrowLeft):
+                                DirectionalFocusIntent(TraversalDirection.left),
+                            SingleActivator(
+                              LogicalKeyboardKey.arrowRight,
+                            ): DirectionalFocusIntent(
+                              TraversalDirection.right,
                             ),
-                            child: InteractiveViewer(
-                              transformationController:
-                                  _transformationController,
-                              minScale: 1.0,
-                              maxScale: 2.8,
-                              panEnabled: true,
-                              scaleEnabled: true,
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onHorizontalDragUpdate: (details) {
-                                  final cur = _muscleTransformNotifier.value;
-                                  _muscleTransformNotifier.value = (
-                                    dragY:
-                                        cur.dragY +
-                                        details.primaryDelta! * 0.015,
-                                    tiltX: cur.tiltX,
-                                    tiltY: cur.tiltY,
-                                  );
-                                },
-                                onHorizontalDragEnd: (details) {
-                                  final cur = _muscleTransformNotifier.value;
-                                  if (cur.dragY.abs() > 0.35 ||
-                                      details.primaryVelocity!.abs() > 300) {
-                                    // Complete flip
-                                    _muscleTransformNotifier.value = (
-                                      dragY: 0.0,
-                                      tiltX: cur.tiltX,
-                                      tiltY: cur.tiltY,
-                                    );
-                                    setState(() {
-                                      final nextSide =
-                                          _muscleViewSide ==
-                                              MuscleViewSide.anterior
-                                          ? MuscleViewSide.posterior
-                                          : MuscleViewSide.anterior;
-                                      _muscleViewSide = nextSide;
-                                      if (nextSide == MuscleViewSide.anterior &&
-                                          (_selectedMuscleKey == 'glutes' ||
-                                              _selectedMuscleKey ==
-                                                  'hamstrings' ||
-                                              _selectedMuscleKey == 'back')) {
-                                        _selectedMuscleKey = 'quadriceps';
-                                      } else if (nextSide ==
-                                              MuscleViewSide.posterior &&
-                                          (_selectedMuscleKey == 'chest' ||
-                                              _selectedMuscleKey ==
-                                                  'quadriceps' ||
-                                              _selectedMuscleKey == 'core')) {
-                                        _selectedMuscleKey = 'glutes';
+                            SingleActivator(LogicalKeyboardKey.arrowUp):
+                                DirectionalFocusIntent(TraversalDirection.up),
+                            SingleActivator(LogicalKeyboardKey.arrowDown):
+                                DirectionalFocusIntent(TraversalDirection.down),
+                          },
+                          actions: <Type, Action<Intent>>{
+                            ActivateIntent: CallbackAction<ActivateIntent>(
+                              onInvoke: (_) {
+                                setState(() {
+                                  final nextSide =
+                                      _muscleViewSide == MuscleViewSide.anterior
+                                      ? MuscleViewSide.posterior
+                                      : MuscleViewSide.anterior;
+                                  _muscleViewSide = nextSide;
+                                  if (nextSide == MuscleViewSide.anterior &&
+                                      (_selectedMuscleKey == 'glutes' ||
+                                          _selectedMuscleKey == 'hamstrings' ||
+                                          _selectedMuscleKey == 'back')) {
+                                    _selectedMuscleKey = 'quadriceps';
+                                  } else if (nextSide ==
+                                          MuscleViewSide.posterior &&
+                                      (_selectedMuscleKey == 'chest' ||
+                                          _selectedMuscleKey == 'quadriceps' ||
+                                          _selectedMuscleKey == 'core')) {
+                                    _selectedMuscleKey = 'glutes';
+                                  }
+                                });
+                                _scrollToSelectedChip(_selectedMuscleKey);
+                                HapticFeedback.mediumImpact();
+                                return null;
+                              },
+                            ),
+                            DirectionalFocusIntent:
+                                CallbackAction<DirectionalFocusIntent>(
+                                  onInvoke: (intent) {
+                                    final keys = <String>[];
+                                    for (final lm in activeLandmarks) {
+                                      final k = lm['key'] as String?;
+                                      if (k != null && !keys.contains(k)) {
+                                        keys.add(k);
                                       }
-                                    });
-                                    _scrollToSelectedChip(_selectedMuscleKey);
-                                    HapticFeedback.mediumImpact();
-                                  } else {
-                                    // Spring back to 0 without rebuilding the screen
+                                    }
+                                    if (keys.isEmpty) return null;
+                                    final idx = keys.indexOf(
+                                      _selectedMuscleKey,
+                                    );
+                                    final step =
+                                        (intent.direction ==
+                                                TraversalDirection.right ||
+                                            intent.direction ==
+                                                TraversalDirection.down)
+                                        ? 1
+                                        : -1;
+                                    final nextKey =
+                                        keys[(idx < 0
+                                                ? 0
+                                                : idx + step + keys.length) %
+                                            keys.length];
+                                    _selectMuscle(nextKey);
+                                    _scrollToSelectedChip(nextKey);
+                                    HapticFeedback.selectionClick();
+                                    return null;
+                                  },
+                                ),
+                          },
+                          child: Semantics(
+                            button: true,
+                            label:
+                                'Interactive muscle anatomy map, ${_muscleViewSide == MuscleViewSide.anterior ? 'front' : 'back'} view, selected ${_muscleDatabase[_selectedMuscleKey]?['name'] ?? _selectedMuscleKey}. Use arrows to change muscle, Enter to flip view.',
+                            child: Container(
+                              height: canvasHeight,
+                              width: double.infinity,
+                              foregroundDecoration: _bodyCanvasFocused
+                                  ? BoxDecoration(
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: const Color(0xFF0055CC),
+                                        width: 2.5,
+                                      ),
+                                    )
+                                  : null,
+                              decoration: BoxDecoration(
+                                gradient: const RadialGradient(
+                                  center: Alignment(0.0, -0.15),
+                                  radius: 0.95,
+                                  colors: [
+                                    Color(0xFFFFFFFF),
+                                    Color(0xFFF2F2F7),
+                                    Color(0xFFE5E5EA),
+                                  ],
+                                  stops: [0.0, 0.58, 1.0],
+                                ),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                ),
+                              ),
+                              child: InteractiveViewer(
+                                transformationController:
+                                    _transformationController,
+                                minScale: 1.0,
+                                maxScale: 2.8,
+                                panEnabled: true,
+                                scaleEnabled: true,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onHorizontalDragUpdate: (details) {
+                                    final cur = _muscleTransformNotifier.value;
                                     _muscleTransformNotifier.value = (
-                                      dragY: 0.0,
+                                      dragY:
+                                          cur.dragY +
+                                          details.primaryDelta! * 0.015,
                                       tiltX: cur.tiltX,
                                       tiltY: cur.tiltY,
-                                    );
-                                  }
-                                },
-                                onPanUpdate: (details) {
-                                  final cur = _muscleTransformNotifier.value;
-                                  _muscleTransformNotifier.value = (
-                                    dragY: cur.dragY,
-                                    tiltX:
-                                        ((details.localPosition.dy /
-                                                canvasHeight) -
-                                            0.5) *
-                                        -0.20,
-                                    tiltY:
-                                        ((details.localPosition.dx /
-                                                constraints.maxWidth) -
-                                            0.5) *
-                                        0.25,
-                                  );
-                                },
-                                onPanEnd: (details) {
-                                  final cur = _muscleTransformNotifier.value;
-                                  _muscleTransformNotifier.value = (
-                                    dragY: cur.dragY,
-                                    tiltX: 0.0,
-                                    tiltY: 0.0,
-                                  );
-                                },
-                                onTapUp: (details) {
-                                  final detected =
-                                      RealisticMuscleModelPainter.detectTappedMuscle(
-                                        details.localPosition,
-                                        Size(
-                                          constraints.maxWidth,
-                                          canvasHeight,
-                                        ),
-                                        _muscleViewSide,
-                                      );
-                                  if (detected != null) {
-                                    _selectMuscle(detected);
-                                    HapticFeedback.selectionClick();
-                                  }
-                                },
-                                child: ValueListenableBuilder<({double dragY, double tiltX, double tiltY})>(
-                                  valueListenable: _muscleTransformNotifier,
-                                  builder: (context, t, child) {
-                                    return Transform(
-                                      alignment: Alignment.center,
-                                      transform: Matrix4.identity()
-                                        ..setEntry(3, 2, 0.0012)
-                                        ..rotateY(t.dragY + t.tiltY)
-                                        ..rotateX(t.tiltX),
-                                      child: child,
                                     );
                                   },
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      // 0. Studio Floor Elliptical Contact Shadow Pedestal
-                                      Positioned(
-                                        bottom: 14,
-                                        child: Container(
-                                          width: bodyWidth * 0.72,
-                                          height: 20,
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(
-                                              100,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black.withValues(
-                                                  alpha: 0.75,
+                                  onHorizontalDragEnd: (details) {
+                                    final cur = _muscleTransformNotifier.value;
+                                    if (cur.dragY.abs() > 0.35 ||
+                                        details.primaryVelocity!.abs() > 300) {
+                                      // Complete flip
+                                      _muscleTransformNotifier.value = (
+                                        dragY: 0.0,
+                                        tiltX: cur.tiltX,
+                                        tiltY: cur.tiltY,
+                                      );
+                                      setState(() {
+                                        final nextSide =
+                                            _muscleViewSide ==
+                                                MuscleViewSide.anterior
+                                            ? MuscleViewSide.posterior
+                                            : MuscleViewSide.anterior;
+                                        _muscleViewSide = nextSide;
+                                        if (nextSide ==
+                                                MuscleViewSide.anterior &&
+                                            (_selectedMuscleKey == 'glutes' ||
+                                                _selectedMuscleKey ==
+                                                    'hamstrings' ||
+                                                _selectedMuscleKey == 'back')) {
+                                          _selectedMuscleKey = 'quadriceps';
+                                        } else if (nextSide ==
+                                                MuscleViewSide.posterior &&
+                                            (_selectedMuscleKey == 'chest' ||
+                                                _selectedMuscleKey ==
+                                                    'quadriceps' ||
+                                                _selectedMuscleKey == 'core')) {
+                                          _selectedMuscleKey = 'glutes';
+                                        }
+                                      });
+                                      _scrollToSelectedChip(_selectedMuscleKey);
+                                      HapticFeedback.mediumImpact();
+                                    } else {
+                                      // Spring back to 0 without rebuilding the screen
+                                      _muscleTransformNotifier.value = (
+                                        dragY: 0.0,
+                                        tiltX: cur.tiltX,
+                                        tiltY: cur.tiltY,
+                                      );
+                                    }
+                                  },
+                                  onPanUpdate: (details) {
+                                    final cur = _muscleTransformNotifier.value;
+                                    _muscleTransformNotifier.value = (
+                                      dragY: cur.dragY,
+                                      tiltX:
+                                          ((details.localPosition.dy /
+                                                  canvasHeight) -
+                                              0.5) *
+                                          -0.20,
+                                      tiltY:
+                                          ((details.localPosition.dx /
+                                                  constraints.maxWidth) -
+                                              0.5) *
+                                          0.25,
+                                    );
+                                  },
+                                  onPanEnd: (details) {
+                                    final cur = _muscleTransformNotifier.value;
+                                    _muscleTransformNotifier.value = (
+                                      dragY: cur.dragY,
+                                      tiltX: 0.0,
+                                      tiltY: 0.0,
+                                    );
+                                  },
+                                  onTapUp: (details) {
+                                    final detected =
+                                        RealisticMuscleModelPainter.detectTappedMuscle(
+                                          details.localPosition,
+                                          Size(
+                                            constraints.maxWidth,
+                                            canvasHeight,
+                                          ),
+                                          _muscleViewSide,
+                                        );
+                                    if (detected != null) {
+                                      _selectMuscle(detected);
+                                      HapticFeedback.selectionClick();
+                                    }
+                                  },
+                                  child: ValueListenableBuilder<({double dragY, double tiltX, double tiltY})>(
+                                    valueListenable: _muscleTransformNotifier,
+                                    builder: (context, t, child) {
+                                      return Transform(
+                                        alignment: Alignment.center,
+                                        transform: Matrix4.identity()
+                                          ..setEntry(3, 2, 0.0012)
+                                          ..rotateY(t.dragY + t.tiltY)
+                                          ..rotateX(t.tiltX),
+                                        child: child,
+                                      );
+                                    },
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        // 0. Studio Floor Elliptical Contact Shadow Pedestal
+                                        Positioned(
+                                          bottom: 14,
+                                          child: Container(
+                                            width: bodyWidth * 0.72,
+                                            height: 20,
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(100),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.75),
+                                                  blurRadius: 18,
+                                                  spreadRadius: 4,
                                                 ),
-                                                blurRadius: 18,
-                                                spreadRadius: 4,
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+
+                                        // 1–3. Single-layer Photorealistic Écorché Stack (Graphite Base -> Clipped Full-Color Reveal -> Biological Shader)
+                                        RepaintBoundary(
+                                          child: SizedBox(
+                                            height: canvasHeight,
+                                            width: double.infinity,
+                                            child: Builder(
+                                              builder: (context) {
+                                                final String plateAsset =
+                                                    _isMale
+                                                    ? (_muscleViewSide ==
+                                                              MuscleViewSide
+                                                                  .anterior
+                                                          ? 'assets/anatomy/muscle_atlas_anterior.png'
+                                                          : 'assets/anatomy/muscle_atlas_posterior.png')
+                                                    : (_muscleViewSide ==
+                                                              MuscleViewSide
+                                                                  .anterior
+                                                          ? 'assets/anatomy/muscle_atlas_female_anterior.png'
+                                                          : 'assets/anatomy/muscle_atlas_female_posterior.png');
+                                                final int cacheH =
+                                                    (canvasHeight *
+                                                            (MediaQuery.maybeDevicePixelRatioOf(
+                                                                  context,
+                                                                ) ??
+                                                                2.0))
+                                                        .round();
+                                                final basePlate = ColorFiltered(
+                                                  colorFilter:
+                                                      const ColorFilter.matrix(
+                                                        <double>[
+                                                          0.29,
+                                                          0.54,
+                                                          0.12,
+                                                          0,
+                                                          -4,
+                                                          0.24,
+                                                          0.59,
+                                                          0.14,
+                                                          0,
+                                                          -4,
+                                                          0.24,
+                                                          0.54,
+                                                          0.24,
+                                                          0,
+                                                          2,
+                                                          0,
+                                                          0,
+                                                          0,
+                                                          1,
+                                                          0,
+                                                        ],
+                                                      ),
+                                                  child: Image.asset(
+                                                    plateAsset,
+                                                    fit: BoxFit.contain,
+                                                    cacheHeight: cacheH,
+                                                    excludeFromSemantics: true,
+                                                    errorBuilder:
+                                                        (
+                                                          context,
+                                                          error,
+                                                          stackTrace,
+                                                        ) =>
+                                                            const SizedBox.shrink(),
+                                                  ),
+                                                );
+                                                final vividRevealPlate = ColorFiltered(
+                                                  colorFilter:
+                                                      const ColorFilter.matrix(
+                                                        <double>[
+                                                          1.24,
+                                                          -0.06,
+                                                          -0.06,
+                                                          0,
+                                                          6,
+                                                          -0.04,
+                                                          1.04,
+                                                          -0.04,
+                                                          0,
+                                                          -4,
+                                                          -0.04,
+                                                          -0.04,
+                                                          1.04,
+                                                          0,
+                                                          -4,
+                                                          0,
+                                                          0,
+                                                          0,
+                                                          1,
+                                                          0,
+                                                        ],
+                                                      ),
+                                                  child: Image.asset(
+                                                    plateAsset,
+                                                    fit: BoxFit.contain,
+                                                    cacheHeight: cacheH,
+                                                    excludeFromSemantics: true,
+                                                    errorBuilder:
+                                                        (
+                                                          context,
+                                                          error,
+                                                          stackTrace,
+                                                        ) =>
+                                                            const SizedBox.shrink(),
+                                                  ),
+                                                );
+
+                                                final liveFatigueLevels =
+                                                    _buildLiveFatigueLoadLevels();
+                                                return RepaintBoundary(
+                                                  child: AnimatedBuilder(
+                                                    animation:
+                                                        _animationController,
+                                                    builder: (context, _) {
+                                                      final painter = RealisticMuscleModelPainter(
+                                                        viewSide:
+                                                            _muscleViewSide,
+                                                        selectedMuscleKey:
+                                                            _selectedMuscleKey,
+                                                        muscleFatigue:
+                                                            _muscleFatigue,
+                                                        isHighlightOnly: true,
+                                                        isMale: _isMale,
+                                                        visualStyle:
+                                                            _atlasVisualStyle,
+                                                        workoutLoadLevels:
+                                                            liveFatigueLevels,
+                                                        activeExerciseInfluence:
+                                                            _cumulativeWorkoutInfluence
+                                                                .isNotEmpty
+                                                            ? _cumulativeWorkoutInfluence
+                                                            : null,
+                                                        isPlannedMode:
+                                                            _isWorkoutPlanned,
+                                                        animationValue:
+                                                            (_animationController
+                                                                    .value *
+                                                                8) %
+                                                            1.0,
+                                                      );
+
+                                                      return Stack(
+                                                        alignment:
+                                                            Alignment.center,
+                                                        children: [
+                                                          Positioned.fill(
+                                                            child: basePlate,
+                                                          ),
+                                                          if (!_isWorkoutPlanned)
+                                                            Positioned.fill(
+                                                              child: ClipPath(
+                                                                clipper:
+                                                                    ActiveMuscleRevealClipper(
+                                                                      painter:
+                                                                          painter,
+                                                                    ),
+                                                                child:
+                                                                    vividRevealPlate,
+                                                              ),
+                                                            ),
+                                                          Positioned.fill(
+                                                            child: ExcludeSemantics(
+                                                              child:
+                                                                  CustomPaint(
+                                                                    painter:
+                                                                        painter,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      );
+                                                    },
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        ),
+
+                                        // 3. Interactive Hotspot Pins HUD (if enabled & not in workout mode)
+                                        if (_showHudHotspots &&
+                                            _selectedExerciseNames.isEmpty)
+                                          ...activeLandmarks.map((landmark) {
+                                            final isSel =
+                                                _selectedMuscleKey ==
+                                                landmark['key'];
+                                            final pos =
+                                                landmark['pos'] as Offset;
+                                            final px =
+                                                bodyLeft + (pos.dx * bodyWidth);
+                                            final py = pos.dy * canvasHeight;
+
+                                            return Positioned(
+                                              left: px - 14,
+                                              top: py - 14,
+                                              child: CyraFocusableTap(
+                                                behavior:
+                                                    HitTestBehavior.opaque,
+                                                semanticLabel:
+                                                    (landmark['label'] ??
+                                                            landmark['key'])
+                                                        .toString(),
+                                                selected: isSel,
+                                                excludeSemantics: true,
+                                                onTap: () {
+                                                  _selectMuscle(
+                                                    landmark['key'] as String,
+                                                  );
+                                                  HapticFeedback.selectionClick();
+                                                },
+                                                child: Container(
+                                                  width: 28,
+                                                  height: 28,
+                                                  alignment: Alignment.center,
+                                                  child: Container(
+                                                    width: isSel ? 14 : 8,
+                                                    height: isSel ? 14 : 8,
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      color: isSel
+                                                          ? const Color(
+                                                              0xFFFF9F0A,
+                                                            )
+                                                          : Colors.white
+                                                                .withValues(
+                                                                  alpha: 0.45,
+                                                                ),
+                                                      border: Border.all(
+                                                        color: isSel
+                                                            ? Colors.white
+                                                            : Colors.white
+                                                                  .withValues(
+                                                                    alpha: 0.85,
+                                                                  ),
+                                                        width: isSel
+                                                            ? 2.0
+                                                            : 1.0,
+                                                      ),
+                                                      boxShadow: isSel
+                                                          ? [
+                                                              BoxShadow(
+                                                                color:
+                                                                    const Color(
+                                                                      0xFFFF9F0A,
+                                                                    ).withValues(
+                                                                      alpha:
+                                                                          0.70,
+                                                                    ),
+                                                                blurRadius: 10,
+                                                                spreadRadius: 2,
+                                                              ),
+                                                            ]
+                                                          : null,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          }),
+
+                                        // Pattern legend (WCAG 2.2 SC 1.4.1)
+                                        Positioned(
+                                          left: 8,
+                                          right: 8,
+                                          bottom: 8,
+                                          child: IgnorePointer(
+                                            child: Center(
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 4,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.90),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: const Wrap(
+                                                  spacing: 8,
+                                                  runSpacing: 4,
+                                                  alignment:
+                                                      WrapAlignment.center,
+                                                  children: [
+                                                    AccessibleLegendItem(
+                                                      swatch: VisualHatchSwatch(
+                                                        color: Color(
+                                                          0xFFE11D48,
+                                                        ),
+                                                        style: VisualHatchStyle
+                                                            .crossHatch,
+                                                        size: 11,
+                                                      ),
+                                                      label: 'Primary (P)',
+                                                      textStyle: TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Color(
+                                                          0xFF1C1C1E,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    AccessibleLegendItem(
+                                                      swatch: VisualHatchSwatch(
+                                                        color: Color(
+                                                          0xFFF97316,
+                                                        ),
+                                                        style: VisualHatchStyle
+                                                            .diagonal,
+                                                        size: 11,
+                                                      ),
+                                                      label: 'Secondary (S)',
+                                                      textStyle: TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Color(
+                                                          0xFF1C1C1E,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    AccessibleLegendItem(
+                                                      swatch: VisualHatchSwatch(
+                                                        color: Color(
+                                                          0xFF14B8A6,
+                                                        ),
+                                                        style: VisualHatchStyle
+                                                            .stipple,
+                                                        size: 11,
+                                                      ),
+                                                      label: 'Stabilizer (St)',
+                                                      textStyle: TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Color(
+                                                          0xFF1C1C1E,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+
+                                        // 4. Floating Top Hints & Zoom Controls
+                                        Positioned(
+                                          top: 8,
+                                          left: 8,
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 7,
+                                                      vertical: 4,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.90),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  border: Border.all(
+                                                    color: Colors.black
+                                                        .withValues(
+                                                          alpha: 0.06,
+                                                        ),
+                                                  ),
+                                                ),
+                                                child: const Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.swap_horiz_rounded,
+                                                      size: 12,
+                                                      color:
+                                                          AppTheme.shellMuted,
+                                                    ),
+                                                    SizedBox(width: 4),
+                                                    Text(
+                                                      'Potažením otočíte 360°',
+                                                      style: TextStyle(
+                                                        color:
+                                                            AppTheme.shellMuted,
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              ValueListenableBuilder<double>(
+                                                valueListenable:
+                                                    _zoomScaleNotifier,
+                                                builder: (context, zoomScale, _) {
+                                                  if (zoomScale <= 1.05) {
+                                                    return const SizedBox.shrink();
+                                                  }
+                                                  return Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                          left: 6,
+                                                        ),
+                                                    child: CyraFocusableTap(
+                                                      onTap: () {
+                                                        _transformationController
+                                                                .value =
+                                                            Matrix4.identity();
+                                                        HapticFeedback.lightImpact();
+                                                      },
+                                                      child: Container(
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              horizontal: 7,
+                                                              vertical: 4,
+                                                            ),
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.white,
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                8,
+                                                              ),
+                                                          border: Border.all(
+                                                            color: Colors.black
+                                                                .withValues(
+                                                                  alpha: 0.08,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            const Icon(
+                                                              Icons
+                                                                  .restart_alt_rounded,
+                                                              size: 11,
+                                                              color: AppTheme
+                                                                  .blueAccent,
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 3,
+                                                            ),
+                                                            Text(
+                                                              'Reset (${zoomScale.toStringAsFixed(1)}×)',
+                                                              style: const TextStyle(
+                                                                color: AppTheme
+                                                                    .shellText,
+                                                                fontSize: 9.5,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
                                               ),
                                             ],
                                           ),
                                         ),
-                                      ),
 
-                                      // 1–3. Single-layer Photorealistic Écorché Stack (Graphite Base -> Clipped Full-Color Reveal -> Biological Shader)
-                                      RepaintBoundary(
-                                        child: SizedBox(
-                                          height: canvasHeight,
-                                          width: double.infinity,
-                                          child: Builder(
-                                            builder: (context) {
-                                              final String plateAsset = _isMale
-                                                  ? (_muscleViewSide ==
-                                                            MuscleViewSide
-                                                                .anterior
-                                                        ? 'assets/anatomy/muscle_atlas_anterior.png'
-                                                        : 'assets/anatomy/muscle_atlas_posterior.png')
-                                                  : (_muscleViewSide ==
-                                                            MuscleViewSide
-                                                                .anterior
-                                                        ? 'assets/anatomy/muscle_atlas_female_anterior.png'
-                                                        : 'assets/anatomy/muscle_atlas_female_posterior.png');
-                                              final int cacheH =
-                                                  (canvasHeight *
-                                                          (MediaQuery.maybeDevicePixelRatioOf(
-                                                                context,
-                                                              ) ??
-                                                              2.0))
-                                                      .round();
-                                              final basePlate = ColorFiltered(
-                                                colorFilter:
-                                                    const ColorFilter.matrix(
-                                                      <double>[
-                                                        0.29,
-                                                        0.54,
-                                                        0.12,
-                                                        0,
-                                                        -4,
-                                                        0.24,
-                                                        0.59,
-                                                        0.14,
-                                                        0,
-                                                        -4,
-                                                        0.24,
-                                                        0.54,
-                                                        0.24,
-                                                        0,
-                                                        2,
-                                                        0,
-                                                        0,
-                                                        0,
-                                                        1,
-                                                        0,
-                                                      ],
-                                                    ),
-                                                child: Image.asset(
-                                                  plateAsset,
-                                                  fit: BoxFit.contain,
-                                                  cacheHeight: cacheH,
-                                                  excludeFromSemantics: true,
-                                                  errorBuilder:
-                                                      (
-                                                        context,
-                                                        error,
-                                                        stackTrace,
-                                                      ) =>
-                                                          const SizedBox.shrink(),
-                                                ),
-                                              );
-                                              final vividRevealPlate = ColorFiltered(
-                                                colorFilter:
-                                                    const ColorFilter.matrix(
-                                                      <double>[
-                                                        1.24,
-                                                        -0.06,
-                                                        -0.06,
-                                                        0,
-                                                        6,
-                                                        -0.04,
-                                                        1.04,
-                                                        -0.04,
-                                                        0,
-                                                        -4,
-                                                        -0.04,
-                                                        -0.04,
-                                                        1.04,
-                                                        0,
-                                                        -4,
-                                                        0,
-                                                        0,
-                                                        0,
-                                                        1,
-                                                        0,
-                                                      ],
-                                                    ),
-                                                child: Image.asset(
-                                                  plateAsset,
-                                                  fit: BoxFit.contain,
-                                                  cacheHeight: cacheH,
-                                                  excludeFromSemantics: true,
-                                                  errorBuilder:
-                                                      (
-                                                        context,
-                                                        error,
-                                                        stackTrace,
-                                                      ) =>
-                                                          const SizedBox.shrink(),
-                                                ),
-                                              );
-
-                                              final liveFatigueLevels =
-                                                  _buildLiveFatigueLoadLevels();
-                                              return RepaintBoundary(
-                                                child: AnimatedBuilder(
-                                                  animation:
-                                                      _animationController,
-                                                  builder: (context, _) {
-                                                    final painter = RealisticMuscleModelPainter(
-                                                      viewSide: _muscleViewSide,
-                                                      selectedMuscleKey:
-                                                          _selectedMuscleKey,
-                                                      muscleFatigue:
-                                                          _muscleFatigue,
-                                                      isHighlightOnly: true,
-                                                      isMale: _isMale,
-                                                      visualStyle:
-                                                          _atlasVisualStyle,
-                                                      workoutLoadLevels:
-                                                          liveFatigueLevels,
-                                                      activeExerciseInfluence:
-                                                          _cumulativeWorkoutInfluence
-                                                              .isNotEmpty
-                                                          ? _cumulativeWorkoutInfluence
-                                                          : null,
-                                                      isPlannedMode:
-                                                          _isWorkoutPlanned,
-                                                      animationValue:
-                                                          (_animationController
-                                                                  .value *
-                                                              8) %
-                                                          1.0,
-                                                    );
-
-                                                    return Stack(
-                                                      alignment:
-                                                          Alignment.center,
-                                                      children: [
-                                                        Positioned.fill(
-                                                          child: basePlate,
-                                                        ),
-                                                        if (!_isWorkoutPlanned)
-                                                          Positioned.fill(
-                                                            child: ClipPath(
-                                                              clipper:
-                                                                  ActiveMuscleRevealClipper(
-                                                                    painter:
-                                                                        painter,
-                                                                  ),
-                                                              child:
-                                                                  vividRevealPlate,
-                                                            ),
-                                                          ),
-                                                        Positioned.fill(
-                                                          child: ExcludeSemantics(
-                                                            child: CustomPaint(
-                                                              painter: painter,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    );
-                                                  },
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ),
-                                      ),
-
-                                      // 3. Interactive Hotspot Pins HUD (if enabled & not in workout mode)
-                                      if (_showHudHotspots &&
-                                          _selectedExerciseNames.isEmpty)
-                                        ...activeLandmarks.map((landmark) {
-                                          final isSel =
-                                              _selectedMuscleKey ==
-                                              landmark['key'];
-                                          final pos = landmark['pos'] as Offset;
-                                          final px =
-                                              bodyLeft + (pos.dx * bodyWidth);
-                                          final py = pos.dy * canvasHeight;
-
-                                          return Positioned(
-                                            left: px - 14,
-                                            top: py - 14,
-                                            child: CyraFocusableTap(
-                                              behavior: HitTestBehavior.opaque,
-                                              semanticLabel:
-                                                  (landmark['label'] ??
-                                                          landmark['key'])
-                                                      .toString(),
-                                              selected: isSel,
-                                              excludeSemantics: true,
-                                              onTap: () {
-                                                _selectMuscle(
-                                                  landmark['key'] as String,
-                                                );
-                                                HapticFeedback.selectionClick();
-                                              },
-                                              child: Container(
-                                                width: 28,
-                                                height: 28,
-                                                alignment: Alignment.center,
-                                                child: Container(
-                                                  width: isSel ? 14 : 8,
-                                                  height: isSel ? 14 : 8,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: isSel
-                                                        ? const Color(
-                                                            0xFFFF9F0A,
-                                                          )
-                                                        : Colors.white
-                                                              .withValues(
-                                                                alpha: 0.45,
-                                                              ),
-                                                    border: Border.all(
-                                                      color: isSel
-                                                          ? Colors.white
-                                                          : Colors.white
-                                                                .withValues(
-                                                                  alpha: 0.85,
-                                                                ),
-                                                      width: isSel ? 2.0 : 1.0,
-                                                    ),
-                                                    boxShadow: isSel
-                                                        ? [
-                                                            BoxShadow(
-                                                              color:
-                                                                  const Color(
-                                                                    0xFFFF9F0A,
-                                                                  ).withValues(
-                                                                    alpha: 0.70,
-                                                                  ),
-                                                              blurRadius: 10,
-                                                              spreadRadius: 2,
-                                                            ),
-                                                          ]
-                                                        : null,
-                                                  ),
-                                                ),
-                                              ),
+                                        // 5. Floating Hotspots Toggle (Top Right)
+                                        Positioned(
+                                          top: 8,
+                                          right: 8,
+                                          child: CyraFocusableTap(
+                                            semanticLabel: 'Body hotspots'.tr(
+                                              context,
                                             ),
-                                          );
-                                        }),
-
-                                      // Pattern legend (WCAG 2.2 SC 1.4.1)
-                                      Positioned(
-                                        left: 8,
-                                        right: 8,
-                                        bottom: 8,
-                                        child: IgnorePointer(
-                                          child: Center(
+                                            toggled: _showHudHotspots,
+                                            onTap: () {
+                                              setState(
+                                                () => _showHudHotspots =
+                                                    !_showHudHotspots,
+                                              );
+                                              HapticFeedback.selectionClick();
+                                            },
                                             child: Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
@@ -3274,239 +3514,28 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                   ),
                                               decoration: BoxDecoration(
                                                 color: Colors.white.withValues(
-                                                  alpha: 0.90,
-                                                ),
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              child: const Wrap(
-                                                spacing: 8,
-                                                runSpacing: 4,
-                                                alignment: WrapAlignment.center,
-                                                children: [
-                                                  AccessibleLegendItem(
-                                                    swatch: VisualHatchSwatch(
-                                                      color: Color(0xFFE11D48),
-                                                      style: VisualHatchStyle
-                                                          .crossHatch,
-                                                      size: 11,
-                                                    ),
-                                                    label: 'Primary (P)',
-                                                    textStyle: TextStyle(
-                                                      fontSize: 9.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: Color(0xFF1C1C1E),
-                                                    ),
-                                                  ),
-                                                  AccessibleLegendItem(
-                                                    swatch: VisualHatchSwatch(
-                                                      color: Color(0xFFF97316),
-                                                      style: VisualHatchStyle
-                                                          .diagonal,
-                                                      size: 11,
-                                                    ),
-                                                    label: 'Secondary (S)',
-                                                    textStyle: TextStyle(
-                                                      fontSize: 9.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: Color(0xFF1C1C1E),
-                                                    ),
-                                                  ),
-                                                  AccessibleLegendItem(
-                                                    swatch: VisualHatchSwatch(
-                                                      color: Color(0xFF14B8A6),
-                                                      style: VisualHatchStyle
-                                                          .stipple,
-                                                      size: 11,
-                                                    ),
-                                                    label: 'Stabilizer (St)',
-                                                    textStyle: TextStyle(
-                                                      fontSize: 9.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: Color(0xFF1C1C1E),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-
-                                      // 4. Floating Top Hints & Zoom Controls
-                                      Positioned(
-                                        top: 8,
-                                        left: 8,
-                                        child: Row(
-                                          children: [
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 7,
-                                                    vertical: 4,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white.withValues(
-                                                  alpha: 0.90,
+                                                  alpha: 0.92,
                                                 ),
                                                 borderRadius:
                                                     BorderRadius.circular(8),
                                                 border: Border.all(
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.06),
+                                                  color: _showHudHotspots
+                                                      ? const Color(
+                                                          0xFF111111,
+                                                        ).withValues(
+                                                          alpha: 0.35,
+                                                        )
+                                                      : Colors.black.withValues(
+                                                          alpha: 0.08,
+                                                        ),
                                                 ),
                                               ),
-                                              child: const Row(
+                                              child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Icon(
-                                                    Icons.swap_horiz_rounded,
-                                                    size: 12,
-                                                    color: AppTheme.shellMuted,
-                                                  ),
-                                                  SizedBox(width: 4),
-                                                  Text(
-                                                    'Potažením otočíte 360°',
-                                                    style: TextStyle(
-                                                      color:
-                                                          AppTheme.shellMuted,
-                                                      fontSize: 9.5,
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            ValueListenableBuilder<double>(
-                                              valueListenable:
-                                                  _zoomScaleNotifier,
-                                              builder: (context, zoomScale, _) {
-                                                if (zoomScale <= 1.05) {
-                                                  return const SizedBox.shrink();
-                                                }
-                                                return Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                        left: 6,
-                                                      ),
-                                                  child: CyraFocusableTap(
-                                                    onTap: () {
-                                                      _transformationController
-                                                              .value =
-                                                          Matrix4.identity();
-                                                      HapticFeedback.lightImpact();
-                                                    },
-                                                    child: Container(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 7,
-                                                            vertical: 4,
-                                                          ),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.white,
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              8,
-                                                            ),
-                                                        border: Border.all(
-                                                          color: Colors.black
-                                                              .withValues(
-                                                                alpha: 0.08,
-                                                              ),
-                                                        ),
-                                                      ),
-                                                      child: Row(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          const Icon(
-                                                            Icons
-                                                                .restart_alt_rounded,
-                                                            size: 11,
-                                                            color: AppTheme
-                                                                .blueAccent,
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 3,
-                                                          ),
-                                                          Text(
-                                                            'Reset (${zoomScale.toStringAsFixed(1)}×)',
-                                                            style:
-                                                                const TextStyle(
-                                                                  color: AppTheme
-                                                                      .shellText,
-                                                                  fontSize: 9.5,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w600,
-                                                                ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-
-                                      // 5. Floating Hotspots Toggle (Top Right)
-                                      Positioned(
-                                        top: 8,
-                                        right: 8,
-                                        child: CyraFocusableTap(
-                                          semanticLabel: 'Body hotspots'.tr(
-                                            context,
-                                          ),
-                                          toggled: _showHudHotspots,
-                                          onTap: () {
-                                            setState(
-                                              () => _showHudHotspots =
-                                                  !_showHudHotspots,
-                                            );
-                                            HapticFeedback.selectionClick();
-                                          },
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.92,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                              border: Border.all(
-                                                color: _showHudHotspots
-                                                    ? const Color(
-                                                        0xFF111111,
-                                                      ).withValues(alpha: 0.35)
-                                                    : Colors.black.withValues(
-                                                        alpha: 0.08,
-                                                      ),
-                                              ),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.adjust_rounded,
-                                                  size: 11,
-                                                  color: _showHudHotspots
-                                                      ? const Color(0xFF111111)
-                                                      : const Color(0xFF8E8E93),
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  'Body',
-                                                  style: TextStyle(
+                                                    Icons.adjust_rounded,
+                                                    size: 11,
                                                     color: _showHudHotspots
                                                         ? const Color(
                                                             0xFF111111,
@@ -3514,165 +3543,185 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                                         : const Color(
                                                             0xFF8E8E93,
                                                           ),
-                                                    fontSize: 9.5,
-                                                    fontWeight: _showHudHotspots
-                                                        ? FontWeight.w600
-                                                        : FontWeight.w500,
                                                   ),
-                                                ),
-                                              ],
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    'Body',
+                                                    style: TextStyle(
+                                                      color: _showHudHotspots
+                                                          ? const Color(
+                                                              0xFF111111,
+                                                            )
+                                                          : const Color(
+                                                              0xFF8E8E93,
+                                                            ),
+                                                      fontSize: 9.5,
+                                                      fontWeight:
+                                                          _showHudHotspots
+                                                          ? FontWeight.w600
+                                                          : FontWeight.w500,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
 
-                                      // Floating Bottom Badge for Selected Muscle
-                                      Positioned(
-                                        bottom: 8,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.94,
+                                        // Floating Bottom Badge for Selected Muscle
+                                        Positioned(
+                                          bottom: 8,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 6,
                                             ),
-                                            borderRadius: BorderRadius.circular(
-                                              20,
-                                            ),
-                                            border: Border.all(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.08,
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.94,
                                               ),
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              border: Border.all(
                                                 color: Colors.black.withValues(
                                                   alpha: 0.08,
                                                 ),
-                                                blurRadius: 10,
-                                                offset: const Offset(0, 3),
                                               ),
-                                            ],
-                                          ),
-                                          child:
-                                              _selectedExerciseNames.isNotEmpty
-                                              ? Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Container(
-                                                      width: 7,
-                                                      height: 7,
-                                                      decoration: BoxDecoration(
-                                                        shape: BoxShape.circle,
-                                                        color: _isWorkoutPlanned
-                                                            ? AppTheme
-                                                                  .blueAccent
-                                                            : AppTheme
-                                                                  .greenAccent,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(
-                                                      _currentWorkoutTitle,
-                                                      style: const TextStyle(
-                                                        color:
-                                                            AppTheme.shellText,
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                    Text(
-                                                      _isWorkoutPlanned
-                                                          ? '• ${_selectedExerciseNames.length} v plánu'
-                                                          : '• ${_selectedExerciseNames.length} odcvičeno',
-                                                      style: const TextStyle(
-                                                        color:
-                                                            AppTheme.shellMuted,
-                                                        fontSize: 11,
-                                                        fontWeight:
-                                                            FontWeight.w500,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                )
-                                              : ValueListenableBuilder<int>(
-                                                  valueListenable:
-                                                      _fatigueRevisionNotifier,
-                                                  builder: (context, _, _) {
-                                                    final liveFatigue =
-                                                        _muscleFatigue[_selectedMuscleKey] ??
-                                                        0.0;
-                                                    final liveReadiness =
-                                                        (100.0 - liveFatigue)
-                                                            .clamp(0.0, 100.0);
-                                                    final liveColor =
-                                                        liveFatigue >= 65.0
-                                                        ? const Color(
-                                                            0xFFFF453A,
-                                                          )
-                                                        : (liveFatigue >= 30.0
-                                                              ? const Color(
-                                                                  0xFFFF9F0A,
-                                                                )
-                                                              : const Color(
-                                                                  0xFF34C759,
-                                                                ));
-                                                    return Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Container(
-                                                          width: 7,
-                                                          height: 7,
-                                                          decoration:
-                                                              BoxDecoration(
-                                                                shape: BoxShape
-                                                                    .circle,
-                                                                color:
-                                                                    liveColor,
-                                                              ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 8,
-                                                        ),
-                                                        Text(
-                                                          (muscleName as String)
-                                                              .split(' (')
-                                                              .first,
-                                                          style:
-                                                              const TextStyle(
-                                                                color: AppTheme
-                                                                    .shellText,
-                                                                fontSize: 12,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w600,
-                                                              ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 6,
-                                                        ),
-                                                        Text(
-                                                          '• ${liveReadiness.toStringAsFixed(0)} % připraveno',
-                                                          style: TextStyle(
-                                                            color: liveColor,
-                                                            fontSize: 11,
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    );
-                                                  },
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.08),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 3),
                                                 ),
+                                              ],
+                                            ),
+                                            child:
+                                                _selectedExerciseNames
+                                                    .isNotEmpty
+                                                ? Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Container(
+                                                        width: 7,
+                                                        height: 7,
+                                                        decoration: BoxDecoration(
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          color:
+                                                              _isWorkoutPlanned
+                                                              ? AppTheme
+                                                                    .blueAccent
+                                                              : AppTheme
+                                                                    .greenAccent,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        _currentWorkoutTitle,
+                                                        style: const TextStyle(
+                                                          color: AppTheme
+                                                              .shellText,
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Text(
+                                                        _isWorkoutPlanned
+                                                            ? '• ${_selectedExerciseNames.length} v plánu'
+                                                            : '• ${_selectedExerciseNames.length} odcvičeno',
+                                                        style: const TextStyle(
+                                                          color: AppTheme
+                                                              .shellMuted,
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  )
+                                                : ValueListenableBuilder<int>(
+                                                    valueListenable:
+                                                        _fatigueRevisionNotifier,
+                                                    builder: (context, _, _) {
+                                                      final liveFatigue =
+                                                          _muscleFatigue[_selectedMuscleKey] ??
+                                                          0.0;
+                                                      final liveReadiness =
+                                                          (100.0 - liveFatigue)
+                                                              .clamp(
+                                                                0.0,
+                                                                100.0,
+                                                              );
+                                                      final liveColor =
+                                                          liveFatigue >= 65.0
+                                                          ? const Color(
+                                                              0xFFFF453A,
+                                                            )
+                                                          : (liveFatigue >= 30.0
+                                                                ? const Color(
+                                                                    0xFFFF9F0A,
+                                                                  )
+                                                                : const Color(
+                                                                    0xFF34C759,
+                                                                  ));
+                                                      return Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Container(
+                                                            width: 7,
+                                                            height: 7,
+                                                            decoration:
+                                                                BoxDecoration(
+                                                                  shape: BoxShape
+                                                                      .circle,
+                                                                  color:
+                                                                      liveColor,
+                                                                ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 8,
+                                                          ),
+                                                          Text(
+                                                            (muscleName
+                                                                    as String)
+                                                                .split(' (')
+                                                                .first,
+                                                            style:
+                                                                const TextStyle(
+                                                                  color: AppTheme
+                                                                      .shellText,
+                                                                  fontSize: 12,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600,
+                                                                ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 6,
+                                                          ),
+                                                          Text(
+                                                            '• ${liveReadiness.toStringAsFixed(0)} % připraveno',
+                                                            style: TextStyle(
+                                                              color: liveColor,
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      );
+                                                    },
+                                                  ),
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -3680,78 +3729,78 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           ),
                         ),
                       ),
-                    ),
-                    // 6. Single-pointer zoom & pan controls pinned outside
-                    // InteractiveViewer & FocusableActionDetector (WCAG 2.2 SC 2.5.1 / 2.5.7 / 2.1.1)
-                    Positioned(
-                      bottom: 8,
-                      right: 8,
-                      child: ValueListenableBuilder<Matrix4>(
-                        valueListenable: _transformationController,
-                        builder: (context, matrix, _) {
-                          final isZoomed = matrix.getMaxScaleOnAxis() > 1.01;
-                          final viewportSize = Size(
-                            constraints.maxWidth,
-                            canvasHeight,
-                          );
-                          final panStepX = math.max(
-                            24.0,
-                            constraints.maxWidth * 0.2,
-                          );
-                          final panStepY = math.max(24.0, canvasHeight * 0.2);
-                          return SinglePointerZoomControls(
-                            dark: false,
-                            visualSize: 34,
-                            showPanControls: isZoomed,
-                            onZoomIn: () =>
-                                SinglePointerZoomControls.zoomTransformBy(
-                                  _transformationController,
-                                  1.35,
-                                  minScale: 1.0,
-                                  maxScale: 2.8,
-                                ),
-                            onZoomOut: () =>
-                                SinglePointerZoomControls.zoomTransformBy(
-                                  _transformationController,
-                                  1 / 1.35,
-                                  minScale: 1.0,
-                                  maxScale: 2.8,
-                                ),
-                            onPanLeft: () =>
-                                SinglePointerZoomControls.panTransformBy(
-                                  _transformationController,
-                                  dx: panStepX,
-                                  dy: 0,
-                                  viewportSize: viewportSize,
-                                ),
-                            onPanRight: () =>
-                                SinglePointerZoomControls.panTransformBy(
-                                  _transformationController,
-                                  dx: -panStepX,
-                                  dy: 0,
-                                  viewportSize: viewportSize,
-                                ),
-                            onPanUp: () =>
-                                SinglePointerZoomControls.panTransformBy(
-                                  _transformationController,
-                                  dx: 0,
-                                  dy: panStepY,
-                                  viewportSize: viewportSize,
-                                ),
-                            onPanDown: () =>
-                                SinglePointerZoomControls.panTransformBy(
-                                  _transformationController,
-                                  dx: 0,
-                                  dy: -panStepY,
-                                  viewportSize: viewportSize,
-                                ),
-                            onReset: () => _transformationController.value =
-                                Matrix4.identity(),
-                          );
-                        },
+                      // 6. Single-pointer zoom & pan controls pinned outside
+                      // InteractiveViewer & FocusableActionDetector (WCAG 2.2 SC 2.5.1 / 2.5.7 / 2.1.1)
+                      Positioned(
+                        bottom: 8,
+                        right: 8,
+                        child: ValueListenableBuilder<Matrix4>(
+                          valueListenable: _transformationController,
+                          builder: (context, matrix, _) {
+                            final isZoomed = matrix.getMaxScaleOnAxis() > 1.01;
+                            final viewportSize = Size(
+                              constraints.maxWidth,
+                              canvasHeight,
+                            );
+                            final panStepX = math.max(
+                              24.0,
+                              constraints.maxWidth * 0.2,
+                            );
+                            final panStepY = math.max(24.0, canvasHeight * 0.2);
+                            return SinglePointerZoomControls(
+                              dark: false,
+                              visualSize: 34,
+                              showPanControls: isZoomed,
+                              onZoomIn: () =>
+                                  SinglePointerZoomControls.zoomTransformBy(
+                                    _transformationController,
+                                    1.35,
+                                    minScale: 1.0,
+                                    maxScale: 2.8,
+                                  ),
+                              onZoomOut: () =>
+                                  SinglePointerZoomControls.zoomTransformBy(
+                                    _transformationController,
+                                    1 / 1.35,
+                                    minScale: 1.0,
+                                    maxScale: 2.8,
+                                  ),
+                              onPanLeft: () =>
+                                  SinglePointerZoomControls.panTransformBy(
+                                    _transformationController,
+                                    dx: panStepX,
+                                    dy: 0,
+                                    viewportSize: viewportSize,
+                                  ),
+                              onPanRight: () =>
+                                  SinglePointerZoomControls.panTransformBy(
+                                    _transformationController,
+                                    dx: -panStepX,
+                                    dy: 0,
+                                    viewportSize: viewportSize,
+                                  ),
+                              onPanUp: () =>
+                                  SinglePointerZoomControls.panTransformBy(
+                                    _transformationController,
+                                    dx: 0,
+                                    dy: panStepY,
+                                    viewportSize: viewportSize,
+                                  ),
+                              onPanDown: () =>
+                                  SinglePointerZoomControls.panTransformBy(
+                                    _transformationController,
+                                    dx: 0,
+                                    dy: -panStepY,
+                                    viewportSize: viewportSize,
+                                  ),
+                              onReset: () => _transformationController.value =
+                                  Matrix4.identity(),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
@@ -5645,60 +5694,48 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Semantics(
-                  container: true,
-                  button: true,
-                  enabled: onDecrement != null,
-                  label: 'Decrease {label}'.trWith({'label': title}),
+                CyraFocusableTap(
+                  semanticLabel: 'Decrease {label}'.trWith({'label': title}),
+                  exposeDisabledSemantics: true,
+                  excludeSemantics: true,
                   onTap: onDecrement,
-                  child: CyraFocusableTap(
-                    exposeDisabledSemantics: true,
-                    excludeSemantics: true,
-                    onTap: onDecrement,
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: AppTheme.shellSurfaceAlt.withValues(
-                          alpha: onDecrement != null ? 1.0 : 0.5,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: AppTheme.shellSurfaceAlt.withValues(
+                        alpha: onDecrement != null ? 1.0 : 0.5,
                       ),
-                      child: Icon(
-                        Icons.remove_rounded,
-                        color: AppTheme.shellText.withValues(
-                          alpha: onDecrement != null ? 1.0 : 0.35,
-                        ),
-                        size: 14,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.remove_rounded,
+                      color: AppTheme.shellText.withValues(
+                        alpha: onDecrement != null ? 1.0 : 0.35,
                       ),
+                      size: 14,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Semantics(
-                  container: true,
-                  button: true,
-                  enabled: onIncrement != null,
-                  label: 'Increase {label}'.trWith({'label': title}),
+                CyraFocusableTap(
+                  semanticLabel: 'Increase {label}'.trWith({'label': title}),
+                  exposeDisabledSemantics: true,
+                  excludeSemantics: true,
                   onTap: onIncrement,
-                  child: CyraFocusableTap(
-                    exposeDisabledSemantics: true,
-                    excludeSemantics: true,
-                    onTap: onIncrement,
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: AppTheme.blueAccent.withValues(
-                          alpha: onIncrement != null ? 1.0 : 0.4,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: AppTheme.blueAccent.withValues(
+                        alpha: onIncrement != null ? 1.0 : 0.4,
                       ),
-                      child: Icon(
-                        Icons.add_rounded,
-                        color: Colors.white.withValues(
-                          alpha: onIncrement != null ? 1.0 : 0.5,
-                        ),
-                        size: 14,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      color: Colors.white.withValues(
+                        alpha: onIncrement != null ? 1.0 : 0.5,
                       ),
+                      size: 14,
                     ),
                   ),
                 ),

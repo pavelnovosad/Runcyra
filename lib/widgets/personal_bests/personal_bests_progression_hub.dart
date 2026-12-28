@@ -1077,57 +1077,68 @@ class _PersonalBestsProgressionHubState
   }
 
   Widget _buildCategoryFilters(BuildContext context, List<String> categories) {
-    return SizedBox(
-      height: 42,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 42),
       child: Semantics(
         role: SemanticsRole.radioGroup,
         container: true,
         explicitChildNodes: true,
-        child: ListView.separated(
+        child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          itemCount: categories.length,
-          separatorBuilder: (context, index) => const SizedBox(width: 8),
-          itemBuilder: (context, index) {
-            final category = categories[index];
-            final selected = category == _selectedCategory;
-            return CyraFocusableTap(
-              selected: selected,
-              checked: selected,
-              inMutuallyExclusiveGroup: true,
-              useMaterialInk: true,
-              enforceMinTargetSize: false,
-              onTap: () {
-                setState(() {
-                  _selectedCategory = category;
-                });
-              },
-              borderRadius: BorderRadius.circular(999),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 240),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
+          child: Row(
+            children: [
+              for (var index = 0; index < categories.length; index++) ...[
+                if (index > 0) const SizedBox(width: 8),
+                Builder(
+                  builder: (context) {
+                    final category = categories[index];
+                    final selected = category == _selectedCategory;
+                    return CyraFocusableTap(
+                      selected: selected,
+                      checked: selected,
+                      inMutuallyExclusiveGroup: true,
+                      useMaterialInk: true,
+                      enforceMinTargetSize: false,
+                      onTap: () {
+                        setState(() {
+                          _selectedCategory = category;
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(999),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: selected
+                              ? const Color(0xFF007AFF)
+                              : Colors.white,
+                          border: Border.all(
+                            color: selected
+                                ? const Color(0xFF007AFF)
+                                : Colors.black.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        child: Text(
+                          category,
+                          style: TextStyle(
+                            color: selected
+                                ? Colors.white
+                                : const Color(0xFF1C1C1E),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  color: selected ? const Color(0xFF007AFF) : Colors.white,
-                  border: Border.all(
-                    color: selected
-                        ? const Color(0xFF007AFF)
-                        : Colors.black.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Text(
-                  category,
-                  style: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFF1C1C1E),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-            );
-          },
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -1458,9 +1469,8 @@ class _PersonalBestsProgressionHubState
                                     ),
                                     semanticsLabel: 'Progress'.tr(),
                                     strokeWidth: 6,
-                                    backgroundColor: accent.withValues(
-                                      alpha: 0.10,
-                                    ),
+                                    backgroundColor:
+                                        AppTheme.progressTrackColor,
                                     valueColor: AlwaysStoppedAnimation<Color>(
                                       accent,
                                     ),
@@ -1681,7 +1691,7 @@ class _PersonalBestsProgressionHubState
           child: LinearProgressIndicator(
             minHeight: 12,
             value: snapshot.progressWithinLevel.clamp(0.02, 1.0),
-            backgroundColor: accent.withValues(alpha: 0.10),
+            backgroundColor: AppTheme.progressTrackColor,
             valueColor: AlwaysStoppedAnimation<Color>(accent),
             semanticsLabel: 'Current tier progress'.tr(),
           ),

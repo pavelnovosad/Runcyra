@@ -69,117 +69,146 @@ class LiveTelemetryHud extends StatelessWidget {
 
   /// Horizontal scrolling progress strip representing workout segments
   Widget _buildPlanStepsProgress(BuildContext context) {
-    return SizedBox(
-      height: 32,
-      child: ListView.separated(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 32),
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        itemCount: state.planSteps.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (context, index) {
-          final step = state.planSteps[index];
-          final isCompleted = index < state.currentStepIndex;
-          final isCurrent = index == state.currentStepIndex;
+        child: Row(
+          children: [
+            for (var index = 0; index < state.planSteps.length; index++) ...[
+              if (index > 0) const SizedBox(width: 6),
+              Builder(
+                builder: (context) {
+                  final step = state.planSteps[index];
+                  final isCompleted = index < state.currentStepIndex;
+                  final isCurrent = index == state.currentStepIndex;
 
-          if (isCurrent) {
-            // Active Step Highlight: [ ▶ 2. ÚSEK: zbývá 420m ]
-            final remainingText = state.formattedStepRemaining;
-            final fullLabel = remainingText.isNotEmpty
-                ? '${step.shortLabel}: $remainingText'
-                : step.name;
+                  if (isCurrent) {
+                    // Active Step Highlight: [ ▶ 2. ÚSEK: zbývá 420m ]
+                    final remainingText = state.formattedStepRemaining;
+                    final fullLabel = remainingText.isNotEmpty
+                        ? '${step.shortLabel}: $remainingText'
+                        : step.name;
 
-            final stepTint = step.isWork
-                ? const Color(0xFFFF5A36)
-                : const Color(0xFF007AFF);
-            final stepFg = AppTheme.ensureContrastOnTint(
-              step.isWork ? const Color(0xFFD9381E) : const Color(0xFF0055B3),
-              stepTint,
-              Colors.white,
-              alpha: 0.12,
-              minRatio: 4.5,
-            );
-            final stepBorder = AppTheme.ensureContrast(
-              stepTint,
-              Colors.white,
-              minRatio: 3.0,
-            );
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: stepTint.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: stepBorder, width: 1.0),
+                    final stepTint = step.isWork
+                        ? const Color(0xFFFF5A36)
+                        : const Color(0xFF007AFF);
+                    final stepFg = AppTheme.ensureContrastOnTint(
+                      step.isWork
+                          ? const Color(0xFFD9381E)
+                          : const Color(0xFF0055B3),
+                      stepTint,
+                      Colors.white,
+                      alpha: 0.12,
+                      minRatio: 4.5,
+                    );
+                    final stepBorder = AppTheme.ensureContrast(
+                      stepTint,
+                      Colors.white,
+                      minRatio: 3.0,
+                    );
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: stepTint.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: stepBorder, width: 1.0),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.play_arrow_rounded,
+                            size: 14,
+                            color: stepFg,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            fullLabel,
+                            style: TextStyle(
+                              color: stepFg,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  } else if (isCompleted) {
+                    // Completed Step: [ ✓ Rozklus ]
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(
+                            0xFF34C759,
+                          ).withValues(alpha: 0.40),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.check_rounded,
+                            size: 12,
+                            color: Color(0xFF248A3D),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            step.shortLabel,
+                            style: const TextStyle(
+                              color: Color(0xFF3C3C43),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  } else {
+                    // Future Queued Step: [ 3. ]
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: const Color(0xFFE5E5EA),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Text(
+                        step.shortLabel,
+                        style: const TextStyle(
+                          color: Color(0xFF6E6E73),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    );
+                  }
+                },
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.play_arrow_rounded, size: 14, color: stepFg),
-                  const SizedBox(width: 4),
-                  Text(
-                    fullLabel,
-                    style: TextStyle(
-                      color: stepFg,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          } else if (isCompleted) {
-            // Completed Step: [ ✓ Rozklus ]
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF2F2F7),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFF34C759).withValues(alpha: 0.40),
-                  width: 0.8,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.check_rounded,
-                    size: 12,
-                    color: Color(0xFF248A3D),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    step.shortLabel,
-                    style: const TextStyle(
-                      color: Color(0xFF3C3C43),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          } else {
-            // Future Queued Step: [ 3. ]
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF2F2F7),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
-              ),
-              child: Text(
-                step.shortLabel,
-                style: const TextStyle(
-                  color: Color(0xFF6E6E73),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            );
-          }
-        },
+            ],
+          ],
+        ),
       ),
     );
   }

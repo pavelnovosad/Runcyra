@@ -572,8 +572,8 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
-                    side: BorderSide(
-                      color: AppTheme.cyanAccent.withValues(alpha: 0.4),
+                    side: const BorderSide(
+                      color: SovereignColors.controlBorder,
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(

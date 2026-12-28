@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:athletics_app/theme/app_theme.dart';
+import 'package:athletics_app/widgets/common/light_surface_accents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -262,5 +263,210 @@ void main() {
         );
       },
     );
+  });
+
+  group('Batch 775 shared light-surface contrast primitives (bbc3983b)', () {
+    test(
+      'resolveLightForeground memoizes and snaps near-white to shellText',
+      () {
+        final watchFg = AppTheme.resolveLightForeground(
+          Colors.white,
+          AppTheme.shellSurfaceAlt,
+          tintAlpha: 0.12,
+          minRatio: 3.0,
+        );
+        expect(watchFg, AppTheme.shellText);
+        expect(
+          AppTheme.contrastRatio(watchFg, AppTheme.shellSurfaceAlt),
+          greaterThanOrEqualTo(10.0),
+        );
+
+        final first = AppTheme.resolveLightForeground(
+          AppTheme.orangeAccent,
+          AppTheme.shellSurface,
+          minRatio: 4.5,
+        );
+        final second = AppTheme.resolveLightForeground(
+          AppTheme.orangeAccent,
+          AppTheme.shellSurface,
+          minRatio: 4.5,
+        );
+        expect(identical(first, second), isTrue);
+      },
+    );
+
+    test(
+      'lightFocusedBorder meets SC 1.4.11 on white and grouped surfaces',
+      () {
+        final border = AppTheme.lightFocusedBorder(borderRadius: 12);
+        expect(border.borderSide.color, AppTheme.focusRingColor);
+        expect(
+          AppTheme.contrastRatio(
+            border.borderSide.color,
+            AppTheme.shellSurface,
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+        expect(
+          AppTheme.contrastRatio(
+            border.borderSide.color,
+            AppTheme.shellBackground,
+          ),
+          greaterThanOrEqualTo(3.0),
+        );
+      },
+    );
+
+    test('all 27 site pairings meet SC 1.4.3 (>=4.5) or SC 1.4.11 (>=3.0)', () {
+      final white = AppTheme.shellSurface;
+      final bg = AppTheme.shellBackground;
+      final alt = AppTheme.shellSurfaceAlt;
+
+      // Text pairings (SC 1.4.3 >= 4.5:1)
+      final textPairings = <(String, Color, Color, double?)>[
+        ('metric blue', AppTheme.blueAccent, white, null),
+        ('metric orange', AppTheme.orangeAccent, white, null),
+        ('metric green', AppTheme.greenAccent, white, null),
+        ('pill rest', AppTheme.greenAccent, white, 0.12),
+        ('pill strength', AppTheme.orangeAccent, white, 0.12),
+        ('pill race', AppTheme.accessibleAmber, white, 0.12),
+        ('pill cross', Colors.purpleAccent, white, 0.12),
+        ('pill interval', AppTheme.magentaAccent, white, 0.12),
+        ('recipe time label', AppTheme.shellMuted, bg, null),
+        ('recipe active pill text', const Color(0xFFFF9F0A), bg, 0.16),
+        ('food kcal pill', AppTheme.accessibleAmber, white, 0.12),
+        ('food macro P', const Color(0xFFFF6B6B), white, 0.10),
+        ('food macro S', const Color(0xFF38BDF8), white, 0.10),
+        ('food macro T', AppTheme.accessibleAmber, white, 0.10),
+      ];
+      for (final (name, accent, surface, alpha) in textPairings) {
+        final fg = AppTheme.resolveLightForeground(
+          accent,
+          surface,
+          tintAlpha: alpha,
+          minRatio: 4.5,
+        );
+        final effectiveBg = alpha == null
+            ? surface
+            : Color.alphaBlend(accent.withValues(alpha: alpha), surface);
+        expect(
+          AppTheme.contrastRatio(fg, effectiveBg),
+          greaterThanOrEqualTo(4.5),
+          reason: '$name failed 4.5:1',
+        );
+      }
+
+      // Non-text pairings (SC 1.4.11 >= 3.0:1)
+      final nonTextPairings = <(String, Color, Color, double?)>[
+        ('watch apple', Colors.white, alt, 0.12),
+        ('watch coros', AppTheme.orangeAccent, alt, 0.12),
+        ('reps stepper', AppTheme.accessibleAmber, bg, null),
+        ('recipe active border', const Color(0xFFFF9F0A), bg, null),
+        ('recipe course icon', const Color(0xFFFF9F0A), white, null),
+        ('ingestion focusedBorder', AppTheme.focusRingColor, bg, null),
+        ('ingestion tips bulb', AppTheme.cyanAccent, white, 0.08),
+        ('ingestion spinner', AppTheme.cyanAccent, white, null),
+        ('ingestion mode icon', AppTheme.cyanAccent, alt, null),
+        ('ingestion camera', AppTheme.cyanAccent, alt, 0.12),
+        ('ingestion manual text', AppTheme.greenAccent, alt, 0.12),
+        ('session focusedBorder', AppTheme.focusRingColor, white, null),
+      ];
+      for (final (name, accent, surface, alpha) in nonTextPairings) {
+        final fg = AppTheme.resolveLightForeground(
+          accent,
+          surface,
+          tintAlpha: alpha,
+          minRatio: 3.0,
+        );
+        final effectiveBg = alpha == null
+            ? surface
+            : Color.alphaBlend(accent.withValues(alpha: alpha), surface);
+        expect(
+          AppTheme.contrastRatio(fg, effectiveBg),
+          greaterThanOrEqualTo(3.0),
+          reason: '$name failed 3.0:1',
+        );
+      }
+    });
+
+    testWidgets(
+      'LightSurfaceAccentPill and LightSurfaceTintedIconBox enforce contrast',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  LightSurfaceAccentPill(
+                    label: 'Intervaly',
+                    accent: AppTheme.greenAccent,
+                    icon: Icons.bolt_rounded,
+                  ),
+                  LightSurfaceTintedIconBox(
+                    icon: Icons.apple_rounded,
+                    accent: Colors.white,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final text = tester.widget<Text>(find.text('Intervaly'));
+        final pillBg = Color.alphaBlend(
+          AppTheme.greenAccent.withValues(alpha: 0.12),
+          AppTheme.shellSurface,
+        );
+        expect(
+          AppTheme.contrastRatio(text.style!.color!, pillBg),
+          greaterThanOrEqualTo(4.5),
+        );
+
+        final watchIcon = tester.widget<Icon>(find.byIcon(Icons.apple_rounded));
+        expect(watchIcon.color, AppTheme.shellText);
+        expect(
+          AppTheme.contrastRatio(watchIcon.color!, AppTheme.shellSurfaceAlt),
+          greaterThanOrEqualTo(10.0),
+        );
+      },
+    );
+
+    test('all 6 target files delegate to contrast-enforcing helpers', () {
+      final trainingReview = File(
+        'lib/screens/training/training_plan_review_screen.dart',
+      ).readAsStringSync();
+      expect(trainingReview, contains('AppTheme.resolveLightForeground'));
+      expect(trainingReview, contains('LightSurfaceAccentPill('));
+      expect(trainingReview, contains('LightSurfaceTintedIconBox('));
+
+      final gymReview = File(
+        'lib/screens/training/gym_workout_review_screen.dart',
+      ).readAsStringSync();
+      expect(gymReview, contains('AppTheme.accessibleAmber'));
+
+      final recipeHub = File(
+        'lib/screens/nutrition/recipe_hub_screen.dart',
+      ).readAsStringSync();
+      expect(recipeHub, contains('color: AppTheme.shellMuted'));
+      expect(recipeHub, contains('AppTheme.resolveLightForeground'));
+
+      final ingestion = File(
+        'lib/widgets/training/workout_ingestion_picker_sheet.dart',
+      ).readAsStringSync();
+      expect(ingestion, contains('AppTheme.lightFocusedBorder'));
+      expect(ingestion, contains('AppTheme.resolveLightForeground'));
+      expect(ingestion, contains('LightSurfaceTintedIconBox('));
+
+      final addFood = File(
+        'lib/screens/nutrition/add_food_screen.dart',
+      ).readAsStringSync();
+      expect(addFood, contains('LightSurfaceAccentPill('));
+      expect(addFood, isNot(contains('color: AppTheme.goldAccent')));
+
+      final addEditSession = File(
+        'lib/screens/training/add_edit_training_session_screen.dart',
+      ).readAsStringSync();
+      expect(addEditSession, contains('AppTheme.lightFocusedBorder'));
+    });
   });
 }

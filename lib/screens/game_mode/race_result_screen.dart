@@ -427,7 +427,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                       borderRadius: BorderRadius.circular(3),
                       child: LinearProgressIndicator(
                         value: isLast ? null : 1.0 - prog,
-                        backgroundColor: const Color(0xFF2A3A50),
+                        backgroundColor: SovereignColors.progressTrack,
                         valueColor: AlwaysStoppedAnimation(
                           prog < 0.2
                               ? _green
@@ -1003,7 +1003,8 @@ class _RaceResultScreenState extends State<RaceResultScreen>
         }
       },
       child: Container(
-        height: 52,
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: const Color(0xFF1A2233),
@@ -1945,7 +1946,7 @@ class _AnimatedGainBar extends AnimatedWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: const Color(0xFF2A3A50),
+              backgroundColor: SovereignColors.progressTrack,
               valueColor: AlwaysStoppedAnimation(barColour),
               minHeight: 8,
               semanticsLabel: '$label: +$value',

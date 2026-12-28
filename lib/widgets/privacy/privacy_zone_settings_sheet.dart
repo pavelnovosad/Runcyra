@@ -532,10 +532,8 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                           horizontal: 14,
                           vertical: 10,
                         ),
-                        side: BorderSide(
-                          color: const Color(
-                            0xFF30D158,
-                          ).withValues(alpha: 0.35),
+                        side: const BorderSide(
+                          color: SovereignColors.controlBorder,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),

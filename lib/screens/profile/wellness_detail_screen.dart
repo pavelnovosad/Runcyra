@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
@@ -676,15 +677,15 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(
-                      color: _borderColor,
-                      width: 0.5,
+                      color: AppTheme.inputBorderColor,
+                      width: 1.0,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(
-                      color: _borderColor,
-                      width: 0.5,
+                      color: AppTheme.inputBorderColor,
+                      width: 1.0,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(

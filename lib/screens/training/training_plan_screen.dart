@@ -4206,7 +4206,6 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 child: CyraFocusableTap(
                   onTap: onAdvanceCard,
                   borderRadius: BorderRadius.circular(24),
-                  semanticLabel: workout.title,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -6059,7 +6058,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   String _czechGoalLabel(CoachGoal goal) {
     switch (goal) {
       case CoachGoal.consistency:
-        return 'Konzistence';
+        return 'Consistency'.tr();
       case CoachGoal.specialist400m:
         return '400 m';
       case CoachGoal.specialist800m:

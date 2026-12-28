@@ -529,7 +529,8 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                         child: AccessibleInTreeOverlayScope(
                                           semanticLabel: 'Exporting bio-aura'
                                               .tr(),
-                                          isModal: true,
+                                          isModal: false,
+                                          trapFocus: false,
                                           onDismiss: null,
                                           child: Container(
                                             color: Colors.black.withValues(
@@ -1111,7 +1112,8 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
         });
       },
       child: Container(
-        height: 40,
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected

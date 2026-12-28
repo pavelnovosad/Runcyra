@@ -232,7 +232,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: const BorderSide(
-                          color: AppTheme.shellBorder,
+                          color: AppTheme.inputBorderColor,
                         ),
                       ),
                     ),
@@ -1030,8 +1030,14 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               child: Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 32,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 32,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.12),

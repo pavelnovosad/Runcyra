@@ -129,7 +129,7 @@ class LiveFuelingWidget extends StatelessWidget {
 
   Widget _buildSegmentedBar(double fatFrac, double choFrac) {
     return Container(
-      height: 24,
+      constraints: const BoxConstraints(minHeight: 24),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),

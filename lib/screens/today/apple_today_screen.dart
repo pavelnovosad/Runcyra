@@ -849,29 +849,31 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        _buildModeButton(
-                          title: 'Free run'.tr(ctx),
-                          glyph: IconlyGlyph.activity,
-                          isSelected: selectedMode == 0,
-                          onTap: () => setSheetState(() => selectedMode = 0),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildModeButton(
-                          title: 'Pacer pace'.tr(ctx),
-                          glyph: IconlyGlyph.stopwatch,
-                          isSelected: selectedMode == 1,
-                          onTap: () => setSheetState(() => selectedMode = 1),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildModeButton(
-                          title: 'Intervals'.tr(ctx),
-                          glyph: IconlyGlyph.bolt,
-                          isSelected: selectedMode == 2,
-                          onTap: () => setSheetState(() => selectedMode = 2),
-                        ),
-                      ],
+                    CyraSelectorGroup.radio(
+                      child: Row(
+                        children: [
+                          _buildModeButton(
+                            title: 'Free run'.tr(ctx),
+                            glyph: IconlyGlyph.activity,
+                            isSelected: selectedMode == 0,
+                            onTap: () => setSheetState(() => selectedMode = 0),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildModeButton(
+                            title: 'Pacer pace'.tr(ctx),
+                            glyph: IconlyGlyph.stopwatch,
+                            isSelected: selectedMode == 1,
+                            onTap: () => setSheetState(() => selectedMode = 1),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildModeButton(
+                            title: 'Intervals'.tr(ctx),
+                            glyph: IconlyGlyph.bolt,
+                            isSelected: selectedMode == 2,
+                            onTap: () => setSheetState(() => selectedMode = 2),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 14),
 
@@ -921,48 +923,50 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             ],
                           ),
                           const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              _buildCadencePill(
-                                'Off'.tr(ctx),
-                                selectedCadence == 0,
-                                () {
-                                  setSheetState(() => selectedCadence = 0);
-                                  AiPaceAudioCoachService.instance
-                                      .stopCadenceMetronome();
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              _buildCadencePill(
-                                '175',
-                                selectedCadence == 1,
-                                () {
-                                  setSheetState(() => selectedCadence = 1);
-                                  AiPaceAudioCoachService.instance
-                                      .startCadenceMetronome(targetSpm: 175);
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              _buildCadencePill(
-                                '180',
-                                selectedCadence == 2,
-                                () {
-                                  setSheetState(() => selectedCadence = 2);
-                                  AiPaceAudioCoachService.instance
-                                      .startCadenceMetronome(targetSpm: 180);
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              _buildCadencePill(
-                                '185',
-                                selectedCadence == 3,
-                                () {
-                                  setSheetState(() => selectedCadence = 3);
-                                  AiPaceAudioCoachService.instance
-                                      .startCadenceMetronome(targetSpm: 185);
-                                },
-                              ),
-                            ],
+                          CyraSelectorGroup.radio(
+                            child: Row(
+                              children: [
+                                _buildCadencePill(
+                                  'Off'.tr(ctx),
+                                  selectedCadence == 0,
+                                  () {
+                                    setSheetState(() => selectedCadence = 0);
+                                    AiPaceAudioCoachService.instance
+                                        .stopCadenceMetronome();
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _buildCadencePill(
+                                  '175',
+                                  selectedCadence == 1,
+                                  () {
+                                    setSheetState(() => selectedCadence = 1);
+                                    AiPaceAudioCoachService.instance
+                                        .startCadenceMetronome(targetSpm: 175);
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _buildCadencePill(
+                                  '180',
+                                  selectedCadence == 2,
+                                  () {
+                                    setSheetState(() => selectedCadence = 2);
+                                    AiPaceAudioCoachService.instance
+                                        .startCadenceMetronome(targetSpm: 180);
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _buildCadencePill(
+                                  '185',
+                                  selectedCadence == 3,
+                                  () {
+                                    setSheetState(() => selectedCadence = 3);
+                                    AiPaceAudioCoachService.instance
+                                        .startCadenceMetronome(targetSpm: 185);
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -1323,71 +1327,77 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (final spm in [0, 170, 175, 180, 185])
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                              ),
-                              child: CyraFocusableTap(
-                                semanticLabel: spm > 0
-                                    ? '$spm SPM metronome'
-                                    : '${'Off'.tr(ctx)} — metronome',
-                                selected: selectedMetronome == spm,
-                                excludeSemantics: true,
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  setSheetState(() => selectedMetronome = spm);
-                                  if (spm > 0) {
-                                    AiPaceAudioCoachService.instance
-                                        .startCadenceMetronome(targetSpm: spm);
-                                  } else {
-                                    AiPaceAudioCoachService.instance
-                                        .stopCadenceMetronome();
-                                  }
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selectedMetronome == spm
-                                        ? const Color(
-                                            0xFF007AFF,
-                                          ).withValues(alpha: 0.12)
-                                        : const Color(0xFFF2F2F7),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: selectedMetronome == spm
-                                          ? const Color(0xFF007AFF)
-                                          : Colors.black.withValues(
-                                              alpha: 0.06,
-                                            ),
-                                      width: selectedMetronome == spm
-                                          ? 1.2
-                                          : 0.8,
+                    CyraSelectorGroup.radio(
+                      child: Row(
+                        children: [
+                          for (final spm in [0, 170, 175, 180, 185])
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                ),
+                                child: CyraFocusableTap(
+                                  semanticLabel: spm > 0
+                                      ? '$spm SPM metronome'
+                                      : '${'Off'.tr(ctx)} — metronome',
+                                  selected: selectedMetronome == spm,
+                                  excludeSemantics: true,
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    setSheetState(
+                                      () => selectedMetronome = spm,
+                                    );
+                                    if (spm > 0) {
+                                      AiPaceAudioCoachService.instance
+                                          .startCadenceMetronome(
+                                            targetSpm: spm,
+                                          );
+                                    } else {
+                                      AiPaceAudioCoachService.instance
+                                          .stopCadenceMetronome();
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
                                     ),
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      spm == 0 ? 'Off'.tr(ctx) : '$spm',
-                                      style: TextStyle(
+                                    decoration: BoxDecoration(
+                                      color: selectedMetronome == spm
+                                          ? const Color(
+                                              0xFF007AFF,
+                                            ).withValues(alpha: 0.12)
+                                          : const Color(0xFFF2F2F7),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
                                         color: selectedMetronome == spm
                                             ? const Color(0xFF007AFF)
-                                            : const Color(0xFF6C6C70),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
+                                            : Colors.black.withValues(
+                                                alpha: 0.06,
+                                              ),
+                                        width: selectedMetronome == spm
+                                            ? 1.2
+                                            : 0.8,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        spm == 0 ? 'Off'.tr(ctx) : '$spm',
+                                        style: TextStyle(
+                                          color: selectedMetronome == spm
+                                              ? const Color(0xFF007AFF)
+                                              : const Color(0xFF6C6C70),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 20),
                     ConstrainedBox(
@@ -1575,54 +1585,56 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
               width: 0.8,
             ),
           ),
-          child: Row(
-            children: List.generate(tabs.length, (i) {
-              final selected = _selectedInsightTab == i;
-              return Expanded(
-                child: CyraFocusableTap(
-                  semanticLabel: tabs[i],
-                  excludeSemantics: true,
-                  selected: selected,
-                  borderRadius: BorderRadius.circular(11),
-                  onTap: () {
-                    if (selected) return;
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedInsightTab = i);
-                    setModalState?.call(() {});
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    curve: Curves.easeOutCubic,
-                    constraints: const BoxConstraints(minHeight: 34),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 6,
-                    ),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFF242428)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Text(
-                      tabs[i],
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
+          child: CyraSelectorGroup.tabBar(
+            child: Row(
+              children: List.generate(tabs.length, (i) {
+                final selected = _selectedInsightTab == i;
+                return Expanded(
+                  child: CyraFocusableTap(
+                    semanticLabel: tabs[i],
+                    excludeSemantics: true,
+                    selected: selected,
+                    borderRadius: BorderRadius.circular(11),
+                    onTap: () {
+                      if (selected) return;
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedInsightTab = i);
+                      setModalState?.call(() {});
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      constraints: const BoxConstraints(minHeight: 34),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
                         color: selected
-                            ? Colors.white
-                            : const Color(0xFF8E8E93),
-                        fontSize: 12.5,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        letterSpacing: -0.1,
+                            ? const Color(0xFF242428)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Text(
+                        tabs[i],
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF8E8E93),
+                          fontSize: 12.5,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          letterSpacing: -0.1,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -2310,59 +2322,61 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              for (final m in modes) ...[
-                if (m.id > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: CyraFocusableTap(
-                    semanticLabel: m.label,
-                    selected: _todayIntensityMode == m.id,
-                    excludeSemantics: true,
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () {
-                      HapticService.selection();
-                      unawaited(
-                        _updateTodayIntensityAndDistance(
-                          mode: m.id,
-                          persist: true,
+          CyraSelectorGroup.radio(
+            child: Row(
+              children: [
+                for (final m in modes) ...[
+                  if (m.id > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: CyraFocusableTap(
+                      semanticLabel: m.label,
+                      selected: _todayIntensityMode == m.id,
+                      excludeSemantics: true,
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () {
+                        HapticService.selection();
+                        unawaited(
+                          _updateTodayIntensityAndDistance(
+                            mode: m.id,
+                            persist: true,
+                          ),
+                        );
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8,
+                          horizontal: 6,
                         ),
-                      );
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _todayIntensityMode == m.id
-                            ? m.accent.withValues(alpha: 0.12)
-                            : AppTheme.shellBackground,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
+                        decoration: BoxDecoration(
                           color: _todayIntensityMode == m.id
-                              ? m.accent.withValues(alpha: 0.55)
-                              : AppTheme.shellBorder,
+                              ? m.accent.withValues(alpha: 0.12)
+                              : AppTheme.shellBackground,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _todayIntensityMode == m.id
+                                ? m.accent.withValues(alpha: 0.55)
+                                : AppTheme.shellBorder,
+                          ),
                         ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        m.label,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _todayIntensityMode == m.id
-                              ? m.accent
-                              : AppTheme.shellText,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                        alignment: Alignment.center,
+                        child: Text(
+                          m.label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _todayIntensityMode == m.id
+                                ? m.accent
+                                : AppTheme.shellText,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
           const SizedBox(height: 8),
           SliderTheme(

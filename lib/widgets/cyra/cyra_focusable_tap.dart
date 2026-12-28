@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import 'cyra_selector_group.dart';
+
 /// Joins non-empty semantic segments with `, `, trimming whitespace and
 /// skipping adjacent duplicates for clean screen-reader cadence.
 String cyraJoinSemanticParts(Iterable<String?> parts) {
@@ -225,17 +227,33 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
             child: constrained,
           );
 
+    final autoExclude =
+        widget.excludeSemantics ||
+        (widget.semanticLabel != null &&
+            widget.semanticLabel!.trim().isNotEmpty);
+    final groupScope = CyraSelectorGroupScope.of(context);
+    final inferFromGroup =
+        groupScope != null && widget.selected != null && widget.toggled == null;
+    final effectiveRole =
+        widget.semanticRole ??
+        (inferFromGroup && groupScope.role == SemanticsRole.tabBar
+            ? SemanticsRole.tab
+            : null);
+    final effectiveExclusive =
+        widget.inMutuallyExclusiveGroup ||
+        (inferFromGroup &&
+            (groupScope.role == SemanticsRole.radioGroup ||
+                groupScope.role == SemanticsRole.tabBar));
     final isNamedRole =
-        widget.semanticRole != null &&
-        widget.semanticRole != SemanticsRole.none;
-    final isRadioItem = widget.inMutuallyExclusiveGroup && !isNamedRole;
+        effectiveRole != null && effectiveRole != SemanticsRole.none;
+    final isRadioItem = effectiveExclusive && !isNamedRole;
 
     if (!enabled) {
       if (!widget.exposeDisabledSemantics) {
         return body;
       }
       return Semantics(
-        role: widget.semanticRole ?? SemanticsRole.none,
+        role: effectiveRole ?? SemanticsRole.none,
         button: !isNamedRole && !isRadioItem,
         container: true,
         enabled: false,
@@ -243,12 +261,9 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
         checked: widget.checked ?? (isRadioItem ? widget.selected : null),
         toggled: widget.toggled,
         expanded: widget.expanded,
-        inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
+        inMutuallyExclusiveGroup: effectiveExclusive,
         label: widget.semanticLabel,
-        child: ExcludeSemantics(
-          excluding: widget.excludeSemantics,
-          child: body,
-        ),
+        child: ExcludeSemantics(excluding: autoExclude, child: body),
       );
     }
 
@@ -264,7 +279,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
     }());
 
     final interactive = Semantics(
-      role: widget.semanticRole ?? SemanticsRole.none,
+      role: effectiveRole ?? SemanticsRole.none,
       button: !isNamedRole && !isRadioItem,
       container: true,
       enabled: true,
@@ -272,7 +287,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
       checked: widget.checked ?? (isRadioItem ? widget.selected : null),
       toggled: widget.toggled,
       expanded: widget.expanded,
-      inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
+      inMutuallyExclusiveGroup: effectiveExclusive,
       label: widget.semanticLabel,
       onTap: _handleActivate,
       onLongPress: widget.onLongPress,
@@ -308,10 +323,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
             },
           ),
         },
-        child: ExcludeSemantics(
-          excluding: widget.excludeSemantics,
-          child: body,
-        ),
+        child: ExcludeSemantics(excluding: autoExclude, child: body),
       ),
     );
     if (kDebugMode) {

@@ -773,16 +773,15 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Semantics(
-                                          container: true,
-                                          button: true,
-                                          enabled: canDecreaseWeight,
-                                          label:
+                                        CyraFocusableTap(
+                                          semanticLabel:
                                               UnitPreferencesService
                                                   .instance
                                                   .isImperial
                                               ? 'Snížit váhu o 5 lb'
                                               : 'Snížit váhu o 2,5 kg',
+                                          exposeDisabledSemantics: true,
+                                          excludeSemantics: true,
                                           onTap: canDecreaseWeight
                                               ? () => _updateSetWeight(
                                                   exIndex,
@@ -790,31 +789,17 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                   -2.5,
                                                 )
                                               : null,
-                                          child: CyraFocusableTap(
-                                            exposeDisabledSemantics: true,
-                                            onTap: canDecreaseWeight
-                                                ? () => _updateSetWeight(
-                                                    exIndex,
-                                                    setIdx,
-                                                    -2.5,
-                                                  )
-                                                : null,
-                                            child: ExcludeSemantics(
-                                              child: Padding(
-                                                padding: const EdgeInsets.all(
-                                                  4,
-                                                ),
-                                                child: Icon(
-                                                  Icons.remove,
-                                                  size: 16,
-                                                  color: canDecreaseWeight
-                                                      ? AppTheme.accessibleCyan
-                                                      : AppTheme.accessibleCyan
-                                                            .withValues(
-                                                              alpha: 0.35,
-                                                            ),
-                                                ),
-                                              ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: Icon(
+                                              Icons.remove,
+                                              size: 16,
+                                              color: canDecreaseWeight
+                                                  ? AppTheme.accessibleCyan
+                                                  : AppTheme.accessibleCyan
+                                                        .withValues(
+                                                          alpha: 0.35,
+                                                        ),
                                             ),
                                           ),
                                         ),
@@ -826,16 +811,15 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        Semantics(
-                                          container: true,
-                                          button: true,
-                                          enabled: canIncreaseWeight,
-                                          label:
+                                        CyraFocusableTap(
+                                          semanticLabel:
                                               UnitPreferencesService
                                                   .instance
                                                   .isImperial
                                               ? 'Zvýšit váhu o 5 lb'
                                               : 'Zvýšit váhu o 2,5 kg',
+                                          exposeDisabledSemantics: true,
+                                          excludeSemantics: true,
                                           onTap: canIncreaseWeight
                                               ? () => _updateSetWeight(
                                                   exIndex,
@@ -843,31 +827,17 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                   2.5,
                                                 )
                                               : null,
-                                          child: CyraFocusableTap(
-                                            exposeDisabledSemantics: true,
-                                            onTap: canIncreaseWeight
-                                                ? () => _updateSetWeight(
-                                                    exIndex,
-                                                    setIdx,
-                                                    2.5,
-                                                  )
-                                                : null,
-                                            child: ExcludeSemantics(
-                                              child: Padding(
-                                                padding: const EdgeInsets.all(
-                                                  4,
-                                                ),
-                                                child: Icon(
-                                                  Icons.add,
-                                                  size: 16,
-                                                  color: canIncreaseWeight
-                                                      ? AppTheme.accessibleCyan
-                                                      : AppTheme.accessibleCyan
-                                                            .withValues(
-                                                              alpha: 0.35,
-                                                            ),
-                                                ),
-                                              ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: Icon(
+                                              Icons.add,
+                                              size: 16,
+                                              color: canIncreaseWeight
+                                                  ? AppTheme.accessibleCyan
+                                                  : AppTheme.accessibleCyan
+                                                        .withValues(
+                                                          alpha: 0.35,
+                                                        ),
                                             ),
                                           ),
                                         ),
@@ -916,11 +886,11 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Semantics(
-                                          container: true,
-                                          button: true,
-                                          enabled: canDecreaseReps,
-                                          label: 'Snížit počet opakování',
+                                        CyraFocusableTap(
+                                          semanticLabel:
+                                              'Snížit počet opakování',
+                                          exposeDisabledSemantics: true,
+                                          excludeSemantics: true,
                                           onTap: canDecreaseReps
                                               ? () => _updateSetReps(
                                                   exIndex,
@@ -928,31 +898,17 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                   -1,
                                                 )
                                               : null,
-                                          child: CyraFocusableTap(
-                                            exposeDisabledSemantics: true,
-                                            onTap: canDecreaseReps
-                                                ? () => _updateSetReps(
-                                                    exIndex,
-                                                    setIdx,
-                                                    -1,
-                                                  )
-                                                : null,
-                                            child: ExcludeSemantics(
-                                              child: Padding(
-                                                padding: const EdgeInsets.all(
-                                                  4,
-                                                ),
-                                                child: Icon(
-                                                  Icons.remove,
-                                                  size: 16,
-                                                  color: canDecreaseReps
-                                                      ? AppTheme.orangeAccent
-                                                      : AppTheme.orangeAccent
-                                                            .withValues(
-                                                              alpha: 0.35,
-                                                            ),
-                                                ),
-                                              ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: Icon(
+                                              Icons.remove,
+                                              size: 16,
+                                              color: canDecreaseReps
+                                                  ? AppTheme.accessibleAmber
+                                                  : AppTheme.accessibleAmber
+                                                        .withValues(
+                                                          alpha: 0.35,
+                                                        ),
                                             ),
                                           ),
                                         ),
@@ -964,11 +920,11 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        Semantics(
-                                          container: true,
-                                          button: true,
-                                          enabled: canIncreaseReps,
-                                          label: 'Zvýšit počet opakování',
+                                        CyraFocusableTap(
+                                          semanticLabel:
+                                              'Zvýšit počet opakování',
+                                          exposeDisabledSemantics: true,
+                                          excludeSemantics: true,
                                           onTap: canIncreaseReps
                                               ? () => _updateSetReps(
                                                   exIndex,
@@ -976,31 +932,17 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                                                   1,
                                                 )
                                               : null,
-                                          child: CyraFocusableTap(
-                                            exposeDisabledSemantics: true,
-                                            onTap: canIncreaseReps
-                                                ? () => _updateSetReps(
-                                                    exIndex,
-                                                    setIdx,
-                                                    1,
-                                                  )
-                                                : null,
-                                            child: ExcludeSemantics(
-                                              child: Padding(
-                                                padding: const EdgeInsets.all(
-                                                  4,
-                                                ),
-                                                child: Icon(
-                                                  Icons.add,
-                                                  size: 16,
-                                                  color: canIncreaseReps
-                                                      ? AppTheme.orangeAccent
-                                                      : AppTheme.orangeAccent
-                                                            .withValues(
-                                                              alpha: 0.35,
-                                                            ),
-                                                ),
-                                              ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: Icon(
+                                              Icons.add,
+                                              size: 16,
+                                              color: canIncreaseReps
+                                                  ? AppTheme.accessibleAmber
+                                                  : AppTheme.accessibleAmber
+                                                        .withValues(
+                                                          alpha: 0.35,
+                                                        ),
                                             ),
                                           ),
                                         ),
@@ -1204,11 +1146,11 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
               fillColor: AppTheme.shellBackground,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.shellBorder),
+                borderSide: const BorderSide(color: AppTheme.inputBorderColor),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.shellBorder),
+                borderSide: const BorderSide(color: AppTheme.inputBorderColor),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),

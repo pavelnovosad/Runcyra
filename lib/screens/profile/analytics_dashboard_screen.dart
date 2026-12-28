@@ -311,7 +311,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                         value: _productHealthScore / 100.0,
                         semanticsLabel: 'Progress'.tr(),
                         strokeWidth: 6,
-                        backgroundColor: Colors.white10,
+                        backgroundColor: SovereignColors.progressTrack,
                         valueColor: AlwaysStoppedAnimation<Color>(healthColor),
                       ),
                     ),

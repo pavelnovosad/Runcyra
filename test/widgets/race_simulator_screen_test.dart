@@ -370,7 +370,9 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 200));
 
-        final shopLabel = find.bySemanticsLabel('Boutique & Tretry');
+        final shopLabel = find.bySemanticsLabel(
+          RegExp(r'^Boutique & Tretry\b'),
+        );
         await tester.ensureVisible(shopLabel);
         await tester.tap(shopLabel);
         await tester.pump(const Duration(milliseconds: 300));

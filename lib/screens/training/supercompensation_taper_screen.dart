@@ -750,7 +750,8 @@ class _SupercompensationTaperScreenState
         });
       },
       child: Container(
-        height: 50,
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected

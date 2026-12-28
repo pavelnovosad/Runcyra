@@ -3105,6 +3105,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                           : null,
                     ),
                     child: Semantics(
+                      container: true,
                       button: true,
                       label: _running
                           ? 'Race arena stride control'
@@ -3538,7 +3539,8 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       key: key,
       child: AccessibleInTreeOverlayScope(
         semanticLabel: semanticLabel,
-        isModal: true,
+        isModal: false,
+        trapFocus: false,
         onDismiss: onDismiss,
         child: child,
       ),

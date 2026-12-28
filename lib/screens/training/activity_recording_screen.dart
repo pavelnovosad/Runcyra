@@ -3411,9 +3411,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                               foregroundColor: const Color(0xFF007AFF),
                               backgroundColor: Colors.white,
                               side: BorderSide(
-                                color: const Color(
-                                  0xFF007AFF,
-                                ).withValues(alpha: 0.45),
+                                color: AppTheme.accentBorderColor(
+                                  const Color(0xFF007AFF),
+                                  surface: Colors.white,
+                                ),
                               ),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
@@ -5678,9 +5679,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           style: OutlinedButton.styleFrom(
                             backgroundColor: Colors.white,
                             side: BorderSide(
-                              color: const Color(
-                                0xFFE86A42,
-                              ).withValues(alpha: 0.45),
+                              color: AppTheme.accentBorderColor(
+                                const Color(0xFFE86A42),
+                                surface: Colors.white,
+                              ),
                             ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -7172,9 +7174,8 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                                           : _unlockController.value,
                                       semanticsLabel: 'Progress'.tr(),
                                       strokeWidth: 4,
-                                      backgroundColor: Colors.white.withValues(
-                                        alpha: 0.14,
-                                      ),
+                                      backgroundColor:
+                                          SovereignColors.progressTrack,
                                       valueColor:
                                           const AlwaysStoppedAnimation<Color>(
                                             Color(0xFFE86A42),

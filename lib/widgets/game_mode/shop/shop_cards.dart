@@ -273,122 +273,117 @@ class _ShopItemCardState extends State<ShopItemCard> {
     final equipped = widget.state == ItemState.equipped;
     final reduced = AppMotion.reduced(context);
 
-    return Semantics(
-      container: true,
-      button: false,
+    return CyraFocusableTap(
+      semanticLabel: _semanticsLabel(),
       selected: widget.selected,
       checked: widget.selected,
       inMutuallyExclusiveGroup: true,
-      label: _semanticsLabel(),
+      // Bez vyloučení potomků by čtečka přečetla nejdřív souvislý popis
+      // a pak ještě jednou všechny útržky textu z karty.
+      excludeSemantics: true,
       onTap: widget.onTap,
-      child: CyraFocusableTap(
-        // Bez vyloučení potomků by čtečka přečetla nejdřív souvislý popis
-        // a pak ještě jednou všechny útržky textu z karty.
-        excludeSemantics: true,
-        onTap: widget.onTap,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        child: AnimatedScale(
-          scale: _pressed && !reduced ? 0.97 : 1,
-          duration: AppMotion.micro,
-          child: AnimatedContainer(
-            duration: AppMotion.fast,
-            curve: AppMotion.standard,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  rarity.withValues(alpha: locked ? 0.05 : 0.13 + tier * 0.012),
-                  ShopTokens.ink.withValues(alpha: 0.55),
-                ],
-              ),
-              border: Border.all(
-                color: widget.selected
-                    ? rarity
-                    : rarity.withValues(
-                        alpha: locked ? 0.14 : 0.30 + tier * 0.05,
-                      ),
-                width: widget.selected ? 1.8 : 1,
-              ),
-              boxShadow: [
-                if (widget.selected || (equipped && !reduced))
-                  BoxShadow(
-                    color: (equipped ? ShopTokens.cyan : rarity).withValues(
-                      alpha: 0.28,
-                    ),
-                    blurRadius: 18,
-                    spreadRadius: -2,
-                  ),
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.30),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
-                ),
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed && !reduced ? 0.97 : 1,
+        duration: AppMotion.micro,
+        child: AnimatedContainer(
+          duration: AppMotion.fast,
+          curve: AppMotion.standard,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                rarity.withValues(alpha: locked ? 0.05 : 0.13 + tier * 0.012),
+                ShopTokens.ink.withValues(alpha: 0.55),
               ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: 60,
-                        child: EquipmentItemArt(
-                          item: item,
-                          sheenAnimation: locked ? null : widget.sheenAnimation,
-                          dimmed: locked,
-                        ),
-                      ),
-                      Expanded(
-                        flex: 40,
-                        child: _buildInfo(context, rarity, locked),
-                      ),
-                    ],
+            border: Border.all(
+              color: widget.selected
+                  ? rarity
+                  : rarity.withValues(
+                      alpha: locked ? 0.14 : 0.30 + tier * 0.05,
+                    ),
+              width: widget.selected ? 1.8 : 1,
+            ),
+            boxShadow: [
+              if (widget.selected || (equipped && !reduced))
+                BoxShadow(
+                  color: (equipped ? ShopTokens.cyan : rarity).withValues(
+                    alpha: 0.28,
                   ),
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: RarityBadge(rarity: item.rarity, compact: true),
-                  ),
-                  if (widget.isDeal)
-                    const Positioned(top: 8, right: 8, child: _DealFlag()),
-                  if (!widget.isDeal && equipped)
-                    const Positioned(
-                      top: 6,
-                      right: 6,
-                      child: _StateDot(
-                        icon: Icons.check,
-                        colour: ShopTokens.cyan,
-                      ),
-                    ),
-                  if (!widget.isDeal && widget.state == ItemState.owned)
-                    const Positioned(
-                      top: 6,
-                      right: 6,
-                      child: _StateDot(
-                        icon: Icons.inventory_2_outlined,
-                        colour: ShopTokens.sub,
-                      ),
-                    ),
-                  if (locked) Positioned.fill(child: _LockVeil(item: item)),
-                  if (widget.wishlisted)
-                    const Positioned(
-                      bottom: 8,
-                      right: 8,
-                      child: Icon(
-                        Icons.bookmark,
-                        size: 13,
-                        color: ShopTokens.gold,
-                      ),
-                    ),
-                ],
+                  blurRadius: 18,
+                  spreadRadius: -2,
+                ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.30),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
               ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 60,
+                      child: EquipmentItemArt(
+                        item: item,
+                        sheenAnimation: locked ? null : widget.sheenAnimation,
+                        dimmed: locked,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 40,
+                      child: _buildInfo(context, rarity, locked),
+                    ),
+                  ],
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: RarityBadge(rarity: item.rarity, compact: true),
+                ),
+                if (widget.isDeal)
+                  const Positioned(top: 8, right: 8, child: _DealFlag()),
+                if (!widget.isDeal && equipped)
+                  const Positioned(
+                    top: 6,
+                    right: 6,
+                    child: _StateDot(
+                      icon: Icons.check,
+                      colour: ShopTokens.cyan,
+                    ),
+                  ),
+                if (!widget.isDeal && widget.state == ItemState.owned)
+                  const Positioned(
+                    top: 6,
+                    right: 6,
+                    child: _StateDot(
+                      icon: Icons.inventory_2_outlined,
+                      colour: ShopTokens.sub,
+                    ),
+                  ),
+                if (locked) Positioned.fill(child: _LockVeil(item: item)),
+                if (widget.wishlisted)
+                  const Positioned(
+                    bottom: 8,
+                    right: 8,
+                    child: Icon(
+                      Icons.bookmark,
+                      size: 13,
+                      color: ShopTokens.gold,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

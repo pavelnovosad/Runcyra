@@ -1367,22 +1367,17 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                           ),
                         ),
                       ),
-                      Semantics(
-                        container: true,
-                        button: true,
-                        label: 'Close'.tr(),
+                      CyraFocusableTap(
+                        semanticLabel: 'Close'.tr(),
                         onTap: dismiss,
-                        child: CyraFocusableTap(
-                          onTap: dismiss,
-                          excludeSemantics: true,
-                          behavior: HitTestBehavior.opaque,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 8, top: 2),
-                            child: Icon(
-                              Icons.close_rounded,
-                              color: _muted,
-                              size: 20,
-                            ),
+                        excludeSemantics: true,
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 8, top: 2),
+                          child: Icon(
+                            Icons.close_rounded,
+                            color: _muted,
+                            size: 20,
                           ),
                         ),
                       ),

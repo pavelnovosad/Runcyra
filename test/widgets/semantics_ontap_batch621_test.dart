@@ -26,16 +26,17 @@ void main() {
 
     for (final entry in checks.entries) {
       final text = File(entry.key).readAsStringSync();
-      // Batch 689 (b46c6566): outer Semantics uses container: true + onTap:,
-      // while excludeSemantics lives inside CyraFocusableTap so focus survives.
+      // Batch 774 (f0cb2eb6): semantics moved directly onto CyraFocusableTap
+      // (semanticLabel + excludeSemantics: true + onTap) to eliminate nested
+      // duplicate button nodes while keeping focus state alive.
       final matches = RegExp(
-        r'Semantics\([\s\S]{0,400}?container:\s*true[\s\S]{0,300}?onTap:',
+        r'CyraFocusableTap\([\s\S]{0,450}?semanticLabel:[\s\S]{0,450}?excludeSemantics:\s*true[\s\S]{0,300}?onTap:',
       ).allMatches(text);
       expect(
         matches.length,
         greaterThanOrEqualTo(entry.value),
         reason:
-            '${entry.key} missing explicit onTap on container: true wrapper',
+            '${entry.key} missing semanticLabel + excludeSemantics + onTap on CyraFocusableTap',
       );
     }
 

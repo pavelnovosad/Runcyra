@@ -378,198 +378,190 @@ class _DealBannerState extends State<DealBanner> with WidgetsBindingObserver {
     final rarity = kRarityColour[item.rarity] ?? ShopTokens.grey;
     final narrow = MediaQuery.sizeOf(context).width < 360;
 
-    return Semantics(
-      container: true,
-      button: true,
-      label:
+    return CyraFocusableTap(
+      semanticLabel:
           'Nabídka dne: ${item.name}, '
           '${widget.owned ? 'už vlastníš' : 'cena ${widget.finalCost} mincí'}',
+      excludeSemantics: true,
       onTap: widget.onTap,
-      child: CyraFocusableTap(
-        excludeSemantics: true,
-        onTap: widget.onTap,
-        child: Container(
-          // Výška roste se systémovým písmem, jinak by text vytekl.
-          height:
-              146 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [
-                ShopTokens.deal.withValues(alpha: 0.22),
-                rarity.withValues(alpha: 0.12),
-                ShopTokens.ink.withValues(alpha: 0.6),
-              ],
-            ),
-            border: Border.all(color: ShopTokens.deal.withValues(alpha: 0.55)),
-            boxShadow: [
-              BoxShadow(
-                color: ShopTokens.deal.withValues(alpha: 0.18),
-                blurRadius: 22,
-                spreadRadius: -6,
-              ),
+      child: Container(
+        // Výška roste se systémovým písmem, jinak by text vytekl.
+        height: 146 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              ShopTokens.deal.withValues(alpha: 0.22),
+              rarity.withValues(alpha: 0.12),
+              ShopTokens.ink.withValues(alpha: 0.6),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: Row(
-              children: [
-                // Vitrína kusu se štítkem — popisek je nad artem, takže
-                // textovému sloupci nezabírá šířku ani na úzkém telefonu.
-                SizedBox(
-                  width: narrow ? 96 : 116,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      EquipmentItemArt(
-                        item: item,
-                        sheen: 0.35,
-                        sheenAnimation: widget.sheenAnimation,
-                      ),
-                      Positioned(
-                        top: 10,
-                        left: 10,
-                        child: Text(
-                          'DAILY\nDEAL'.tr(),
-                          style: const TextStyle(
-                            color: ShopTokens.deal,
-                            fontSize: 9,
-                            height: 1.25,
-                            letterSpacing: 1.2,
-                            fontWeight: FontWeight.w900,
-                          ),
+          border: Border.all(color: ShopTokens.deal.withValues(alpha: 0.55)),
+          boxShadow: [
+            BoxShadow(
+              color: ShopTokens.deal.withValues(alpha: 0.18),
+              blurRadius: 22,
+              spreadRadius: -6,
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Row(
+            children: [
+              // Vitrína kusu se štítkem — popisek je nad artem, takže
+              // textovému sloupci nezabírá šířku ani na úzkém telefonu.
+              SizedBox(
+                width: narrow ? 96 : 116,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    EquipmentItemArt(
+                      item: item,
+                      sheen: 0.35,
+                      sheenAnimation: widget.sheenAnimation,
+                    ),
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: Text(
+                        'DAILY\nDEAL'.tr(),
+                        style: const TextStyle(
+                          color: ShopTokens.deal,
+                          fontSize: 9,
+                          height: 1.25,
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 14, 14, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2.5,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 14, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ShopTokens.deal,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              '\u2212${(widget.discount * 100).round()} %',
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
                               ),
-                              decoration: BoxDecoration(
-                                color: ShopTokens.deal,
-                                borderRadius: BorderRadius.circular(5),
-                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          const Icon(
+                            Icons.schedule,
+                            size: 11,
+                            color: ShopTokens.sub,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
                               child: Text(
-                                '\u2212${(widget.discount * 100).round()} %',
+                                _countdown,
+                                maxLines: 1,
                                 style: const TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
+                                  color: ShopTokens.sub,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
                                   fontFeatures: [
                                     ui.FontFeature.tabularFigures(),
                                   ],
                                 ),
                               ),
                             ),
-                            const Spacer(),
-                            const Icon(
-                              Icons.schedule,
-                              size: 11,
-                              color: ShopTokens.sub,
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Text(
-                                  _countdown,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    color: ShopTokens.sub,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: [
-                                      ui.FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: ShopTokens.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          item.name,
-                          maxLines: 1,
+                      ),
+                      const SizedBox(height: 2),
+                      Expanded(
+                        child: Text(
+                          item.desc,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: ShopTokens.text,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            color: ShopTokens.sub,
+                            fontSize: 11,
+                            height: 1.35,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Expanded(
-                          child: Text(
-                            item.desc,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: ShopTokens.sub,
-                              fontSize: 11,
-                              height: 1.35,
-                            ),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: widget.owned
-                                    ? Text(
-                                        'ALREADY OWNED'.tr(),
-                                        style: const TextStyle(
-                                          color: ShopTokens.sub,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      )
-                                    : Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          PriceTag(
-                                            cost: item.cost,
-                                            finalCost: widget.finalCost,
-                                            size: 15,
-                                          ),
-                                          if (!widget.affordable) ...[
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'not enough coins yet'.tr(),
-                                              style: const TextStyle(
-                                                color: ShopTokens.sub,
-                                                fontSize: 10.5,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: widget.owned
+                                  ? Text(
+                                      'ALREADY OWNED'.tr(),
+                                      style: const TextStyle(
+                                        color: ShopTokens.sub,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
                                       ),
-                              ),
+                                    )
+                                  : Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        PriceTag(
+                                          cost: item.cost,
+                                          finalCost: widget.finalCost,
+                                          size: 15,
+                                        ),
+                                        if (!widget.affordable) ...[
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'not enough coins yet'.tr(),
+                                            style: const TextStyle(
+                                              color: ShopTokens.sub,
+                                              fontSize: 10.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
                             ),
-                            const SizedBox(width: 6),
-                            RarityBadge(rarity: item.rarity, compact: true),
-                          ],
-                        ),
-                      ],
-                    ),
+                          ),
+                          const SizedBox(width: 6),
+                          RarityBadge(rarity: item.rarity, compact: true),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

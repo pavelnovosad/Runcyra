@@ -157,6 +157,7 @@ class _ResonanceSegment extends StatelessWidget {
         expand: true,
         semanticLabel:
             '${resonance.title}, ${(fill.clamp(0.0, 1.0) * 100).round()}%${achieved ? ', achieved' : ''}',
+        excludeSemantics: true,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Column(

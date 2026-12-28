@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_selector_group.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
@@ -311,46 +312,54 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFF1E293B)),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(8, (idx) {
-                        final lane = idx + 1;
-                        final isSel = _selectedLane == lane;
-                        return CyraFocusableTap(
-                          useMaterialInk: true,
-                          selected: isSel,
-                          onTap: () {
-                            HapticService.selection();
-                            setState(() => _selectedLane = lane);
-                            widget.onLaneChanged?.call(lane);
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            width: 34,
-                            height: 30,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: isSel
-                                  ? const Color(0xFF00D1FA)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
+                    child: CyraSelectorGroup.radio(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: List.generate(8, (idx) {
+                          final lane = idx + 1;
+                          final isSel = _selectedLane == lane;
+                          return CyraFocusableTap(
+                            useMaterialInk: true,
+                            selected: isSel,
+                            onTap: () {
+                              HapticService.selection();
+                              setState(() => _selectedLane = lane);
+                              widget.onLaneChanged?.call(lane);
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minWidth: 34,
+                                minHeight: 30,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
                                 color: isSel
                                     ? const Color(0xFF00D1FA)
-                                    : Colors.white.withValues(alpha: 0.15),
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: isSel
+                                      ? const Color(0xFF00D1FA)
+                                      : Colors.white.withValues(alpha: 0.15),
+                                ),
+                              ),
+                              child: Text(
+                                '$lane',
+                                style: TextStyle(
+                                  color: isSel ? Colors.black : Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
                               ),
                             ),
-                            child: Text(
-                              '$lane',
-                              style: TextStyle(
-                                color: isSel ? Colors.black : Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
+                          );
+                        }),
+                      ),
                     ),
                   ),
                 ],

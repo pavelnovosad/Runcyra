@@ -1,7 +1,8 @@
 import 'dart:io';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
+import 'package:athletics_app/widgets/cyra/cyra_selector_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -213,14 +214,20 @@ void main() {
         final source = effectiveSource(entity, text);
         final hasGroup =
             source.contains('SemanticsRole.radioGroup') ||
-            source.contains('SemanticsRole.tabBar');
+            source.contains('SemanticsRole.tabBar') ||
+            source.contains('CyraSelectorGroup.radio') ||
+            source.contains('CyraSelectorGroup.tabBar') ||
+            source.contains('SliverCyraSelectorGroup.radio') ||
+            source.contains('SliverCyraSelectorGroup.tabBar');
 
         if (text.contains('inMutuallyExclusiveGroup: true') && !hasGroup) {
           missingGroup.add(path);
         }
 
         if (tabRolePattern.hasMatch(text)) {
-          if (!source.contains('SemanticsRole.tabBar')) {
+          if (!source.contains('SemanticsRole.tabBar') &&
+              !source.contains('CyraSelectorGroup.tabBar') &&
+              !source.contains('SliverCyraSelectorGroup.tabBar')) {
             tabsMissingTabBar.add(path);
           }
           for (final m in tabRolePattern.allMatches(text)) {
@@ -392,6 +399,89 @@ void main() {
       expect(tabData.role, SemanticsRole.tab);
       expect(tabData.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
       expect(tabData.flagsCollection.isSelected, Tristate.isTrue);
+
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'CyraSelectorGroup.radio and .tabBar propagate group & item semantics automatically',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                CyraSelectorGroup.radio(
+                  semanticLabel: 'Mode Group',
+                  child: Row(
+                    children: [
+                      CyraFocusableTap(
+                        selected: true,
+                        excludeSemantics: true,
+                        semanticLabel: 'Mode A',
+                        onTap: () {},
+                        child: const Text('A'),
+                      ),
+                      CyraFocusableTap(
+                        selected: false,
+                        excludeSemantics: true,
+                        semanticLabel: 'Mode B',
+                        onTap: () {},
+                        child: const Text('B'),
+                      ),
+                    ],
+                  ),
+                ),
+                CyraSelectorGroup.tabBar(
+                  semanticLabel: 'View Tabs',
+                  child: Row(
+                    children: [
+                      CyraFocusableTap(
+                        selected: true,
+                        excludeSemantics: true,
+                        semanticLabel: 'Tab One',
+                        onTap: () {},
+                        child: const Text('One'),
+                      ),
+                      CyraFocusableTap(
+                        selected: false,
+                        excludeSemantics: true,
+                        semanticLabel: 'Tab Two',
+                        onTap: () {},
+                        child: const Text('Two'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      final radioNode = tester.getSemantics(find.bySemanticsLabel('Mode A'));
+      final radioData = radioNode.getSemanticsData();
+      expect(
+        radioNode.parent?.getSemanticsData().role,
+        SemanticsRole.radioGroup,
+      );
+      expect(radioData.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+      expect(radioData.flagsCollection.isChecked, CheckedState.isTrue);
+      expect(radioData.flagsCollection.isButton, isFalse);
+
+      final tabNode = tester.getSemantics(find.bySemanticsLabel('Tab One'));
+      final tabData = tabNode.getSemanticsData();
+      expect(tabNode.parent?.getSemanticsData().role, SemanticsRole.tabBar);
+      expect(tabData.role, SemanticsRole.tab);
+      expect(tabData.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+      expect(tabData.flagsCollection.isSelected, Tristate.isTrue);
+      expect(tabData.flagsCollection.isButton, isFalse);
 
       handle.dispose();
     },

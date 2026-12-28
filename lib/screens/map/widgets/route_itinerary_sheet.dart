@@ -1614,7 +1614,7 @@ class RouteItinerarySheet extends StatelessWidget {
             },
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.black87,
-              side: BorderSide(color: Colors.grey.shade300),
+              side: const BorderSide(color: AppTheme.outlinedButtonBorderColor),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -1670,7 +1670,7 @@ class RouteItinerarySheet extends StatelessWidget {
             },
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.black87,
-              side: BorderSide(color: Colors.grey.shade300),
+              side: const BorderSide(color: AppTheme.outlinedButtonBorderColor),
               padding: const EdgeInsets.all(12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),

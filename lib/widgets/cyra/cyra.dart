@@ -33,6 +33,7 @@ export 'cyra_route_title.dart';
 export 'cyra_scaffold.dart';
 export 'cyra_section_header.dart';
 export 'cyra_segmented_control.dart';
+export 'cyra_selector_group.dart';
 export 'cyra_skeleton.dart';
 export 'cyra_status_indicator.dart';
 export 'cyra_switch.dart';

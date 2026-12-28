@@ -5771,7 +5771,12 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF06364D),
                     backgroundColor: Colors.white.withValues(alpha: 0.78),
-                    side: BorderSide(color: color.withValues(alpha: 0.34)),
+                    side: BorderSide(
+                      color: AppTheme.accentBorderColor(
+                        color,
+                        surface: Colors.white,
+                      ),
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),

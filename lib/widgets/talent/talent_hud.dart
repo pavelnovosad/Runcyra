@@ -494,8 +494,8 @@ class _SaveButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 260),
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: dirty
@@ -663,6 +663,7 @@ class _BranchTab extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       onTap: onTap,
       child: InkWell(
+        excludeFromSemantics: true,
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Row(

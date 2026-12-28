@@ -416,8 +416,8 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
           GraphicsQualityService.instance.setPreset(next);
         },
         child: Container(
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          constraints: const BoxConstraints(minHeight: 42),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: Colors.black.withValues(alpha: 0.72),
             borderRadius: BorderRadius.circular(16),

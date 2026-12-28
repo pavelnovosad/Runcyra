@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../cyra/cyra_selector_group.dart';
 import 'accessible_adaptive_slider.dart';
 import 'minigame_timing_controller.dart';
 
@@ -83,29 +84,32 @@ class AccessibleTimingModeSelector extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                _buildOption(
-                  context,
-                  mode: MinigameTimingMode.standard,
-                  label: 'Standard'.tr(context),
-                  style: resolved,
-                ),
-                const SizedBox(width: 8),
-                _buildOption(
-                  context,
-                  mode: MinigameTimingMode.slow,
-                  label: 'Slow'.tr(context),
-                  style: resolved,
-                ),
-                const SizedBox(width: 8),
-                _buildOption(
-                  context,
-                  mode: MinigameTimingMode.noTimer,
-                  label: 'No Timer'.tr(context),
-                  style: resolved,
-                ),
-              ],
+            CyraSelectorGroup.radio(
+              semanticLabel: 'Timing Mode'.tr(context),
+              child: Row(
+                children: [
+                  _buildOption(
+                    context,
+                    mode: MinigameTimingMode.standard,
+                    label: 'Standard'.tr(context),
+                    style: resolved,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildOption(
+                    context,
+                    mode: MinigameTimingMode.slow,
+                    label: 'Slow'.tr(context),
+                    style: resolved,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildOption(
+                    context,
+                    mode: MinigameTimingMode.noTimer,
+                    label: 'No Timer'.tr(context),
+                    style: resolved,
+                  ),
+                ],
+              ),
             ),
           ],
         );
@@ -267,10 +271,11 @@ class AccessibleTimingGauge extends StatelessWidget {
             Center(
               child: Semantics(
                 liveRegion: true,
-                child: SizedBox(
-                  height: 36,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 36),
                   child: Text(
                     feedbackText,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       color: effectiveFeedbackColor,
                       fontSize: 18,

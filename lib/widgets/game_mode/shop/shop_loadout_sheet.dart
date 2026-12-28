@@ -447,8 +447,8 @@ class _PresetSlot extends StatelessWidget {
         ? null
         : candidate;
     return Container(
-      height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      constraints: const BoxConstraints(minHeight: 46),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
         color: saved == null
             ? Colors.white.withValues(alpha: 0.03)

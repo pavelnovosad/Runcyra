@@ -1,5 +1,4 @@
 import '../../services/crash_reporting_service.dart';
-import '../../services/accessibility_announcer.dart';
 import '../../localization/app_strings.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -11,7 +10,6 @@ import 'package:flutter/semantics.dart';
 import '../../widgets/cyra/accessible_in_tree_overlay_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
@@ -4397,23 +4395,64 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   }
 
   void _showLiveTrackingModal() {
-    final liveUrl =
-        'https://runcyra.com/live/route?id=${DateTime.now().millisecondsSinceEpoch}';
-    unawaited(Clipboard.setData(ClipboardData(text: liveUrl)));
     HapticService.selection();
-    unawaited(
-      AccessibilityAnnouncer.announce(
-        context,
-        'Live link copied to clipboard'.tr(context),
+    showCyraModalBottomSheet<void>(
+      context: context,
+      semanticLabel: 'Runcyra Live Tracking'.tr(context),
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-    );
-
-    SharePlus.instance.share(
-      ShareParams(
-        text: 'Follow my run live on Mapy.com Outdoor:\n{url}'.trWith({
-          'url': liveUrl,
-        }),
-        subject: 'Runcyra Live Tracking'.tr(),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Runcyra Live Tracking'.tr(ctx),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1C1C1E),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildMenuItem(
+                icon: Icons.timer_outlined,
+                iconColor: const Color(0xFF00A300),
+                title: 'Start tracker'.tr(ctx),
+                subtitle: 'Record workout with GPS telemetry'.tr(ctx),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  if (_currentRoute != null) {
+                    _startTurnByTurnNavigation();
+                  } else {
+                    Navigator.of(context).push(
+                      cyraPageRoute<void>(
+                        routeName: '/activity_recording_screen',
+                        title: 'Activity Recording',
+                        builder: (_) => const ActivityRecordingScreen(),
+                      ),
+                    );
+                  }
+                },
+              ),
+              if (_currentRoute != null)
+                _buildMenuItem(
+                  icon: Icons.share_rounded,
+                  iconColor: const Color(0xFF00ACC1),
+                  title: 'Share'.tr(ctx),
+                  subtitle: _currentRoute!.formattedDistance,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _shareRouteSummary();
+                  },
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

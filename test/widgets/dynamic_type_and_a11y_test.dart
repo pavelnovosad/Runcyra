@@ -241,8 +241,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
 
         expect(find.text('DEN'), findsOneWidget);
-        expect(find.bySemanticsLabel('SPUSTIT ZÁVOD V ARÉNĚ'), findsOneWidget);
-        expect(find.bySemanticsLabel('Olympijský stadion'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            RegExp(r'Spustit závod v aréně', caseSensitive: false),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel(RegExp(r'^Olympijský stadion\b')),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
         handle.dispose();
       },

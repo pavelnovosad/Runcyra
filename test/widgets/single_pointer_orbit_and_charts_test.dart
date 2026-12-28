@@ -352,7 +352,15 @@ void main() {
       expect(source, contains('adjustWebModelViewerOrbit('));
       expect(
         source,
-        contains('pinned outside\n                    // InteractiveViewer'),
+        matches(RegExp(r'pinned outside\s+//\s+InteractiveViewer')),
+      );
+      expect(
+        source,
+        matches(
+          RegExp(
+            r'child:\s*SizedBox\(\s*height:\s*canvasHeight,\s*width:\s*double\.infinity,\s*child:\s*Stack\(',
+          ),
+        ),
       );
       expect(
         File(
@@ -378,80 +386,88 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: SizedBox.fromSize(
-                size: viewport,
-                child: Stack(
-                  children: <Widget>[
-                    Positioned.fill(
-                      child: InteractiveViewer(
-                        transformationController: controller,
-                        minScale: 1.0,
-                        maxScale: 2.8,
-                        child: Container(color: Colors.grey.shade200),
+            body: SingleChildScrollView(
+              child: Column(
+                children: <Widget>[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SizedBox(
+                      height: viewport.height,
+                      width: double.infinity,
+                      child: Stack(
+                        children: <Widget>[
+                          Positioned.fill(
+                            child: InteractiveViewer(
+                              transformationController: controller,
+                              minScale: 1.0,
+                              maxScale: 2.8,
+                              child: Container(color: Colors.grey.shade200),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 8,
+                            right: 8,
+                            child: ValueListenableBuilder<Matrix4>(
+                              valueListenable: controller,
+                              builder: (context, matrix, _) {
+                                return SinglePointerZoomControls(
+                                  dark: false,
+                                  visualSize: 34,
+                                  showPanControls:
+                                      matrix.getMaxScaleOnAxis() > 1.01,
+                                  onZoomIn: () =>
+                                      SinglePointerZoomControls.zoomTransformBy(
+                                        controller,
+                                        1.35,
+                                        minScale: 1.0,
+                                        maxScale: 2.8,
+                                      ),
+                                  onZoomOut: () =>
+                                      SinglePointerZoomControls.zoomTransformBy(
+                                        controller,
+                                        1 / 1.35,
+                                        minScale: 1.0,
+                                        maxScale: 2.8,
+                                      ),
+                                  onPanLeft: () =>
+                                      SinglePointerZoomControls.panTransformBy(
+                                        controller,
+                                        dx: 64,
+                                        dy: 0,
+                                        viewportSize: viewport,
+                                      ),
+                                  onPanRight: () =>
+                                      SinglePointerZoomControls.panTransformBy(
+                                        controller,
+                                        dx: -64,
+                                        dy: 0,
+                                        viewportSize: viewport,
+                                      ),
+                                  onPanUp: () =>
+                                      SinglePointerZoomControls.panTransformBy(
+                                        controller,
+                                        dx: 0,
+                                        dy: 82,
+                                        viewportSize: viewport,
+                                      ),
+                                  onPanDown: () =>
+                                      SinglePointerZoomControls.panTransformBy(
+                                        controller,
+                                        dx: 0,
+                                        dy: -82,
+                                        viewportSize: viewport,
+                                      ),
+                                  onReset: () =>
+                                      controller.value = Matrix4.identity(),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Positioned(
-                      bottom: 8,
-                      right: 8,
-                      child: ValueListenableBuilder<Matrix4>(
-                        valueListenable: controller,
-                        builder: (context, matrix, _) {
-                          return SinglePointerZoomControls(
-                            dark: false,
-                            visualSize: 34,
-                            showPanControls: matrix.getMaxScaleOnAxis() > 1.01,
-                            onZoomIn: () =>
-                                SinglePointerZoomControls.zoomTransformBy(
-                                  controller,
-                                  1.35,
-                                  minScale: 1.0,
-                                  maxScale: 2.8,
-                                ),
-                            onZoomOut: () =>
-                                SinglePointerZoomControls.zoomTransformBy(
-                                  controller,
-                                  1 / 1.35,
-                                  minScale: 1.0,
-                                  maxScale: 2.8,
-                                ),
-                            onPanLeft: () =>
-                                SinglePointerZoomControls.panTransformBy(
-                                  controller,
-                                  dx: 64,
-                                  dy: 0,
-                                  viewportSize: viewport,
-                                ),
-                            onPanRight: () =>
-                                SinglePointerZoomControls.panTransformBy(
-                                  controller,
-                                  dx: -64,
-                                  dy: 0,
-                                  viewportSize: viewport,
-                                ),
-                            onPanUp: () =>
-                                SinglePointerZoomControls.panTransformBy(
-                                  controller,
-                                  dx: 0,
-                                  dy: 82,
-                                  viewportSize: viewport,
-                                ),
-                            onPanDown: () =>
-                                SinglePointerZoomControls.panTransformBy(
-                                  controller,
-                                  dx: 0,
-                                  dy: -82,
-                                  viewportSize: viewport,
-                                ),
-                            onReset: () =>
-                                controller.value = Matrix4.identity(),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

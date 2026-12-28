@@ -64,7 +64,7 @@ void main() {
         'lib/widgets/gear/shoe_plate_fatigue_painter.dart',
         'lib/widgets/live/live_training_bar.dart',
         'lib/widgets/nutrition/premium_hydration_card.dart',
-        'lib/screens/wellness/gym_anatomy/anatomical_body_painters.dart',
+        'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
         'lib/screens/training/live_spectator_screen.dart',
         'lib/screens/social/weekly_aura_share_screen.dart',
         'lib/screens/unity_world_screen.dart',

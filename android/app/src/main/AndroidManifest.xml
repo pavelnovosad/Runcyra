@@ -68,14 +68,12 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="runcyra.com" android:pathPrefix="/auth/"/>
             </intent-filter>
-            <!-- Restricted non-OAuth local custom scheme hosts (QR athlete connect, widgets, quick-start) -->
+            <!-- Restricted non-OAuth local custom scheme hosts (QR athlete connect, quick-start) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="runcyra" android:host="athlete"/>
-                <data android:scheme="runcyra" android:host="widget"/>
-                <data android:scheme="runcyra" android:host="live"/>
                 <data android:scheme="runcyra" android:host="debug-nav"/>
                 <data android:scheme="runcyra" android:host="run"/>
             </intent-filter>

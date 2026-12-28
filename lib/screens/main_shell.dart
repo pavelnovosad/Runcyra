@@ -1018,6 +1018,7 @@ class _MainShellState extends State<MainShell> {
                 ),
                 child: CyraFocusableTap(
                   semanticLabel: 'Search...'.tr(context),
+                  excludeSemantics: true,
                   useMaterialInk: true,
                   expand: true,
                   onTap: () {

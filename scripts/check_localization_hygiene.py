@@ -56,6 +56,7 @@ NON_DIACRITIC_CZ_BLOCKLIST = (
     "Chyba synchronizace",
     "'Dnes'",
     "'Kolo'",
+    "Konzistence",
 )
 
 

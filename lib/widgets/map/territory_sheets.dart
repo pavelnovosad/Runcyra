@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import '../cyra/modal_semantics_scope.dart';
 
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_selector_group.dart';
 import 'package:flutter/semantics.dart';
 import 'package:latlong2/latlong.dart' as ll;
 
@@ -475,55 +476,57 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: TerritoryColorPreset.values
-              .map((preset) {
-                final isSelected = preset == _activeColor;
-                return CyraFocusableTap(
-                  selected: isSelected,
-                  semanticLabel: preset.label,
-                  onTap: () {
-                    HapticService.selection();
-                    setState(() => _activeColor = preset);
-                    widget.onSelectColor(preset);
-                  },
-                  child: Column(
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: preset.color,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isSelected
-                                ? AppTheme.shellText
-                                : Colors.white,
-                            width: isSelected ? 3 : 2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: preset.color.withValues(alpha: 0.28),
-                              blurRadius: isSelected ? 10 : 4,
-                              offset: const Offset(0, 2),
+        CyraSelectorGroup.radio(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: TerritoryColorPreset.values
+                .map((preset) {
+                  final isSelected = preset == _activeColor;
+                  return CyraFocusableTap(
+                    selected: isSelected,
+                    semanticLabel: preset.label,
+                    onTap: () {
+                      HapticService.selection();
+                      setState(() => _activeColor = preset);
+                      widget.onSelectColor(preset);
+                    },
+                    child: Column(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: preset.color,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppTheme.shellText
+                                  : Colors.white,
+                              width: isSelected ? 3 : 2,
                             ),
-                          ],
+                            boxShadow: [
+                              BoxShadow(
+                                color: preset.color.withValues(alpha: 0.28),
+                                blurRadius: isSelected ? 10 : 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: isSelected
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                )
+                              : null,
                         ),
-                        child: isSelected
-                            ? const Icon(
-                                Icons.check_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              )
-                            : null,
-                      ),
-                    ],
-                  ),
-                );
-              })
-              .toList(growable: false),
+                      ],
+                    ),
+                  );
+                })
+                .toList(growable: false),
+          ),
         ),
         const SizedBox(height: 20),
         const Text(
@@ -1207,7 +1210,9 @@ class TerritoryDetailSheet extends StatelessWidget {
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.shellText,
-                        side: const BorderSide(color: AppTheme.shellBorder),
+                        side: const BorderSide(
+                          color: AppTheme.outlinedButtonBorderColor,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
@@ -1232,7 +1237,9 @@ class TerritoryDetailSheet extends StatelessWidget {
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.shellText,
-                        side: const BorderSide(color: AppTheme.shellBorder),
+                        side: const BorderSide(
+                          color: AppTheme.outlinedButtonBorderColor,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),

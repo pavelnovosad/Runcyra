@@ -849,16 +849,19 @@ class _AddEditTrainingSessionScreenState
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.shellBorder, width: 0.9),
+        borderSide: const BorderSide(
+          color: AppTheme.inputBorderColor,
+          width: 1.0,
+        ),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.shellBorder, width: 0.9),
+        borderSide: const BorderSide(
+          color: AppTheme.inputBorderColor,
+          width: 1.0,
+        ),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF38BDF8), width: 1.2),
-      ),
+      focusedBorder: AppTheme.lightFocusedBorder(borderRadius: 14),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Color(0xFFFF453A), width: 0.8),
@@ -975,7 +978,8 @@ class _AddEditTrainingSessionScreenState
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
-                        height: 36,
+                        constraints: const BoxConstraints(minHeight: 36),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         decoration: BoxDecoration(
                           color: isSelected
                               ? stepColor
@@ -1089,8 +1093,11 @@ class _AddEditTrainingSessionScreenState
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 140),
-                        height: 34,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        constraints: const BoxConstraints(minHeight: 34),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: selected
                               ? const Color(0xFFFF5E3A).withValues(alpha: 0.14)
@@ -1247,7 +1254,7 @@ class _AddEditTrainingSessionScreenState
                 child: LinearProgressIndicator(
                   value: wearRatio,
                   minHeight: 4,
-                  backgroundColor: AppTheme.shellBorder,
+                  backgroundColor: AppTheme.progressTrackColor,
                   valueColor: AlwaysStoppedAnimation<Color>(barColor),
                   semanticsLabel: 'Equipment wear'.tr(),
                 ),
@@ -1551,7 +1558,8 @@ class _AddEditTrainingSessionScreenState
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 140),
-                        height: 36,
+                        constraints: const BoxConstraints(minHeight: 36),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected

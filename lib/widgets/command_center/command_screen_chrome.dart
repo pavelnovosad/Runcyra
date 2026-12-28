@@ -114,7 +114,7 @@ class CommandGhostButton extends StatelessWidget {
 
     return CyraFocusableTap(
       useMaterialInk: true,
-      semanticLabel: semanticLabel ?? (hasLabel ? label : null),
+      semanticLabel: semanticLabel,
       excludeSemantics: semanticLabel != null,
       onTap: () {
         if (enableHaptics) HapticService.selection();

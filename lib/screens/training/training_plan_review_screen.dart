@@ -16,6 +16,7 @@ import '../../services/training/parsers/training_plan_parser.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/accessible_stepper_scope.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Review, edit, and confirmation screen for scanned coach plans.
@@ -1073,9 +1074,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                     onPressed: _addNewDay,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.accessibleCyan,
-                      side: BorderSide(
-                        color: AppTheme.accessibleCyan.withValues(alpha: 0.4),
-                      ),
+                      side: const BorderSide(color: AppTheme.accessibleCyan),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -1219,7 +1218,11 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
           Text(
             value,
             style: TextStyle(
-              color: color,
+              color: AppTheme.resolveLightForeground(
+                color,
+                AppTheme.shellSurface,
+                minRatio: 4.5,
+              ),
               fontSize: 15,
               fontWeight: FontWeight.w900,
             ),
@@ -1305,30 +1308,16 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   ),
                 ),
                 const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(typeIcon, size: 14, color: badgeColor),
-                      const SizedBox(width: 4),
-                      Text(
-                        typeLabel,
-                        style: TextStyle(
-                          color: badgeColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
+                LightSurfaceAccentPill(
+                  label: typeLabel,
+                  accent: badgeColor == Colors.amber
+                      ? AppTheme.accessibleAmber
+                      : badgeColor,
+                  surface: AppTheme.shellSurface,
+                  tintAlpha: 0.12,
+                  icon: typeIcon,
+                  iconSize: 14,
+                  minRatio: 4.5,
                 ),
                 const SizedBox(width: 6),
                 const Icon(
@@ -1762,13 +1751,14 @@ class _WatchExportModalState extends State<_WatchExportModal> {
         ),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
+            LightSurfaceTintedIconBox(
+              icon: icon,
+              accent: color,
+              surface: AppTheme.shellSurfaceAlt,
+              tintAlpha: 0.12,
+              size: 42,
+              iconSize: 22,
+              borderRadius: 12,
             ),
             const SizedBox(width: 14),
             Expanded(

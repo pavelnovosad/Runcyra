@@ -755,7 +755,7 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
                   : _hold.value;
               return Container(
                 width: double.infinity,
-                height: 46,
+                constraints: const BoxConstraints(minHeight: 46),
                 decoration: BoxDecoration(
                   color: _canUnlock
                       ? p.core.withValues(alpha: 0.10)

@@ -340,9 +340,11 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
         border: Border(top: BorderSide(color: Color(0x2A00E5FF))),
       ),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: 52,
+        ),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -372,12 +374,15 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
               children: [
                 const Icon(Icons.rocket_launch_rounded, size: 18),
                 const SizedBox(width: 8),
-                Text(
-                  'START SEASON {season}'.trWith({'season': d.season + 1}),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 14,
-                    letterSpacing: 1,
+                Flexible(
+                  child: Text(
+                    'START SEASON {season}'.trWith({'season': d.season + 1}),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 14,
+                      letterSpacing: 1,
+                    ),
                   ),
                 ),
               ],

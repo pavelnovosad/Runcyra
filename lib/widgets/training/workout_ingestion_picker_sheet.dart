@@ -11,6 +11,7 @@ import '../../services/training/workout_ingestion_service.dart';
 import '../../theme/app_theme.dart';
 import '../../screens/training/gym_workout_review_screen.dart';
 import '../../screens/training/training_plan_review_screen.dart';
+import '../common/light_surface_accents.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/cyra_route_title.dart';
 
@@ -210,15 +211,18 @@ class _WorkoutIngestionPickerSheetState
                     fillColor: AppTheme.shellBackground,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppTheme.shellBorder),
+                      borderSide: const BorderSide(
+                        color: AppTheme.inputBorderColor,
+                      ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppTheme.shellBorder),
+                      borderSide: const BorderSide(
+                        color: AppTheme.inputBorderColor,
+                      ),
                     ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppTheme.cyanAccent),
+                    focusedBorder: AppTheme.lightFocusedBorder(
+                      borderRadius: 12,
                     ),
                   ),
                   onChanged: (_) {
@@ -435,61 +439,72 @@ class _WorkoutIngestionPickerSheetState
                 ),
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                height: 38,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 38),
                 child: Semantics(
                   role: SemanticsRole.radioGroup,
                   container: true,
                   explicitChildNodes: true,
-                  child: ListView.separated(
+                  child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    itemCount: PlanSpecialization.values.length,
-                    separatorBuilder: (ctx, i) => const SizedBox(width: 8),
-                    itemBuilder: (context, idx) {
-                      final spec = PlanSpecialization.values[idx];
-                      final isSelected = _specialization == spec;
-                      return CyraFocusableTap(
-                        selected: isSelected,
-                        inMutuallyExclusiveGroup: true,
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() {
-                            _specialization = spec;
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
+                    child: Row(
+                      children: [
+                        for (
+                          var idx = 0;
+                          idx < PlanSpecialization.values.length;
+                          idx++
+                        ) ...[
+                          if (idx > 0) const SizedBox(width: 8),
+                          Builder(
+                            builder: (context) {
+                              final spec = PlanSpecialization.values[idx];
+                              final isSelected = _specialization == spec;
+                              return CyraFocusableTap(
+                                selected: isSelected,
+                                inMutuallyExclusiveGroup: true,
+                                onTap: () {
+                                  HapticService.selection();
+                                  setState(() {
+                                    _specialization = spec;
+                                  });
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppTheme.cyanAccent
+                                        : AppTheme.shellSurfaceAlt,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppTheme.cyanAccent
+                                          : AppTheme.shellBorder,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      spec.displayName,
+                                      style: TextStyle(
+                                        color: isSelected
+                                            ? Colors.black
+                                            : AppTheme.shellText,
+                                        fontSize: 12,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppTheme.cyanAccent
-                                : AppTheme.shellSurfaceAlt,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppTheme.cyanAccent
-                                  : AppTheme.shellBorder,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              spec.displayName,
-                              style: TextStyle(
-                                color: isSelected
-                                    ? Colors.black
-                                    : AppTheme.shellText,
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -505,16 +520,21 @@ class _WorkoutIngestionPickerSheetState
                     color: AppTheme.cyanAccent.withValues(alpha: 0.2),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       Icons.lightbulb_outline_rounded,
-                      color: AppTheme.cyanAccent,
+                      color: AppTheme.resolveLightForeground(
+                        AppTheme.cyanAccent,
+                        AppTheme.shellSurface,
+                        tintAlpha: 0.08,
+                        minRatio: 3.0,
+                      ),
                       size: 18,
                     ),
-                    SizedBox(width: 8),
-                    Expanded(
+                    const SizedBox(width: 8),
+                    const Expanded(
                       child: Text(
                         'Podporuje české i anglické dny (Po, Den 1), kilometry, metry, posilovnu, volno i strukturované úseky (např. 6x 1000m v tempu 3:55). Všechny dny lze po naskenování ručně upravit.',
                         style: TextStyle(
@@ -543,8 +563,12 @@ class _WorkoutIngestionPickerSheetState
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
                           semanticsLabel: 'Loading'.tr(),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppTheme.cyanAccent,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppTheme.resolveLightForeground(
+                              AppTheme.cyanAccent,
+                              AppTheme.shellSurface,
+                              minRatio: 3.0,
+                            ),
                           ),
                         ),
                       ),
@@ -657,7 +681,13 @@ class _WorkoutIngestionPickerSheetState
             Icon(
               icon,
               size: 16,
-              color: isSelected ? AppTheme.cyanAccent : AppTheme.shellMuted,
+              color: isSelected
+                  ? AppTheme.resolveLightForeground(
+                      AppTheme.cyanAccent,
+                      AppTheme.shellSurfaceAlt,
+                      minRatio: 3.0,
+                    )
+                  : AppTheme.shellMuted,
             ),
             const SizedBox(width: 8),
             Text(
@@ -696,13 +726,14 @@ class _WorkoutIngestionPickerSheetState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 20),
+            LightSurfaceTintedIconBox(
+              icon: icon,
+              accent: color,
+              surface: AppTheme.shellSurfaceAlt,
+              tintAlpha: 0.12,
+              size: 36,
+              iconSize: 20,
+              borderRadius: 10,
             ),
             const SizedBox(height: 12),
             Text(

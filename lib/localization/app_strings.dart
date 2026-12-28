@@ -183,8 +183,6 @@ class AppStrings {
       'Message copied to clipboard': 'Zpráva zkopírována do schránky',
       'Support email copied to clipboard':
           'E-mail podpory zkopírován do schránky',
-      'Live link copied to clipboard':
-          'Odkaz na živé sledování zkopírován do schránky',
       'Show actions': 'Zobrazit akce',
       'Timing Mode': 'Režim časování',
       'Standard': 'Standardní',
@@ -383,6 +381,7 @@ class AppStrings {
       'Transition phase': 'Přechodná fáze',
       'Running': 'Běh',
       'Run + Bike': 'Běh + kolo',
+      'Consistency': 'Konzistence',
       'First 5K': 'Prvních 5 km',
       'Faster 5K': 'Rychlejších 5 km',
       'Faster 10K': 'Rychlejších 10 km',
@@ -1755,8 +1754,6 @@ class AppStrings {
       'Prefer soft surfaces': 'Preferovat měkký povrch',
       'Forest trails, parks, and bike paths instead of roads':
           'Lesní pěšiny, parky a cyklostezky namísto silnic',
-      'Follow my run live on Mapy.com Outdoor:\n{url}':
-          'Sleduj můj běh v reálném čase na Mapy.com Outdoor podkladu:\n{url}',
       'Runcyra Live Tracking': 'Živé sledování Runcyra',
       'Now': 'Nyní',
       'EXCELLENT': 'VYNIKAJÍCÍ',
@@ -4655,8 +4652,6 @@ class AppStrings {
       'Message copied to clipboard': 'Nachricht in die Zwischenablage kopiert',
       'Support email copied to clipboard':
           'Support-E-Mail in die Zwischenablage kopiert',
-      'Live link copied to clipboard':
-          'Live-Link in die Zwischenablage kopiert',
       'Show actions': 'Aktionen anzeigen',
       'Timing Mode': 'Timing-Modus',
       'Standard': 'Standard',
@@ -5947,8 +5942,6 @@ class AppStrings {
       'Prefer soft surfaces': 'Weiche Untergründe bevorzugen',
       'Forest trails, parks, and bike paths instead of roads':
           'Waldwege, Parks und Radwege statt Straßen',
-      'Follow my run live on Mapy.com Outdoor:\n{url}':
-          'Verfolge meinen Lauf live auf Mapy.com Outdoor:\n{url}',
       'Runcyra Live Tracking': 'Runcyra Live-Tracking',
       'Now': 'Jetzt',
       'EXCELLENT': 'EXZELLENT',
@@ -7956,6 +7949,7 @@ class AppStrings {
       'Transition phase': 'Übergangsphase',
       'Running': 'Laufen',
       'Run + Bike': 'Laufen + Rad',
+      'Consistency': 'Konstanz',
       'First 5K': 'Erste 5 km',
       'Faster 5K': 'Schnellere 5 km',
       'Faster 10K': 'Schnellere 10 km',
@@ -9166,7 +9160,6 @@ class AppStrings {
       'Message copied to clipboard': 'Mensaje copiado al portapapeles',
       'Support email copied to clipboard':
           'Correo de soporte copiado al portapapeles',
-      'Live link copied to clipboard': 'Enlace en vivo copiado al portapapeles',
       'Show actions': 'Mostrar acciones',
       'Timing Mode': 'Modo de temporización',
       'Standard': 'Estándar',
@@ -10364,8 +10357,6 @@ class AppStrings {
       'Prefer soft surfaces': 'Preferir superficies blandas',
       'Forest trails, parks, and bike paths instead of roads':
           'Senderos, parques y carriles bici en lugar de asfalto',
-      'Follow my run live on Mapy.com Outdoor:\n{url}':
-          'Sigue mi carrera en vivo en Mapy.com Outdoor:\n{url}',
       'Runcyra Live Tracking': 'Seguimiento en vivo Runcyra',
       'Now': 'Ahora',
       'EXCELLENT': 'EXCELENTE',
@@ -12402,6 +12393,7 @@ class AppStrings {
       'Transition phase': 'Fase de transición',
       'Running': 'Carrera',
       'Run + Bike': 'Carrera + Bici',
+      'Consistency': 'Constancia',
       'First 5K': 'Primeros 5K',
       'Faster 5K': '5K más rápido',
       'Faster 10K': '10K más rápido',

@@ -1525,14 +1525,8 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                     ],
                                   ),
                                   const SizedBox(height: 10),
-                                  Semantics(
-                                    container: true,
-                                    button: true,
-                                    enabled: _canCheckout,
-                                    onTap: _canCheckout
-                                        ? _handlePurchase
-                                        : null,
-                                    label:
+                                  CyraFocusableTap(
+                                    semanticLabel:
                                         _selectedTier == SubscriptionTier.elite
                                         ? 'ACTIVATE RUNCYRA ELITE'.tr(context)
                                         : (_selectedTier == SubscriptionTier.pro
@@ -1542,45 +1536,43 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                               : 'ACTIVATE RUNCYRA PLUS'.tr(
                                                   context,
                                                 )),
-                                    child: CyraFocusableTap(
-                                      exposeDisabledSemantics: true,
-                                      excludeSemantics: true,
-                                      onTap: _canCheckout
-                                          ? _handlePurchase
-                                          : null,
-                                      child: Opacity(
-                                        opacity: _canCheckout ? 1.0 : 0.45,
-                                        child: Container(
-                                          width: double.infinity,
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 17,
+                                    exposeDisabledSemantics: true,
+                                    excludeSemantics: true,
+                                    onTap: _canCheckout
+                                        ? _handlePurchase
+                                        : null,
+                                    child: Opacity(
+                                      opacity: _canCheckout ? 1.0 : 0.45,
+                                      child: Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 17,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: _activeColor,
+                                          borderRadius: BorderRadius.circular(
+                                            14,
                                           ),
-                                          decoration: BoxDecoration(
-                                            color: _activeColor,
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              _selectedTier ==
-                                                      SubscriptionTier.elite
-                                                  ? 'ACTIVATE RUNCYRA ELITE'.tr(
-                                                      context,
-                                                    )
-                                                  : (_selectedTier ==
-                                                            SubscriptionTier.pro
-                                                        ? 'ACTIVATE RUNCYRA PRO'
-                                                              .tr(context)
-                                                        : 'ACTIVATE RUNCYRA PLUS'
-                                                              .tr(context)),
-                                              textAlign: TextAlign.center,
-                                              style: TextStyle(
-                                                color: _activeOnColor,
-                                                fontSize: 15.5,
-                                                fontWeight: FontWeight.w900,
-                                                letterSpacing: 0.5,
-                                              ),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            _selectedTier ==
+                                                    SubscriptionTier.elite
+                                                ? 'ACTIVATE RUNCYRA ELITE'.tr(
+                                                    context,
+                                                  )
+                                                : (_selectedTier ==
+                                                          SubscriptionTier.pro
+                                                      ? 'ACTIVATE RUNCYRA PRO'
+                                                            .tr(context)
+                                                      : 'ACTIVATE RUNCYRA PLUS'
+                                                            .tr(context)),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              color: _activeOnColor,
+                                              fontSize: 15.5,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.5,
                                             ),
                                           ),
                                         ),

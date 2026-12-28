@@ -36,67 +36,62 @@ class SectionRail extends StatelessWidget {
             children: [
               for (var i = 0; i < kShopSections.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
-                Semantics(
-                  container: true,
-                  button: true,
+                CyraFocusableTap(
+                  semanticLabel: kShopSections[i].label,
                   selected: i == activeIndex,
-                  label: kShopSections[i].label,
+                  excludeSemantics: true,
                   onTap: () => onSelect(i),
-                  child: CyraFocusableTap(
-                    excludeSemantics: true,
-                    onTap: () => onSelect(i),
-                    child: AnimatedContainer(
-                      duration: AppMotion.fast,
-                      curve: AppMotion.standard,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        gradient: i == activeIndex
-                            ? LinearGradient(
-                                colors: [
-                                  ShopTokens.cyan.withValues(alpha: 0.28),
-                                  ShopTokens.cyan.withValues(alpha: 0.08),
-                                ],
-                              )
-                            : null,
+                  child: AnimatedContainer(
+                    duration: AppMotion.fast,
+                    curve: AppMotion.standard,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: i == activeIndex
+                          ? LinearGradient(
+                              colors: [
+                                ShopTokens.cyan.withValues(alpha: 0.28),
+                                ShopTokens.cyan.withValues(alpha: 0.08),
+                              ],
+                            )
+                          : null,
+                      color: i == activeIndex
+                          ? null
+                          : Colors.white.withValues(alpha: 0.04),
+                      border: Border.all(
                         color: i == activeIndex
-                            ? null
-                            : Colors.white.withValues(alpha: 0.04),
-                        border: Border.all(
+                            ? ShopTokens.cyan
+                            : Colors.white.withValues(alpha: 0.08),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          kShopSections[i].icon,
+                          size: 15,
                           color: i == activeIndex
                               ? ShopTokens.cyan
-                              : Colors.white.withValues(alpha: 0.08),
+                              : ShopTokens.sub,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            kShopSections[i].icon,
-                            size: 15,
+                        const SizedBox(width: 7),
+                        Text(
+                          kShopSections[i].label,
+                          style: TextStyle(
                             color: i == activeIndex
                                 ? ShopTokens.cyan
                                 : ShopTokens.sub,
+                            fontSize: 12.5,
+                            fontWeight: i == activeIndex
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            letterSpacing: 0.3,
                           ),
-                          const SizedBox(width: 7),
-                          Text(
-                            kShopSections[i].label,
-                            style: TextStyle(
-                              color: i == activeIndex
-                                  ? ShopTokens.cyan
-                                  : ShopTokens.sub,
-                              fontSize: 12.5,
-                              fontWeight: i == activeIndex
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -222,12 +217,10 @@ class ShopToolbar extends StatelessWidget {
           child: const SizedBox(width: double.infinity, height: 0),
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          // 40 px je minimum, na které se dá spolehlivě trefit palcem.
-          height: 40,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
             children: [
               _Chip(
                 label: 'Na co mám',
@@ -299,51 +292,46 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      button: true,
+    return CyraFocusableTap(
+      semanticLabel: label,
       selected: active,
-      label: label,
+      excludeSemantics: true,
       onTap: onTap,
-      child: CyraFocusableTap(
-        excludeSemantics: true,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: AppMotion.micro,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9),
+      child: AnimatedContainer(
+        duration: AppMotion.micro,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(9),
+          color: active
+              ? ShopTokens.cyan.withValues(alpha: 0.16)
+              : Colors.white.withValues(alpha: 0.04),
+          border: Border.all(
             color: active
-                ? ShopTokens.cyan.withValues(alpha: 0.16)
-                : Colors.white.withValues(alpha: 0.04),
-            border: Border.all(
-              color: active
-                  ? ShopTokens.cyan.withValues(alpha: 0.7)
-                  : Colors.white.withValues(alpha: 0.07),
-            ),
+                ? ShopTokens.cyan.withValues(alpha: 0.7)
+                : Colors.white.withValues(alpha: 0.07),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 12,
-                  color: active ? ShopTokens.cyan : ShopTokens.sub,
-                ),
-                const SizedBox(width: 5),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: active ? ShopTokens.cyan : ShopTokens.sub,
-                  fontSize: 11.5,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 12,
+                color: active ? ShopTokens.cyan : ShopTokens.sub,
               ),
+              const SizedBox(width: 5),
             ],
-          ),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? ShopTokens.cyan : ShopTokens.sub,
+                fontSize: 11.5,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );

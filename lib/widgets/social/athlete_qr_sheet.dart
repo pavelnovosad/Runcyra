@@ -225,11 +225,10 @@ class AthleteQrSheet extends StatelessWidget {
                   child: ElevatedButton.icon(
                     onPressed: () {
                       HapticService.medium();
-                      final shareUrl = AthleteConnectionService.instance
-                          .generateShareableProfileUrl(userId);
                       SharePlus.instance.share(
                         ShareParams(
-                          text: 'Sleduj mé tréninky v Runcyra: $shareUrl',
+                          text:
+                              'Přidej si mě v Runcyra: $name\nID: $userId\nOdkaz v aplikaci: $payload',
                           subject: 'Profil běžce $name v Runcyra',
                         ),
                       );

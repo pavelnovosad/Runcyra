@@ -788,67 +788,77 @@ class _NutritionCommandCenterScreenState
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    for (final dist in [
-                                      (5.0, '5 km'),
-                                      (10.0, '10 km'),
-                                      (21.0975, 'Půlmaraton'),
-                                      (42.195, 'Maraton'),
-                                    ])
-                                      Expanded(
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 2,
-                                          ),
-                                          child: CyraFocusableTap(
-                                            useMaterialInk: true,
-                                            expand: true,
-                                            selected: targetRaceKm == dist.$1,
-                                            borderRadius: BorderRadius.circular(
-                                              8,
+                                CyraSelectorGroup.radio(
+                                  child: Row(
+                                    children: [
+                                      for (final dist in [
+                                        (5.0, '5 km'),
+                                        (10.0, '10 km'),
+                                        (21.0975, 'Půlmaraton'),
+                                        (42.195, 'Maraton'),
+                                      ])
+                                        Expanded(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 2,
                                             ),
-                                            onTap: () {
-                                              HapticService.light();
-                                              setModalState(
-                                                () => targetRaceKm = dist.$1,
-                                              );
-                                            },
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 7,
+                                            child: CyraFocusableTap(
+                                              useMaterialInk: true,
+                                              expand: true,
+                                              selected: targetRaceKm == dist.$1,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              onTap: () {
+                                                HapticService.light();
+                                                setModalState(
+                                                  () => targetRaceKm = dist.$1,
+                                                );
+                                              },
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 7,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: targetRaceKm == dist.$1
+                                                      ? const Color(
+                                                          0xFFB45309,
+                                                        ).withValues(
+                                                          alpha: 0.14,
+                                                        )
+                                                      : AppTheme
+                                                            .shellBackground,
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  border: Border.all(
+                                                    color:
+                                                        targetRaceKm == dist.$1
+                                                        ? const Color(
+                                                            0xFFB45309,
+                                                          )
+                                                        : AppTheme.shellBorder,
                                                   ),
-                                              decoration: BoxDecoration(
-                                                color: targetRaceKm == dist.$1
-                                                    ? const Color(
-                                                        0xFFB45309,
-                                                      ).withValues(alpha: 0.14)
-                                                    : AppTheme.shellBackground,
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                border: Border.all(
-                                                  color: targetRaceKm == dist.$1
-                                                      ? const Color(0xFFB45309)
-                                                      : AppTheme.shellBorder,
                                                 ),
-                                              ),
-                                              child: Text(
-                                                dist.$2,
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  color: targetRaceKm == dist.$1
-                                                      ? const Color(0xFFB45309)
-                                                      : AppTheme.shellText,
-                                                  fontSize: 9.5,
-                                                  fontWeight: FontWeight.w800,
+                                                child: Text(
+                                                  dist.$2,
+                                                  textAlign: TextAlign.center,
+                                                  style: TextStyle(
+                                                    color:
+                                                        targetRaceKm == dist.$1
+                                                        ? const Color(
+                                                            0xFFB45309,
+                                                          )
+                                                        : AppTheme.shellText,
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                                 const SizedBox(height: 14),
                                 Row(

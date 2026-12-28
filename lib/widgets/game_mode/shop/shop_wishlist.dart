@@ -83,90 +83,83 @@ class _WishlistRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
-              container: true,
-              button: true,
-              onTap: onTap,
-              label: ready
+            child: CyraFocusableTap(
+              semanticLabel: ready
                   ? '${item.name}, na nákup máš dost mincí'
                   : '${item.name}, chybí ${coinsWord(missing)} z ${coinsWord(price)}',
-              child: CyraFocusableTap(
-                excludeSemantics: true,
-                onTap: onTap,
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: EquipmentItemArt(item: item),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: ShopTokens.text,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+              excludeSemantics: true,
+              onTap: onTap,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: EquipmentItemArt(item: item),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: ShopTokens.text,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                ready
-                                    ? 'READY TO BUY'.tr()
-                                    : 'need {coins} more'.trWith({
-                                        'coins': groupedNumber(missing),
-                                      }),
-                                style: TextStyle(
-                                  color: ready
-                                      ? ShopTokens.good
-                                      : ShopTokens.sub,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: const [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(3),
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              minHeight: 4,
-                              backgroundColor: SovereignColors.progressTrack,
-                              valueColor: AlwaysStoppedAnimation(
-                                ready ? ShopTokens.good : rarity,
-                              ),
-                              semanticsLabel: item.name,
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${groupedNumber(coins)} / ${coinsWordGrouped(price)}',
-                            style: const TextStyle(
-                              color: ShopTokens.sub,
-                              fontSize: 10,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            const SizedBox(width: 6),
+                            Text(
+                              ready
+                                  ? 'READY TO BUY'.tr()
+                                  : 'need {coins} more'.trWith({
+                                      'coins': groupedNumber(missing),
+                                    }),
+                              style: TextStyle(
+                                color: ready ? ShopTokens.good : ShopTokens.sub,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 4,
+                            backgroundColor: SovereignColors.progressTrack,
+                            valueColor: AlwaysStoppedAnimation(
+                              ready ? ShopTokens.good : rarity,
+                            ),
+                            semanticsLabel: item.name,
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${groupedNumber(coins)} / ${coinsWordGrouped(price)}',
+                          style: const TextStyle(
+                            color: ShopTokens.sub,
+                            fontSize: 10,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

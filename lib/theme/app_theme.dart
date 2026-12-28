@@ -44,6 +44,108 @@ class AppTheme {
   static const Color outlinedButtonBorderColor = Color(0xFF7A7A80);
   static const Color progressTrackColor = Color(0xFF8A8A8E);
 
+  static final Map<int, Color> _lightForegroundCache = <int, Color>{};
+
+  /// Memoized contrast-safe foreground resolver for light surfaces (WCAG 2.2
+  /// SC 1.4.3 >= 4.5 for text, SC 1.4.11 >= 3.0 for icons/borders).
+  static Color resolveLightForeground(
+    Color accent,
+    Color surface, {
+    double? tintAlpha,
+    double minRatio = 4.5,
+  }) {
+    final key = Object.hash(
+      accent.toARGB32(),
+      surface.toARGB32(),
+      tintAlpha,
+      minRatio,
+    );
+    final cached = _lightForegroundCache[key];
+    if (cached != null) return cached;
+    final effectiveSurface = tintAlpha == null
+        ? surface
+        : Color.alphaBlend(accent.withValues(alpha: tintAlpha), surface);
+    // Avoid darkening near-white accents (e.g. Colors.white on #E5E5EA) into
+    // low-contrast mid-gray; snap deterministically to shellText (#1C1C1E).
+    if (effectiveSurface.computeLuminance() >= 0.35 &&
+        accent.computeLuminance() >= 0.85) {
+      _lightForegroundCache[key] = shellText;
+      return shellText;
+    }
+    final resolved = tintAlpha == null
+        ? ensureContrast(accent, surface, minRatio: minRatio)
+        : ensureContrastOnTint(
+            accent,
+            accent,
+            surface,
+            alpha: tintAlpha,
+            minRatio: minRatio,
+          );
+    final safe = contrastRatio(resolved, effectiveSurface) >= minRatio
+        ? resolved
+        : shellText;
+    _lightForegroundCache[key] = safe;
+    return safe;
+  }
+
+  /// SC 1.4.11 compliant focused [OutlineInputBorder] for light surfaces using
+  /// [focusRingColor] (`#1476FF`).
+  static OutlineInputBorder lightFocusedBorder({
+    double borderRadius = 12,
+    double width = 1.5,
+  }) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(borderRadius),
+    borderSide: BorderSide(color: focusRingColor, width: width),
+  );
+
+  /// SC 1.4.11 compliant input border for light or dark surfaces (>= 3.0:1).
+  static OutlineInputBorder inputBorder({
+    double radius = 14,
+    bool dark = false,
+  }) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(radius),
+    borderSide: BorderSide(
+      color: dark ? SovereignColors.controlBorder : inputBorderColor,
+      width: 1.0,
+    ),
+  );
+
+  /// SC 1.4.11 compliant unfilled progress track token for light or dark surfaces.
+  static Color progressTrackFor({required bool dark}) =>
+      dark ? SovereignColors.progressTrack : progressTrackColor;
+
+  /// Adjusts [accent] lightness until it reaches at least 3.0:1 contrast
+  /// against [surface] for SC 1.4.11 interactive control boundaries.
+  static Color accentBorderColor(Color accent, {required Color surface}) =>
+      ensureContrast(accent, surface, minRatio: 3.0);
+
+  /// Builds an [OutlinedButton] style whose resting border meets SC 1.4.11
+  /// (>= 3.0:1) against [surface] and highlights with [focusRingColor] when
+  /// focused.
+  static ButtonStyle outlinedButtonStyle({
+    Color? borderColor,
+    Color? surface,
+    Color? foregroundColor,
+    EdgeInsetsGeometry? padding,
+    OutlinedBorder? shape,
+    Size? minimumSize,
+    TextStyle? textStyle,
+    double width = 1.0,
+    bool dark = false,
+  }) {
+    final baseSurface = surface ?? (dark ? primaryDarkBlue : shellSurface);
+    final restingBorder = borderColor == null
+        ? (dark ? SovereignColors.controlBorder : outlinedButtonBorderColor)
+        : accentBorderColor(borderColor, surface: baseSurface);
+    return OutlinedButton.styleFrom(
+      foregroundColor: foregroundColor,
+      padding: padding,
+      shape: shape,
+      minimumSize: minimumSize,
+      textStyle: textStyle,
+    ).copyWith(side: focusableBorderSide(restingBorder, width: width));
+  }
+
   /// Returns a [WidgetStateProperty<BorderSide>] preserving [focusRingColor]
   /// when focused and applying [restingColor] otherwise (WCAG 2.2 SC 1.4.11).
   static WidgetStateProperty<BorderSide> focusableBorderSide(

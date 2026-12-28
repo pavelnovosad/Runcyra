@@ -601,75 +601,72 @@ class _ShopButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: enabled,
-      label: label,
+    return CyraFocusableTap(
+      semanticLabel: label,
+      exposeDisabledSemantics: true,
+      excludeSemantics: true,
       onTap: onTap,
-      child: CyraFocusableTap(
-        exposeDisabledSemantics: true,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: Container(
-          height: 50,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            gradient: enabled && filled
-                ? LinearGradient(
-                    colors: [
-                      colour.withValues(alpha: 0.9),
-                      Color.lerp(
-                        colour,
-                        Colors.white,
-                        0.25,
-                      )!.withValues(alpha: 0.75),
-                    ],
-                  )
-                : null,
-            color: enabled && !filled
-                ? colour.withValues(alpha: 0.14)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: enabled ? colour : ShopTokens.grey),
-            boxShadow: enabled && filled
-                ? [
-                    BoxShadow(
-                      color: colour.withValues(alpha: 0.35),
-                      blurRadius: 18,
-                      spreadRadius: -4,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: filled && enabled
-                    ? Colors.black
-                    : (enabled ? colour : ShopTokens.sub),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: filled && enabled
-                        ? Colors.black
-                        : (enabled ? colour : ShopTokens.sub),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.7,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: enabled && filled
+              ? LinearGradient(
+                  colors: [
+                    colour.withValues(alpha: 0.9),
+                    Color.lerp(
+                      colour,
+                      Colors.white,
+                      0.25,
+                    )!.withValues(alpha: 0.75),
+                  ],
+                )
+              : null,
+          color: enabled && !filled
+              ? colour.withValues(alpha: 0.14)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: enabled ? colour : ShopTokens.grey),
+          boxShadow: enabled && filled
+              ? [
+                  BoxShadow(
+                    color: colour.withValues(alpha: 0.35),
+                    blurRadius: 18,
+                    spreadRadius: -4,
                   ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: filled && enabled
+                  ? Colors.black
+                  : (enabled ? colour : ShopTokens.sub),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                    ? 2
+                    : 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: filled && enabled
+                      ? Colors.black
+                      : (enabled ? colour : ShopTokens.sub),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.7,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -16,6 +16,7 @@ import '../../services/training/ocr/on_device_ocr_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/xp_service.dart';
 import '../../utils/numeric_form_validators.dart';
+import '../../widgets/common/light_surface_accents.dart';
 import '../../widgets/cyra/cyra.dart';
 import 'barcode_scanner_screen.dart';
 import 'custom_food_screen.dart';
@@ -1317,27 +1318,23 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                             const SizedBox(height: 5),
                             Row(
                               children: [
-                                Container(
+                                LightSurfaceAccentPill(
+                                  label:
+                                      '${food.calories.toStringAsFixed(0)} kcal',
+                                  accent: AppTheme.accessibleAmber,
+                                  surface: AppTheme.shellSurface,
+                                  tintAlpha: 0.12,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 5,
                                     vertical: 1.5,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.goldAccent.withValues(
-                                      alpha: 0.12,
-                                    ),
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  child: Text(
-                                    '${food.calories.toStringAsFixed(0)} kcal',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.goldAccent,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
-                                      ],
-                                    ),
+                                  borderRadius: 5,
+                                  textStyle: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                                 const SizedBox(width: 5),
@@ -1356,7 +1353,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                                 _buildMicroMacro(
                                   'T',
                                   food.fat,
-                                  const Color(0xFFFBBF24),
+                                  AppTheme.accessibleAmber,
                                 ),
                               ],
                             ),
@@ -1445,20 +1442,17 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   }
 
   Widget _buildMicroMacro(String tag, double value, Color color) {
-    return Container(
+    return LightSurfaceAccentPill(
+      label: '$tag:${value.toStringAsFixed(0)}',
+      accent: color,
+      surface: AppTheme.shellSurface,
+      tintAlpha: 0.10,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        '$tag:${value.toStringAsFixed(0)}',
-        style: TextStyle(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w700,
-          color: color,
-          fontFeatures: const [ui.FontFeature.tabularFigures()],
-        ),
+      borderRadius: 4,
+      textStyle: const TextStyle(
+        fontSize: 9.5,
+        fontWeight: FontWeight.w700,
+        fontFeatures: [ui.FontFeature.tabularFigures()],
       ),
     );
   }

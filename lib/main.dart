@@ -8,6 +8,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'localization/app_locale_controller.dart';
 import 'localization/app_strings.dart';
+import 'models/user_profile.dart';
+import 'services/social/athlete_connection_service.dart';
 import 'services/strava/strava_auth_service.dart';
 import 'services/sync/activity_sync_service.dart';
 import 'services/garmin/garmin_auth_service.dart';
@@ -43,10 +45,26 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
 import 'services/privacy/privacy_geofence_service.dart';
 import 'services/privacy/privacy_consent_service.dart';
 import 'services/training/training_service.dart';
+import 'widgets/common/cyra_snack_bar.dart';
 import 'widgets/common/error_boundary.dart';
 import 'widgets/cyra/cyra_focusable_tap.dart';
 import 'widgets/cyra/cyra_route_title.dart';
 import 'services/native/metrickit_telemetry_service.dart';
+
+/// Extracts the target athlete user ID from a `runcyra://athlete/{userId}`
+/// deep link (or `athletics://athlete/{userId}` in debug builds).
+/// Returns `null` for non-athlete URIs or empty/whitespace IDs.
+@visibleForTesting
+String? parseAthleteDeepLinkUserId(Uri uri) {
+  if (uri.scheme != 'runcyra' && !(kDebugMode && uri.scheme == 'athletics')) {
+    return null;
+  }
+  if (uri.host != 'athlete') return null;
+  final segments = uri.pathSegments.where((s) => s.trim().isNotEmpty).toList();
+  if (segments.isEmpty) return null;
+  final decoded = Uri.decodeComponent(segments.first).trim();
+  return decoded.isEmpty ? null : decoded;
+}
 
 void main() {
   runZonedGuarded(
@@ -607,6 +625,19 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       return;
     }
 
+    if (uri.host == 'athlete') {
+      void runConnect() {
+        unawaited(_connectAthleteFromDeepLink(uri));
+      }
+
+      if (isInitialLaunch || _navigatorKey.currentContext == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => runConnect());
+      } else {
+        runConnect();
+      }
+      return;
+    }
+
     if ((uri.host == 'run' &&
             (uri.path == '/quick_start' ||
                 uri.path == '/quick-start' ||
@@ -650,6 +681,56 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         await AwsAuthService.instance.handleOAuthCallback(uri);
       }
       return;
+    }
+  }
+
+  Future<void> _connectAthleteFromDeepLink(Uri uri) async {
+    final targetId = parseAthleteDeepLinkUserId(uri);
+    final navContext = _navigatorKey.currentContext;
+    if (targetId == null) {
+      if (navContext != null && navContext.mounted) {
+        CyraSnackBar.show(
+          navContext,
+          message: 'Neplatný nebo vlastní kód atleta.',
+          backgroundColor: AppTheme.danger,
+        );
+      }
+      return;
+    }
+
+    String myUserId = 'current_user';
+    try {
+      final profile = await UserProfileService().getProfile();
+      final slug = profile.name.trim().toLowerCase().replaceAll(
+        RegExp(r'\s+'),
+        '_',
+      );
+      if (slug.isNotEmpty) {
+        myUserId = 'usr_$slug';
+      }
+    } catch (_) {
+      // Fallback to default local user ID when profile cannot be loaded yet.
+    }
+
+    final connected = await AthleteConnectionService.instance.connectViaQr(
+      myUserId,
+      uri.toString(),
+    );
+    final ctx = _navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    if (connected != null) {
+      CyraSnackBar.show(
+        ctx,
+        message: '${'Athlete connected'.tr(ctx)}: ${connected.name}',
+        icon: Icons.check_circle_rounded,
+        backgroundColor: AppTheme.accessibleGreen,
+      );
+    } else {
+      CyraSnackBar.show(
+        ctx,
+        message: 'Neplatný nebo vlastní kód atleta.',
+        backgroundColor: AppTheme.danger,
+      );
     }
   }
 

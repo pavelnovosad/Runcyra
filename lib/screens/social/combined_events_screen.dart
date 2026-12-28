@@ -513,94 +513,96 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CyraFocusableTap(
-                        semanticLabel: 'Decathlon'.tr(context),
-                        excludeSemantics: true,
-                        selected: !_configHeptathlon,
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          if (_configHeptathlon) {
-                            HapticService.selection();
-                            setState(() => _configHeptathlon = false);
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: !_configHeptathlon
-                                ? const Color(
-                                    0xFFC2410C,
-                                  ).withValues(alpha: 0.12)
-                                : AppTheme.shellSurfaceAlt,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
+                CyraSelectorGroup.radio(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: CyraFocusableTap(
+                          semanticLabel: 'Decathlon'.tr(context),
+                          excludeSemantics: true,
+                          selected: !_configHeptathlon,
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            if (_configHeptathlon) {
+                              HapticService.selection();
+                              setState(() => _configHeptathlon = false);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
                               color: !_configHeptathlon
-                                  ? const Color(0xFFC2410C)
-                                  : AppTheme.shellBorder,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              'Decathlon'.tr(context),
-                              style: TextStyle(
+                                  ? const Color(
+                                      0xFFC2410C,
+                                    ).withValues(alpha: 0.12)
+                                  : AppTheme.shellSurfaceAlt,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
                                 color: !_configHeptathlon
                                     ? const Color(0xFFC2410C)
-                                    : AppTheme.shellText,
-                                fontWeight: FontWeight.bold,
+                                    : AppTheme.shellBorder,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                'Decathlon'.tr(context),
+                                style: TextStyle(
+                                  color: !_configHeptathlon
+                                      ? const Color(0xFFC2410C)
+                                      : AppTheme.shellText,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CyraFocusableTap(
-                        semanticLabel: 'Heptathlon'.tr(context),
-                        excludeSemantics: true,
-                        selected: _configHeptathlon,
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          if (!_configHeptathlon) {
-                            HapticService.selection();
-                            setState(() => _configHeptathlon = true);
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          decoration: BoxDecoration(
-                            color: _configHeptathlon
-                                ? const Color(
-                                    0xFFC2410C,
-                                  ).withValues(alpha: 0.12)
-                                : AppTheme.shellSurfaceAlt,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: CyraFocusableTap(
+                          semanticLabel: 'Heptathlon'.tr(context),
+                          excludeSemantics: true,
+                          selected: _configHeptathlon,
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            if (!_configHeptathlon) {
+                              HapticService.selection();
+                              setState(() => _configHeptathlon = true);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
                               color: _configHeptathlon
-                                  ? const Color(0xFFC2410C)
-                                  : AppTheme.shellBorder,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              'Heptathlon'.tr(context),
-                              style: TextStyle(
+                                  ? const Color(
+                                      0xFFC2410C,
+                                    ).withValues(alpha: 0.12)
+                                  : AppTheme.shellSurfaceAlt,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
                                 color: _configHeptathlon
                                     ? const Color(0xFFC2410C)
-                                    : AppTheme.shellText,
-                                fontWeight: FontWeight.bold,
+                                    : AppTheme.shellBorder,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                'Heptathlon'.tr(context),
+                                style: TextStyle(
+                                  color: _configHeptathlon
+                                      ? const Color(0xFFC2410C)
+                                      : AppTheme.shellText,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 24),
                 Text(

@@ -352,13 +352,13 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                  color: AppTheme.inputBorderColor,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                  color: AppTheme.inputBorderColor,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -633,11 +633,11 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
         fillColor: AppTheme.shellSurface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppTheme.shellBorder),
+          borderSide: const BorderSide(color: AppTheme.inputBorderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppTheme.shellBorder),
+          borderSide: const BorderSide(color: AppTheme.inputBorderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -677,11 +677,11 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
         fillColor: AppTheme.shellSurface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppTheme.shellBorder),
+          borderSide: const BorderSide(color: AppTheme.inputBorderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppTheme.shellBorder),
+          borderSide: const BorderSide(color: AppTheme.inputBorderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

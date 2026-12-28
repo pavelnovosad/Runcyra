@@ -268,7 +268,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: AppTheme.shellBorder,
+                    backgroundColor: AppTheme.progressTrackColor,
                     semanticsLabel: metric.label,
                   ),
                 ),
@@ -458,33 +458,35 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
               // 1. Selector Bar
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildTemplateTab(
-                      'circadian_countdown',
-                      'Jet Lag okno',
-                      Icons.wb_sunny_rounded,
-                      const Color(0xFFFF9F0A),
-                    ),
-                    _buildTemplateTab(
-                      'ghost_pacer',
-                      'Ghost Pacer',
-                      Icons.directions_run_rounded,
-                      const Color(0xFF0A84FF),
-                    ),
-                    _buildTemplateTab(
-                      'siege_radar',
-                      'Siege Radar',
-                      Icons.radar_rounded,
-                      const Color(0xFFBF5AF2),
-                    ),
-                    _buildTemplateTab(
-                      'glucose_cgm_trend',
-                      'CGM Trend',
-                      Icons.biotech_rounded,
-                      const Color(0xFFFF453A),
-                    ),
-                  ],
+                child: CyraSelectorGroup.tabBar(
+                  child: Row(
+                    children: [
+                      _buildTemplateTab(
+                        'circadian_countdown',
+                        'Jet Lag okno',
+                        Icons.wb_sunny_rounded,
+                        const Color(0xFFFF9F0A),
+                      ),
+                      _buildTemplateTab(
+                        'ghost_pacer',
+                        'Ghost Pacer',
+                        Icons.directions_run_rounded,
+                        const Color(0xFF0A84FF),
+                      ),
+                      _buildTemplateTab(
+                        'siege_radar',
+                        'Siege Radar',
+                        Icons.radar_rounded,
+                        const Color(0xFFBF5AF2),
+                      ),
+                      _buildTemplateTab(
+                        'glucose_cgm_trend',
+                        'CGM Trend',
+                        Icons.biotech_rounded,
+                        const Color(0xFFFF453A),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -696,7 +698,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                             LinearProgressIndicator(
                               value: progress,
                               color: neonCyan,
-                              backgroundColor: AppTheme.shellBorder,
+                              backgroundColor: AppTheme.progressTrackColor,
                               minHeight: 4,
                               semanticsLabel: 'Live Activity sync progress'
                                   .tr(),
@@ -1361,48 +1363,51 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              Row(
-                                children:
-                                    [
-                                      const Color(0xFF38BDF8),
-                                      const Color(0xFFEF4444),
-                                      const Color(0xFFFFB703),
-                                      const Color(0xFF10B981),
-                                      const Color(0xFFA855F7),
-                                    ].map((color) {
-                                      final isSelected = themeColor == color;
-                                      return Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: 12,
-                                        ),
-                                        child: CyraFocusableTap(
-                                          semanticLabel:
-                                              'Theme color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
-                                          selected: isSelected,
-                                          excludeSemantics: true,
-                                          onTap: () {
-                                            HapticService.selection();
-                                            setSheetState(
-                                              () => themeColor = color,
-                                            );
-                                          },
-                                          child: Container(
-                                            width: 32,
-                                            height: 32,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: color,
-                                              border: isSelected
-                                                  ? Border.all(
-                                                      color: AppTheme.shellText,
-                                                      width: 2.5,
-                                                    )
-                                                  : null,
+                              CyraSelectorGroup.radio(
+                                child: Row(
+                                  children:
+                                      [
+                                        const Color(0xFF38BDF8),
+                                        const Color(0xFFEF4444),
+                                        const Color(0xFFFFB703),
+                                        const Color(0xFF10B981),
+                                        const Color(0xFFA855F7),
+                                      ].map((color) {
+                                        final isSelected = themeColor == color;
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: 12,
+                                          ),
+                                          child: CyraFocusableTap(
+                                            semanticLabel:
+                                                'Theme color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+                                            selected: isSelected,
+                                            excludeSemantics: true,
+                                            onTap: () {
+                                              HapticService.selection();
+                                              setSheetState(
+                                                () => themeColor = color,
+                                              );
+                                            },
+                                            child: Container(
+                                              width: 32,
+                                              height: 32,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: color,
+                                                border: isSelected
+                                                    ? Border.all(
+                                                        color:
+                                                            AppTheme.shellText,
+                                                        width: 2.5,
+                                                      )
+                                                    : null,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      );
-                                    }).toList(),
+                                        );
+                                      }).toList(),
+                                ),
                               ),
                               const SizedBox(height: 24),
 
@@ -1413,7 +1418,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: AppTheme.shellText,
                                         side: const BorderSide(
-                                          color: AppTheme.shellBorder,
+                                          color: AppTheme
+                                              .outlinedButtonBorderColor,
                                         ),
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 14,
@@ -2282,46 +2288,50 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                               ),
                             ),
                             const SizedBox(height: 10),
-                            Row(
-                              children:
-                                  [
-                                    const Color(0xFF38BDF8),
-                                    const Color(0xFFEF4444),
-                                    const Color(0xFFFFB703),
-                                    const Color(0xFF10B981),
-                                    const Color(0xFFA855F7),
-                                  ].map((color) {
-                                    final isSelected = themeColor == color;
-                                    return Padding(
-                                      padding: const EdgeInsets.only(right: 12),
-                                      child: CyraFocusableTap(
-                                        semanticLabel:
-                                            'Theme color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
-                                        selected: isSelected,
-                                        excludeSemantics: true,
-                                        onTap: () {
-                                          HapticService.selection();
-                                          setSheetState(
-                                            () => themeColor = color,
-                                          );
-                                        },
-                                        child: Container(
-                                          width: 32,
-                                          height: 32,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: color,
-                                            border: isSelected
-                                                ? Border.all(
-                                                    color: AppTheme.shellText,
-                                                    width: 2.5,
-                                                  )
-                                                : null,
+                            CyraSelectorGroup.radio(
+                              child: Row(
+                                children:
+                                    [
+                                      const Color(0xFF38BDF8),
+                                      const Color(0xFFEF4444),
+                                      const Color(0xFFFFB703),
+                                      const Color(0xFF10B981),
+                                      const Color(0xFFA855F7),
+                                    ].map((color) {
+                                      final isSelected = themeColor == color;
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 12,
+                                        ),
+                                        child: CyraFocusableTap(
+                                          semanticLabel:
+                                              'Theme color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+                                          selected: isSelected,
+                                          excludeSemantics: true,
+                                          onTap: () {
+                                            HapticService.selection();
+                                            setSheetState(
+                                              () => themeColor = color,
+                                            );
+                                          },
+                                          child: Container(
+                                            width: 32,
+                                            height: 32,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: color,
+                                              border: isSelected
+                                                  ? Border.all(
+                                                      color: AppTheme.shellText,
+                                                      width: 2.5,
+                                                    )
+                                                  : null,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    );
-                                  }).toList(),
+                                      );
+                                    }).toList(),
+                              ),
                             ),
                             const SizedBox(height: 24),
 
@@ -2504,11 +2514,11 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
       fillColor: AppTheme.shellBackground,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppTheme.shellBorder),
+        borderSide: const BorderSide(color: AppTheme.inputBorderColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppTheme.shellBorder),
+        borderSide: const BorderSide(color: AppTheme.inputBorderColor),
       ),
     );
   }

@@ -2186,7 +2186,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.blueAccent,
                     side: BorderSide(
-                      color: AppTheme.blueAccent.withValues(alpha: 0.45),
+                      color: AppTheme.accentBorderColor(
+                        AppTheme.blueAccent,
+                        surface: AppTheme.shellSurface,
+                      ),
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

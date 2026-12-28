@@ -2,6 +2,7 @@ import 'dart:io';
 import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_selector_group.dart';
 import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -463,41 +464,43 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // Preset Color Chips
-                Row(
-                  children: _presetColors.map((color) {
-                    final isSelected = _activeColor == color;
-                    return CyraFocusableTap(
-                      semanticLabel:
-                          'Overlay color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
-                      selected: isSelected,
-                      excludeSemantics: true,
-                      onTap: () {
-                        HapticService.selection();
-                        setState(() => _activeColor = color);
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isSelected ? Colors.white : Colors.white24,
-                            width: isSelected ? 2.5 : 1.0,
+                CyraSelectorGroup.radio(
+                  child: Row(
+                    children: _presetColors.map((color) {
+                      final isSelected = _activeColor == color;
+                      return CyraFocusableTap(
+                        semanticLabel:
+                            'Overlay color #${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
+                        selected: isSelected,
+                        excludeSemantics: true,
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() => _activeColor = color);
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: color,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected ? Colors.white : Colors.white24,
+                              width: isSelected ? 2.5 : 1.0,
+                            ),
+                            boxShadow: isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: color.withValues(alpha: 0.6),
+                                      blurRadius: 8,
+                                    ),
+                                  ]
+                                : null,
                           ),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: color.withValues(alpha: 0.6),
-                                    blurRadius: 8,
-                                  ),
-                                ]
-                              : null,
                         ),
-                      ),
-                    );
-                  }).toList(),
+                      );
+                    }).toList(),
+                  ),
                 ),
 
                 // Photo Action Button

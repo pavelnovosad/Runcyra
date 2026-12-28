@@ -610,7 +610,8 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                               })),
                   excludeSemantics: true,
                   child: Container(
-                    height: 48,
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     decoration: BoxDecoration(
                       color: isCompleted
                           ? const Color(0xFF30D158).withValues(alpha: 0.18)

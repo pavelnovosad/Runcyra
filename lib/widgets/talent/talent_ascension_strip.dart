@@ -153,6 +153,7 @@ class _Tier extends StatelessWidget {
         useMaterialInk: true,
         expand: true,
         semanticLabel: ascension.title,
+        excludeSemantics: true,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Column(

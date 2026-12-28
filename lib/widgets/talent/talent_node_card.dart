@@ -69,30 +69,24 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
         (0.82 + 0.18 * Curves.easeOutBack.transform(e)) *
         (_pressed ? 0.94 : 1.0);
 
-    return Semantics(
-      container: true,
-      button: true,
-      selected: widget.selected,
-      enabled: widget.state != TalentNodeState.locked,
-      label: _semanticLabel(),
-      onTap: widget.onTap,
-      child: Opacity(
-        opacity: Curves.easeOut.transform(e),
-        child: Transform.scale(
-          scale: scale,
-          child: CyraFocusableTap(
-            exposeDisabledSemantics: true,
-            excludeSemantics: true,
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOut,
-              child: widget.compact ? _buildOrb() : _buildCard(),
-            ),
+    return Opacity(
+      opacity: Curves.easeOut.transform(e),
+      child: Transform.scale(
+        scale: scale,
+        child: CyraFocusableTap(
+          semanticLabel: _semanticLabel(),
+          selected: widget.selected,
+          exposeDisabledSemantics: true,
+          excludeSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapCancel: () => setState(() => _pressed = false),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            child: widget.compact ? _buildOrb() : _buildCard(),
           ),
         ),
       ),

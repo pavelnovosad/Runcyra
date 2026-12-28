@@ -1,6 +1,8 @@
 import 'dart:ui' show Tristate;
 
+import 'package:athletics_app/widgets/command_center/command_screen_chrome.dart';
 import 'package:athletics_app/widgets/cyra/cyra_badge.dart';
+import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
 import 'package:athletics_app/widgets/cyra/cyra_list_tile.dart';
 import 'package:athletics_app/widgets/training/live_split_hud_banner.dart';
 import 'package:flutter/material.dart';
@@ -126,6 +128,78 @@ void main() {
       expect(data.label, contains('4:30 /km'));
       expect(data.label, contains('162 bpm'));
       expect(data.label, isNot(contains('KM 5')));
+      expect(node.childrenCount, 0);
+
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'CommandGhostButton (labeled and icon-only) exposes non-duplicated label',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                CommandGhostButton(
+                  icon: Icons.refresh_rounded,
+                  label: 'Refresh',
+                  onTap: () {},
+                ),
+                CommandGhostButton(
+                  icon: Icons.arrow_back_rounded,
+                  label: '',
+                  semanticLabel: 'Back',
+                  onTap: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final refreshNodes = find.descendant(
+        of: find.widgetWithText(CommandGhostButton, 'Refresh'),
+        matching: find.bySemanticsLabel('Refresh'),
+      );
+      expect(refreshNodes, findsOneWidget);
+      final labeledNode = tester.getSemantics(refreshNodes);
+      expect(labeledNode.getSemanticsData().label, 'Refresh');
+
+      final iconOnlyNode = tester.getSemantics(find.bySemanticsLabel('Back'));
+      expect(iconOnlyNode.getSemanticsData().label, 'Back');
+      expect(iconOnlyNode.childrenCount, 0);
+
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'CyraFocusableTap auto-excludes child Text when semanticLabel is provided',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: CyraFocusableTap(
+                semanticLabel: 'Search workouts',
+                onTap: () {},
+                child: const Text('Search workouts'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final node = tester.getSemantics(find.byType(CyraFocusableTap));
+      expect(node.getSemanticsData().label, 'Search workouts');
       expect(node.childrenCount, 0);
 
       handle.dispose();

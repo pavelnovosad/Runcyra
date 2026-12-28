@@ -515,8 +515,8 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: Container(
-              height: 54,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              constraints: const BoxConstraints(minHeight: 54),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.96),
                 borderRadius: BorderRadius.circular(24),

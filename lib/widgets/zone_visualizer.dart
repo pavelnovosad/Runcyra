@@ -731,8 +731,8 @@ class ZoneVisualizer extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(999),
-            child: SizedBox(
-              height: 32,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 32),
               child: Row(
                 children: distributions.map((d) {
                   return Expanded(

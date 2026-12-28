@@ -584,8 +584,14 @@ class _AppleRunnerOnboardingScreenState
                     : _appleBlue,
                 side: BorderSide(
                   color: _healthPaired
-                      ? const Color(0xFF34C759)
-                      : _appleBlue.withValues(alpha: 0.35),
+                      ? AppTheme.accentBorderColor(
+                          const Color(0xFF34C759),
+                          surface: AppTheme.shellSurface,
+                        )
+                      : AppTheme.accentBorderColor(
+                          _appleBlue,
+                          surface: AppTheme.shellSurface,
+                        ),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 shape: RoundedRectangleBorder(
@@ -1188,7 +1194,10 @@ class _AppleRunnerOnboardingScreenState
                       foregroundColor: _trackOrange,
                       backgroundColor: Colors.white,
                       side: BorderSide(
-                        color: _trackOrange.withValues(alpha: 0.45),
+                        color: AppTheme.accentBorderColor(
+                          _trackOrange,
+                          surface: Colors.white,
+                        ),
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'macro_ring.dart';
 
 /// Editorial Athletic Nutrition Summary Card.
@@ -224,7 +225,7 @@ class NutritionSummaryCard extends StatelessWidget {
           child: LinearProgressIndicator(
             value: ratio,
             minHeight: 4,
-            backgroundColor: const Color(0xFFECECEF),
+            backgroundColor: AppTheme.progressTrackColor,
             valueColor: AlwaysStoppedAnimation<Color>(color),
             semanticsLabel:
                 '$label: ${current.toStringAsFixed(0)}/${target.toStringAsFixed(0)} g',

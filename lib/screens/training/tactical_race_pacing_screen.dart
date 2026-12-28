@@ -330,41 +330,50 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
   }
 
   Widget _buildPresetSelector() {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        itemCount: _presets.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final preset = _presets[index];
-          final isSelected = preset.id == _selectedPreset.id;
+        child: Row(
+          children: [
+            for (var index = 0; index < _presets.length; index++) ...[
+              if (index > 0) const SizedBox(width: 8),
+              Builder(
+                builder: (context) {
+                  final preset = _presets[index];
+                  final isSelected = preset.id == _selectedPreset.id;
 
-          return ChoiceChip(
-            label: Text(
-              '${preset.name} (${UnitPreferencesService.instance.formatDistance(preset.distanceKm, decimals: 1)})',
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
-                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                fontSize: 12,
+                  return ChoiceChip(
+                    label: Text(
+                      '${preset.name} (${UnitPreferencesService.instance.formatDistance(preset.distanceKm, decimals: 1)})',
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.white70,
+                        fontWeight: isSelected
+                            ? FontWeight.w900
+                            : FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                    selected: isSelected,
+                    selectedColor: _brandOrange,
+                    backgroundColor: _cardSubtle,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: isSelected
+                            ? _brandOrange
+                            : Colors.white.withValues(alpha: 0.08),
+                        width: 0.8,
+                      ),
+                    ),
+                    onSelected: (_) => _onPresetChanged(preset),
+                  );
+                },
               ),
-            ),
-            selected: isSelected,
-            selectedColor: _brandOrange,
-            backgroundColor: _cardSubtle,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: isSelected
-                    ? _brandOrange
-                    : Colors.white.withValues(alpha: 0.08),
-                width: 0.8,
-              ),
-            ),
-            onSelected: (_) => _onPresetChanged(preset),
-          );
-        },
+            ],
+          ],
+        ),
       ),
     );
   }

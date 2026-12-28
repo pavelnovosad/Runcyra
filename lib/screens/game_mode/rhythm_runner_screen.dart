@@ -1127,154 +1127,157 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            // Vertical Track Lanes
-            ExcludeFocus(
-              excluding: !_isPlaying,
-              child: ExcludeSemantics(
+        child: Semantics(
+          container: true,
+          child: Stack(
+            children: [
+              // Vertical Track Lanes
+              ExcludeFocus(
                 excluding: !_isPlaying,
-                child: IgnorePointer(
-                  ignoring: !_isPlaying,
-                  child: Row(
-                    children: [
-                      Expanded(child: _buildLaneTrack(0)),
-                      const VerticalDivider(color: Colors.white10, width: 1),
-                      Expanded(child: _buildLaneTrack(1)),
-                      const VerticalDivider(color: Colors.white10, width: 1),
-                      Expanded(child: _buildLaneTrack(2)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            // Timing Target Line at 84% height
-            Positioned(
-              left: 0,
-              right: 0,
-              top:
-                  MediaQuery.of(context).size.height *
-                  0.58, // approximate 0.84 position
-              height: 2,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF38BDF8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF38BDF8).withValues(alpha: 0.6),
-                      blurRadius: 8,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // Render scrolling Beats inside an isolated RepaintBoundary layer
-            if (_isPlaying)
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: _beatsRevisionNotifier,
-                    builder: (context, _, _) => Stack(
+                child: ExcludeSemantics(
+                  excluding: !_isPlaying,
+                  child: IgnorePointer(
+                    ignoring: !_isPlaying,
+                    child: Row(
                       children: [
-                        for (final beat in _beats) _buildBeatWidget(beat),
+                        Expanded(child: _buildLaneTrack(0)),
+                        const VerticalDivider(color: Colors.white10, width: 1),
+                        Expanded(child: _buildLaneTrack(1)),
+                        const VerticalDivider(color: Colors.white10, width: 1),
+                        Expanded(child: _buildLaneTrack(2)),
                       ],
                     ),
                   ),
                 ),
               ),
-            // Judgment Label Overlay
-            if (_lastJudgment.isNotEmpty)
+              // Timing Target Line at 84% height
               Positioned(
                 left: 0,
                 right: 0,
-                top: 80,
-                child: Semantics(
-                  liveRegion: true,
-                  container: true,
-                  child: Center(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0.0, end: 1.0),
-                      duration: const Duration(milliseconds: 160),
-                      builder: (context, value, child) {
-                        return Transform.scale(
-                          scale: 0.7 + (value * 0.4),
-                          child: Opacity(
-                            opacity: (1.0 - value).clamp(0.0, 1.0),
-                            child: Text(
-                              _lastJudgment,
-                              style: TextStyle(
-                                color: _judgmentColor,
-                                fontSize: 34,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.0,
-                                shadows: [
-                                  BoxShadow(
-                                    color: _judgmentColor.withValues(
-                                      alpha: 0.6,
-                                    ),
-                                    blurRadius: 12,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                top:
+                    MediaQuery.of(context).size.height *
+                    0.58, // approximate 0.84 position
+                height: 2,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF38BDF8),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.6),
+                        blurRadius: 8,
+                        spreadRadius: 2,
+                      ),
+                    ],
                   ),
                 ),
               ),
-            // Play overlay if not started
-            if (!_isPlaying)
-              Positioned.fill(
-                child: BlockSemantics(
-                  blocking: true,
-                  child: Container(
-                    color: Colors.black45,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+              // Render scrolling Beats inside an isolated RepaintBoundary layer
+              if (_isPlaying)
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _beatsRevisionNotifier,
+                      builder: (context, _, _) => Stack(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: const Color(
-                                0xFF38BDF8,
-                              ).withValues(alpha: 0.12),
-                            ),
-                            child: const Icon(
-                              Icons.music_note_rounded,
-                              size: 48,
-                              color: Color(0xFF38BDF8),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'CADENCE EXERGAMING TRACK'.tr(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Start the adventure and tap to the rhythm of your strides!'
-                                .tr(),
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.54),
-                              fontSize: 12,
-                            ),
-                          ),
+                          for (final beat in _beats) _buildBeatWidget(beat),
                         ],
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+              // Judgment Label Overlay
+              if (_lastJudgment.isNotEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 80,
+                  child: Semantics(
+                    liveRegion: true,
+                    container: true,
+                    child: Center(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0.0, end: 1.0),
+                        duration: const Duration(milliseconds: 160),
+                        builder: (context, value, child) {
+                          return Transform.scale(
+                            scale: 0.7 + (value * 0.4),
+                            child: Opacity(
+                              opacity: (1.0 - value).clamp(0.0, 1.0),
+                              child: Text(
+                                _lastJudgment,
+                                style: TextStyle(
+                                  color: _judgmentColor,
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.0,
+                                  shadows: [
+                                    BoxShadow(
+                                      color: _judgmentColor.withValues(
+                                        alpha: 0.6,
+                                      ),
+                                      blurRadius: 12,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              // Play overlay if not started
+              if (!_isPlaying)
+                Positioned.fill(
+                  child: BlockSemantics(
+                    blocking: true,
+                    child: Container(
+                      color: Colors.black45,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: const Color(
+                                  0xFF38BDF8,
+                                ).withValues(alpha: 0.12),
+                              ),
+                              child: const Icon(
+                                Icons.music_note_rounded,
+                                size: 48,
+                                color: Color(0xFF38BDF8),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              'CADENCE EXERGAMING TRACK'.tr(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Start the adventure and tap to the rhythm of your strides!'
+                                  .tr(),
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.54),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

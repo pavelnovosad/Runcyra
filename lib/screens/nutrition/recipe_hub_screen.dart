@@ -538,14 +538,14 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
     required String Function(T) labelOf,
     required ValueChanged<T> onSelected,
   }) {
-    return SizedBox(
-      height: 32,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 32),
       child: Row(
         children: [
           Text(
             label,
             style: const TextStyle(
-              color: Color(0xFF8E8E93),
+              color: AppTheme.shellMuted,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
@@ -557,53 +557,74 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
               role: SemanticsRole.radioGroup,
               container: true,
               explicitChildNodes: true,
-              child: ListView.separated(
+              child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
-                itemCount: values.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (context, index) {
-                  final item = values[index];
-                  final isActive = item == selected;
-                  return CyraFocusableTap(
-                    selected: isActive,
-                    inMutuallyExclusiveGroup: true,
-                    onTap: () {
-                      if (isActive) return;
-                      HapticService.selection();
-                      onSelected(item);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      padding: const EdgeInsets.symmetric(horizontal: 11),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? const Color(0xFFFF9F0A).withValues(alpha: 0.16)
-                            : AppTheme.shellSurface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isActive
-                              ? const Color(0xFFFF9F0A)
-                              : AppTheme.shellBorder,
-                          width: isActive ? 1.1 : 0.8,
-                        ),
+                child: Row(
+                  children: [
+                    for (var index = 0; index < values.length; index++) ...[
+                      if (index > 0) const SizedBox(width: 6),
+                      Builder(
+                        builder: (context) {
+                          final item = values[index];
+                          final isActive = item == selected;
+                          return CyraFocusableTap(
+                            selected: isActive,
+                            inMutuallyExclusiveGroup: true,
+                            onTap: () {
+                              if (isActive) return;
+                              HapticService.selection();
+                              onSelected(item);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? const Color(
+                                        0xFFFF9F0A,
+                                      ).withValues(alpha: 0.16)
+                                    : AppTheme.shellSurface,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isActive
+                                      ? AppTheme.resolveLightForeground(
+                                          const Color(0xFFFF9F0A),
+                                          AppTheme.shellBackground,
+                                          minRatio: 3.0,
+                                        )
+                                      : AppTheme.shellBorder,
+                                  width: isActive ? 1.1 : 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                labelOf(item),
+                                style: TextStyle(
+                                  color: isActive
+                                      ? AppTheme.resolveLightForeground(
+                                          const Color(0xFFFF9F0A),
+                                          AppTheme.shellBackground,
+                                          tintAlpha: 0.16,
+                                          minRatio: 4.5,
+                                        )
+                                      : AppTheme.shellText,
+                                  fontSize: 12,
+                                  fontWeight: isActive
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                      child: Text(
-                        labelOf(item),
-                        style: TextStyle(
-                          color: isActive
-                              ? const Color(0xFFFF9F0A)
-                              : AppTheme.shellText,
-                          fontSize: 12,
-                          fontWeight: isActive
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -709,7 +730,11 @@ class _RecipeCard extends StatelessWidget {
                                 Icon(
                                   recipe.course.icon,
                                   size: 14,
-                                  color: const Color(0xFFFF9F0A),
+                                  color: AppTheme.resolveLightForeground(
+                                    const Color(0xFFFF9F0A),
+                                    AppTheme.shellSurface,
+                                    minRatio: 3.0,
+                                  ),
                                 ),
                                 const SizedBox(width: 5),
                                 Text(

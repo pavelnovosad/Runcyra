@@ -146,7 +146,7 @@ class _Slot extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: filled == null ? onTapEmpty : () => onTapFilled(filled),
       child: Container(
-        height: 58,
+        constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           color: filled == null

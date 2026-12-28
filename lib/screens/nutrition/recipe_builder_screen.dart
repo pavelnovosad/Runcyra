@@ -180,13 +180,13 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                         borderSide: const BorderSide(
-                          color: AppTheme.shellBorder,
+                          color: AppTheme.inputBorderColor,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                         borderSide: const BorderSide(
-                          color: AppTheme.shellBorder,
+                          color: AppTheme.inputBorderColor,
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
@@ -363,13 +363,13 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                  color: AppTheme.inputBorderColor,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                  color: AppTheme.inputBorderColor,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -402,13 +402,13 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                  color: AppTheme.inputBorderColor,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                  color: AppTheme.inputBorderColor,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -452,13 +452,13 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                  color: AppTheme.inputBorderColor,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                                 borderSide: const BorderSide(
-                                  color: AppTheme.shellBorder,
+                                  color: AppTheme.inputBorderColor,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(

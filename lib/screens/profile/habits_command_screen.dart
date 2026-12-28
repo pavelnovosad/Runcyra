@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cyra/cyra_selector_group.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import '../../widgets/cyra/cyra_refresh_scope.dart';
 import 'package:intl/intl.dart';
@@ -463,7 +464,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                     value: progress.progress,
                     minHeight: 8,
                     color: progress.habit.color,
-                    backgroundColor: _bgGrouped,
+                    backgroundColor: AppTheme.progressTrackColor,
                     semanticsLabel: progress.habit.name,
                   ),
                 ),
@@ -594,7 +595,12 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
               onPressed: _openCreateHabitSheet,
               style: OutlinedButton.styleFrom(
                 foregroundColor: _accentBlue,
-                side: BorderSide(color: _accentBlue.withValues(alpha: 0.35)),
+                side: BorderSide(
+                  color: AppTheme.accentBorderColor(
+                    _accentBlue,
+                    surface: AppTheme.shellSurface,
+                  ),
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -953,38 +959,40 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: _habitPalette.map((option) {
-                    final selected =
-                        selectedColor.toARGB32() == option.color.toARGB32();
-                    return CyraFocusableTap(
-                      selected: selected,
-                      semanticLabel: option.label.tr(context),
-                      onTap: () => setModalState(() {
-                        selectedColor = option.color;
-                        selectedIcon = option.icon;
-                      }),
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: option.color.withValues(
-                            alpha: selected ? 0.22 : 0.12,
+                CyraSelectorGroup.radio(
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: _habitPalette.map((option) {
+                      final selected =
+                          selectedColor.toARGB32() == option.color.toARGB32();
+                      return CyraFocusableTap(
+                        selected: selected,
+                        semanticLabel: option.label.tr(context),
+                        onTap: () => setModalState(() {
+                          selectedColor = option.color;
+                          selectedIcon = option.icon;
+                        }),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: option.color.withValues(
+                              alpha: selected ? 0.22 : 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: selected
+                                  ? option.color
+                                  : Colors.black.withValues(alpha: 0.08),
+                              width: selected ? 1.5 : 0.8,
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: selected
-                                ? option.color
-                                : Colors.black.withValues(alpha: 0.08),
-                            width: selected ? 1.5 : 0.8,
-                          ),
+                          child: Icon(option.icon, color: option.color),
                         ),
-                        child: Icon(option.icon, color: option.color),
-                      ),
-                    );
-                  }).toList(),
+                      );
+                    }).toList(),
+                  ),
                 ),
                 const SizedBox(height: 18),
                 SizedBox(

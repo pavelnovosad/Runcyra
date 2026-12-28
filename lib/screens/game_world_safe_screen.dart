@@ -591,6 +591,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
         color: const Color(0xFF111111),
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
+          excludeFromSemantics: true,
           onTap: _openArenaRace,
           borderRadius: BorderRadius.circular(18),
           child: ExcludeSemantics(
@@ -865,6 +866,7 @@ class _ZoneTile extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
+          excludeFromSemantics: true,
           onTap: onTap,
           child: ExcludeSemantics(
             child: Padding(
