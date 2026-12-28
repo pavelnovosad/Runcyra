@@ -694,7 +694,9 @@ class _BranchTab extends StatelessWidget {
                           ),
                     ),
                   ),
-                  Text(p.sigil, style: const TextStyle(fontSize: 12)),
+                  ExcludeSemantics(
+                    child: Text(p.sigil, style: const TextStyle(fontSize: 12)),
+                  ),
                 ],
               ),
             ),

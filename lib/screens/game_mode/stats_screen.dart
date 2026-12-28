@@ -433,12 +433,18 @@ class _StatsScreenState extends State<StatsScreen> {
               ),
               _TotalCell(
                 label: '🥇',
+                semanticLabel: 'Gold medals'.tr(),
                 value: '${data.goldMedals}',
                 colour: _gold,
               ),
-              _TotalCell(label: '🥈', value: '${data.silverMedals}'),
+              _TotalCell(
+                label: '🥈',
+                semanticLabel: 'Silver medals'.tr(),
+                value: '${data.silverMedals}',
+              ),
               _TotalCell(
                 label: '🥉',
+                semanticLabel: 'Bronze medals'.tr(),
                 value: '${data.bronzeMedals}',
                 colour: const Color(0xFFCD7F32),
               ),
@@ -823,14 +829,18 @@ class _TotalCell extends StatelessWidget {
     required this.label,
     required this.value,
     this.colour = const Color(0xFFE8EDF4),
+    this.semanticLabel,
   });
   final String label, value;
   final Color colour;
+  final String? semanticLabel;
   @override
   Widget build(BuildContext context) => CyraFocusableTap(
     useMaterialInk: true,
     expand: true,
     borderRadius: BorderRadius.circular(16),
+    semanticLabel: semanticLabel == null ? null : '$semanticLabel: $value',
+    excludeSemantics: semanticLabel != null,
     onTap: () => HapticService.selection(),
     child: Container(
       padding: const EdgeInsets.all(10),

@@ -115,7 +115,9 @@ class _InteractiveTeamChallengeCardState
           // ── Header row ──────────────────────────────────────────────
           Row(
             children: [
-              Text(_statusEmoji, style: const TextStyle(fontSize: 22)),
+              ExcludeSemantics(
+                child: Text(_statusEmoji, style: const TextStyle(fontSize: 22)),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

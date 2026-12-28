@@ -976,7 +976,9 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
     return Column(
       children: [
         // Trophy emoji / crown
-        Text(trophy, style: TextStyle(fontSize: isFirst ? 26 : 20)),
+        ExcludeSemantics(
+          child: Text(trophy, style: TextStyle(fontSize: isFirst ? 26 : 20)),
+        ),
         const SizedBox(height: 4),
 
         // Avatar with chunky Duolingo 3D border

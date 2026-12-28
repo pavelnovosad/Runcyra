@@ -144,4 +144,55 @@ void main() {
       }
     },
   );
+
+  test(
+    'all 11 Batch 726 (ed9f594d) remaining informative and decorative emoji sites are remediated',
+    () {
+      final stats = File(
+        'lib/screens/game_mode/stats_screen.dart',
+      ).readAsStringSync();
+      expect(stats, contains("semanticLabel: 'Gold medals'.tr()"));
+      expect(stats, contains("semanticLabel: 'Silver medals'.tr()"));
+      expect(stats, contains("semanticLabel: 'Bronze medals'.tr()"));
+      expect(stats, contains('excludeSemantics: semanticLabel != null'));
+
+      final training = File(
+        'lib/screens/game_mode/training_screen.dart',
+      ).readAsStringSync();
+      expect(training, contains("semanticLabel: 'Energy'.tr()"));
+      expect(training, contains("semanticLabel: 'Morale'.tr()"));
+      expect(training, contains("semanticLabel: 'Coins'.tr()"));
+      expect(training, contains("label: '\$semanticLabel: \$value'"));
+
+      for (final entry in const <String, List<String>>{
+        'lib/screens/gamification/cyra_arena_screen.dart': ['Text(trophy'],
+        'lib/screens/game_mode/currency_vault_screen.dart': ['Text(emoji'],
+        'lib/screens/game_mode/ekg_guild_raid_screen.dart': [
+          "member['avatar']",
+        ],
+        'lib/screens/profile/athlete_holographic_trophy_screen.dart': ["'⚡'"],
+        'lib/widgets/today/interactive_team_challenge_card.dart': [
+          'Text(_statusEmoji',
+        ],
+        'lib/widgets/live/live_cheer_bar.dart': [
+          'Text(p.emoji',
+          'Text(widget.emoji',
+        ],
+        'lib/widgets/talent/talent_hud.dart': ['Text(p.sigil'],
+        'lib/widgets/training/matched_run_ghost_slider.dart': ["'👻'"],
+      }.entries) {
+        final src = File(entry.key).readAsStringSync();
+        for (final needle in entry.value) {
+          final idx = src.indexOf(needle);
+          expect(idx, greaterThanOrEqualTo(0), reason: '${entry.key}: $needle');
+          final windowStart = idx - 160 < 0 ? 0 : idx - 160;
+          expect(
+            src.substring(windowStart, idx),
+            contains('ExcludeSemantics('),
+            reason: '${entry.key} missing ExcludeSemantics around $needle',
+          );
+        }
+      }
+    },
+  );
 }

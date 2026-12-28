@@ -1406,7 +1406,9 @@ class _StarterPackItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(emoji, style: const TextStyle(fontSize: 18)),
+        ExcludeSemantics(
+          child: Text(emoji, style: const TextStyle(fontSize: 18)),
+        ),
         const SizedBox(height: 2),
         Text(
           title,

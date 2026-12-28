@@ -272,9 +272,11 @@ class _AthleteHolographicTrophyScreenState
                                 ],
                               ),
                               child: const Center(
-                                child: Text(
-                                  '⚡',
-                                  style: TextStyle(fontSize: 22),
+                                child: ExcludeSemantics(
+                                  child: Text(
+                                    '⚡',
+                                    style: TextStyle(fontSize: 22),
+                                  ),
                                 ),
                               ),
                             ),

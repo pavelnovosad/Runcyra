@@ -578,9 +578,11 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
                     color: Colors.white.withValues(alpha: 0.02),
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    member['avatar'],
-                    style: const TextStyle(fontSize: 20),
+                  child: ExcludeSemantics(
+                    child: Text(
+                      member['avatar'],
+                      style: const TextStyle(fontSize: 20),
+                    ),
                   ),
                 ),
                 if (isCritZone)

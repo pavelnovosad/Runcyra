@@ -338,17 +338,24 @@ class _TrainingScreenState extends State<TrainingScreen> {
         children: [
           _StatusPill(
             label: '⚡',
+            semanticLabel: 'Energy'.tr(),
             value: '$_energy%',
             colour: _energy < 30 ? _red : _green,
           ),
           const SizedBox(width: 16),
           _StatusPill(
             label: '😊',
+            semanticLabel: 'Morale'.tr(),
             value: '$_morale%',
             colour: _morale < 30 ? _red : _cyan,
           ),
           const SizedBox(width: 16),
-          _StatusPill(label: '🪙', value: '$_coins', colour: _gold),
+          _StatusPill(
+            label: '🪙',
+            semanticLabel: 'Coins'.tr(),
+            value: '$_coins',
+            colour: _gold,
+          ),
           const Spacer(),
           if (_injuryStatus != 'healthy')
             Container(
@@ -1275,25 +1282,31 @@ class _StatusPill extends StatelessWidget {
     required this.label,
     required this.value,
     required this.colour,
+    required this.semanticLabel,
   });
-  final String label, value;
+  final String label, value, semanticLabel;
   final Color colour;
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(label, style: const TextStyle(fontSize: 14)),
-      const SizedBox(width: 4),
-      Text(
-        value,
-        style: TextStyle(
-          color: colour,
-          fontWeight: FontWeight.w700,
-          fontSize: 13,
-          fontFeatures: const [ui.FontFeature.tabularFigures()],
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    excludeSemantics: true,
+    label: '$semanticLabel: $value',
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 14)),
+        const SizedBox(width: 4),
+        Text(
+          value,
+          style: TextStyle(
+            color: colour,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+            fontFeatures: const [ui.FontFeature.tabularFigures()],
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 

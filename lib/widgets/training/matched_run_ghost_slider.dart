@@ -299,9 +299,11 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
                                         ],
                                       ),
                                       child: const Center(
-                                        child: Text(
-                                          '👻',
-                                          style: TextStyle(fontSize: 13),
+                                        child: ExcludeSemantics(
+                                          child: Text(
+                                            '👻',
+                                            style: TextStyle(fontSize: 13),
+                                          ),
                                         ),
                                       ),
                                     ),
