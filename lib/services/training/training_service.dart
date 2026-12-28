@@ -122,7 +122,9 @@ Future<List<String>> _encodeSessionsForStorage(List<TrainingSession> sessions) {
 
 class TrainingService {
   static const String _trainingSessionsKey = 'training_sessions';
+  static const String _sessionKeyPrefix = 'session_';
   static const String _userIdKey = 'user_id';
+  static String _sessionStorageKey(String id) => '$_sessionKeyPrefix$id';
   static Future<List<TrainingSession>>? _sessionsLoadFuture;
   static Future<void>? _equipmentSyncFuture;
   static Future<void>? _pendingPostSaveFuture;
@@ -152,7 +154,10 @@ class TrainingService {
     _sessionsCache = [];
     _sessionsCacheSynced = true;
     _sessionsCacheVersion++;
-    await _saveRawSessionsJson([]);
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.init();
+    await secureStorage.domainClear(SecureStorageDomain.trainingHistory);
+    await secureStorage.removeBoth(_trainingSessionsKey);
     AppRefreshService.instance.bump(domains: const {RefreshDomain.training});
   }
 
@@ -187,43 +192,99 @@ class TrainingService {
     _sessionsCacheVersion++;
   }
 
+  String _extractSessionKeyFromJson(String rawJson, int fallbackIndex) {
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is Map<String, dynamic>) {
+        final id = decoded['id'];
+        if (id is String && id.isNotEmpty) {
+          return _sessionStorageKey(id);
+        }
+      }
+    } catch (_) {}
+    return '${_sessionKeyPrefix}legacy_$fallbackIndex';
+  }
+
+  Future<void> _migrateLegacySessionsIfNeeded(
+    SecureStorageService secureStorage,
+  ) async {
+    List<String>? legacy = secureStorage.getStringList(_trainingSessionsKey);
+    if (legacy == null || legacy.isEmpty) {
+      final prefs = await _prefs();
+      legacy = prefs.getStringList(_trainingSessionsKey);
+    }
+    if (legacy == null || legacy.isEmpty) return;
+
+    final entries = <String, String>{};
+    for (var i = 0; i < legacy.length; i++) {
+      final raw = legacy[i];
+      entries[_extractSessionKeyFromJson(raw, i)] = raw;
+    }
+    await secureStorage.domainPutAll(
+      SecureStorageDomain.trainingHistory,
+      entries,
+    );
+    if (secureStorage.isHealthy) {
+      await secureStorage.removeBoth(_trainingSessionsKey);
+    }
+  }
+
   Future<List<String>> _loadRawSessionsJson() async {
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
-    List<String>? sessionsJson = secureStorage.getStringList(
-      _trainingSessionsKey,
+    await _migrateLegacySessionsIfNeeded(secureStorage);
+    final entries = await secureStorage.domainGetAllStrings(
+      SecureStorageDomain.trainingHistory,
+      prefix: _sessionKeyPrefix,
     );
-    if (sessionsJson != null && sessionsJson.isNotEmpty) {
-      return sessionsJson;
-    }
-    final prefs = await _prefs();
-    final legacy = prefs.getStringList(_trainingSessionsKey);
-    if (legacy != null && legacy.isNotEmpty) {
-      if (secureStorage.isHealthy) {
-        await secureStorage.put(_trainingSessionsKey, legacy);
-        await prefs.remove(_trainingSessionsKey);
-      }
-      return legacy;
-    }
-    return [];
+    return entries.values.toList(growable: false);
   }
 
-  Future<void> _saveRawSessionsJson(
-    List<String> sessionsJson, {
+  Future<void> _saveSessionsSharded(
+    List<TrainingSession> sessionsToWrite, {
+    Iterable<String> removeSessionIds = const <String>[],
     int? expectedEpoch,
     int? expectedStorageEpoch,
   }) async {
     if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
     final secureStorage = SecureStorageService.instance;
-    await secureStorage.put(
-      _trainingSessionsKey,
-      sessionsJson,
-      expectedEpoch: expectedStorageEpoch,
-    );
+    await secureStorage.init();
     if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
-    final prefs = await _prefs();
-    if (prefs.containsKey(_trainingSessionsKey)) {
-      await prefs.remove(_trainingSessionsKey);
+
+    if (sessionsToWrite.length == 1) {
+      final single = sessionsToWrite.first;
+      await secureStorage.domainPut(
+        SecureStorageDomain.trainingHistory,
+        _sessionStorageKey(single.id),
+        jsonEncode(single.toJson()),
+        expectedEpoch: expectedStorageEpoch,
+      );
+    } else if (sessionsToWrite.isNotEmpty) {
+      final encoded = await _encodeSessionsForStorage(sessionsToWrite);
+      if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
+      final batch = <String, String>{};
+      for (var i = 0; i < sessionsToWrite.length; i++) {
+        batch[_sessionStorageKey(sessionsToWrite[i].id)] = encoded[i];
+      }
+      await secureStorage.domainPutAll(
+        SecureStorageDomain.trainingHistory,
+        batch,
+        expectedEpoch: expectedStorageEpoch,
+      );
+    }
+    if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
+    final keysToRemove = removeSessionIds
+        .map(_sessionStorageKey)
+        .toList(growable: false);
+    if (keysToRemove.isNotEmpty) {
+      await secureStorage.domainRemoveAll(
+        SecureStorageDomain.trainingHistory,
+        keysToRemove,
+      );
+    }
+    if (expectedEpoch != null && expectedEpoch != _cacheEpoch) return;
+    if (secureStorage.isHealthy) {
+      await secureStorage.removeBoth(_trainingSessionsKey);
     }
   }
 
@@ -307,7 +368,20 @@ class TrainingService {
         for (final item in equipmentProfile.equipment) item.id,
       },
     );
-    final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
+    final previousById = <String, TrainingSession>{
+      for (final existing in sessions) existing.id: existing,
+    };
+    final changedSessions = <TrainingSession>[];
+    for (final item in repairedSessions) {
+      final prev = previousById[item.id];
+      if (prev == null || !identical(prev, item)) {
+        changedSessions.add(item);
+      }
+    }
+    final removeIds = <String>[
+      if (replaceSessionId != null && replaceSessionId != normalizedSession.id)
+        replaceSessionId,
+    ];
     if (epoch != _cacheEpoch) {
       return (
         saved: false,
@@ -320,8 +394,11 @@ class TrainingService {
         storageEpoch: storageEpoch,
       );
     }
-    await _saveRawSessionsJson(
-      sessionsJson,
+    await _saveSessionsSharded(
+      changedSessions.isEmpty
+          ? <TrainingSession>[normalizedSession]
+          : changedSessions,
+      removeSessionIds: removeIds,
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );
@@ -631,25 +708,21 @@ class TrainingService {
     }
 
     if (!alreadyRepaired) {
-      var sessionsChanged = repairedSessions.length != sessions.length;
-      if (!sessionsChanged) {
-        for (var index = 0; index < sessions.length; index++) {
-          if (!identical(repairedSessions[index], sessions[index])) {
-            sessionsChanged = true;
-            break;
-          }
+      final changedSessions = <TrainingSession>[];
+      for (var index = 0; index < repairedSessions.length; index++) {
+        if (index >= sessions.length ||
+            !identical(repairedSessions[index], sessions[index])) {
+          changedSessions.add(repairedSessions[index]);
         }
       }
-      if (sessionsChanged) {
+      if (changedSessions.isNotEmpty) {
         if (epoch != _cacheEpoch) return;
         if (expectedCacheVersion != null &&
             expectedCacheVersion != _sessionsCacheVersion) {
           return;
         }
-        final repairedJson = await _encodeSessionsForStorage(repairedSessions);
-        if (epoch != _cacheEpoch) return;
-        await _saveRawSessionsJson(
-          repairedJson,
+        await _saveSessionsSharded(
+          changedSessions,
           expectedEpoch: epoch,
           expectedStorageEpoch: storageEpoch,
         );
@@ -823,11 +896,16 @@ class TrainingService {
       },
     );
     if (!isEpochValid()) return;
-    final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
+    final upsertIds = upserts.map((u) => u.id).toSet();
+    final changedUpsertSessions = repairedSessions
+        .where(
+          (s) => !identical(sessionsById[s.id], s) || upsertIds.contains(s.id),
+        )
+        .toList(growable: false);
     if (!isEpochValid()) return;
 
-    await _saveRawSessionsJson(
-      sessionsJson,
+    await _saveSessionsSharded(
+      changedUpsertSessions.isEmpty ? repairedSessions : changedUpsertSessions,
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );
@@ -918,11 +996,16 @@ class TrainingService {
       },
     );
     if (!isEpochValid()) return;
-    final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
+    final importIds = sessions.map((s) => s.id).toSet();
+    final changedImportSessions = repairedSessions
+        .where(
+          (s) => !identical(sessionsById[s.id], s) || importIds.contains(s.id),
+        )
+        .toList(growable: false);
     if (!isEpochValid()) return;
 
-    await _saveRawSessionsJson(
-      sessionsJson,
+    await _saveSessionsSharded(
+      changedImportSessions.isEmpty ? repairedSessions : changedImportSessions,
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );
@@ -1101,11 +1184,11 @@ class TrainingService {
     final remainingSessions = sessions
         .where((session) => session.id != sessionId)
         .toList(growable: false);
-    final filteredSessions = await _encodeSessionsForStorage(remainingSessions);
     if (epoch != _cacheEpoch) return;
 
-    await _saveRawSessionsJson(
-      filteredSessions,
+    await _saveSessionsSharded(
+      const <TrainingSession>[],
+      removeSessionIds: <String>[sessionId],
       expectedEpoch: epoch,
       expectedStorageEpoch: storageEpoch,
     );

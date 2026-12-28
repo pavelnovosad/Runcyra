@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart' as ll;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/map_area.dart';
 import '../models/training_session.dart';
 import 'aws/aws_backup_service.dart';
@@ -70,7 +71,11 @@ int _totalChars(List<String> items) {
 class MapService {
   static const String _mapAreasKey = 'map_areas';
   static const String _gpsRoutesKey = 'gps_routes';
+  static const String _routeKeyPrefix = 'route_';
+  static const String _areaKeyPrefix = 'area_';
   static const int _isolateDecodeThresholdChars = 4096;
+  static String _routeStorageKey(String id) => '$_routeKeyPrefix$id';
+  static String _areaStorageKey(String id) => '$_areaKeyPrefix$id';
   static List<GpsRoute>? _routesCache;
   static List<MapArea>? _areasCache;
   static int _cacheEpoch = 0;
@@ -83,6 +88,41 @@ class MapService {
 
   final TrainingService _trainingService = TrainingService();
 
+  String _extractRecordKey(String rawJson, String prefix, int fallbackIndex) {
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is Map<String, dynamic>) {
+        final id = decoded['id'];
+        if (id is String && id.isNotEmpty) {
+          return '$prefix$id';
+        }
+      }
+    } catch (_) {}
+    return '${prefix}legacy_$fallbackIndex';
+  }
+
+  Future<void> _migrateLegacyListIfNeeded(
+    String legacyKey,
+    String prefix,
+  ) async {
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.init();
+    List<String>? legacy = secureStorage.getStringList(legacyKey);
+    if (legacy == null || legacy.isEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      legacy = prefs.getStringList(legacyKey);
+    }
+    if (legacy == null || legacy.isEmpty) return;
+    final entries = <String, String>{};
+    for (var i = 0; i < legacy.length; i++) {
+      entries[_extractRecordKey(legacy[i], prefix, i)] = legacy[i];
+    }
+    await secureStorage.domainPutAll(SecureStorageDomain.mapRoutes, entries);
+    if (secureStorage.isHealthy) {
+      await secureStorage.removeBoth(legacyKey);
+    }
+  }
+
   /// Get all GPS routes from training sessions
   Future<List<GpsRoute>> getAllRoutes() async {
     final cached = _routesCache;
@@ -92,11 +132,12 @@ class MapService {
 
     try {
       final epoch = _cacheEpoch;
-      final routesJson =
-          await SecureStorageService.instance.getStringListMigrated(
-            _gpsRoutesKey,
-          ) ??
-          [];
+      await _migrateLegacyListIfNeeded(_gpsRoutesKey, _routeKeyPrefix);
+      final stored = await SecureStorageService.instance.domainGetAllStrings(
+        SecureStorageDomain.mapRoutes,
+        prefix: _routeKeyPrefix,
+      );
+      final routesJson = stored.values.toList(growable: false);
       final decoded = _totalChars(routesJson) >= _isolateDecodeThresholdChars
           ? await compute(_decodeGpsRoutesIsolate, routesJson)
           : _decodeGpsRoutesIsolate(routesJson);
@@ -135,11 +176,12 @@ class MapService {
 
     try {
       final epoch = _cacheEpoch;
-      final areasJson =
-          await SecureStorageService.instance.getStringListMigrated(
-            _mapAreasKey,
-          ) ??
-          [];
+      await _migrateLegacyListIfNeeded(_mapAreasKey, _areaKeyPrefix);
+      final stored = await SecureStorageService.instance.domainGetAllStrings(
+        SecureStorageDomain.mapRoutes,
+        prefix: _areaKeyPrefix,
+      );
+      final areasJson = stored.values.toList(growable: false);
       final decoded = _totalChars(areasJson) >= _isolateDecodeThresholdChars
           ? await compute(_decodeMapAreasIsolate, areasJson)
           : _decodeMapAreasIsolate(areasJson);
@@ -186,18 +228,42 @@ class MapService {
         ? await compute(_encodeGpsRoutesIsolate, snapshot)
         : _encodeGpsRoutesIsolate(snapshot);
     if (epoch != _cacheEpoch) return;
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _gpsRoutesKey,
-      routesJson,
+    final secureStorage = SecureStorageService.instance;
+    final desired = <String, String>{};
+    for (var i = 0; i < snapshot.length; i++) {
+      desired[_routeStorageKey(snapshot[i].id)] = routesJson[i];
+    }
+    final existingKeys = await secureStorage.domainKeys(
+      SecureStorageDomain.mapRoutes,
+      prefix: _routeKeyPrefix,
+    );
+    if (epoch != _cacheEpoch) return;
+    final staleKeys = existingKeys
+        .where((key) => !desired.containsKey(key))
+        .toList(growable: false);
+    await secureStorage.domainPutAll(
+      SecureStorageDomain.mapRoutes,
+      desired,
       expectedEpoch: storageEpoch,
     );
+    if (epoch != _cacheEpoch) return;
+    if (staleKeys.isNotEmpty) {
+      await secureStorage.domainRemoveAll(
+        SecureStorageDomain.mapRoutes,
+        staleKeys,
+      );
+    }
+    if (epoch != _cacheEpoch) return;
+    if (secureStorage.isHealthy) {
+      await secureStorage.removeBoth(_gpsRoutesKey);
+    }
     if (epoch != _cacheEpoch) return;
     _routesCache = List<GpsRoute>.from(routes, growable: false);
     AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   /// Incrementally inserts or updates a single session's GPS route without
-  /// reloading all training sessions from storage.
+  /// rewriting all unrelated routes in storage.
   Future<void> upsertRouteFromSession(TrainingSession session) async {
     final sessionRoute = session.route;
     if (sessionRoute == null || sessionRoute.isEmpty) return;
@@ -205,8 +271,6 @@ class MapService {
     final storageEpoch = SecureStorageService.instance.clearEpoch;
     final wipeEpoch = AwsBackupService.instance.wipeEpoch;
 
-    final existing = await getAllRoutes();
-    if (epoch != _cacheEpoch) return;
     final latlongPoints = sessionRoute
         .map((p) => ll.LatLng(p.latitude, p.longitude))
         .toList(growable: false);
@@ -220,19 +284,26 @@ class MapService {
       activityType: session.activityType.storageKey,
     );
 
-    final updated = List<GpsRoute>.from(existing);
-    final idx = updated.indexWhere((r) => r.id == session.id);
-    if (idx >= 0) {
-      updated[idx] = nextRoute;
-    } else {
-      updated.add(nextRoute);
-    }
-    await saveRoutes(
-      updated,
-      expectedEpoch: epoch,
-      expectedStorageEpoch: storageEpoch,
-      expectedWipeEpoch: wipeEpoch,
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.domainPut(
+      SecureStorageDomain.mapRoutes,
+      _routeStorageKey(nextRoute.id),
+      jsonEncode(nextRoute.toJson()),
+      expectedEpoch: storageEpoch,
     );
+    if (epoch != _cacheEpoch) return;
+    final cached = _routesCache;
+    if (cached != null) {
+      final updated = List<GpsRoute>.from(cached);
+      final idx = updated.indexWhere((r) => r.id == session.id);
+      if (idx >= 0) {
+        updated[idx] = nextRoute;
+      } else {
+        updated.add(nextRoute);
+      }
+      _routesCache = updated;
+    }
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   /// Extract routes from training sessions
@@ -442,11 +513,28 @@ class MapService {
 
   /// Save detected areas
   Future<void> saveAreas(List<MapArea> areas) async {
-    final areasJson = areas.map((a) => jsonEncode(a.toJson())).toList();
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _mapAreasKey,
-      areasJson,
+    final secureStorage = SecureStorageService.instance;
+    final desired = <String, String>{
+      for (final area in areas)
+        _areaStorageKey(area.id): jsonEncode(area.toJson()),
+    };
+    final existingKeys = await secureStorage.domainKeys(
+      SecureStorageDomain.mapRoutes,
+      prefix: _areaKeyPrefix,
     );
+    final staleKeys = existingKeys
+        .where((key) => !desired.containsKey(key))
+        .toList(growable: false);
+    await secureStorage.domainPutAll(SecureStorageDomain.mapRoutes, desired);
+    if (staleKeys.isNotEmpty) {
+      await secureStorage.domainRemoveAll(
+        SecureStorageDomain.mapRoutes,
+        staleKeys,
+      );
+    }
+    if (secureStorage.isHealthy) {
+      await secureStorage.removeBoth(_mapAreasKey);
+    }
     _areasCache = List<MapArea>.from(areas, growable: false);
     AwsBackupService.instance.scheduleSync();
   }
@@ -463,6 +551,9 @@ class MapService {
 
   /// Clear all data
   Future<void> clearAll() async {
+    await SecureStorageService.instance.domainClear(
+      SecureStorageDomain.mapRoutes,
+    );
     await SecureStorageService.instance.removeBoth(_mapAreasKey);
     await SecureStorageService.instance.removeBoth(_gpsRoutesKey);
     _areasCache = const <MapArea>[];

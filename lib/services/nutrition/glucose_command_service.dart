@@ -26,10 +26,6 @@ List<GlucoseCheckpoint> _decodeAndSortGlucoseCheckpointsIsolate(
   return items;
 }
 
-List<String> _encodeGlucoseCheckpointsIsolate(List<GlucoseCheckpoint> items) {
-  return items.map((item) => jsonEncode(item.toJson())).toList(growable: false);
-}
-
 enum GlucoseTemplateKind { fastingCheck, steadyDay, postMealCheck }
 
 class GlucoseCommandService {
@@ -309,6 +305,57 @@ class GlucoseCommandService {
     );
   }
 
+  static const String _checkpointKeyPrefix = 'checkpoint_';
+  static String _checkpointStorageKey(String id) => '$_checkpointKeyPrefix$id';
+
+  Future<void> _migrateLegacyCheckpointsIfNeeded(
+    SecureStorageService secureStorage,
+  ) async {
+    var raw = secureStorage.getStringList(_storageKey);
+    var fromPrefs = false;
+    if (raw == null || raw.isEmpty) {
+      final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
+      final legacy = prefs.getStringList(_storageKey);
+      if (legacy != null && legacy.isNotEmpty) {
+        raw = legacy;
+        fromPrefs = true;
+      }
+    }
+    if (raw == null || raw.isEmpty) return;
+
+    final entries = <String, String>{};
+    for (var i = 0; i < raw.length; i++) {
+      final jsonStr = raw[i];
+      var key = '${_checkpointKeyPrefix}legacy_$i';
+      try {
+        final decoded = jsonDecode(jsonStr);
+        if (decoded is Map<String, dynamic>) {
+          final id = decoded['id'];
+          if (id is String && id.isNotEmpty) {
+            key = _checkpointStorageKey(id);
+          }
+        }
+      } catch (_) {}
+      entries[key] = jsonStr;
+    }
+    await secureStorage.domainPutAll(
+      SecureStorageDomain.glucoseHistory,
+      entries,
+    );
+    if (secureStorage.isHealthy) {
+      await secureStorage.remove(_storageKey);
+      if (fromPrefs) {
+        final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
+        await prefs.remove(_storageKey);
+      } else {
+        final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
+        if (prefs.containsKey(_storageKey)) {
+          await prefs.remove(_storageKey);
+        }
+      }
+    }
+  }
+
   Future<List<GlucoseCheckpoint>> loadCheckpoints() async {
     final cached = _cachedCheckpoints;
     if (cached != null) {
@@ -317,17 +364,13 @@ class GlucoseCommandService {
     final epoch = _cacheEpoch;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
-    var raw = secureStorage.getStringList(_storageKey);
-    if (raw == null || raw.isEmpty) {
-      final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
-      final legacy = prefs.getStringList(_storageKey);
-      if (legacy != null && legacy.isNotEmpty) {
-        raw = legacy;
-        await secureStorage.put(_storageKey, legacy);
-        await prefs.remove(_storageKey);
-      }
-    }
-    if (raw == null || raw.isEmpty) {
+    await _migrateLegacyCheckpointsIfNeeded(secureStorage);
+    final stored = await secureStorage.domainGetAllStrings(
+      SecureStorageDomain.glucoseHistory,
+      prefix: _checkpointKeyPrefix,
+    );
+    final raw = stored.values.toList(growable: false);
+    if (raw.isEmpty) {
       if (_cacheEpoch == epoch) {
         _cachedCheckpoints = const <GlucoseCheckpoint>[];
       }
@@ -342,35 +385,39 @@ class GlucoseCommandService {
     return List<GlucoseCheckpoint>.from(items);
   }
 
-  Future<bool> _saveCheckpoints(List<GlucoseCheckpoint> next) async {
+  Future<bool> _saveSingleCheckpoint(GlucoseCheckpoint checkpoint) async {
     final epoch = _cacheEpoch;
-    final sorted = List<GlucoseCheckpoint>.from(next)
-      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    final encoded = sorted.length >= 25
-        ? await compute(_encodeGlucoseCheckpointsIsolate, sorted)
-        : _encodeGlucoseCheckpointsIsolate(sorted);
-    if (_cacheEpoch != epoch) return false;
+    final storageEpoch = SecureStorageService.instance.clearEpoch;
     final secureStorage = SecureStorageService.instance;
     await secureStorage.init();
     if (_cacheEpoch != epoch) return false;
-    await secureStorage.put(_storageKey, encoded);
+    await _migrateLegacyCheckpointsIfNeeded(secureStorage);
     if (_cacheEpoch != epoch) return false;
-    final prefs = _cachedPrefs ??= await SharedPreferences.getInstance();
+    await secureStorage.domainPut(
+      SecureStorageDomain.glucoseHistory,
+      _checkpointStorageKey(checkpoint.id),
+      jsonEncode(checkpoint.toJson()),
+      expectedEpoch: storageEpoch,
+    );
     if (_cacheEpoch != epoch) return false;
-    if (prefs.containsKey(_storageKey)) {
-      await prefs.remove(_storageKey);
-      if (_cacheEpoch != epoch) return false;
-    }
+    final cached = _cachedCheckpoints;
+    final next = cached == null
+        ? null
+        : (List<GlucoseCheckpoint>.from(cached)
+            ..removeWhere((c) => c.id == checkpoint.id)
+            ..add(checkpoint)
+            ..sort((a, b) => b.timestamp.compareTo(a.timestamp)));
     _cacheEpoch++;
     _cachedSnapshot = null;
     _cachedAt = null;
     _inFlightBuild = null;
-    _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(sorted);
+    if (next != null) {
+      _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(next);
+    }
     return true;
   }
 
   Future<void> addTemplateCheckpoint(GlucoseTemplateKind kind) async {
-    final epoch = _cacheEpoch;
     final now = DateTime.now();
     final checkpoint = switch (kind) {
       GlucoseTemplateKind.fastingCheck => GlucoseCheckpoint(
@@ -396,10 +443,7 @@ class GlucoseCommandService {
       ),
     };
 
-    final all = await loadCheckpoints();
-    if (_cacheEpoch != epoch) return;
-    final next = <GlucoseCheckpoint>[checkpoint, ...all];
-    if (await _saveCheckpoints(next)) {
+    if (await _saveSingleCheckpoint(checkpoint)) {
       AwsBackupService.instance.scheduleSync();
     }
   }
@@ -409,7 +453,6 @@ class GlucoseCommandService {
     required String contextLabel,
     required String note,
   }) async {
-    final epoch = _cacheEpoch;
     final now = DateTime.now();
     final checkpoint = GlucoseCheckpoint(
       id: now.microsecondsSinceEpoch.toString(),
@@ -419,10 +462,7 @@ class GlucoseCommandService {
       note: note,
     );
 
-    final all = await loadCheckpoints();
-    if (_cacheEpoch != epoch) return;
-    final next = <GlucoseCheckpoint>[checkpoint, ...all];
-    if (await _saveCheckpoints(next)) {
+    if (await _saveSingleCheckpoint(checkpoint)) {
       AwsBackupService.instance.scheduleSync();
     }
   }

@@ -319,10 +319,24 @@ void main() {
         expect(prefs.getStringList('map_areas'), isNull);
         expect(
           SecureStorageService.instance.getStringList('gps_routes'),
-          hasLength(1),
+          isNull,
         );
         expect(
           SecureStorageService.instance.getStringList('map_areas'),
+          isNull,
+        );
+        expect(
+          await SecureStorageService.instance.domainKeys(
+            SecureStorageDomain.mapRoutes,
+            prefix: 'route_',
+          ),
+          hasLength(1),
+        );
+        expect(
+          await SecureStorageService.instance.domainKeys(
+            SecureStorageDomain.mapRoutes,
+            prefix: 'area_',
+          ),
           hasLength(1),
         );
 

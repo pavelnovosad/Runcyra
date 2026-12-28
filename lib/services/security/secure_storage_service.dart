@@ -6,16 +6,37 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../crash_reporting_service.dart';
 
+/// Encrypted on-demand lazy Hive boxes for cold historical collections.
+enum SecureStorageDomain {
+  trainingHistory('runcyra_lazy_training_history'),
+  mapRoutes('runcyra_lazy_map_routes'),
+  nutritionHistory('runcyra_lazy_nutrition_history'),
+  glucoseHistory('runcyra_lazy_glucose_history');
+
+  const SecureStorageDomain(this.boxName);
+  final String boxName;
+}
+
 class SecureStorageService {
   SecureStorageService._();
   static final SecureStorageService instance = SecureStorageService._();
 
   static const String _boxName = 'runcyra_secure_box';
   Box? _box;
+  List<int>? _encryptionKey;
+  final Map<SecureStorageDomain, LazyBox<dynamic>> _lazyBoxes = {};
+  final Map<SecureStorageDomain, Future<LazyBox<dynamic>?>>
+  _lazyBoxOpenFutures = {};
+  final Map<SecureStorageDomain, Map<String, dynamic>> _fallbackLazyStorage =
+      {};
   bool _initialized = false;
   int _clearEpoch = 0;
   final Map<String, dynamic> _fallbackMemoryStorage = {};
   bool _usingMemoryFallback = false;
+
+  /// Optional test hook recording `(op, domain, key)` mutations.
+  @visibleForTesting
+  List<(String, SecureStorageDomain, String)>? debugDomainMutationLog;
 
   int get clearEpoch => _clearEpoch;
 
@@ -46,11 +67,20 @@ class SecureStorageService {
     _initialized = true;
     _initFuture = Future.value();
     _box = null;
+    _encryptionKey = null;
+    _lazyBoxes.clear();
+    _lazyBoxOpenFutures.clear();
+    _fallbackLazyStorage.clear();
     _mockHealthy = healthy;
     _usingMemoryFallback = false;
     _fallbackMemoryStorage.clear();
     _purgedLegacyKeys.clear();
+    debugDomainMutationLog = null;
   }
+
+  @visibleForTesting
+  bool isDomainBoxOpenForTesting(SecureStorageDomain domain) =>
+      _lazyBoxes.containsKey(domain);
 
   final Set<String> _secureKeys = {
     // Nutrition
@@ -213,6 +243,7 @@ class SecureStorageService {
         encryptionKey = base64Url.decode(hexKey);
       }
 
+      _encryptionKey = encryptionKey;
       _box = await Hive.openBox(
         _boxName,
         encryptionCipher: HiveAesCipher(encryptionKey),
@@ -227,10 +258,187 @@ class SecureStorageService {
       // Deliberately not rethrown: the app stays usable on an unreadable box.
       // The state is recorded instead, so callers that would otherwise treat
       // an empty read as truth can refuse to act on it.
+      _encryptionKey = null;
       _usingMemoryFallback = true;
       _initialized = true;
       debugPrint("Failed to initialize secure encrypted Hive storage: $e");
     }
+  }
+
+  Map<String, dynamic> _fallbackMapFor(SecureStorageDomain domain) =>
+      _fallbackLazyStorage.putIfAbsent(domain, () => <String, dynamic>{});
+
+  Future<LazyBox<dynamic>?> _openLazyBox(SecureStorageDomain domain) async {
+    await init();
+    final existing = _lazyBoxes[domain];
+    if (existing != null && existing.isOpen) return existing;
+    if (_box == null || _encryptionKey == null) return null;
+    final inFlight = _lazyBoxOpenFutures[domain];
+    if (inFlight != null) return inFlight;
+
+    final future = () async {
+      try {
+        final box = await Hive.openLazyBox(
+          domain.boxName,
+          encryptionCipher: HiveAesCipher(_encryptionKey!),
+          compactionStrategy: _compactionStrategy,
+        );
+        _lazyBoxes[domain] = box;
+        return box;
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'secure_storage_open_lazy_box_${domain.name}',
+          ),
+        );
+        return null;
+      } finally {
+        _lazyBoxOpenFutures.remove(domain);
+      }
+    }();
+    _lazyBoxOpenFutures[domain] = future;
+    return future;
+  }
+
+  Future<List<String>> domainKeys(
+    SecureStorageDomain domain, {
+    String? prefix,
+  }) async {
+    final box = await _openLazyBox(domain);
+    final Iterable<dynamic> rawKeys = box != null
+        ? box.keys
+        : _fallbackMapFor(domain).keys;
+    return rawKeys
+        .whereType<String>()
+        .where((key) => prefix == null || key.startsWith(prefix))
+        .toList(growable: false);
+  }
+
+  Future<dynamic> domainGet(SecureStorageDomain domain, String key) async {
+    final box = await _openLazyBox(domain);
+    if (box != null) return box.get(key);
+    return _fallbackMapFor(domain)[key];
+  }
+
+  Future<String?> domainGetString(
+    SecureStorageDomain domain,
+    String key,
+  ) async {
+    final value = await domainGet(domain, key);
+    return value is String ? value : null;
+  }
+
+  Future<Map<String, String>> domainGetAllStrings(
+    SecureStorageDomain domain, {
+    String? prefix,
+  }) async {
+    final box = await _openLazyBox(domain);
+    final result = <String, String>{};
+    if (box != null) {
+      final keys = box.keys
+          .whereType<String>()
+          .where((key) => prefix == null || key.startsWith(prefix))
+          .toList(growable: false);
+      for (final key in keys) {
+        final value = await box.get(key);
+        if (value is String) {
+          result[key] = value;
+        }
+      }
+      return result;
+    }
+    final fallback = _fallbackMapFor(domain);
+    for (final entry in fallback.entries) {
+      if (prefix != null && !entry.key.startsWith(prefix)) continue;
+      final value = entry.value;
+      if (value is String) {
+        result[entry.key] = value;
+      }
+    }
+    return result;
+  }
+
+  Future<void> domainPut(
+    SecureStorageDomain domain,
+    String key,
+    dynamic value, {
+    int? expectedEpoch,
+  }) async {
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
+    final box = await _openLazyBox(domain);
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
+    debugDomainMutationLog?.add(('put', domain, key));
+    if (box != null) {
+      await box.put(key, value);
+    } else {
+      _fallbackMapFor(domain)[key] = value;
+    }
+  }
+
+  Future<void> domainPutAll(
+    SecureStorageDomain domain,
+    Map<String, dynamic> entries, {
+    int? expectedEpoch,
+  }) async {
+    if (entries.isEmpty) return;
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
+    final box = await _openLazyBox(domain);
+    if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
+    final log = debugDomainMutationLog;
+    if (log != null) {
+      for (final key in entries.keys) {
+        log.add(('put', domain, key));
+      }
+    }
+    if (box != null) {
+      await box.putAll(entries);
+    } else {
+      _fallbackMapFor(domain).addAll(entries);
+    }
+  }
+
+  Future<void> domainRemove(SecureStorageDomain domain, String key) async {
+    final box = await _openLazyBox(domain);
+    debugDomainMutationLog?.add(('remove', domain, key));
+    if (box != null) {
+      await box.delete(key);
+    } else {
+      _fallbackMapFor(domain).remove(key);
+    }
+  }
+
+  Future<void> domainRemoveAll(
+    SecureStorageDomain domain,
+    Iterable<String> keys,
+  ) async {
+    final keyList = keys.toList(growable: false);
+    if (keyList.isEmpty) return;
+    final box = await _openLazyBox(domain);
+    final log = debugDomainMutationLog;
+    if (log != null) {
+      for (final key in keyList) {
+        log.add(('remove', domain, key));
+      }
+    }
+    if (box != null) {
+      await box.deleteAll(keyList);
+    } else {
+      final map = _fallbackMapFor(domain);
+      for (final key in keyList) {
+        map.remove(key);
+      }
+    }
+  }
+
+  Future<void> domainClear(SecureStorageDomain domain) async {
+    final box = await _openLazyBox(domain);
+    debugDomainMutationLog?.add(('clear', domain, '*'));
+    if (box != null) {
+      await box.clear();
+    }
+    _fallbackLazyStorage.remove(domain);
   }
 
   static const String _migrationVersionKey = 'runcyra_migration_schema_version';
@@ -584,15 +792,29 @@ class SecureStorageService {
     if (_box != null) {
       await _box!.compact();
     }
+    for (final box in _lazyBoxes.values) {
+      if (box.isOpen) {
+        await box.compact();
+      }
+    }
   }
 
   Future<void> clear() async {
     _clearEpoch++;
     _purgedLegacyKeys.clear();
+    _fallbackLazyStorage.clear();
     if (_box != null) {
       await _box!.clear();
       await _box!.put(_migrationVersionKey, _migrationSchemaVersion);
       await _box!.put('runcyra_migration_done', true);
+      if (_encryptionKey != null) {
+        for (final domain in SecureStorageDomain.values) {
+          final lazyBox = await _openLazyBox(domain);
+          if (lazyBox != null) {
+            await lazyBox.clear();
+          }
+        }
+      }
     } else {
       _fallbackMemoryStorage.clear();
       _fallbackMemoryStorage[_migrationVersionKey] = _migrationSchemaVersion;
