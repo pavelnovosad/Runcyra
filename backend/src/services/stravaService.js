@@ -148,22 +148,6 @@ class StravaService {
   }
 
   /**
-   * Get athlete details from Strava
-   */
-  static async getAthlete(accessToken) {
-    try {
-      const response = await stravaHttpClient.get(`${config.strava.apiUrl}/athlete`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        timeout: STRAVA_TIMEOUTS.api,
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Get athlete error:', error.response?.data || error.message);
-      throw this._wrapError('Failed to get athlete details', error);
-    }
-  }
-
-  /**
    * Get activity details from Strava
    */
   static async getActivity(accessToken, activityId) {

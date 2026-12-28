@@ -93,3 +93,34 @@ Future<T?> showCyraModalBottomSheet<T>({
     ),
   );
 }
+
+/// Accessible blocking loading dialog exposing [ModalSemanticsScope]
+/// (`SemanticsRole.dialog`, `scopesRoute`, `namesRoute`) and a single
+/// [Semantics] `liveRegion: true` announcement.
+Future<T?> showCyraLoadingDialog<T>({
+  required BuildContext context,
+  required String semanticLabel,
+  bool barrierDismissible = false,
+  bool useRootNavigator = true,
+  Color? progressColor,
+}) {
+  final trimmed = semanticLabel.trim();
+  final effectiveLabel = trimmed.isNotEmpty
+      ? trimmed
+      : MaterialLocalizations.of(context).dialogLabel;
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    useRootNavigator: useRootNavigator,
+    builder: (dialogContext) => ModalSemanticsScope(
+      label: effectiveLabel,
+      child: Center(
+        child: Semantics(
+          liveRegion: true,
+          label: effectiveLabel,
+          child: CircularProgressIndicator(color: progressColor),
+        ),
+      ),
+    ),
+  );
+}

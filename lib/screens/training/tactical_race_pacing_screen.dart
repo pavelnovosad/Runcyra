@@ -1284,7 +1284,8 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
         label: const Text('SPUSTIT ZÁVOD S TÍMTO PACEREM'),
         style: ElevatedButton.styleFrom(
           backgroundColor: _brandOrange,
-          foregroundColor: Colors.white,
+          foregroundColor: AppTheme.onSurfaceForBackground(_brandOrange),
+          iconColor: AppTheme.onSurfaceForBackground(_brandOrange),
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

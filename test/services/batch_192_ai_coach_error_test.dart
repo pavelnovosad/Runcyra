@@ -12,8 +12,12 @@ class _ThrowingApiClient extends ApiClient {
   @override
   Future<dynamic> get(
     String path, {
-    Map<String, String>? queryParams,
+    Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
   }) async {
     throw error;
   }
@@ -23,6 +27,10 @@ class _ThrowingApiClient extends ApiClient {
     String path, {
     Map<String, dynamic>? body,
     bool requiresAuth = true,
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
   }) async {
     throw error;
   }

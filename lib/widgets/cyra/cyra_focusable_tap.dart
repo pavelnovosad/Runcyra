@@ -4,6 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+/// Joins non-empty semantic segments with `, `, trimming whitespace and
+/// skipping adjacent duplicates for clean screen-reader cadence.
+String cyraJoinSemanticParts(Iterable<String?> parts) {
+  final cleaned = <String>[];
+  for (final part in parts) {
+    final trimmed = part?.trim() ?? '';
+    if (trimmed.isEmpty) continue;
+    if (cleaned.isNotEmpty && cleaned.last == trimmed) continue;
+    cleaned.add(trimmed);
+  }
+  return cleaned.join(', ');
+}
+
 /// Intent fired when a keyboard user requests a control's secondary /
 /// long-press action (e.g. `ContextMenu`, `Shift+F10`, or `Alt+Enter`).
 class SecondaryActionIntent extends Intent {

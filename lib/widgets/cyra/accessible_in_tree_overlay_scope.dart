@@ -43,6 +43,7 @@ class AccessibleInTreeOverlayScope extends StatefulWidget {
     super.key,
     required this.semanticLabel,
     required this.child,
+    this.active = true,
     this.onDismiss,
     this.isModal = true,
     this.trapFocus = true,
@@ -51,6 +52,7 @@ class AccessibleInTreeOverlayScope extends StatefulWidget {
 
   final String semanticLabel;
   final Widget child;
+  final bool active;
   final VoidCallback? onDismiss;
   final bool isModal;
   final bool trapFocus;
@@ -68,11 +70,22 @@ class _AccessibleInTreeOverlayScopeState
   @override
   void initState() {
     super.initState();
-    _previousFocus = FocusManager.instance.primaryFocus;
+    if (widget.active) {
+      _previousFocus = FocusManager.instance.primaryFocus;
+    }
   }
 
   @override
-  void dispose() {
+  void didUpdateWidget(covariant AccessibleInTreeOverlayScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) {
+      _previousFocus = FocusManager.instance.primaryFocus;
+    } else if (oldWidget.active && !widget.active) {
+      _restorePreviousFocus();
+    }
+  }
+
+  void _restorePreviousFocus() {
     final previous = _previousFocus;
     _previousFocus = null;
     if (widget.restoreFocusOnDispose &&
@@ -85,11 +98,22 @@ class _AccessibleInTreeOverlayScopeState
         }
       });
     }
+  }
+
+  @override
+  void dispose() {
+    if (widget.active) {
+      _restorePreviousFocus();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.active) {
+      return InertBackgroundScope(inert: true, child: widget.child);
+    }
+
     Widget content = FocusTraversalGroup(
       policy: WidgetOrderTraversalPolicy(),
       child: widget.child,

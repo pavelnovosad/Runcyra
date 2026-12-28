@@ -978,7 +978,12 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFFF5E3A),
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppTheme.onSurfaceForBackground(
+                            const Color(0xFFFF5E3A),
+                          ),
+                          iconColor: AppTheme.onSurfaceForBackground(
+                            const Color(0xFFFF5E3A),
+                          ),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -2125,8 +2130,12 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             ),
                             const SizedBox(height: 18),
                             CyraFocusableTap(
-                              semanticLabel: 'More metrics & recent activity'
-                                  .tr(context),
+                              semanticLabel: cyraJoinSemanticParts([
+                                'More metrics & recent activity'.tr(context),
+                                'Load • Predictor • Shoes • Smartwatch'.tr(
+                                  context,
+                                ),
+                              ]),
                               excludeSemantics: true,
                               borderRadius: BorderRadius.circular(18),
                               onTap: () => _showMoreInsightsSheet(context),

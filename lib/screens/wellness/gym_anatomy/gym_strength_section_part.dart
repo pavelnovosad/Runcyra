@@ -449,7 +449,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 onPressed: () => _openLiveGymLogger(),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFFFF5E3A),
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.onSurfaceForBackground(
+                    const Color(0xFFFF5E3A),
+                  ),
+                  iconColor: AppTheme.onSurfaceForBackground(
+                    const Color(0xFFFF5E3A),
+                  ),
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -2018,7 +2023,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.blueAccent,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onSurfaceForBackground(
+                          AppTheme.blueAccent,
+                        ),
+                        iconColor: AppTheme.onSurfaceForBackground(
+                          AppTheme.blueAccent,
+                        ),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -2505,7 +2515,12 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   label: const Text('Spustit trénink'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.blueAccent,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.onSurfaceForBackground(
+                      AppTheme.blueAccent,
+                    ),
+                    iconColor: AppTheme.onSurfaceForBackground(
+                      AppTheme.blueAccent,
+                    ),
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     shape: RoundedRectangleBorder(

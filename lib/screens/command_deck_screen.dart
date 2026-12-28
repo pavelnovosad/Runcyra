@@ -3533,7 +3533,10 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
             Expanded(
               child: CyraFocusableTap(
                 behavior: HitTestBehavior.opaque,
-                semanticLabel: widget.title,
+                semanticLabel: cyraJoinSemanticParts([
+                  widget.title,
+                  widget.subtitle,
+                ]),
                 excludeSemantics: true,
                 onTapDown: (_) {
                   HapticService.selection();

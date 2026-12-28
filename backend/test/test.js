@@ -184,76 +184,6 @@ async function runTests() {
       process.exit(1);
     }
 
-    // Test 4C: Profile validation (validateProfileMetrics middleware)
-    try {
-      console.log('Test 4C: Profile validation physiological bounds...');
-      const { validateProfileMetrics } = require('../src/middleware/validator');
-
-      // Helper helper to mock req, res, next
-      const runValidation = (body) => {
-        let responseStatus = 200;
-        let responseJson = null;
-        let nextCalled = false;
-
-        const req = { body, query: {} };
-        const res = {
-          status: (code) => {
-            responseStatus = code;
-            return {
-              json: (data) => {
-                responseJson = data;
-              },
-            };
-          },
-        };
-        const next = () => {
-          nextCalled = true;
-        };
-
-        validateProfileMetrics(req, res, next);
-        return { responseStatus, responseJson, nextCalled };
-      };
-
-      // 1. Valid metrics
-      const validRes = runValidation({
-        weight: 75.5,
-        height: 182,
-        birthYear: 1995,
-        gender: 'female',
-      });
-      assert.equal(validRes.nextCalled, true, 'Next should be called for valid profile');
-      assert.equal(validRes.responseStatus, 200);
-
-      // 2. Weight bounds violation
-      const invalidWeightRes = runValidation({ weight: 25 });
-      assert.equal(invalidWeightRes.nextCalled, false, 'Next should not be called');
-      assert.equal(invalidWeightRes.responseStatus, 422);
-      assert.ok(invalidWeightRes.responseJson.details.weight);
-
-      // 3. Height bounds violation
-      const invalidHeightRes = runValidation({ height: 260 });
-      assert.equal(invalidHeightRes.nextCalled, false, 'Next should not be called');
-      assert.equal(invalidHeightRes.responseStatus, 422);
-      assert.ok(invalidHeightRes.responseJson.details.height);
-
-      // 4. BirthYear bounds violation
-      const invalidYearRes = runValidation({ birthYear: 1910 });
-      assert.equal(invalidYearRes.nextCalled, false, 'Next should not be called');
-      assert.equal(invalidYearRes.responseStatus, 422);
-      assert.ok(invalidYearRes.responseJson.details.birthYear);
-
-      // 5. Gender enum violation
-      const invalidGenderRes = runValidation({ gender: 'unspecified' });
-      assert.equal(invalidGenderRes.nextCalled, false, 'Next should not be called');
-      assert.equal(invalidGenderRes.responseStatus, 422);
-      assert.ok(invalidGenderRes.responseJson.details.gender);
-
-      console.log('✓ Test 4C Passed!');
-    } catch (error) {
-      console.error('✗ Test 4C Failed:', error);
-      process.exit(1);
-    }
-
     // Test 4D: Input XSS sanitization (sanitizeInputMiddleware middleware)
     try {
       console.log('Test 4D: Input XSS sanitization middleware recursive stripping...');
@@ -456,9 +386,6 @@ async function runTests() {
       const drift = NutritionIntelligenceService.detectMacroDrift(mockLogs);
       assert.equal(drift.detected, true);
       assert.ok(drift.warnings.some((w) => w.type === 'consecutive_low_protein'));
-
-      const meal = NutritionIntelligenceService.getMealTemplate('pre_race_breakfast');
-      assert.equal(meal.title, 'Pre-Race Glycogen Breakfast');
 
       console.log('✓ Test 4G Passed!');
     } catch (error) {

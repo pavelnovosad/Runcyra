@@ -331,7 +331,7 @@ void main() {
             content.contains('CyraRefreshButton') ||
             content.contains('Icons.refresh') ||
             RegExp(
-              r'CyraSliverNavigationBar\([\s\S]*?onRefresh\s*:',
+              r'(CyraSliverNavigationBar|CommandTopBar)\([\s\S]*?onRefresh\s*:',
             ).hasMatch(content);
         final hasKeyboard =
             content.contains('CyraRefreshScope') ||

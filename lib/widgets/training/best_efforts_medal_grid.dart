@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/best_estimated_effort.dart';
 import '../../services/haptic_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
@@ -72,6 +73,22 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
               _buildFilterChip('Vytrvalost', 2),
             ],
           ),
+        ),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          label: 'Filter {filter}: {count} shown'.trWith({
+            'filter': const [
+              'Všechny úseky',
+              'Dráha & Sprinty',
+              'Vytrvalost',
+            ][_selectedFilterIndex],
+            'count': '{n} effort|{n} efforts|{n} efforts'.trPlural(
+              filtered.length,
+              context,
+            ),
+          }, context),
+          child: const SizedBox(width: double.infinity, height: 0),
         ),
         const SizedBox(height: 14),
 

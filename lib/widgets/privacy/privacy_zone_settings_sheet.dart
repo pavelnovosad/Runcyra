@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_map/flutter_map.dart';
 import '../../localization/app_strings.dart';
@@ -119,9 +120,9 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
     if (!_service.canAddMoreZones) {
       HapticService.error();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Můžete mít maximálně 3 bezpečné zóny.'),
-          backgroundColor: Color(0xFFFF453A),
+        CyraSnackBar.build(
+          message: 'Můžete mít maximálně 3 bezpečné zóny.',
+          backgroundColor: const Color(0xFFFF453A),
         ),
       );
       return;

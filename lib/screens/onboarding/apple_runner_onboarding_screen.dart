@@ -339,7 +339,10 @@ class _AppleRunnerOnboardingScreenState
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _appleBlue,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.onSurfaceForBackground(
+                      _appleBlue,
+                    ),
+                    iconColor: AppTheme.onSurfaceForBackground(_appleBlue),
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(

@@ -151,32 +151,28 @@ class CrashReportingService {
     return uri.scheme.toLowerCase() == 'https' ? 443 : 80;
   }
 
-  static http.Client _createPinnedClient() {
+  static http.Client _getSharedPinnedClient() {
     if (kIsWeb) return http.Client();
     try {
-      return SpkiPinningService.instance.createClient();
+      return SpkiPinningService.instance.sharedClient;
     } catch (_) {
       if (kReleaseMode) rethrow;
       return http.Client();
     }
   }
 
-  http.Client? _ownedHttpClient;
-
   /// Configures an HTTPS JSON transport for dispatching crash reports.
   ///
   /// Uses `--dart-define=CRASH_REPORT_ENDPOINT=...` and enforces HTTPS
-  /// (allowing plain HTTP only for local debug loopback). Uses an SPKI-pinned
-  /// client and attaches the user's session Bearer token ONLY when the target
-  /// matches [ApiConfig.resolvedBaseUrl] on the exact same origin.
+  /// (allowing plain HTTP only for local debug loopback). Same-origin API
+  /// reports route through [ApiClient.shared]; external HTTPS endpoints reuse
+  /// [SpkiPinningService.instance.sharedClient].
   void configureHttpTransport({
     String? endpointUrl,
     String? apiKey,
     http.Client? client,
   }) {
     _transport = null;
-    _ownedHttpClient?.close();
-    _ownedHttpClient = null;
     final resolvedUrl = (endpointUrl ?? _defaultEndpoint).trim();
     if (resolvedUrl.isEmpty) return;
 
@@ -207,17 +203,28 @@ class CrashReportingService {
         _effectivePort(uri) == _effectivePort(apiUri);
 
     final resolvedKey = (apiKey ?? '').trim();
-    final http.Client httpClient;
-    if (client != null) {
-      httpClient = client;
-    } else {
-      final created = _createPinnedClient();
-      _ownedHttpClient = created;
-      httpClient = created;
-    }
+    final useApiClient =
+        client == null && isSameOriginApi && resolvedApiBaseUrlOverride == null;
+    final http.Client httpClient = client ?? _getSharedPinnedClient();
 
     _transport = (CrashReportEntry entry) async {
       try {
+        if (useApiClient) {
+          final endpointPath = uri.hasQuery
+              ? '${uri.path}?${uri.query}'
+              : uri.path;
+          await ApiClient.shared.post(
+            endpointPath,
+            body: entry.toJson(),
+            requiresAuth: resolvedKey.isEmpty,
+            timeout: const Duration(seconds: 5),
+            extraHeaders: resolvedKey.isNotEmpty
+                ? {'x-api-key': resolvedKey}
+                : null,
+            skipOfflineCheck: true,
+          );
+          return true;
+        }
         final bearer = ApiClient.globalAuthToken?.trim() ?? '';
         final headers = <String, String>{
           'Content-Type': 'application/json',

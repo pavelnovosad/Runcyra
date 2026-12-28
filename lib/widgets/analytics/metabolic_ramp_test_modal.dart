@@ -515,7 +515,8 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _vt2Coral,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.onSurfaceForBackground(_vt2Coral),
+                    iconColor: AppTheme.onSurfaceForBackground(_vt2Coral),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     elevation: 12,
                     shadowColor: _vt2Coral.withValues(alpha: 0.5),

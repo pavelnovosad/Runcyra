@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:athletics_app/models/wellness_snapshot.dart';
 import 'package:athletics_app/screens/profile/wellness_detail_screen.dart';
-import 'package:athletics_app/widgets/wellness/wellness_dashboard_section.dart';
 import 'package:athletics_app/services/haptic_service.dart';
 
 void main() {
@@ -223,36 +222,6 @@ void main() {
       // 5. Verify no AI sci-fi cockpit text
       expect(find.text('Daily Recovery Cockpit'), findsNothing);
       expect(find.text('Denní kokpit regenerace'), findsNothing);
-    });
-
-    testWidgets('renders WellnessCockpitCard with Apple telemetry standards', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: WellnessCockpitCard(
-              snapshot: testSnapshot,
-              functionalAgeInsight: null,
-              onOpenDetails: () {},
-              onOpenSources: () {},
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump(const Duration(milliseconds: 200));
-
-      expect(find.text('86'), findsWidgets);
-      expect(find.text('/100'), findsOneWidget);
-      expect(find.text('Vysoká připravenost na zátěž'), findsOneWidget);
-      expect(find.text('TELEMETRIE REGENERACE'), findsOneWidget);
-      expect(find.text('READY'), findsOneWidget);
     });
   });
 }

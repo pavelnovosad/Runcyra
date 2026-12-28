@@ -125,53 +125,6 @@ const validatePhysiologicalMetrics = (req, res, next) => {
 };
 
 /**
- * Validates biological profile constraints.
- */
-const validateProfileMetrics = (req, res, next) => {
-  const { weight, height, birthYear, gender } = { ...req.body, ...req.query };
-  const errors = {};
-
-  if (weight !== undefined && weight !== null) {
-    const val = Number(weight);
-    if (isNaN(val) || !isFinite(val) || val < 30 || val > 250) {
-      errors.weight = 'Weight must be a numeric value between 30 and 250 kg';
-    }
-  }
-
-  if (height !== undefined && height !== null) {
-    const val = Number(height);
-    if (isNaN(val) || !isFinite(val) || val < 100 || val > 250) {
-      errors.height = 'Height must be a numeric value between 100 and 250 cm';
-    }
-  }
-
-  if (birthYear !== undefined && birthYear !== null) {
-    const val = Number(birthYear);
-    const currentYear = new Date().getFullYear();
-    if (isNaN(val) || !isFinite(val) || !Number.isInteger(val) || val < 1920 || val > currentYear) {
-      errors.birthYear = `Birth Year must be an integer between 1920 and ${currentYear}`;
-    }
-  }
-
-  if (gender !== undefined && gender !== null) {
-    const allowed = ['female', 'male', 'nonBinary', 'undisclosed'];
-    if (!allowed.includes(gender)) {
-      errors.gender = 'Gender must be strictly female, male, nonBinary, or undisclosed';
-    }
-  }
-
-  if (Object.keys(errors).length > 0) {
-    return res.status(422).json({
-      error: 'Profile input constraints validation failed',
-      code: 'VALIDATION_ERROR',
-      details: errors,
-    });
-  }
-
-  next();
-};
-
-/**
  * Strips <script>...</script> tags, generic HTML tags, and null bytes from standard strings
  * using an O(n) linear-time scanner to prevent regex backtracking (ReDoS).
  */
@@ -284,7 +237,6 @@ const sanitizeInputMiddleware = (req, res, next) => {
 
 module.exports = {
   validatePhysiologicalMetrics,
-  validateProfileMetrics,
   sanitizePayload,
   sanitizeString,
   sanitizeInputMiddleware,

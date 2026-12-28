@@ -8,7 +8,6 @@ import 'package:latlong2/latlong.dart';
 import '../../models/map/route_planning_models.dart';
 import '../../models/user_profile.dart';
 import '../api/api_client.dart';
-import '../api/api_config.dart';
 import '../privacy/privacy_geofence_service.dart';
 import '../training/elevation_dem_service.dart';
 import 'map_config.dart';
@@ -22,37 +21,6 @@ typedef _DecodedMapyRoutePayload = ({
 
 Map<String, dynamic> _decodeJsonMapIsolate(String body) {
   return json.decode(body) as Map<String, dynamic>;
-}
-
-_DecodedMapyRoutePayload _decodeMapyRoutePayloadIsolate(String body) {
-  final data = json.decode(body) as Map<String, dynamic>;
-  return MapyRoutePlannerService._extractRoutePayload(data);
-}
-
-List<double> _decodeMapyElevationsIsolate(String body) {
-  final data = json.decode(body) as Map<String, dynamic>;
-  final items = data['items'] as List?;
-  if (items == null || items.isEmpty) return const <double>[];
-  final elevations = <double>[];
-  for (final item in items) {
-    if (item is Map && item['elevation'] != null) {
-      final alt = (item['elevation'] as num).toDouble();
-      if (alt > -90000) {
-        elevations.add(alt);
-      }
-    }
-  }
-  return elevations;
-}
-
-List<Map<String, dynamic>> _decodePlaceSearchIsolate(String body) {
-  final data = json.decode(body) as Map<String, dynamic>;
-  final items = data['items'] as List?;
-  if (items == null) return const <Map<String, dynamic>>[];
-  return items
-      .whereType<Map>()
-      .map((item) => Map<String, dynamic>.from(item))
-      .toList(growable: false);
 }
 
 /// Senior GIS & Athletic Routing Service powering Mapy.cz replica in Runcyra.
@@ -88,8 +56,15 @@ class MapyRoutePlannerService {
 
   static final Set<MapyRoutePlannerService> _instances =
       <MapyRoutePlannerService>{};
+  static final LinkedHashMap<String, Map<String, dynamic>> _rgeocodeItemCache =
+      LinkedHashMap<String, Map<String, dynamic>>();
+
+  static void clearReverseGeocodeCache() {
+    _rgeocodeItemCache.clear();
+  }
 
   static void clearCache() {
+    _rgeocodeItemCache.clear();
     for (final instance in _instances) {
       instance._geocodeCache.clear();
       instance._placeSearchCache.clear();
@@ -168,46 +143,76 @@ class MapyRoutePlannerService {
     );
   }
 
-  ({Uri uri, Map<String, String> headers})? _buildMapyRequest({
+  static bool canRequestMapy({String? apiKey}) {
+    final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
+    if (effectiveApiKey.isNotEmpty) return true;
+    return ApiClient.globalAuthToken?.trim().isNotEmpty ?? false;
+  }
+
+  /// Fetches a JSON map from either direct `api.mapy.com` (when an explicit
+  /// [apiKey] or [MapConfig.mapyApiKey] is set) or the SPKI-pinned Express
+  /// proxy via [ApiClient.shared].
+  static Future<Map<String, dynamic>?> fetchMapyJsonMap({
     required String directPath,
     required String proxyPath,
     required Map<String, dynamic> params,
+    required Duration timeout,
     String? apiKey,
-  }) {
+    http.Client? directClient,
+  }) async {
     final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
     if (effectiveApiKey.isNotEmpty) {
-      return (
-        uri: Uri.https('api.mapy.com', directPath, {
-          ...params,
-          'apikey': effectiveApiKey,
-        }),
-        headers: const <String, String>{},
-      );
+      final uri = Uri.https('api.mapy.com', directPath, {
+        ...params,
+        'apikey': effectiveApiKey,
+      });
+      final res = await (directClient ?? _sharedClient)
+          .get(uri)
+          .timeout(timeout);
+      if (res.statusCode != 200) return null;
+      return res.body.length >= _isolateJsonThresholdBytes
+          ? await compute(_decodeJsonMapIsolate, res.body)
+          : _decodeJsonMapIsolate(res.body);
     }
 
-    if (ApiConfig.isOfflineMode) return null;
-    final baseUrl = ApiConfig.resolvedBaseUrl?.trim() ?? '';
-    final bearer = ApiClient.globalAuthToken?.trim() ?? '';
-    if (baseUrl.isEmpty || bearer.isEmpty) return null;
-    final baseUri = Uri.tryParse(baseUrl);
-    if (baseUri == null || !baseUri.hasScheme || baseUri.host.isEmpty) {
-      return null;
-    }
-    final normalizedPath = baseUri.path.endsWith('/')
-        ? '${baseUri.path.substring(0, baseUri.path.length - 1)}$proxyPath'
-        : '${baseUri.path}$proxyPath';
-    return (
-      uri: baseUri.replace(path: normalizedPath, queryParameters: params),
-      headers: <String, String>{
-        'Authorization': 'Bearer $bearer',
-        'Accept': 'application/json',
-      },
+    if ((ApiClient.globalAuthToken?.trim() ?? '').isEmpty) return null;
+    final decoded = await ApiClient.shared.get(
+      proxyPath,
+      queryParams: params,
+      timeout: timeout,
     );
+    if (decoded is Map<String, dynamic>) return decoded;
+    if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    return null;
   }
 
-  /// Reverse geocodes a coordinate using Mapy.com API (or authenticated backend proxy) to get a human-friendly Czech place/street name.
-  Future<String> reverseGeocode(LatLng point, {String? apiKey}) async {
-    final req = _buildMapyRequest(
+  /// Shared geofence-checked, 3-decimal-quantized, cached Mapy.com reverse
+  /// geocode lookup returning the raw first result item.
+  static Future<({bool geofenced, Map<String, dynamic>? firstItem})>
+  fetchReverseGeocodeItem(
+    LatLng point, {
+    String? apiKey,
+    http.Client? client,
+  }) async {
+    await PrivacyGeofenceService.instance.init();
+    if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
+      point.latitude,
+      point.longitude,
+    )) {
+      return (geofenced: true, firstItem: null);
+    }
+    if (!canRequestMapy(apiKey: apiKey)) {
+      return (geofenced: false, firstItem: null);
+    }
+    final key =
+        '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
+    final cached = _rgeocodeItemCache.remove(key);
+    if (cached != null) {
+      _rgeocodeItemCache[key] = cached;
+      return (geofenced: false, firstItem: cached);
+    }
+
+    final data = await fetchMapyJsonMap(
       directPath: '/v1/rgeocode',
       proxyPath: '/api/v1/mapy/rgeocode',
       params: <String, dynamic>{
@@ -215,16 +220,25 @@ class MapyRoutePlannerService {
         'lat': point.latitude.toStringAsFixed(3),
         'lang': 'cs',
       },
+      timeout: const Duration(milliseconds: 2500),
       apiKey: apiKey,
+      directClient: client,
     );
-    if (req == null) return 'Pozice na mapě';
-    await PrivacyGeofenceService.instance.init();
-    if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
-      point.latitude,
-      point.longitude,
-    )) {
-      return 'Zóna soukromí';
+    final items = data?['items'] as List?;
+    if (items != null && items.isNotEmpty && items.first is Map) {
+      final first = Map<String, dynamic>.from(items.first as Map);
+      _rgeocodeItemCache.remove(key);
+      _rgeocodeItemCache[key] = first;
+      while (_rgeocodeItemCache.length > _maxGeocodeCacheEntries) {
+        _rgeocodeItemCache.remove(_rgeocodeItemCache.keys.first);
+      }
+      return (geofenced: false, firstItem: first);
     }
+    return (geofenced: false, firstItem: null);
+  }
+
+  /// Reverse geocodes a coordinate using Mapy.com API (or authenticated backend proxy) to get a human-friendly Czech place/street name.
+  Future<String> reverseGeocode(LatLng point, {String? apiKey}) async {
     final key =
         '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
     final cached = _geocodeCache.remove(key);
@@ -234,28 +248,25 @@ class MapyRoutePlannerService {
     }
 
     try {
-      final res = await _client
-          .get(req.uri, headers: req.headers)
-          .timeout(const Duration(milliseconds: 2500));
-      if (res.statusCode == 200) {
-        final data = res.body.length >= _isolateJsonThresholdBytes
-            ? await compute(_decodeJsonMapIsolate, res.body)
-            : _decodeJsonMapIsolate(res.body);
-        final items = data['items'] as List?;
-        if (items != null && items.isNotEmpty) {
-          final first = items.first as Map<String, dynamic>;
-          final name = first['name'] as String?;
-          final location = first['location'] as String?;
-          if (name != null && name.isNotEmpty) {
-            String result = name;
-            if (location != null &&
-                location.isNotEmpty &&
-                !name.contains(location)) {
-              result = '$name, $location';
-            }
-            _cacheGeocode(key, result);
-            return result;
+      final res = await fetchReverseGeocodeItem(
+        point,
+        apiKey: apiKey,
+        client: _client,
+      );
+      if (res.geofenced) return 'Zóna soukromí';
+      final first = res.firstItem;
+      if (first != null) {
+        final name = first['name'] as String?;
+        final location = first['location'] as String?;
+        if (name != null && name.isNotEmpty) {
+          String result = name;
+          if (location != null &&
+              location.isNotEmpty &&
+              !name.contains(location)) {
+            result = '$name, $location';
           }
+          _cacheGeocode(key, result);
+          return result;
         }
       }
     } catch (e) {
@@ -280,22 +291,23 @@ class MapyRoutePlannerService {
     final existing = _inFlightSearches[cacheKey];
     if (existing != null) return existing;
 
-    final req = _buildMapyRequest(
-      directPath: '/v1/geocode',
-      proxyPath: '/api/v1/mapy/geocode',
-      params: <String, dynamic>{'query': trimmed, 'lang': 'cs'},
-      apiKey: apiKey,
-    );
-    if (req == null) return [];
+    if (!canRequestMapy(apiKey: apiKey)) return [];
     final future = () async {
       try {
-        final res = await _client
-            .get(req.uri, headers: req.headers)
-            .timeout(const Duration(seconds: 4));
-        if (res.statusCode == 200) {
-          final parsed = res.body.length >= _isolateJsonThresholdBytes
-              ? await compute(_decodePlaceSearchIsolate, res.body)
-              : _decodePlaceSearchIsolate(res.body);
+        final data = await fetchMapyJsonMap(
+          directPath: '/v1/geocode',
+          proxyPath: '/api/v1/mapy/geocode',
+          params: <String, dynamic>{'query': trimmed, 'lang': 'cs'},
+          timeout: const Duration(seconds: 4),
+          apiKey: apiKey,
+          directClient: _client,
+        );
+        final items = data?['items'] as List?;
+        if (items != null) {
+          final parsed = items
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList(growable: false);
           _cachePlaceSearch(cacheKey, parsed);
           return parsed;
         }
@@ -533,13 +545,7 @@ class MapyRoutePlannerService {
       return buildDefault35kRoute(profile: profile);
     }
 
-    final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
-    final canUseProxy =
-        effectiveApiKey.isEmpty &&
-        !ApiConfig.isOfflineMode &&
-        (ApiConfig.resolvedBaseUrl?.trim().isNotEmpty ?? false) &&
-        (ApiClient.globalAuthToken?.trim().isNotEmpty ?? false);
-    if (effectiveApiKey.isEmpty && !canUseProxy) {
+    if (!canRequestMapy(apiKey: apiKey)) {
       return _buildSyntheticRoute(
         stops: stops,
         transportMode: transportMode,
@@ -600,13 +606,7 @@ class MapyRoutePlannerService {
             .toList();
       }
 
-      final req = _buildMapyRequest(
-        directPath: '/v1/routing/route',
-        proxyPath: '/api/v1/mapy/route',
-        params: queryParams,
-        apiKey: apiKey,
-      );
-      if (req == null) {
+      if (!canRequestMapy(apiKey: apiKey)) {
         return _buildSyntheticRoute(
           stops: stops,
           transportMode: transportMode,
@@ -614,14 +614,17 @@ class MapyRoutePlannerService {
           profile: profile,
         );
       }
-      final response = await _client
-          .get(req.uri, headers: req.headers)
-          .timeout(const Duration(seconds: 5));
+      final data = await fetchMapyJsonMap(
+        directPath: '/v1/routing/route',
+        proxyPath: '/api/v1/mapy/route',
+        params: queryParams,
+        timeout: const Duration(seconds: 5),
+        apiKey: apiKey,
+        directClient: _client,
+      );
 
-      if (response.statusCode == 200) {
-        final payload = response.body.length >= _isolateJsonThresholdBytes
-            ? await compute(_decodeMapyRoutePayloadIsolate, response.body)
-            : _decodeMapyRoutePayloadIsolate(response.body);
+      if (data != null) {
+        final payload = _extractRoutePayload(data);
         return await _parseMapyPayload(
           payload: payload,
           stops: stops,
@@ -649,13 +652,7 @@ class MapyRoutePlannerService {
     String? apiKey,
   }) async {
     if (points.isEmpty) return null;
-    final canRequest = _buildMapyRequest(
-      directPath: '/v1/elevation',
-      proxyPath: '/api/v1/mapy/elevation',
-      params: const <String, dynamic>{'lang': 'cs'},
-      apiKey: apiKey,
-    );
-    if (canRequest == null) return null;
+    if (!canRequestMapy(apiKey: apiKey)) return null;
     try {
       await PrivacyGeofenceService.instance.init();
       final geofence = PrivacyGeofenceService.instance;
@@ -695,24 +692,25 @@ class MapyRoutePlannerService {
         'lang': 'cs',
       };
 
-      final req = _buildMapyRequest(
-        directPath: '/v1/elevation',
-        proxyPath: '/api/v1/mapy/elevation',
-        params: queryParams,
-        apiKey: apiKey,
-      );
-      if (req == null) return null;
       final future = () async {
         try {
-          final response = await _client
-              .get(req.uri, headers: req.headers)
-              .timeout(const Duration(milliseconds: 1200));
-
-          if (response.statusCode == 200) {
-            final elevations =
-                response.body.length >= _isolateJsonThresholdBytes
-                ? await compute(_decodeMapyElevationsIsolate, response.body)
-                : _decodeMapyElevationsIsolate(response.body);
+          final data = await fetchMapyJsonMap(
+            directPath: '/v1/elevation',
+            proxyPath: '/api/v1/mapy/elevation',
+            params: queryParams,
+            timeout: const Duration(milliseconds: 1200),
+            apiKey: apiKey,
+            directClient: _client,
+          );
+          final items = data?['items'] as List?;
+          if (items != null && items.isNotEmpty) {
+            final elevations = <double>[];
+            for (final item in items) {
+              if (item is Map && item['elevation'] != null) {
+                final alt = (item['elevation'] as num).toDouble();
+                if (alt > -90000) elevations.add(alt);
+              }
+            }
             if (elevations.isNotEmpty) {
               _cacheElevations(cacheKey, elevations);
               return elevations;

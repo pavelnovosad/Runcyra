@@ -919,7 +919,14 @@ class _NutritionScreenState extends State<NutritionScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Semantics(
         button: true,
-        label: 'RACE NUTRITION & STRATEGY'.tr(context),
+        label: cyraJoinSemanticParts([
+          'RACE NUTRITION & STRATEGY'.tr(context),
+          'SGLT1+GLUT5',
+          'Carb, gel & hydration calculator'.tr(context),
+          '${'TARGET INTAKE'.tr(context)}: 60–90 g/h',
+          '${'SWEAT SODIUM'.tr(context)}: ${'Individual'.tr(context)}',
+          '${'CARB LOADING'.tr(context)}: ${'3 days'.tr(context)}',
+        ]),
         child: TopLitSurface(
           borderRadius: 20,
           padding: const EdgeInsets.all(16),

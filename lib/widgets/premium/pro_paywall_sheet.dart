@@ -12,6 +12,7 @@ import '../../models/user_profile.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
+import '../cyra/accessible_in_tree_overlay_scope.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 class ProPaywallSheet extends StatefulWidget {
@@ -1598,24 +1599,18 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
               ),
               if (_isPurchasing)
                 Positioned.fill(
-                  child: BlockSemantics(
-                    blocking: true,
-                    child: FocusScope(
-                      autofocus: true,
-                      child: Semantics(
-                        liveRegion: true,
-                        label: 'Processing...'.tr(context),
-                        child: Container(
-                          color: Colors.black54,
-                          child: Center(
-                            child: Semantics(
-                              liveRegion: true,
-                              child: CircularProgressIndicator(
-                                color: _activeColor,
-                                strokeWidth: 3.5,
-                                semanticsLabel: 'Loading'.tr(),
-                              ),
-                            ),
+                  child: AccessibleInTreeOverlayScope(
+                    semanticLabel: 'Processing...'.tr(context),
+                    onDismiss: null,
+                    child: Container(
+                      color: Colors.black54,
+                      child: Center(
+                        child: Semantics(
+                          liveRegion: true,
+                          label: 'Processing...'.tr(context),
+                          child: CircularProgressIndicator(
+                            color: _activeColor,
+                            strokeWidth: 3.5,
                           ),
                         ),
                       ),

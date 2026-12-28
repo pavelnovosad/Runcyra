@@ -1045,44 +1045,6 @@ class TrainingPlanGenerator {
       },
     };
   }
-
-  /**
-   * Coach style preferences and compliance memory simulation
-   * @param {Object} historicalCompliance - Historical logs of plan compliance
-   * @returns {Object} Coaching style preferences
-   */
-  static getCoachPreferenceMemory(historicalCompliance = {}) {
-    const {
-      completedCount = 0,
-      totalCount = 0,
-      directFeedbackOpenRate = 0.8,
-      explanationClickRate = 0.2,
-    } = historicalCompliance;
-
-    const complianceRate = totalCount > 0 ? completedCount / totalCount : 0.8;
-
-    let preferredStyle = 'science coach';
-    let description = 'Athlete responds well to physiological reasoning and research-backed data.';
-
-    if (complianceRate < 0.6) {
-      preferredStyle = 'gentle recovery coach';
-      description =
-        'Athlete has lower compliance. Use gentle, encouragement-focused guidance emphasizing rest and mental wellbeing.';
-    } else if (directFeedbackOpenRate > 0.7 && explanationClickRate < 0.3) {
-      preferredStyle = 'concise coach';
-      description = 'Athlete prefers direct, brief recommendations with minimal background text.';
-    } else if (complianceRate > 0.85) {
-      preferredStyle = 'race-day coach';
-      description =
-        'Highly consistent athlete. Use high-performance tips, pacing strategies, and active goal-oriented language.';
-    }
-
-    return {
-      preferredStyle,
-      description,
-      complianceRate: Math.round(complianceRate * 100) / 100,
-    };
-  }
 }
 
 module.exports = TrainingPlanGenerator;

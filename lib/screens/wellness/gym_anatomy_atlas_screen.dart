@@ -5515,7 +5515,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               label: const Text('Zobrazit posilovací cviky pro tento sval'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.blueAccent,
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onSurfaceForBackground(
+                  AppTheme.blueAccent,
+                ),
+                iconColor: AppTheme.onSurfaceForBackground(AppTheme.blueAccent),
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(

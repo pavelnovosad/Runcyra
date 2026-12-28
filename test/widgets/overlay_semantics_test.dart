@@ -1,6 +1,3 @@
-import 'package:athletics_app/models/user_profile.dart';
-import 'package:athletics_app/services/monetization/monetization_service.dart';
-import 'package:athletics_app/widgets/premium/premium_feature_gate.dart';
 import 'package:athletics_app/widgets/spotlight_command_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,8 +9,6 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    MonetizationService.instance.subscriptionTierNotifier.value =
-        SubscriptionTier.free;
   });
 
   group('Blocking Stack overlay focus and semantics isolation (02e6490a)', () {
@@ -56,33 +51,6 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
         expect(closed, isTrue);
-      },
-    );
-
-    testWidgets(
-      'PremiumFeatureGate isolates obscured child with ExcludeSemantics, ExcludeFocus, and BlockSemantics',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: Scaffold(
-              body: SizedBox(
-                width: 360,
-                height: 240,
-                child: PremiumFeatureGate(
-                  featureTitle: 'Pro Lab Telemetry',
-                  child: Center(child: Text('Locked Underlying Content')),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pump();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byType(BlockSemantics), findsWidgets);
-        expect(find.byType(ExcludeSemantics), findsWidgets);
-        expect(find.byType(ExcludeFocus), findsWidgets);
-        expect(find.text('Pro Lab Telemetry'), findsOneWidget);
       },
     );
   });

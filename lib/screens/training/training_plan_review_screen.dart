@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:intl/intl.dart';
@@ -76,32 +77,17 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(
-                Icons.check_circle_rounded,
-                color: AppTheme.accessibleCyan,
-                size: 22,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Plan "{title}" added to calendar ({count} scheduled workouts)'
-                      .trWith({
-                        'title': _plan.title,
-                        'count': _plan.days.length,
-                      }, context),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        CyraSnackBar.build(
+          message:
+              'Plan "{title}" added to calendar ({count} scheduled workouts)'
+                  .trWith({
+                    'title': _plan.title,
+                    'count': _plan.days.length,
+                  }, context),
+          icon: Icons.check_circle_rounded,
           backgroundColor: AppTheme.shellSurfaceAlt,
           duration: const Duration(seconds: 4),
+          textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
         ),
       );
 
@@ -110,10 +96,10 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
       if (!mounted) return;
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Error saving plan: {error}'.trWith({'error': '$e'}, context),
-          ),
+        CyraSnackBar.build(
+          message: 'Error saving plan: {error}'.trWith({
+            'error': '$e',
+          }, context),
           backgroundColor: AppTheme.danger,
         ),
       );

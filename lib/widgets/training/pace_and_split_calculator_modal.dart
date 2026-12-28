@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
@@ -765,7 +766,8 @@ class _PaceAndSplitCalculatorModalState
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _brandOrange,
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onSurfaceForBackground(_brandOrange),
+                iconColor: AppTheme.onSurfaceForBackground(_brandOrange),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 12,

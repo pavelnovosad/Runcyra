@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import '../../theme/app_motion.dart';
-import '../../theme/sovereign_design_system.dart';
 
 /// Interactive GPS Route Recording & Elevation Tracker card widget.
 /// Styled following Apple Fitness+ and WHOOP 4.0 telemetry standards:
@@ -430,7 +430,12 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                     ),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFFFF453A),
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFFFF453A),
+                      ),
+                      iconColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFFFF453A),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -477,7 +482,12 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
                     ),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF0A84FF),
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFF0A84FF),
+                      ),
+                      iconColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFF0A84FF),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),

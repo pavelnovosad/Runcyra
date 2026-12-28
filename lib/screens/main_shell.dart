@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../widgets/cyra/accessible_in_tree_overlay_scope.dart';
 import '../widgets/cyra/cyra_landmark_scope.dart';
 import '../widgets/cyra/cyra_route_title.dart';
 import 'dart:async';
@@ -935,18 +936,20 @@ class _MainShellState extends State<MainShell> {
               ),
               if (_showSpotlight)
                 Positioned.fill(
-                  child: BlockSemantics(
-                    blocking: true,
-                    child: FocusScope(
-                      autofocus: true,
-                      child: SpotlightCommandBar(
-                        profile: _profile,
-                        onClose: () {
-                          setState(() {
-                            _showSpotlight = false;
-                          });
-                        },
-                      ),
+                  child: AccessibleInTreeOverlayScope(
+                    semanticLabel: 'Search'.tr(context),
+                    onDismiss: () {
+                      setState(() {
+                        _showSpotlight = false;
+                      });
+                    },
+                    child: SpotlightCommandBar(
+                      profile: _profile,
+                      onClose: () {
+                        setState(() {
+                          _showSpotlight = false;
+                        });
+                      },
                     ),
                   ),
                 ),

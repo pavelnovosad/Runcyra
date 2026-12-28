@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -2803,7 +2804,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     onPressed: _restorePendingCheckpoint,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFE86A42),
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFFE86A42),
+                      ),
+                      iconColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFFE86A42),
+                      ),
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       shape: RoundedRectangleBorder(
@@ -3091,12 +3097,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       if (!mounted) return;
       setState(() => _selectedGear = added);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '{name} saved and set for this workout'.trWith({
-              'name': added.name,
-            }, context),
-          ),
+        CyraSnackBar.build(
+          message: '{name} saved and set for this workout'.trWith({
+            'name': added.name,
+          }, context),
           backgroundColor: const Color(0xFF30D158),
           duration: const Duration(seconds: 2),
         ),
@@ -3272,9 +3276,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       if (file.size > SavedRoutesService.maxGpxBytes) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('GPX file exceeds maximum supported size (25 MB).'),
-            backgroundColor: Color(0xFFFF453A),
+          CyraSnackBar.build(
+            message: 'GPX file exceeds maximum supported size (25 MB).',
+            backgroundColor: const Color(0xFFFF453A),
           ),
         );
         return;
@@ -3286,9 +3290,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         if (file.bytes!.length > SavedRoutesService.maxGpxBytes) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('GPX file exceeds maximum supported size (25 MB).'),
-              backgroundColor: Color(0xFFFF453A),
+            CyraSnackBar.build(
+              message: 'GPX file exceeds maximum supported size (25 MB).',
+              backgroundColor: const Color(0xFFFF453A),
             ),
           );
           return;
@@ -3299,9 +3303,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         if (await localFile.length() > SavedRoutesService.maxGpxBytes) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('GPX file exceeds maximum supported size (25 MB).'),
-              backgroundColor: Color(0xFFFF453A),
+            CyraSnackBar.build(
+              message: 'GPX file exceeds maximum supported size (25 MB).',
+              backgroundColor: const Color(0xFFFF453A),
             ),
           );
           return;
@@ -3324,10 +3328,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       if (parsed == null) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'GPX file does not contain a valid route.'.tr(context),
-            ),
+          CyraSnackBar.build(
+            message: 'GPX file does not contain a valid route.'.tr(context),
             backgroundColor: const Color(0xFFFF453A),
           ),
         );
@@ -3340,10 +3342,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'GPX import failed: {error}'.trWith({'error': '$e'}, context),
-          ),
+        CyraSnackBar.build(
+          message: 'GPX import failed: {error}'.trWith({
+            'error': '$e',
+          }, context),
           backgroundColor: const Color(0xFFFF453A),
         ),
       );
@@ -3818,10 +3820,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'GPX export failed: {error}'.trWith({'error': '$e'}, context),
-          ),
+        CyraSnackBar.build(
+          message: 'GPX export failed: {error}'.trWith({
+            'error': '$e',
+          }, context),
           backgroundColor: const Color(0xFFFF453A),
         ),
       );
@@ -5565,7 +5567,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE86A42),
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.onSurfaceForBackground(
+                      const Color(0xFFE86A42),
+                    ),
+                    iconColor: AppTheme.onSurfaceForBackground(
+                      const Color(0xFFE86A42),
+                    ),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -6361,7 +6368,12 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFFF5A36),
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppTheme.onSurfaceForBackground(
+                              const Color(0xFFFF5A36),
+                            ),
+                            iconColor: AppTheme.onSurfaceForBackground(
+                              const Color(0xFFFF5A36),
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -6376,11 +6388,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             });
                             Navigator.of(context).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Virtual Ghost Pacer locked at ${plan.formattedAveragePace}!'
-                                      .tr(),
-                                ),
+                              CyraSnackBar.build(
+                                message:
+                                    'Virtual Ghost Pacer locked at ${plan.formattedAveragePace}!'
+                                        .tr(),
                                 backgroundColor: const Color(0xFF10B981),
                               ),
                             );
@@ -7035,176 +7046,172 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
   @override
   Widget build(BuildContext context) {
     return Positioned.fill(
-      child: BlockSemantics(
-        blocking: true,
-        child: FocusScope(
-          autofocus: true,
-          child: Material(
-            color: Colors.black.withValues(alpha: 0.88),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 32,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
+      child: AccessibleInTreeOverlayScope(
+        semanticLabel: 'Lock'.tr(context),
+        onDismiss: null,
+        child: Material(
+          color: Colors.black.withValues(alpha: 0.88),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1C1C1F),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.12),
                           ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1C1C1F),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.lock_rounded,
+                              size: 14,
+                              color: widget.isAutoPaused
+                                  ? const Color(0xFFFF9F0A)
+                                  : const Color(0xFF30D158),
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.lock_rounded,
-                                size: 14,
-                                color: widget.isAutoPaused
-                                    ? const Color(0xFFFF9F0A)
-                                    : const Color(0xFF30D158),
-                              ),
-                              const SizedBox(width: 6),
-                              Semantics(
-                                liveRegion: true,
-                                container: true,
-                                child: Text(
-                                  widget.isAutoPaused
-                                      ? 'LOCKED • AUTO-PAUSE'.tr(context)
-                                      : 'SCREEN LOCKED'.tr(context),
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      children: [
-                        Text(
-                          UnitPreferencesService.instance.formatDistance(
-                            widget.distanceKm,
-                            decimals: 2,
-                          ),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 44,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${_formatElapsed(widget.elapsed)}  •  ${widget.pace}',
-                          style: const TextStyle(
-                            color: Color(0xFFAEAEB2),
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                    CyraFocusableTap(
-                      semanticLabel: 'Hold to unlock'.tr(context),
-                      excludeSemantics: true,
-                      borderRadius: BorderRadius.circular(24),
-                      onActivate: () {
-                        HapticFeedback.mediumImpact();
-                        widget.onUnlock();
-                      },
-                      onTapDown: (_) {
-                        HapticFeedback.selectionClick();
-                        _unlockController.forward(from: 0.0);
-                      },
-                      onTapUp: (_) {
-                        if (!_unlockController.isCompleted) {
-                          _unlockController.reverse();
-                        }
-                      },
-                      onTapCancel: () {
-                        if (!_unlockController.isCompleted) {
-                          _unlockController.reverse();
-                        }
-                      },
-                      child: AnimatedBuilder(
-                        animation: _unlockController,
-                        builder: (context, _) {
-                          return Column(
-                            children: [
-                              SizedBox(
-                                width: 82,
-                                height: 82,
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    SizedBox(
-                                      width: 82,
-                                      height: 82,
-                                      child: CircularProgressIndicator(
-                                        value: AppMotion.reduced(context)
-                                            ? (_unlockController.value > 0
-                                                  ? 1.0
-                                                  : 0.0)
-                                            : _unlockController.value,
-                                        semanticsLabel: 'Progress'.tr(),
-                                        strokeWidth: 4,
-                                        backgroundColor: Colors.white
-                                            .withValues(alpha: 0.14),
-                                        valueColor:
-                                            const AlwaysStoppedAnimation<Color>(
-                                              Color(0xFFE86A42),
-                                            ),
-                                      ),
-                                    ),
-                                    Container(
-                                      width: 64,
-                                      height: 64,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFF1C1C1F),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.lock_open_rounded,
-                                        color: Colors.white,
-                                        size: 26,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Hold to unlock'.tr(context),
+                            const SizedBox(width: 6),
+                            Semantics(
+                              liveRegion: true,
+                              container: true,
+                              child: Text(
+                                widget.isAutoPaused
+                                    ? 'LOCKED • AUTO-PAUSE'.tr(context)
+                                    : 'SCREEN LOCKED'.tr(context),
                                 style: const TextStyle(
                                   color: Colors.white70,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
                                 ),
                               ),
-                            ],
-                          );
-                        },
+                            ),
+                          ],
+                        ),
                       ),
+                    ],
+                  ),
+                  Column(
+                    children: [
+                      Text(
+                        UnitPreferencesService.instance.formatDistance(
+                          widget.distanceKm,
+                          decimals: 2,
+                        ),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 44,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${_formatElapsed(widget.elapsed)}  •  ${widget.pace}',
+                        style: const TextStyle(
+                          color: Color(0xFFAEAEB2),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                  CyraFocusableTap(
+                    semanticLabel: 'Hold to unlock'.tr(context),
+                    excludeSemantics: true,
+                    borderRadius: BorderRadius.circular(24),
+                    onActivate: () {
+                      HapticFeedback.mediumImpact();
+                      widget.onUnlock();
+                    },
+                    onTapDown: (_) {
+                      HapticFeedback.selectionClick();
+                      _unlockController.forward(from: 0.0);
+                    },
+                    onTapUp: (_) {
+                      if (!_unlockController.isCompleted) {
+                        _unlockController.reverse();
+                      }
+                    },
+                    onTapCancel: () {
+                      if (!_unlockController.isCompleted) {
+                        _unlockController.reverse();
+                      }
+                    },
+                    child: AnimatedBuilder(
+                      animation: _unlockController,
+                      builder: (context, _) {
+                        return Column(
+                          children: [
+                            SizedBox(
+                              width: 82,
+                              height: 82,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 82,
+                                    height: 82,
+                                    child: CircularProgressIndicator(
+                                      value: AppMotion.reduced(context)
+                                          ? (_unlockController.value > 0
+                                                ? 1.0
+                                                : 0.0)
+                                          : _unlockController.value,
+                                      semanticsLabel: 'Progress'.tr(),
+                                      strokeWidth: 4,
+                                      backgroundColor: Colors.white.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      valueColor:
+                                          const AlwaysStoppedAnimation<Color>(
+                                            Color(0xFFE86A42),
+                                          ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF1C1C1F),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.lock_open_rounded,
+                                      color: Colors.white,
+                                      size: 26,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Hold to unlock'.tr(context),
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -7444,7 +7451,12 @@ class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF007AFF),
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.onSurfaceForBackground(
+                    const Color(0xFF007AFF),
+                  ),
+                  iconColor: AppTheme.onSurfaceForBackground(
+                    const Color(0xFF007AFF),
+                  ),
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(

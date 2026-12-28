@@ -4,6 +4,7 @@ import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import '../../models/user_profile.dart';
@@ -1695,7 +1696,12 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.blue,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppTheme.onSurfaceForBackground(
+                              Colors.blue,
+                            ),
+                            iconColor: AppTheme.onSurfaceForBackground(
+                              Colors.blue,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),

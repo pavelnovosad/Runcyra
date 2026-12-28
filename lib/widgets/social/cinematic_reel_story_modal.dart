@@ -2,6 +2,7 @@ import 'dart:io';
 import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -166,8 +167,8 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
       debugPrint('Export error: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Export failed: $e'.tr()),
+          CyraSnackBar.build(
+            message: 'Export failed: $e'.tr(),
             backgroundColor: Colors.redAccent,
           ),
         );

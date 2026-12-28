@@ -29,7 +29,6 @@ const TokenService = require('../src/services/tokenService');
 const { handleDBError } = require('../src/utils/dbErrorHandler');
 const {
   validatePhysiologicalMetrics,
-  validateProfileMetrics,
   sanitizePayload,
   sanitizeString,
 } = require('../src/middleware/validator');
@@ -668,41 +667,6 @@ test('Vector 33: POST /api/ai/predict with invalid lactateThresholdPace returns 
   assert.strictEqual(res.status, 422, 'Negative pace must return 422');
   assert.strictEqual(res.json?.code, 'VALIDATION_ERROR');
   assert.ok(res.json?.details?.lactateThresholdPace);
-});
-
-test('Vector 34: Direct validateProfileMetrics rejects NaN/Infinity/illegal biological profiles', () => {
-  const runProfileValidation = (body) => {
-    let outcomeStatus = null;
-    let outcomeJson = null;
-    let nextCalled = false;
-    const req = { body, query: {} };
-    const res = {
-      status(code) {
-        outcomeStatus = code;
-        return this;
-      },
-      json(data) {
-        outcomeJson = data;
-        return this;
-      },
-    };
-    validateProfileMetrics(req, res, () => {
-      nextCalled = true;
-    });
-    return { status: outcomeStatus, json: outcomeJson, nextCalled };
-  };
-
-  const nanWeightRes = runProfileValidation({ weight: 'NaN' });
-  assert.strictEqual(nanWeightRes.status, 422);
-  assert.strictEqual(nanWeightRes.nextCalled, false);
-
-  const infHeightRes = runProfileValidation({ height: 'Infinity' });
-  assert.strictEqual(infHeightRes.status, 422);
-  assert.strictEqual(infHeightRes.nextCalled, false);
-
-  const badGenderRes = runProfileValidation({ gender: '<script>evil</script>' });
-  assert.strictEqual(badGenderRes.status, 422);
-  assert.strictEqual(badGenderRes.nextCalled, false);
 });
 
 // ==============================================================================

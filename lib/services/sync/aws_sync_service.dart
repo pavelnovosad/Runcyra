@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +10,7 @@ import '../training/training_service.dart';
 import '../aws/aws_auth_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../aws/aws_config.dart';
+import '../aws/aws_request_signer.dart';
 import '../security/spki_pinning_service.dart';
 import '../network/connectivity_service.dart';
 import '../offline/offline_mode_service.dart';
@@ -33,7 +32,7 @@ class AwsSyncService {
 
   http.Client? _customClient;
   http.Client get _client =>
-      _customClient ??= SpkiPinningService.instance.createClient();
+      _customClient ?? SpkiPinningService.instance.sharedClient;
 
   @visibleForTesting
   void setClientForTesting(http.Client client) {
@@ -199,31 +198,26 @@ class AwsSyncService {
       if (dynamicKey != null && dynamicKey.isNotEmpty) {
         targetKey = dynamicKey;
       } else if (userId != null && userId.isNotEmpty) {
-        // Fallback to derived key matching the AWS Lambda derivation logic
-        final masterKeyBytes = utf8.encode(_secretKey);
-        final userIdBytes = utf8.encode(userId);
-        final derivationHmac = Hmac(sha256, masterKeyBytes);
-        targetKey = derivationHmac.convert(userIdBytes).toString();
+        targetKey = AwsRequestSigner.deriveUserKey(
+          masterKey: _secretKey,
+          userId: userId,
+        );
       }
     } catch (_) {
       if (userId != null && userId.isNotEmpty) {
-        final masterKeyBytes = utf8.encode(_secretKey);
-        final userIdBytes = utf8.encode(userId);
-        final derivationHmac = Hmac(sha256, masterKeyBytes);
-        targetKey = derivationHmac.convert(userIdBytes).toString();
+        targetKey = AwsRequestSigner.deriveUserKey(
+          masterKey: _secretKey,
+          userId: userId,
+        );
       }
     }
     return targetKey;
   }
 
   String _currentTimestampSeconds() =>
-      (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
+      AwsRequestSigner.currentTimestampSeconds();
 
-  String _generateRequestNonce() {
-    final rng = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
+  String _generateRequestNonce() => AwsRequestSigner.generateNonce();
 
   /// Securely hashes a payload using HMAC-SHA256 with user-specific derived key or ephemeral session key.
   Future<String> _generateHMACSignature(
@@ -231,11 +225,7 @@ class AwsSyncService {
     String? userId,
   }) async {
     final targetKey = await _resolveHmacKey(userId: userId);
-    final keyBytes = utf8.encode(targetKey);
-    final payloadBytes = utf8.encode(payload);
-    final hmacSha256 = Hmac(sha256, keyBytes);
-    final digest = hmacSha256.convert(payloadBytes);
-    return digest.toString();
+    return AwsRequestSigner.signPayload(key: targetKey, payload: payload);
   }
 
   /// Gets a unique, persistent identifier for the user (AWS UID if logged in, or local stable ID).
@@ -265,10 +255,10 @@ class AwsSyncService {
       // Fall through to deriving it locally.
     }
 
-    final derived = Hmac(
-      sha256,
-      utf8.encode(_secretKey),
-    ).convert(utf8.encode(userId)).toString();
+    final derived = AwsRequestSigner.deriveUserKey(
+      masterKey: _secretKey,
+      userId: userId,
+    );
     return derived.length >= 16 ? derived.substring(0, 16) : derived;
   }
 
@@ -1030,9 +1020,10 @@ Map<String, String> _encodeAndSignBackupPayload(Map<String, dynamic> args) {
   final timestamp = args['timestamp'] as String;
   final nonce = args['nonce'] as String;
   final requestBody = json.encode(bodyPayload);
-  final signature = Hmac(sha256, utf8.encode(key))
-      .convert(utf8.encode('POST:/backup:$requestBody:$timestamp:$nonce'))
-      .toString();
+  final signature = AwsRequestSigner.signPayload(
+    key: key,
+    payload: 'POST:/backup:$requestBody:$timestamp:$nonce',
+  );
   return {
     'body': requestBody,
     'signature': signature,

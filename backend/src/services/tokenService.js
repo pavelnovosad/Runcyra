@@ -111,13 +111,6 @@ class TokenService {
   }
 
   /**
-   * Decode token without verification (for debugging)
-   */
-  static decodeToken(token) {
-    return jwt.decode(token);
-  }
-
-  /**
    * Revokes a JWT token by storing it in the blacklist until its expiration date.
    */
   static async blacklistToken(token, db = null) {

@@ -1,9 +1,11 @@
 import 'package:athletics_app/localization/app_strings.dart';
+import 'package:athletics_app/models/best_estimated_effort.dart';
 import 'package:athletics_app/models/shop_browsing.dart';
 import 'package:athletics_app/screens/game_mode/equipment_shop_screen.dart';
 import 'package:athletics_app/services/accessibility_announcer.dart';
 import 'package:athletics_app/theme/app_theme.dart';
 import 'package:athletics_app/widgets/game_mode/shop/shop_navigation.dart';
+import 'package:athletics_app/widgets/training/best_efforts_medal_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +34,9 @@ void main() {
     '{item} removed from wishlist',
     'Showing all {count}',
     'Filter {filter}: {count} shown',
+    '{n} section|{n} sections|{n} sections',
+    '{n} effort|{n} efforts|{n} efforts',
+    '{n} correlation|{n} correlations|{n} correlations',
   ];
 
   test(
@@ -202,4 +207,56 @@ void main() {
       );
     }
   });
+
+  testWidgets(
+    'BestEffortsMedalGrid exposes persistent liveRegion result count on tab change',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getTheme(),
+          locale: const Locale('en'),
+          home: Scaffold(
+            backgroundColor: const Color(0xFF0A0B0E),
+            body: BestEffortsMedalGrid(
+              efforts: const [
+                BestEstimatedEffort(
+                  distanceCategory: BestEffortDistance.m1000,
+                  distanceMeters: 1000,
+                  timeSeconds: 210,
+                  paceSecPerKm: 210,
+                  gradePercent: 0.0,
+                  isDownhillAssisted: false,
+                  startIndex: 0,
+                  endIndex: 10,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final liveRegions = tester.widgetList<Semantics>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.liveRegion == true &&
+              (w.properties.label ?? '').contains('1'),
+        ),
+      );
+      expect(liveRegions, isNotEmpty);
+      await tester.tap(find.text('Vytrvalost'));
+      await tester.pump();
+      final updated = tester.widgetList<Semantics>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Semantics &&
+              w.properties.liveRegion == true &&
+              (w.properties.label ?? '').contains('Vytrvalost') &&
+              (w.properties.label ?? '').contains('0'),
+        ),
+      );
+      expect(updated, isNotEmpty);
+      handle.dispose();
+    },
+  );
 }

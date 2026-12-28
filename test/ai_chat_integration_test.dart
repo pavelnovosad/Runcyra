@@ -19,8 +19,12 @@ class MockApiClient extends ApiClient {
   @override
   Future<dynamic> get(
     String endpoint, {
-    Map<String, String>? queryParams,
+    Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
   }) async {
     if (shouldThrow) {
       throw Exception('Mock network failure');
@@ -33,6 +37,10 @@ class MockApiClient extends ApiClient {
     String endpoint, {
     Map<String, dynamic>? body,
     bool requiresAuth = true,
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
   }) async {
     if (shouldThrow) {
       throw Exception('Mock network failure');

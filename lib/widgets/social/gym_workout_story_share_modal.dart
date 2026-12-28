@@ -3,6 +3,7 @@ import '../cyra/modal_semantics_scope.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import '../common/accessible_visual_encoding.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -270,9 +271,9 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
         HapticFeedback.heavyImpact();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Karta tréninku byla uložena do fotek.'),
-              backgroundColor: Color(0xFF34C759),
+            CyraSnackBar.build(
+              message: 'Karta tréninku byla uložena do fotek.',
+              backgroundColor: const Color(0xFF34C759),
             ),
           );
         }
@@ -283,8 +284,8 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Chyba při ukládání: $e'),
+          CyraSnackBar.build(
+            message: 'Chyba při ukládání: $e',
             backgroundColor: const Color(0xFFFF453A),
           ),
         );
@@ -342,9 +343,9 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
       if (result.status == ShareResultStatus.success) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Trénink byl úspěšně nasdílen!'),
-              backgroundColor: Color(0xFF34C759),
+            CyraSnackBar.build(
+              message: 'Trénink byl úspěšně nasdílen!',
+              backgroundColor: const Color(0xFF34C759),
             ),
           );
         }
@@ -352,8 +353,8 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Chyba při exportu: $e'),
+          CyraSnackBar.build(
+            message: 'Chyba při exportu: $e',
             backgroundColor: const Color(0xFFFF453A),
           ),
         );
@@ -1169,7 +1170,12 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFFF5E3A),
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppTheme.onSurfaceForBackground(
+                                const Color(0xFFFF5E3A),
+                              ),
+                              iconColor: AppTheme.onSurfaceForBackground(
+                                const Color(0xFFFF5E3A),
+                              ),
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),

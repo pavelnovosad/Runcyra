@@ -31,8 +31,12 @@ class _OfflineApiClient extends ApiClient {
   @override
   Future<dynamic> get(
     String endpoint, {
-    Map<String, String>? queryParams,
+    Map<String, dynamic>? queryParams,
     bool requiresAuth = true,
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
   }) async {
     throw Exception('offline');
   }

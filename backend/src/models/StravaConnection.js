@@ -95,18 +95,6 @@ class StravaConnection {
     return StravaConnection._decryptRow(result.rows[0]);
   }
 
-  static async updateTokensByUserId(userId, { accessToken, refreshToken, tokenExpiresAt }) {
-    const result = await db.query(
-      `UPDATE strava_connections
-       SET access_token = $2, refresh_token = $3, token_expires_at = $4, updated_at = NOW()
-       WHERE user_id = $1
-       RETURNING id, user_id, strava_athlete_id, access_token, refresh_token,
-                 token_expires_at, athlete_name, athlete_avatar, created_at, updated_at`,
-      [userId, encryptToken(accessToken), encryptToken(refreshToken), tokenExpiresAt]
-    );
-    return StravaConnection._decryptRow(result.rows[0]);
-  }
-
   static async delete(userId) {
     await db.query('DELETE FROM strava_connections WHERE user_id = $1', [userId]);
   }

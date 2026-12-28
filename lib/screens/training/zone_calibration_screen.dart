@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -139,8 +140,8 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
       HapticService.success();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('⚡ ${'Saved'.tr()}'),
+        CyraSnackBar.build(
+          message: '⚡ ${'Saved'.tr()}',
           backgroundColor: _neonCyan,
         ),
       );

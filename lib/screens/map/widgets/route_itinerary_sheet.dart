@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../theme/app_theme.dart';
 import 'package:flutter/semantics.dart';
 import '../../../localization/app_strings.dart';
 import '../../../widgets/cyra/cyra_focusable_tap.dart';
@@ -1636,7 +1637,12 @@ class RouteItinerarySheet extends StatelessWidget {
               },
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF00A300),
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFF00A300),
+                ),
+                iconColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFF00A300),
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),

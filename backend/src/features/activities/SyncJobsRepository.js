@@ -71,22 +71,6 @@ class SyncJobsRepository extends BaseRepository {
   }
 
   /**
-   * Get a job by strava IDs
-   */
-  async getJob(stravaAthleteId, stravaActivityId) {
-    const sql = `
-      SELECT id, user_id, strava_athlete_id, strava_activity_id, status, retry_count, error_message, created_at, updated_at
-      FROM sync_jobs
-      WHERE strava_athlete_id = $1 AND strava_activity_id = $2;
-    `;
-    const result = await this.query('GetSyncJob', sql, [
-      stravaAthleteId.toString(),
-      stravaActivityId.toString(),
-    ]);
-    return result.rows[0];
-  }
-
-  /**
    * Fetch a sync job scoped to the authenticated user via JOIN (no token decryption).
    */
   async findByIdForUser(jobId, userId) {

@@ -39,7 +39,8 @@ void main() {
     final missing = <String>[];
     for (final path in promotedScreens) {
       final text = File(path).readAsStringSync();
-      if (!text.contains('headingLevel: 1')) {
+      if (!text.contains('headingLevel: 1') &&
+          !text.contains('CommandTopBar(')) {
         missing.add(path);
       }
     }

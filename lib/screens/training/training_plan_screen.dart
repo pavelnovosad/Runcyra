@@ -3373,17 +3373,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
-                    showDialog(
+                    showCyraLoadingDialog<void>(
                       context: context,
-                      barrierDismissible: false,
-                      builder: (context) => Center(
-                        child: Semantics(
-                          liveRegion: true,
-                          child: CircularProgressIndicator(
-                            semanticsLabel: 'Loading'.tr(),
-                          ),
-                        ),
-                      ),
+                      semanticLabel: 'Loading'.tr(),
                     );
                     try {
                       final profileService = UserProfileService();

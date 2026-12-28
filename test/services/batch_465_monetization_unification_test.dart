@@ -49,7 +49,7 @@ void main() {
   );
 
   test(
-    'PaymentService, MonetizationService, SettingsScreen, and PremiumFeatureGate keep unified tier boundaries (Batch 762)',
+    'PaymentService, MonetizationService, and SettingsScreen keep unified tier boundaries (Batch 762)',
     () {
       final paymentSrc = File(
         'lib/services/payment/payment_service.dart',
@@ -59,9 +59,6 @@ void main() {
       ).readAsStringSync();
       final settingsSrc = File(
         'lib/screens/profile/settings_screen.dart',
-      ).readAsStringSync();
-      final gateSrc = File(
-        'lib/widgets/premium/premium_feature_gate.dart',
       ).readAsStringSync();
 
       expect(paymentSrc.contains('purchasePro('), isFalse);
@@ -89,15 +86,6 @@ void main() {
       );
       expect(settingsSrc.contains('if (isElite || isPro || isPlus)'), isFalse);
       expect(settingsSrc.contains('if (tier.isPaid)'), isTrue);
-
-      expect(
-        gateSrc.contains(
-          'final isUnlocked = requirePro ? tier.isProOrHigher : tier.isPaid;',
-        ),
-        isTrue,
-      );
-      expect(gateSrc.contains('tier == SubscriptionTier.'), isFalse);
-      expect(gateSrc.contains('tier != SubscriptionTier.'), isFalse);
     },
   );
 }

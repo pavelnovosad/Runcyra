@@ -676,58 +676,77 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
 
   Widget _deleteTile() {
     final cs = Theme.of(context).colorScheme;
-    return CyraFocusableTap(
-      onTap: _deleting ? null : _confirmDeleteAccount,
-      semanticLabel: 'Delete account & all data'.tr(context),
-      excludeSemantics: true,
-      exposeDisabledSemantics: true,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cs.error.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cs.error.withValues(alpha: 0.35)),
-        ),
-        child: Row(
-          children: [
-            _deleting
-                ? SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: Semantics(
-                      liveRegion: true,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        semanticsLabel: 'Loading'.tr(),
-                        color: cs.error,
-                      ),
-                    ),
-                  )
-                : Icon(Icons.delete_forever, color: cs.error, size: 22),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Delete account & all data'.tr(context),
-                    style: TextStyle(
-                      color: cs.error,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    'Irreversible — immediately deletes everything (GDPR Art. 17)'
-                        .tr(context),
-                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-                  ),
-                ],
-              ),
+    final title = 'Delete account & all data'.tr(context);
+    final warning =
+        'Irreversible — immediately deletes everything (GDPR Art. 17)'.tr(
+          context,
+        );
+    return Stack(
+      children: [
+        // Live-region announcement sits outside CyraFocusableTap's ExcludeSemantics
+        // so assistive tech hears deletion progress automatically (WCAG 2.2 SC 4.1.3).
+        if (_deleting)
+          Positioned(
+            width: 1,
+            height: 1,
+            child: Semantics(
+              liveRegion: true,
+              label: 'Loading'.tr(context),
+              child: const SizedBox.shrink(),
             ),
-          ],
+          ),
+        CyraFocusableTap(
+          onTap: _deleting ? null : _confirmDeleteAccount,
+          semanticLabel: cyraJoinSemanticParts([title, warning]),
+          excludeSemantics: true,
+          exposeDisabledSemantics: true,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: cs.error.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: cs.error.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                _deleting
+                    ? SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: cs.error,
+                        ),
+                      )
+                    : Icon(Icons.delete_forever, color: cs.error, size: 22),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: cs.error,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        warning,
+                        style: TextStyle(
+                          color: cs.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }

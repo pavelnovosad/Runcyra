@@ -9,11 +9,8 @@ import 'package:latlong2/latlong.dart' as ll;
 import '../../models/map/territory_models.dart';
 import '../../models/map_area.dart';
 import '../crash_reporting_service.dart';
-import '../api/api_client.dart';
-import '../api/api_config.dart';
-import '../privacy/privacy_geofence_service.dart';
 import '../security/secure_storage_service.dart';
-import 'map_config.dart';
+import 'mapy_route_planner_service.dart';
 
 typedef _TerritoryCaptureState = ({
   List<CapturedTerritory> playerList,
@@ -62,10 +59,6 @@ typedef _BatchCaptureComputeOutput = ({
   List<TerritoryBattleEvent> eventsList,
   double totalStolenM2,
 });
-
-Map<String, dynamic> _decodeZoneJsonMapIsolate(String raw) {
-  return jsonDecode(raw) as Map<String, dynamic>;
-}
 
 List<CapturedTerritory> _decodeTerritoryListIsolate(String raw) {
   try {
@@ -216,6 +209,7 @@ class TerritoryCaptureService {
     _totalStolenCache = null;
     _zoneNameCache.clear();
     _inFlightZoneLookups.clear();
+    MapyRoutePlannerService.clearReverseGeocodeCache();
   }
 
   // ── Geometry Utilities ───────────────────────────────────────────────────
@@ -767,56 +761,11 @@ class TerritoryCaptureService {
 
   // ── #1 Mapy.com Reverse Geocoding ────────────────────────────────────────
 
-  static final http.Client _sharedZoneClient = http.Client();
-
   Future<String?> resolveZoneName(
     ll.LatLng point, {
     http.Client? client,
     String? apiKey,
   }) async {
-    final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
-    final params = <String, String>{
-      'lon': point.longitude.toStringAsFixed(3),
-      'lat': point.latitude.toStringAsFixed(3),
-      'lang': 'cs',
-    };
-    Uri uri;
-    Map<String, String> headers = const <String, String>{};
-    if (effectiveApiKey.isNotEmpty) {
-      uri = Uri.https('api.mapy.com', '/v1/rgeocode', {
-        ...params,
-        'apikey': effectiveApiKey,
-      });
-    } else {
-      if (ApiConfig.isOfflineMode) return null;
-      final baseUrl = ApiConfig.resolvedBaseUrl?.trim() ?? '';
-      final bearer = ApiClient.globalAuthToken?.trim() ?? '';
-      final baseUri = baseUrl.isNotEmpty ? Uri.tryParse(baseUrl) : null;
-      if (baseUri == null ||
-          !baseUri.hasScheme ||
-          baseUri.host.isEmpty ||
-          bearer.isEmpty) {
-        return null;
-      }
-      final basePath = baseUri.path.endsWith('/')
-          ? baseUri.path.substring(0, baseUri.path.length - 1)
-          : baseUri.path;
-      uri = baseUri.replace(
-        path: '$basePath/api/v1/mapy/rgeocode',
-        queryParameters: params,
-      );
-      headers = <String, String>{
-        'Authorization': 'Bearer $bearer',
-        'Accept': 'application/json',
-      };
-    }
-    await PrivacyGeofenceService.instance.init();
-    if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
-      point.latitude,
-      point.longitude,
-    )) {
-      return null;
-    }
     final cacheKey =
         '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
     final cached = _zoneNameCache.remove(cacheKey);
@@ -828,53 +777,49 @@ class TerritoryCaptureService {
     if (inFlight != null) return inFlight;
 
     final epoch = _cacheEpoch;
-    final effectiveClient = client ?? _sharedZoneClient;
     final lookup = () async {
       try {
-        final res = await effectiveClient
-            .get(uri, headers: headers)
-            .timeout(const Duration(milliseconds: 2500));
-        if (res.statusCode == 200) {
-          final data = await compute(_decodeZoneJsonMapIsolate, res.body);
-          final items = data['items'] as List?;
-          if (items != null && items.isNotEmpty) {
-            final first = Map<String, dynamic>.from(items.first as Map);
-            final rawName = (first['name'] as String?)?.trim() ?? '';
-            final isHouseNumberOnly = RegExp(
-              r'^\d+[a-zA-Z]?$',
-            ).hasMatch(rawName);
+        final result = await MapyRoutePlannerService.fetchReverseGeocodeItem(
+          point,
+          apiKey: apiKey,
+          client: client,
+        );
+        if (result.geofenced) return null;
+        final first = result.firstItem;
+        if (first != null) {
+          final rawName = (first['name'] as String?)?.trim() ?? '';
+          final isHouseNumberOnly = RegExp(r'^\d+[a-zA-Z]?$').hasMatch(rawName);
 
-            String resolved = rawName;
-            if (resolved.isEmpty || isHouseNumberOnly) {
-              final structure = first['regionalStructure'] as List? ?? const [];
-              for (final part in structure) {
-                if (part is! Map) continue;
-                final type = part['type'] as String? ?? '';
-                final partName = (part['name'] as String?)?.trim() ?? '';
-                if (partName.isNotEmpty &&
-                    (type == 'regional.quarter' ||
-                        type == 'regional.municipality_part' ||
-                        type == 'regional.street')) {
-                  resolved = partName;
-                  break;
-                }
+          String resolved = rawName;
+          if (resolved.isEmpty || isHouseNumberOnly) {
+            final structure = first['regionalStructure'] as List? ?? const [];
+            for (final part in structure) {
+              if (part is! Map) continue;
+              final type = part['type'] as String? ?? '';
+              final partName = (part['name'] as String?)?.trim() ?? '';
+              if (partName.isNotEmpty &&
+                  (type == 'regional.quarter' ||
+                      type == 'regional.municipality_part' ||
+                      type == 'regional.street')) {
+                resolved = partName;
+                break;
               }
             }
+          }
 
-            if (resolved.isEmpty) {
-              resolved = (first['location'] as String?)?.trim() ?? '';
-            }
+          if (resolved.isEmpty) {
+            resolved = (first['location'] as String?)?.trim() ?? '';
+          }
 
-            if (resolved.isNotEmpty) {
-              if (epoch == _cacheEpoch) {
-                _zoneNameCache.remove(cacheKey);
-                if (_zoneNameCache.length >= _maxZoneNameCacheEntries) {
-                  _zoneNameCache.remove(_zoneNameCache.keys.first);
-                }
-                _zoneNameCache[cacheKey] = resolved;
+          if (resolved.isNotEmpty) {
+            if (epoch == _cacheEpoch) {
+              _zoneNameCache.remove(cacheKey);
+              if (_zoneNameCache.length >= _maxZoneNameCacheEntries) {
+                _zoneNameCache.remove(_zoneNameCache.keys.first);
               }
-              return resolved;
+              _zoneNameCache[cacheKey] = resolved;
             }
+            return resolved;
           }
         }
       } catch (e, st) {

@@ -491,71 +491,93 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
       ('Negativní (4)', 2),
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(3.5),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE5E5EA),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Colors.black.withValues(alpha: 0.04),
-          width: 0.5,
-        ),
-      ),
-      child: Semantics(
-        role: SemanticsRole.radioGroup,
-        container: true,
-        explicitChildNodes: true,
-        child: Row(
-          children: filters.map((item) {
-            final isSelected = _selectedFilterIndex == item.$2;
-            return Expanded(
-              child: CyraFocusableTap(
-                selected: isSelected,
-                inMutuallyExclusiveGroup: true,
-                onTap: () {
-                  if (!isSelected) {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedFilterIndex = item.$2);
-                  }
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isSelected ? Colors.white : Colors.transparent,
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Center(
-                    child: Text(
-                      item.$1,
-                      style: TextStyle(
-                        fontFamily: 'SF Pro Text',
-                        color: isSelected
-                            ? const Color(0xFF1C1C1E)
-                            : const Color(0xFF6C6C70),
-                        fontSize: 11.5,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+    final activeFilterLabel = filters
+        .firstWhere(
+          (item) => item.$2 == _selectedFilterIndex,
+          orElse: () => filters.first,
+        )
+        .$1;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(3.5),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE5E5EA),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: Colors.black.withValues(alpha: 0.04),
+              width: 0.5,
+            ),
+          ),
+          child: Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Row(
+              children: filters.map((item) {
+                final isSelected = _selectedFilterIndex == item.$2;
+                return Expanded(
+                  child: CyraFocusableTap(
+                    selected: isSelected,
+                    inMutuallyExclusiveGroup: true,
+                    onTap: () {
+                      if (!isSelected) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _selectedFilterIndex = item.$2);
+                      }
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isSelected ? Colors.white : Colors.transparent,
+                        borderRadius: BorderRadius.circular(11),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.08),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Center(
+                        child: Text(
+                          item.$1,
+                          style: TextStyle(
+                            fontFamily: 'SF Pro Text',
+                            color: isSelected
+                                ? const Color(0xFF1C1C1E)
+                                : const Color(0xFF6C6C70),
+                            fontSize: 11.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            );
-          }).toList(),
+                );
+              }).toList(),
+            ),
+          ),
         ),
-      ),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          label: 'Filter {filter}: {count} shown'.trWith({
+            'filter': activeFilterLabel,
+            'count': '{n} correlation|{n} correlations|{n} correlations'
+                .trPlural(_filteredCorrelations.length, context),
+          }, context),
+          child: const SizedBox(width: double.infinity, height: 0),
+        ),
+      ],
     );
   }
 

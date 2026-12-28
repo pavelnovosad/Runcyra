@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -17,6 +15,7 @@ import '../api/api_client.dart';
 import '../api/api_config.dart';
 import 'aws_backup_service.dart';
 import 'aws_config.dart';
+import 'aws_request_signer.dart';
 import '../monetization/monetization_service.dart';
 import '../privacy/privacy_consent_service.dart';
 import '../sync/aws_sync_service.dart';
@@ -82,20 +81,11 @@ class AwsAuthService {
   bool get isGoogleAuth =>
       _authProvider == 'google' || (_isSignedIn && _authProvider != 'apple');
 
-  String _generateRequestNonce() {
-    final rng = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
+  String _generateRequestNonce() => AwsRequestSigner.generateNonce();
 
   /// Securely hashes a payload using HMAC-SHA256.
-  String _generateHMACSignature(String payload) {
-    final keyBytes = utf8.encode(_secretKey);
-    final payloadBytes = utf8.encode(payload);
-    final hmacSha256 = Hmac(sha256, keyBytes);
-    final digest = hmacSha256.convert(payloadBytes);
-    return digest.toString();
-  }
+  String _generateHMACSignature(String payload) =>
+      AwsRequestSigner.signPayload(key: _secretKey, payload: payload);
 
   User? get currentUser {
     if (!_isSignedIn || _userId == null) return null;
@@ -849,23 +839,29 @@ class AwsAuthService {
             );
           } else {
             try {
-              final uri = Uri.parse('$backendUrl/privacy/me');
-              final res = await client
-                  .delete(
-                    uri,
-                    headers: {'Authorization': 'Bearer $backendToken'},
-                  )
-                  .timeout(const Duration(seconds: 6));
-              if (res.statusCode < 200 || res.statusCode >= 300) {
-                remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
-                unawaited(
-                  CrashReportingService.instance.recordError(
-                    StateError('Backend privacy delete HTTP ${res.statusCode}'),
-                    StackTrace.current,
-                    reason: 'aws_auth_delete_account_backend_http_error',
+              await ApiClient.shared.delete(
+                '/privacy/me',
+                authTokenOverride: backendToken,
+                timeout: const Duration(seconds: 6),
+                skipOfflineCheck: true,
+              );
+            } on ApiException catch (e) {
+              remoteFailures.add(
+                e.statusCode != null
+                    ? 'serverový profil (HTTP ${e.statusCode})'
+                    : 'serverový profil',
+              );
+              unawaited(
+                CrashReportingService.instance.recordError(
+                  StateError(
+                    'Backend privacy delete HTTP ${e.statusCode ?? e.message}',
                   ),
-                );
-              }
+                  StackTrace.current,
+                  reason: e.statusCode != null
+                      ? 'aws_auth_delete_account_backend_http_error'
+                      : 'aws_auth_delete_account_backend_failed',
+                ),
+              );
             } catch (e, st) {
               remoteFailures.add('serverový profil');
               unawaited(
@@ -1057,37 +1053,30 @@ class AwsAuthService {
       return _resolveCanonicalUuid(_backendUserId, null);
     }
 
-    final client = SpkiPinningService.instance.sharedClient;
     try {
-      final res = await client
-          .post(
-            Uri.parse('$backendUrl/auth/oidc/exchange'),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode({'provider': provider, 'idToken': idToken.trim()}),
-          )
-          .timeout(const Duration(seconds: 6));
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic>) {
-          final uuid = _resolveCanonicalUuid(
-            decoded['userId']?.toString(),
-            null,
-          );
-          final backendJwt = decoded['token']?.toString().trim();
-          final secureStorage = SecureStorageService.instance;
-          if (uuid != null) {
-            _backendUserId = uuid;
-            await secureStorage.put(_backendUuidKey, uuid);
-          }
-          if (backendJwt != null &&
-              backendJwt.isNotEmpty &&
-              _isHs256Jwt(backendJwt)) {
-            _accessToken = backendJwt;
-            await secureStorage.put('auth_token', backendJwt);
-            ApiClient.setGlobalAuthToken(backendJwt);
-          }
-          return uuid;
+      final decoded = await ApiClient.shared.post(
+        '/auth/oidc/exchange',
+        body: {'provider': provider, 'idToken': idToken.trim()},
+        requiresAuth: false,
+        timeout: const Duration(seconds: 6),
+        skipOfflineCheck: allowOfflineOverride,
+      );
+      if (decoded is Map<String, dynamic>) {
+        final uuid = _resolveCanonicalUuid(decoded['userId']?.toString(), null);
+        final backendJwt = decoded['token']?.toString().trim();
+        final secureStorage = SecureStorageService.instance;
+        if (uuid != null) {
+          _backendUserId = uuid;
+          await secureStorage.put(_backendUuidKey, uuid);
         }
+        if (backendJwt != null &&
+            backendJwt.isNotEmpty &&
+            _isHs256Jwt(backendJwt)) {
+          _accessToken = backendJwt;
+          await secureStorage.put('auth_token', backendJwt);
+          ApiClient.setGlobalAuthToken(backendJwt);
+        }
+        return uuid;
       }
     } catch (e, st) {
       unawaited(

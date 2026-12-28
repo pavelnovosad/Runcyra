@@ -6290,11 +6290,16 @@ extension _RaceStateMonetization on _RaceSimulatorScreenState {
           width: double.infinity,
           child: ElevatedButton.icon(
             onPressed: _handleShowAd,
-            icon: const Icon(Icons.play_circle_outline, color: Colors.white),
+            icon: const Icon(Icons.play_circle_outline),
             label: Text('Sledovat reklamu (+3 starty)'.tr()),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF1E88E5),
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(
+                const Color(0xFF1E88E5),
+              ),
+              iconColor: AppTheme.onSurfaceForBackground(
+                const Color(0xFF1E88E5),
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),

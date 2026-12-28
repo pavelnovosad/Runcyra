@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import '../../localization/app_strings.dart';
 import '../../services/accessibility_announcer.dart';
 import '../../models/training/exercise_models.dart';
@@ -221,25 +222,13 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
     widget.onSaved?.call(_currentWorkout);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(
-              Icons.check_circle_rounded,
-              color: AppTheme.success,
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Trénink uložen (${UnitPreferencesService.instance.formatWeight(_currentWorkout.totalVolumeKg, decimals: 0)}, ${_currentWorkout.totalSetsCount} sérií)',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
+      CyraSnackBar.build(
+        message:
+            'Trénink uložen (${UnitPreferencesService.instance.formatWeight(_currentWorkout.totalVolumeKg, decimals: 0)}, ${_currentWorkout.totalSetsCount} sérií)',
+        icon: Icons.check_circle_rounded,
         backgroundColor: AppTheme.shellSurfaceAlt,
         duration: const Duration(seconds: 3),
+        textStyle: const TextStyle(fontWeight: FontWeight.bold),
       ),
     );
 

@@ -42,36 +42,6 @@ class SportsScienceModels {
   }
 
   /**
-   * Estimate lactate threshold pace (best sustainable effort for 20-60 min)
-   * @param {number} vo2max - VO2max value
-   * @param {number} maxHeartRate - Maximum heart rate (optional)
-   * @returns {Object} Threshold pace data
-   */
-  static estimateLactateThreshold(vo2max, maxHeartRate = null) {
-    // Lactate threshold typically occurs at ~85-90% VO2max or ~80-85% max HR
-    const vo2maxPercent = 0.88;
-    const thresholdVO2 = vo2max * vo2maxPercent;
-
-    // Convert VO2 to pace (min/km)
-    // Race pace at threshold = 400m * (VO2max / VO2cost)
-    // Approximate: 1 min/km VO2 cost = ~50 ml/kg/min
-    const thresholdPaceMinPerKm = (vo2max / thresholdVO2) * 5; // Simplified conversion
-
-    let heartRate = null;
-    if (maxHeartRate) {
-      heartRate = Math.round(maxHeartRate * 0.82);
-    }
-
-    return {
-      paceMinPerKm: thresholdPaceMinPerKm.toFixed(2),
-      paceMinPerMile: (thresholdPaceMinPerKm * 1.60934).toFixed(2),
-      vo2maxPercent: Math.round(vo2maxPercent * 100),
-      heartRate: heartRate,
-      description: 'Best sustainable effort for 20-60 minutes',
-    };
-  }
-
-  /**
    * Calculate training load using TRIMP+ method
    * With HR: TRIMP = duration × HR intensity × zone multiplier
    * Without HR: TRIMP = distance × pace efficiency × duration

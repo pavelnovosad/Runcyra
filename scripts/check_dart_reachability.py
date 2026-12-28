@@ -96,8 +96,7 @@ def find_unused_ignores() -> list[str]:
 
 
 def main() -> int:
-    # PremiumFeatureGate is retained pending product confirmation of its surface.
-    allowlist = frozenset({"lib/widgets/premium/premium_feature_gate.dart"})
+    allowlist: frozenset[str] = frozenset()
     unreachable = find_unreachable_files(allowlist=allowlist)
     if unreachable:
         print(f"Found {len(unreachable)} unreachable Dart file(s) under lib/:")

@@ -3,6 +3,8 @@ import '../cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../services/accessibility_announcer.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
@@ -237,6 +239,18 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
         const SizedBox(height: 16),
 
         // 4. Equipment List (bounded initial batch to avoid eager layout of large lockers)
+        Semantics(
+          liveRegion: true,
+          container: true,
+          label: 'Filter {filter}: {count} shown'.trWith({
+            'filter': _selectedFilter,
+            'count': '{n} item|{n} items|{n} items'.trPlural(
+              displayedList.length,
+              context,
+            ),
+          }, context),
+          child: const SizedBox(width: double.infinity, height: 0),
+        ),
         if (displayedList.isEmpty)
           _buildNoFilteredResults()
         else ...[
@@ -437,7 +451,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 onPressed: _showAddEquipmentSheet,
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF007AFF),
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.onSurfaceForBackground(
+                    const Color(0xFF007AFF),
+                  ),
+                  iconColor: AppTheme.onSurfaceForBackground(
+                    const Color(0xFF007AFF),
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -849,6 +868,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               _searchQuery = '';
                               _visibleEquipmentLimit = 20;
                             });
+                            unawaited(
+                              AccessibilityAnnouncer.announce(
+                                context,
+                                'Selection cleared'.tr(context),
+                              ),
+                            );
                           },
                         );
                       },
@@ -884,7 +909,15 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(color: Colors.black.withValues(alpha: 0.06)),
               ),
-              onSelected: (val) => setState(() => _selectedSort = val),
+              onSelected: (val) {
+                setState(() => _selectedSort = val);
+                unawaited(
+                  AccessibilityAnnouncer.announce(
+                    context,
+                    'Sorted by {sort}'.trWith({'sort': val}, context),
+                  ),
+                );
+              },
               itemBuilder: (context) => [
                 const PopupMenuItem(
                   value: 'distance_desc',
@@ -1865,12 +1898,26 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           TextButton(
             onPressed: () {
               _searchDebounceTimer?.cancel();
+              final resetCount = widget.profile.equipment
+                  .where((e) => !e.isRetired)
+                  .length;
               setState(() {
                 _selectedFilter = 'all';
                 _searchQuery = '';
                 _visibleEquipmentLimit = 20;
                 _searchController.clear();
               });
+              unawaited(
+                AccessibilityAnnouncer.announce(
+                  context,
+                  'Filters cleared: {count} shown'.trWith({
+                    'count': '{n} item|{n} items|{n} items'.trPlural(
+                      resetCount,
+                      context,
+                    ),
+                  }, context),
+                ),
+              );
             },
             child: const Text('Zrušit filtry'),
           ),
@@ -1978,7 +2025,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               onPressed: _showAddEquipmentSheet,
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF007AFF),
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFF007AFF),
+                ),
+                iconColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFF007AFF),
+                ),
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
@@ -2978,12 +3030,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               Navigator.pop(sheetContext);
                               widget.onReloadProfile();
                               messenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    isEditing
-                                        ? 'Výbava byla úspěšně upravena.'
-                                        : 'Nová výbava byla přidána do lockeru.',
-                                  ),
+                                CyraSnackBar.build(
+                                  message: isEditing
+                                      ? 'Výbava byla úspěšně upravena.'
+                                      : 'Nová výbava byla přidána do lockeru.',
                                   backgroundColor: const Color(0xFF10B981),
                                 ),
                               );
@@ -3204,10 +3254,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         Navigator.pop(sheetContext);
                         widget.onReloadProfile();
                         messenger.showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Přidáno +${UnitPreferencesService.instance.formatDistance(km, decimals: 0)} do ${item.name}.',
-                            ),
+                          CyraSnackBar.build(
+                            message:
+                                'Přidáno +${UnitPreferencesService.instance.formatDistance(km, decimals: 0)} do ${item.name}.',
                             backgroundColor: const Color(0xFF248A3D),
                           ),
                         );
@@ -3353,8 +3402,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     if (!mounted) return;
     widget.onReloadProfile();
     messenger.showSnackBar(
-      SnackBar(
-        content: Text('${item.name} byla obnovena zpět mezi aktivní obuv.'),
+      CyraSnackBar.build(
+        message: '${item.name} byla obnovena zpět mezi aktivní obuv.',
         backgroundColor: const Color(0xFF10B981),
       ),
     );
@@ -3391,7 +3440,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFEF4444),
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(
+                const Color(0xFFEF4444),
+              ),
+              iconColor: AppTheme.onSurfaceForBackground(
+                const Color(0xFFEF4444),
+              ),
             ),
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
@@ -3400,8 +3454,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               Navigator.pop(dialogContext);
               widget.onReloadProfile();
               messenger.showSnackBar(
-                SnackBar(
-                  content: Text('${item.name} byla smazána.'),
+                CyraSnackBar.build(
+                  message: '${item.name} byla smazána.',
                   backgroundColor: const Color(0xFFEF4444),
                 ),
               );

@@ -17,24 +17,6 @@ class ActivitiesRepository extends BaseRepository {
     this.SUMMARY_COLUMNS = ACTIVITY_SUMMARY_COLUMNS;
   }
 
-  async findById(id) {
-    const result = await this.query(
-      'FindActivityById',
-      `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
-              distance, moving_time, elapsed_time, total_elevation_gain,
-              average_speed, max_speed, average_heartrate, max_heartrate,
-              start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
-              average_power, max_power, best_pace, training_load, created_at, updated_at,
-              route_points, heart_rate_by_second, pace_by_second, speed_by_second,
-              power_by_second, elevation_by_second, distance_by_second
-       FROM activities
-       WHERE id = $1
-       LIMIT 1`,
-      [id]
-    );
-    return result.rows[0] || null;
-  }
-
   async findByIdForUser(id, userId) {
     const result = await this.query(
       'FindActivityByIdForUser',
@@ -60,24 +42,6 @@ class ActivitiesRepository extends BaseRepository {
       [id]
     );
     return result.rows.length > 0;
-  }
-
-  async findByStravaActivityId(stravaActivityId) {
-    const result = await this.query(
-      'FindActivityByStravaId',
-      `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
-              distance, moving_time, elapsed_time, total_elevation_gain,
-              average_speed, max_speed, average_heartrate, max_heartrate,
-              start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
-              average_power, max_power, best_pace, training_load, created_at, updated_at,
-              route_points, heart_rate_by_second, pace_by_second, speed_by_second,
-              power_by_second, elevation_by_second, distance_by_second
-       FROM activities
-       WHERE strava_activity_id = $1
-       LIMIT 1`,
-      [stravaActivityId]
-    );
-    return result.rows[0] || null;
   }
 
   async findByStravaActivityIdForUser(stravaActivityId, userId) {
@@ -463,21 +427,6 @@ class ActivitiesRepository extends BaseRepository {
     return result.rows[0] || null;
   }
 
-  async delete(id) {
-    const result = await this.query(
-      'DeleteActivity',
-      'DELETE FROM activities WHERE id = $1 RETURNING user_id',
-      [id]
-    );
-    const userId = result?.rows?.[0]?.user_id;
-    if (userId) {
-      const {
-        refreshUserGamificationSummary,
-      } = require('../../controllers/gamificationController');
-      refreshUserGamificationSummary(null, userId).catch(() => {});
-    }
-  }
-
   async deleteByUserId(userId) {
     await this.query('DeleteActivitiesByUserId', 'DELETE FROM activities WHERE user_id = $1', [
       userId,
@@ -488,29 +437,6 @@ class ActivitiesRepository extends BaseRepository {
       } = require('../../controllers/gamificationController');
       refreshUserGamificationSummary(null, userId).catch(() => {});
     }
-  }
-
-  async countByUserId(userId) {
-    const result = await this.query(
-      'CountActivitiesByUserId',
-      'SELECT COUNT(*) as count FROM activities WHERE user_id = $1',
-      [userId]
-    );
-    return parseInt(result.rows[0].count, 10);
-  }
-
-  async getTotalStats(userId) {
-    const result = await this.query(
-      'GetActivitiesTotalStats',
-      `SELECT
-        COUNT(*) as total_activities,
-        COALESCE(SUM(distance), 0) as total_distance,
-        COALESCE(SUM(moving_time), 0) as total_moving_time,
-        COALESCE(SUM(total_elevation_gain), 0) as total_elevation_gain
-       FROM activities WHERE user_id = $1`,
-      [userId]
-    );
-    return result.rows[0];
   }
 }
 

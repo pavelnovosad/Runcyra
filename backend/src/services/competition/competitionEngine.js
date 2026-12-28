@@ -176,36 +176,6 @@ class CompetitionEngine {
     };
   }
 
-  /**
-   * Get weekly competition summary
-   * @param {Array} challenges - Active challenges
-   * @param {Object} weeklyStats - Weekly statistics
-   * @returns {Object} Competition summary
-   */
-  static getWeeklySummary(challenges, weeklyStats) {
-    const activeChallenges = challenges.filter((c) => c.status === 'active');
-    const completedChallenges = challenges.filter((c) => c.status === 'completed');
-
-    return {
-      activeChallenges: activeChallenges.length,
-      challengesWon: completedChallenges.filter((c) => c.winner === weeklyStats.userId).length,
-      rankingChanges: weeklyStats.rankingChange || 0,
-      competitionsEntered: completedChallenges.length,
-      topFinishes: this.getTopFinishes(completedChallenges, weeklyStats.userId),
-    };
-  }
-
-  static getTopFinishes(completedChallenges, userId) {
-    return completedChallenges
-      .filter((c) => c.participants.find((p) => p.userId === userId))
-      .map((c) => {
-        const standings = this.getLeaderboard(c);
-        const userStanding = standings.find((s) => s.userId === userId);
-        return { challengeId: c.id, rank: userStanding?.rank || 0 };
-      })
-      .filter((s) => s.rank <= 3);
-  }
-
   static generateId() {
     return `challenge_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
   }

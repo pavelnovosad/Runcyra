@@ -578,14 +578,15 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: _startRelay,
-            icon: const Icon(Icons.play_arrow_rounded, color: Colors.white),
+            icon: const Icon(Icons.play_arrow_rounded),
             label: Text(
               'Start Relay Race'.tr(context),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             style: FilledButton.styleFrom(
               backgroundColor: _accent,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(_accent),
+              iconColor: AppTheme.onSurfaceForBackground(_accent),
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -787,7 +788,8 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
                       : null,
                   style: FilledButton.styleFrom(
                     backgroundColor: _blue,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.onSurfaceForBackground(_blue),
+                    iconColor: AppTheme.onSurfaceForBackground(_blue),
                     disabledBackgroundColor: const Color(0xFFE5E5EA),
                     disabledForegroundColor: _subtle,
                     padding: const EdgeInsets.symmetric(vertical: 16),

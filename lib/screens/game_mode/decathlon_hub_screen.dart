@@ -300,7 +300,12 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF0284C7),
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.onSurfaceForBackground(
+                      const Color(0xFF0284C7),
+                    ),
+                    iconColor: AppTheme.onSurfaceForBackground(
+                      const Color(0xFF0284C7),
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),

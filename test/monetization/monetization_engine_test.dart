@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/models/user_profile.dart';
 import 'package:athletics_app/services/monetization/athlete_wealth_service.dart';
 import 'package:athletics_app/services/monetization/monetization_service.dart';
-import 'package:athletics_app/widgets/premium/premium_feature_gate.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -228,52 +226,6 @@ void main() {
       );
       expect(wealth.gems, equals(gemsBeforePro + 550));
       expect(wealth.energyCredits, equals(ecBeforePro + 75000));
-    });
-  });
-
-  group('PremiumFeatureGate Widget Tests', () {
-    testWidgets('displays lock overlay and CTA for Free athletes', (
-      tester,
-    ) async {
-      MonetizationService.instance.subscriptionTierNotifier.value =
-          SubscriptionTier.free;
-
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: PremiumFeatureGate(
-              featureTitle: 'WADA LC-HRMS Passport',
-              featureDescription: 'High resolution mass spectrometry screening',
-              requirePro: true,
-              child: Text('Secret Pro Data'),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text('WADA LC-HRMS Passport'), findsOneWidget);
-      expect(find.text('UNLOCK IN PRO'), findsOneWidget);
-      expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
-    });
-
-    testWidgets('unblocks content directly for PRO athletes', (tester) async {
-      MonetizationService.instance.subscriptionTierNotifier.value =
-          SubscriptionTier.pro;
-
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: PremiumFeatureGate(
-              featureTitle: 'WADA LC-HRMS Passport',
-              requirePro: true,
-              child: Text('Secret Pro Data'),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text('Secret Pro Data'), findsOneWidget);
-      expect(find.text('UNLOCK IN PRO'), findsNothing);
     });
   });
 }

@@ -238,7 +238,12 @@ class AthleteQrSheet extends StatelessWidget {
                     label: const Text('Sdílet odkaz na profil'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFF5A36),
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFFFF5A36),
+                      ),
+                      iconColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFFFF5A36),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       elevation: 0,
                       shape: RoundedRectangleBorder(

@@ -611,6 +611,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _searchQuery = '';
                     _normalizedQuery = '';
                   });
+                  unawaited(
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      'Selection cleared'.tr(context),
+                    ),
+                  );
                 },
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -1450,6 +1456,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return <Widget>[
       _buildSettingsSearchBar(),
+      Semantics(
+        liveRegion: true,
+        container: true,
+        label: 'Showing all {count}'.trWith({
+          'count': '{n} section|{n} sections|{n} sections'.trPlural(
+            sectionWidgets.length,
+            context,
+          ),
+        }, context),
+        child: const SizedBox(width: double.infinity, height: 0),
+      ),
       if (_searchQuery.trim().isEmpty) _buildEcosystemStatusStrip(),
       if (sectionWidgets.isEmpty)
         Container(
@@ -1491,6 +1508,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _searchQuery = '';
                     _normalizedQuery = '';
                   });
+                  unawaited(
+                    AccessibilityAnnouncer.announce(
+                      context,
+                      'Selection cleared'.tr(context),
+                    ),
+                  );
                 },
                 child: Text(
                   'Clear filter'.tr(context),

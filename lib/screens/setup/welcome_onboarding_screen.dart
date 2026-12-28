@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/athlete_identity_profile.dart';
@@ -673,8 +674,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
       if (!mounted) return;
       if (reconcileResult.restored) {
         messenger.showSnackBar(
-          SnackBar(
-            content: Text('Cloud backup restored!'.tr(context)),
+          CyraSnackBar.build(
+            message: 'Cloud backup restored!'.tr(context),
             backgroundColor: const Color(0xFF34C759),
           ),
         );
@@ -706,10 +707,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Google sign-in failed: {error}'.trWith({'error': '$e'}),
-          ),
+        CyraSnackBar.build(
+          message: 'Google sign-in failed: {error}'.trWith({'error': '$e'}),
           backgroundColor: const Color(0xFFFF3B30),
         ),
       );
@@ -733,8 +732,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
       if (!mounted) return;
       if (reconcileResult.restored) {
         messenger.showSnackBar(
-          SnackBar(
-            content: Text('Cloud backup restored!'.tr(context)),
+          CyraSnackBar.build(
+            message: 'Cloud backup restored!'.tr(context),
             backgroundColor: const Color(0xFF34C759),
           ),
         );
@@ -766,10 +765,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Apple sign-in failed: {error}'.trWith({'error': '$e'}),
-          ),
+        CyraSnackBar.build(
+          message: 'Apple sign-in failed: {error}'.trWith({'error': '$e'}),
           backgroundColor: const Color(0xFFFF3B30),
         ),
       );

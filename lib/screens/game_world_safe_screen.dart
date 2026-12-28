@@ -582,7 +582,10 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
     return Semantics(
       button: true,
       container: true,
-      label: 'SPUSTIT ZÁVOD V ARÉNĚ',
+      label: cyraJoinSemanticParts([
+        'Spustit závod v aréně',
+        'Závodní simulátor',
+      ]),
       onTap: _openArenaRace,
       child: Material(
         color: const Color(0xFF111111),
@@ -857,7 +860,7 @@ class _ZoneTile extends StatelessWidget {
     return Semantics(
       button: true,
       container: true,
-      label: title,
+      label: cyraJoinSemanticParts([title, body]),
       onTap: onTap,
       child: Material(
         color: Colors.transparent,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_locale_controller.dart';
@@ -539,19 +540,15 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
   void _showError(String msg, {String? actionLabel, VoidCallback? onAction}) {
     final hasAction = actionLabel != null && onAction != null;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
+      CyraSnackBar.build(
+        message: msg,
         backgroundColor: const Color(0xFFFF453A),
         duration: hasAction
             ? const Duration(days: 1)
             : const Duration(seconds: 4),
         showCloseIcon: hasAction,
         action: hasAction
-            ? SnackBarAction(
-                label: actionLabel,
-                textColor: Colors.white,
-                onPressed: onAction,
-              )
+            ? SnackBarAction(label: actionLabel, onPressed: onAction)
             : null,
       ),
     );

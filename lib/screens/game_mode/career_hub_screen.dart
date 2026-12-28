@@ -359,12 +359,19 @@ class _CareerHubScreenState extends State<CareerHubScreen>
           ),
           content: Row(
             children: [
-              const Icon(Icons.calendar_today, color: _cyan, size: 20),
+              Icon(
+                Icons.calendar_today,
+                color: AppTheme.ensureContrast(_cyan, _panel),
+                size: 20,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   summary,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  style: TextStyle(
+                    color: AppTheme.onSurfaceForBackground(_panel),
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
@@ -384,7 +391,11 @@ class _CareerHubScreenState extends State<CareerHubScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         content: Row(
           children: [
-            const Icon(Icons.emoji_events, color: _gold, size: 24),
+            Icon(
+              Icons.emoji_events,
+              color: AppTheme.ensureContrast(_gold, _panel),
+              size: 24,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -393,8 +404,8 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: _gold,
+                    style: TextStyle(
+                      color: AppTheme.ensureContrast(_gold, _panel),
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
@@ -402,7 +413,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                   Text(
                     body,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: AppTheme.onSurfaceForBackground(_panel),
                       fontSize: 12,
                     ),
                   ),
@@ -436,7 +447,11 @@ class _CareerHubScreenState extends State<CareerHubScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         content: Row(
           children: [
-            const Icon(Icons.upgrade_rounded, color: _cyan, size: 24),
+            Icon(
+              Icons.upgrade_rounded,
+              color: AppTheme.ensureContrast(_cyan, _panel),
+              size: 24,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -445,8 +460,8 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                 children: [
                   Text(
                     '{name} Upgraded'.trWith({'name': name}),
-                    style: const TextStyle(
-                      color: _cyan,
+                    style: TextStyle(
+                      color: AppTheme.ensureContrast(_cyan, _panel),
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
@@ -454,7 +469,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                   Text(
                     'Now Level {level}'.trWith({'level': newLevel}),
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: AppTheme.onSurfaceForBackground(_panel),
                       fontSize: 12,
                       fontFeatures: const [ui.FontFeature.tabularFigures()],
                     ),

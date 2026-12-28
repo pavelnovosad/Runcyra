@@ -342,7 +342,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.blueAccent,
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppTheme.onSurfaceForBackground(
+                                AppTheme.blueAccent,
+                              ),
+                              iconColor: AppTheme.onSurfaceForBackground(
+                                AppTheme.blueAccent,
+                              ),
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(vertical: 13),
                               shape: RoundedRectangleBorder(
@@ -542,14 +547,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
       restingHrSubtitle = 'Not set'.tr(context);
     }
 
+    final readinessValueText = readiness != null ? '$readiness %' : '—';
+    final readinessSubtitleText = readiness != null
+        ? (readiness >= 80 ? 'Optimal' : 'Recovery').tr(context)
+        : 'Awaiting data'.tr(context);
+    final shoesValueText = '{count} pairs'.trWith(<String, Object?>{
+      'count': activeEquipment,
+    }, context);
+
     return Semantics(
       container: true,
       button: true,
-      label: 'Fitness & recovery, Readiness: {value}'.trWith(<String, Object?>{
-        'value': readiness != null
-            ? '$readiness%'
-            : 'Awaiting data'.tr(context),
-      }, context),
+      label: cyraJoinSemanticParts([
+        'Fitness & Recovery'.tr(context),
+        '${'Readiness'.tr(context)}: $readinessValueText, $readinessSubtitleText',
+        '${'Workouts'.tr(context)}: $activityCount, ${'Recorded'.tr(context)}',
+        '${'Active Shoes'.tr(context)}: $shoesValueText, ${'Tracked'.tr(context)}',
+        '${'Resting HR'.tr(context)}: $restingHrValue, $restingHrSubtitle',
+      ]),
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -1578,7 +1593,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Text('Cancel'.tr()),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: AppTheme.onSurfaceForBackground(Colors.red),
+              iconColor: AppTheme.onSurfaceForBackground(Colors.red),
+            ),
             onPressed: () async {
               await _profileService.deleteRecordEntry(discipline, entry);
               Navigator.pop(dialogContext);

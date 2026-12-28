@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
@@ -328,24 +329,16 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         assertive: true,
       );
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        CyraSnackBar.build(
+          message:
+              'CRISIS! CYBER-WOLVES ARE CLOSING IN! Keep cadence above {targetBpm} and sprint!'
+                  .trWith({
+                    'targetBpm': (_selectedStory.targetBpm + 10).toString(),
+                  }),
+          icon: Icons.warning_amber_rounded,
           backgroundColor: const Color(0xFFEF4444),
           duration: const Duration(seconds: 4),
-          content: Row(
-            children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.white),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'CRISIS! CYBER-WOLVES ARE CLOSING IN! Keep cadence above {targetBpm} and sprint!'
-                      .trWith({
-                        'targetBpm': (_selectedStory.targetBpm + 10).toString(),
-                      }),
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
-          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
         ),
       );
     }

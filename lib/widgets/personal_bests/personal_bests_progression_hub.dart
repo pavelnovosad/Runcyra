@@ -532,7 +532,10 @@ class _PersonalBestsProgressionHubState
       label: Text('Share'.tr()),
       style: FilledButton.styleFrom(
         backgroundColor: const Color(0xFF007AFF),
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.onSurfaceForBackground(
+          const Color(0xFF007AFF),
+        ),
+        iconColor: AppTheme.onSurfaceForBackground(const Color(0xFF007AFF)),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         textStyle: const TextStyle(fontWeight: FontWeight.w700),
       ),
@@ -651,7 +654,12 @@ class _PersonalBestsProgressionHubState
                             label: const Text('Sdílet'),
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFF007AFF),
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppTheme.onSurfaceForBackground(
+                                const Color(0xFF007AFF),
+                              ),
+                              iconColor: AppTheme.onSurfaceForBackground(
+                                const Color(0xFF007AFF),
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                           ),

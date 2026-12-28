@@ -4,40 +4,6 @@ import '../services/haptic_service.dart';
 import '../theme/app_motion.dart';
 import 'cyra/cyra_focusable_tap.dart';
 
-class AppModeIcon extends StatelessWidget {
-  const AppModeIcon({
-    super.key,
-    required this.icon,
-    required this.activeIcon,
-    required this.active,
-    required this.accent,
-    required this.background,
-    this.size = 26,
-  });
-
-  final IconData icon;
-  final IconData activeIcon;
-  final bool active;
-  final Color accent;
-  final Color background;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 28,
-      height: 28,
-      child: Center(
-        child: Icon(
-          active ? activeIcon : icon,
-          color: active ? accent : const Color(0xFF8E8E93),
-          size: size,
-        ),
-      ),
-    );
-  }
-}
-
 class PremiumIconBadge extends StatelessWidget {
   const PremiumIconBadge({
     super.key,

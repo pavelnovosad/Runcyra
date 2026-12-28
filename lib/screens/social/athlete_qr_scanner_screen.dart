@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -9,7 +10,6 @@ import '../../services/social/athlete_connection_service.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
-import '../../theme/sovereign_design_system.dart';
 
 /// Minimalist Apple-style QR scanner for instant trackside athlete connection.
 class AthleteQrScannerScreen extends StatefulWidget {
@@ -191,7 +191,12 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFF5A36),
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFFFF5A36),
+                      ),
+                      iconColor: AppTheme.onSurfaceForBackground(
+                        const Color(0xFFFF5A36),
+                      ),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),

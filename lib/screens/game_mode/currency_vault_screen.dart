@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import '../../localization/app_strings.dart';
 import '../../models/user_profile.dart';
 import '../../services/haptic_service.dart';
@@ -95,8 +96,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Purchase was cancelled or failed.'.tr()),
+          CyraSnackBar.build(
+            message: 'Purchase was cancelled or failed.'.tr(),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -116,13 +117,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
       onRewardEarned: () {
         if (!mounted) return;
         messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Reward credited: +{gems} 💎 and +{credits} EC!'.trWith({
-                'gems': '5',
-                'credits': '2 500',
-              }),
-            ),
+          CyraSnackBar.build(
+            message: 'Reward credited: +{gems} 💎 and +{credits} EC!'.trWith({
+              'gems': '5',
+              'credits': '2 500',
+            }),
             backgroundColor: const Color(0xFF10B981),
           ),
         );
@@ -131,8 +130,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
 
     if (!success && mounted) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text('Failed to load video. Please try again later.'.tr()),
+        CyraSnackBar.build(
+          message: 'Failed to load video. Please try again later.'.tr(),
           backgroundColor: Colors.amber,
         ),
       );
@@ -144,12 +143,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     const gemsRequired = 10;
     if (_wealthService.gems < gemsRequired) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Not enough gems! You need at least {gems} 💎.'.trWith({
-              'gems': '$gemsRequired',
-            }),
-          ),
+        CyraSnackBar.build(
+          message: 'Not enough gems! You need at least {gems} 💎.'.trWith({
+            'gems': '$gemsRequired',
+          }),
           backgroundColor: Colors.orangeAccent,
         ),
       );
@@ -183,13 +180,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     if (success) {
       await HapticService.success();
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Exchanged {gems} 💎 for {credits} EC!'.trWith({
-              'gems': '$gemsRequired',
-              'credits': '15 000',
-            }),
-          ),
+        CyraSnackBar.build(
+          message: 'Exchanged {gems} 💎 for {credits} EC!'.trWith({
+            'gems': '$gemsRequired',
+            'credits': '15 000',
+          }),
           backgroundColor: const Color(0xFF00D1FA),
         ),
       );
@@ -200,8 +195,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     if (_isProcessingPurchase) return;
     if (_wealthService.isStarterPackClaimed) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Starter Pack already claimed.'.tr()),
+        CyraSnackBar.build(
+          message: 'Starter Pack already claimed.'.tr(),
           backgroundColor: Colors.grey,
         ),
       );
@@ -225,8 +220,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Starter Pack purchase was cancelled.'.tr()),
+          CyraSnackBar.build(
+            message: 'Starter Pack purchase was cancelled.'.tr(),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -241,12 +236,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     const cost = 25;
     if (_wealthService.gems < cost) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Not enough gems! You need {cost} 💎 for a Streak Shield.'.trWith({
-              'cost': '$cost',
-            }),
-          ),
+        CyraSnackBar.build(
+          message: 'Not enough gems! You need {cost} 💎 for a Streak Shield.'
+              .trWith({'cost': '$cost'}),
           backgroundColor: Colors.orangeAccent,
         ),
       );
@@ -281,12 +273,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     if (success) {
       await HapticService.success();
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Streak Shield purchased! You have {count}x 🛡️'.trWith({
-              'count': '${_wealthService.streakShields}',
-            }),
-          ),
+        CyraSnackBar.build(
+          message: 'Streak Shield purchased! You have {count}x 🛡️'.trWith({
+            'count': '${_wealthService.streakShields}',
+          }),
           backgroundColor: const Color(0xFF00D1FA),
         ),
       );
@@ -326,7 +316,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.blueAccent,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(
+                AppTheme.blueAccent,
+              ),
+              iconColor: AppTheme.onSurfaceForBackground(AppTheme.blueAccent),
             ),
             onPressed: () {
               HapticService.selection();
@@ -568,7 +561,12 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFD97706),
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFFD97706),
+                ),
+                iconColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFFD97706),
+                ),
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -745,7 +743,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryCyan,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(primaryCyan),
+              iconColor: AppTheme.onSurfaceForBackground(primaryCyan),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -949,7 +948,12 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFD97706),
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.onSurfaceForBackground(
+                    const Color(0xFFD97706),
+                  ),
+                  iconColor: AppTheme.onSurfaceForBackground(
+                    const Color(0xFFD97706),
+                  ),
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
@@ -968,7 +972,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             semanticsLabel: 'Loading'.tr(),
-                            color: Colors.white,
+                            color: AppTheme.onSurfaceForBackground(
+                              const Color(0xFFD97706),
+                            ),
                           ),
                         ),
                       )
@@ -1105,7 +1111,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryCyan,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppTheme.onSurfaceForBackground(primaryCyan),
+                  iconColor: AppTheme.onSurfaceForBackground(primaryCyan),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 8,
@@ -1363,7 +1370,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryCyan,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.onSurfaceForBackground(
+                      primaryCyan,
+                    ),
+                    iconColor: AppTheme.onSurfaceForBackground(primaryCyan),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),

@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import '../../services/haptic_service.dart';
 import '../../services/training/training_service.dart';
 import '../../widgets/app_cinematic_background.dart';
@@ -82,8 +83,8 @@ class _SportsIntelligenceReportsScreenState
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Chyba při načítání analýzy: $e'),
+          CyraSnackBar.build(
+            message: 'Chyba při načítání analýzy: $e',
             backgroundColor: _neonPink,
           ),
         );

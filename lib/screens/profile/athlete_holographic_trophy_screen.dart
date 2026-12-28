@@ -824,7 +824,8 @@ class _AthleteHolographicTrophyScreenState
         label: const Text('SDÍLET DO STORIES (9:16)'),
         style: ElevatedButton.styleFrom(
           backgroundColor: _neonCyan,
-          foregroundColor: Colors.black,
+          foregroundColor: AppTheme.onSurfaceForBackground(_neonCyan),
+          iconColor: AppTheme.onSurfaceForBackground(_neonCyan),
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

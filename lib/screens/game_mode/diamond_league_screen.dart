@@ -318,7 +318,12 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFD97706),
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFFD97706),
+                ),
+                iconColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFFD97706),
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -518,17 +523,20 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                       Navigator.of(ctx).pop();
                       _simulateMeet(meet);
                     },
-                    icon: const Icon(Icons.flash_on, color: Colors.white),
+                    icon: const Icon(Icons.flash_on),
                     label: Text(
                       'Simulate Meet'.tr(),
                       style: const TextStyle(
-                        color: Colors.white,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.8,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryCyan,
+                      foregroundColor: AppTheme.onSurfaceForBackground(
+                        primaryCyan,
+                      ),
+                      iconColor: AppTheme.onSurfaceForBackground(primaryCyan),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),

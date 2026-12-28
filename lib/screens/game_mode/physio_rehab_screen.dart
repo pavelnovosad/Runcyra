@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/accessibility_announcer.dart';
 import '../../services/game_mode_service.dart';
@@ -246,13 +247,12 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
       HapticService.success();
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        CyraSnackBar.build(
+          message:
+              'Treatment successful! {muscle} released. Injury risk reduced by 15%!'
+                  .trWith({'muscle': _selectedMuscle.name.tr()}),
           backgroundColor: const Color(0xFF10B981),
-          content: Text(
-            'Treatment successful! {muscle} released. Injury risk reduced by 15%!'
-                .trWith({'muscle': _selectedMuscle.name.tr()}),
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.bold),
         ),
       );
     }

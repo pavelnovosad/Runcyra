@@ -124,20 +124,6 @@ class ActivitySplit {
   static async deleteByActivityId(activityId) {
     await db.query('DELETE FROM activity_splits WHERE activity_id = $1', [activityId]);
   }
-
-  static async getSplitStats(activityId) {
-    const result = await db.query(
-      `SELECT
-        MIN(pace_seconds) as fastest_pace,
-        MAX(pace_seconds) as slowest_pace,
-        AVG(pace_seconds) as avg_pace,
-        COUNT(*) as total_splits
-       FROM activity_splits
-       WHERE activity_id = $1 AND pace_seconds IS NOT NULL`,
-      [activityId]
-    );
-    return result.rows[0];
-  }
 }
 
 module.exports = ActivitySplit;

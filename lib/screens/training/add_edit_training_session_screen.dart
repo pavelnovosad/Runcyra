@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'dart:async';
 import '../../services/crash_reporting_service.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -435,8 +436,8 @@ class _AddEditTrainingSessionScreenState
       if (parsed.route == null || parsed.route!.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('No route found in the imported file'.tr()),
+            CyraSnackBar.build(
+              message: 'No route found in the imported file'.tr(),
               backgroundColor: Colors.orange,
             ),
           );
@@ -494,8 +495,8 @@ class _AddEditTrainingSessionScreenState
       if (mounted) {
         HapticService.success();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Route imported successfully'.tr()),
+          CyraSnackBar.build(
+            message: 'Route imported successfully'.tr(),
             backgroundColor: Colors.green,
           ),
         );
@@ -503,8 +504,8 @@ class _AddEditTrainingSessionScreenState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${'Failed to parse route'.tr()}: $e'),
+          CyraSnackBar.build(
+            message: '${'Failed to parse route'.tr()}: $e',
             backgroundColor: Colors.red,
           ),
         );
@@ -564,8 +565,8 @@ class _AddEditTrainingSessionScreenState
     if (mounted) {
       HapticService.success();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Route recorded successfully'.tr()),
+        CyraSnackBar.build(
+          message: 'Route recorded successfully'.tr(),
           backgroundColor: Colors.green,
         ),
       );
@@ -1629,28 +1630,24 @@ class _AddEditTrainingSessionScreenState
                             .toStringAsFixed(0);
                       });
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            units.isImperial
-                                ? 'GPS Route Attached: {distance} mi, +{elevation} ft elevation gain!'
-                                      .trWith({
-                                        'distance': units
-                                            .distanceInPreferredUnit(distKm)
-                                            .toStringAsFixed(2),
-                                        'elevation': units
-                                            .elevationInPreferredUnit(
-                                              elevationM,
-                                            )
-                                            .toStringAsFixed(0),
-                                      })
-                                : 'GPS Route Attached: {distance} km, +{elevation} m elevation gain!'
-                                      .trWith({
-                                        'distance': distKm.toStringAsFixed(2),
-                                        'elevation': elevationM.toStringAsFixed(
-                                          0,
-                                        ),
-                                      }),
-                          ),
+                        CyraSnackBar.build(
+                          message: units.isImperial
+                              ? 'GPS Route Attached: {distance} mi, +{elevation} ft elevation gain!'
+                                    .trWith({
+                                      'distance': units
+                                          .distanceInPreferredUnit(distKm)
+                                          .toStringAsFixed(2),
+                                      'elevation': units
+                                          .elevationInPreferredUnit(elevationM)
+                                          .toStringAsFixed(0),
+                                    })
+                              : 'GPS Route Attached: {distance} km, +{elevation} m elevation gain!'
+                                    .trWith({
+                                      'distance': distKm.toStringAsFixed(2),
+                                      'elevation': elevationM.toStringAsFixed(
+                                        0,
+                                      ),
+                                    }),
                           backgroundColor: const Color(0xFF10B981),
                         ),
                       );

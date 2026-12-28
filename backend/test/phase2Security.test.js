@@ -506,7 +506,6 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
   const StravaService = require('../src/services/stravaService');
   const syncJobsRepo = require('../src/features/activities/SyncJobsRepository');
 
-  const origFindAct = Activity.findByStravaActivityId;
   const origFindSyncState = Activity.findSyncStateByStravaActivityId;
   const origFindSyncStatesBatch = Activity.findSyncStatesByStravaActivityIds;
   const origFindConn = StravaConnection.findByStravaAthleteId;
@@ -519,17 +518,10 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
   let connLookups = 0;
   let tokenLookups = 0;
   let getActivityCalls = 0;
-  let fullRowLookups = 0;
 
   try {
     syncJobsRepo.createOrUpdateJob = async () => null;
     syncJobsRepo.updateJobStatus = async () => null;
-    Activity.findByStravaActivityId = async () => {
-      fullRowLookups++;
-      throw new Error(
-        'syncActivity must not call findByStravaActivityId (SELECT * JSONB over-fetch)'
-      );
-    };
     Activity.findSyncStateByStravaActivityId = async (id) => ({
       id: `db-${id}`,
       has_detailed_streams: true,
@@ -558,7 +550,6 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
         : [];
 
     await SyncService.syncActivity('ath-1', '101');
-    assert.equal(fullRowLookups, 0, 'syncActivity must use lightweight sync-state projection');
     assert.equal(getActivityCalls, 0, 'Already enriched activity must skip getActivity');
     assert.equal(tokenLookups, 0, 'Already enriched activity must skip getValidAccessToken');
 
@@ -569,7 +560,6 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
     assert.equal(tokenLookups, 1, 'fullSync must refresh access token at most once per run');
     assert.equal(getActivityCalls, 0, 'fullSync must skip getActivity for enriched activities');
   } finally {
-    Activity.findByStravaActivityId = origFindAct;
     Activity.findSyncStateByStravaActivityId = origFindSyncState;
     Activity.findSyncStatesByStravaActivityIds = origFindSyncStatesBatch;
     StravaConnection.findByStravaAthleteId = origFindConn;

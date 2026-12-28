@@ -3,6 +3,7 @@ import '../cyra/modal_semantics_scope.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import '../common/accessible_visual_encoding.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -226,8 +227,8 @@ class _RunFinisherStoryShareModalState
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Fotku se nepodařilo načíst: $e'),
+        CyraSnackBar.build(
+          message: 'Fotku se nepodařilo načíst: $e',
           backgroundColor: const Color(0xFFFF453A),
         ),
       );
@@ -247,26 +248,25 @@ class _RunFinisherStoryShareModalState
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message ?? 'Karta byla uložena do Fotek.'),
+        CyraSnackBar.build(
+          message: message ?? 'Karta byla uložena do Fotek.',
           backgroundColor: const Color(0xFF30D158),
         ),
       );
     } on MissingPluginException {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Uložení do Fotek vyžaduje iOS/Android zařízení — použij Sdílet.',
-          ),
-          backgroundColor: Color(0xFFFF9F0A),
+        CyraSnackBar.build(
+          message:
+              'Uložení do Fotek vyžaduje iOS/Android zařízení — použij Sdílet.',
+          backgroundColor: const Color(0xFFFF9F0A),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Chyba při ukládání do Fotek: $e'),
+        CyraSnackBar.build(
+          message: 'Chyba při ukládání do Fotek: $e',
           backgroundColor: const Color(0xFFFF453A),
         ),
       );
@@ -309,8 +309,8 @@ class _RunFinisherStoryShareModalState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Chyba při sdílení: $e'),
+          CyraSnackBar.build(
+            message: 'Chyba při sdílení: $e',
             backgroundColor: const Color(0xFFFF453A),
           ),
         );
@@ -615,7 +615,12 @@ class _RunFinisherStoryShareModalState
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFFF5E3A),
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFFFF5E3A),
+                        ),
+                        iconColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFFFF5E3A),
+                        ),
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
@@ -634,7 +639,9 @@ class _RunFinisherStoryShareModalState
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   semanticsLabel: 'Loading'.tr(),
-                                  color: Colors.white,
+                                  color: AppTheme.onSurfaceForBackground(
+                                    const Color(0xFFFF5E3A),
+                                  ),
                                 ),
                               ),
                             )

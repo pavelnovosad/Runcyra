@@ -206,72 +206,6 @@ class MonetizationService {
   }
 
   /**
-   * Generate Stripe checkout session data
-   * @param {Object} params - Subscription parameters
-   * @returns {Object} Stripe-ready data
-   */
-  static generateCheckoutData(params) {
-    const { tierId, billingCycle, userId, successUrl, cancelUrl } = params;
-    const price = this.getPrice(tierId, billingCycle);
-    const tier = this.getTier(tierId);
-
-    return {
-      mode: 'subscription',
-      customerId: null, // Would be set from Stripe
-      clientReferenceId: userId,
-      lineItems: [
-        {
-          price_data: {
-            currency: 'usd',
-            recurring: {
-              interval: billingCycle === 'annual' ? 'year' : 'month',
-            },
-            product_data: {
-              name: `${tier.name} Plan`,
-              description: tier.features.slice(0, 3).join(', '),
-            },
-            unit_amount: Math.round(price.totalBilled * 100),
-          },
-          quantity: 1,
-        },
-      ],
-      success_url: successUrl || 'https://app.example.com/success',
-      cancel_url: cancelUrl || 'https://app.example.com/cancel',
-      metadata: {
-        tier: tierId,
-        billingCycle,
-        userId,
-      },
-    };
-  }
-
-  /**
-   * Calculate prorated refund for early cancellation
-   * @param {Date} startDate - Subscription start date
-   * @param {Date} cancelDate - Cancellation date
-   * @param {number} priceMonthly - Monthly price
-   * @returns {Object} Refund calculation
-   */
-  static calculateProration(startDate, cancelDate, priceMonthly) {
-    const daysUsed = Math.floor(
-      (cancelDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
-    );
-    const daysInPeriod = 30;
-    const percentUsed = daysUsed / daysInPeriod;
-
-    const amountCharged = priceMonthly;
-    const refundAmount = priceMonthly * (1 - percentUsed);
-
-    return {
-      daysUsed,
-      percentUsed: Math.round(percentUsed * 100),
-      amountCharged: amountCharged.toFixed(2),
-      refundAmount: refundAmount.toFixed(2),
-      nextBillingDate: null,
-    };
-  }
-
-  /**
    * Get available upgrades from current tier
    * @param {string} currentTierId - Current tier
    * @returns {Array} Available upgrades
@@ -298,38 +232,6 @@ class MonetizationService {
     const toTier = this.getTier(toTierId);
 
     return toTier.features.filter((f) => !fromTier.features.includes(f));
-  }
-
-  /**
-   * Track feature usage for billing
-   * @param {Object} usageData - Usage metrics
-   * @returns {Object} Usage summary
-   */
-  static trackUsage(usageData) {
-    const { userId, tierId, featuresUsed } = usageData;
-
-    return {
-      userId,
-      tierId,
-      period: 'current_month',
-      tracked: new Date().toISOString(),
-      featureUsage: featuresUsed.map((f) => ({
-        feature: f,
-        count: 1,
-        lastUsed: new Date().toISOString(),
-      })),
-      billingEligible: tierId === 'elite',
-      quotaUsed: this.calculateQuotaUsage(featuresUsed, tierId),
-    };
-  }
-
-  static calculateQuotaUsage(featuresUsed, tierId) {
-    // Simple tracking - in production would be more detailed
-    return {
-      activities: featuresUsed.includes('activity') ? 1 : 0,
-      predictions: featuresUsed.includes('prediction') ? 1 : 0,
-      aiInsights: featuresUsed.includes('ai_coach') ? 1 : 0,
-    };
   }
 }
 

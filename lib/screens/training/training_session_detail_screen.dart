@@ -1357,7 +1357,9 @@ class _TrainingSessionDetailScreenState
                                       liveRegion: true,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: AppTheme.onSurfaceForBackground(
+                                          const Color(0xFFF97316),
+                                        ),
                                         semanticsLabel: 'Sharing workout card',
                                       ),
                                     ),
@@ -1366,7 +1368,12 @@ class _TrainingSessionDetailScreenState
                             label: Text('Share'.tr()),
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFFF97316),
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppTheme.onSurfaceForBackground(
+                                const Color(0xFFF97316),
+                              ),
+                              iconColor: AppTheme.onSurfaceForBackground(
+                                const Color(0xFFF97316),
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                           ),
@@ -3168,7 +3175,12 @@ class _TrainingSessionDetailScreenState
                     label: Text(isSaving ? 'Saving...'.tr() : 'Save'.tr()),
                     style: FilledButton.styleFrom(
                       backgroundColor: Colors.deepOrange,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onSurfaceForBackground(
+                        Colors.deepOrange,
+                      ),
+                      iconColor: AppTheme.onSurfaceForBackground(
+                        Colors.deepOrange,
+                      ),
                     ),
                   ),
                 ],

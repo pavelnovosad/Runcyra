@@ -365,7 +365,11 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
                       HapticService.selection();
                       _markLessonCompleted(lesson.id);
                     },
-              style: FilledButton.styleFrom(backgroundColor: accent),
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: AppTheme.onSurfaceForBackground(accent),
+                iconColor: AppTheme.onSurfaceForBackground(accent),
+              ),
               icon: Icon(
                 lesson.completed
                     ? Icons.check_circle_rounded

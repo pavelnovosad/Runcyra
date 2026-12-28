@@ -5,6 +5,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import '../../widgets/cyra/accessible_in_tree_overlay_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -1953,7 +1955,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               },
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF00A300),
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFF00A300),
+                ),
+                iconColor: AppTheme.onSurfaceForBackground(
+                  const Color(0xFF00A300),
+                ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 8,
@@ -2935,7 +2942,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             },
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF00A300),
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(
+                const Color(0xFF00A300),
+              ),
+              iconColor: AppTheme.onSurfaceForBackground(
+                const Color(0xFF00A300),
+              ),
               padding: const EdgeInsets.symmetric(vertical: 10),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -3050,6 +3062,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFFE53935),
+                        foregroundColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFFE53935),
+                        ),
+                        iconColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFFE53935),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -3105,6 +3123,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF00A300),
+                        foregroundColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFF00A300),
+                        ),
+                        iconColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFF00A300),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -4170,24 +4194,15 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           if (navigator.canPop()) {
                             navigator.pop();
                             messenger.showSnackBar(
-                              SnackBar(
+                              CyraSnackBar.build(
+                                message:
+                                    'Route corridor downloaded for offline use!'
+                                        .tr(),
+                                icon: Icons.check_circle_rounded,
                                 backgroundColor: const Color(0xFF00A300),
                                 behavior: SnackBarBehavior.floating,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                ),
-                                content: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.check_circle_rounded,
-                                      color: Colors.white,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Route corridor downloaded for offline use!'
-                                          .tr(),
-                                    ),
-                                  ],
                                 ),
                               ),
                             );
@@ -4352,6 +4367,12 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF00A300),
+                        foregroundColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFF00A300),
+                        ),
+                        iconColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFF00A300),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),

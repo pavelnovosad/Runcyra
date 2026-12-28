@@ -364,7 +364,8 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: _accentBlue,
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onSurfaceForBackground(_accentBlue),
+                iconColor: AppTheme.onSurfaceForBackground(_accentBlue),
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),

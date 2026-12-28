@@ -1,6 +1,7 @@
 import '../../services/crash_reporting_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import '../../localization/app_strings.dart';
 import '../../services/api/api_client.dart';
 import '../../services/haptic_service.dart';
@@ -255,12 +256,10 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to set degradation simulation: {error}'.trWith({
-              'error': e,
-            }),
-          ),
+        CyraSnackBar.build(
+          message: 'Failed to set degradation simulation: {error}'.trWith({
+            'error': e,
+          }),
           backgroundColor: _neonPink,
         ),
       );
@@ -346,8 +345,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Replay failed: {error}'.trWith({'error': e})),
+        CyraSnackBar.build(
+          message: 'Replay failed: {error}'.trWith({'error': e}),
           backgroundColor: _neonPink,
         ),
       );

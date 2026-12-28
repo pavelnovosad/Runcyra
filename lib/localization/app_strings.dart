@@ -2697,8 +2697,6 @@ class AppStrings {
       'OWNED': 'VLASTNĚNO',
       'PRESTIGE {prestige}': 'PRESTIŽ {prestige}',
       'SPONSORED': 'SPONZORSKÉ',
-      'UNLOCK IN PRO': 'ODEMKNOUT V PRO',
-      'UNLOCK IN PLUS': 'ODEMKNOUT V PLUS',
       'Data not available.': 'Data nejsou dostupná.',
       'Send support email to {email}': 'Odeslat e-mail podpoře na {email}',
       'Fan': 'Fanoušek',
@@ -3962,8 +3960,6 @@ class AppStrings {
       'Loading history...': 'Načítá se historie...',
       'Loading equipment stats...': 'Načítají se statistiky vybavení...',
       'Custom profile': 'Vlastní profil',
-      'Fitness & recovery, Readiness: {value}':
-          'Kondice a regenerace, Připravenost: {value}',
       'Awaiting data': 'Čeká na data',
       '{count} pairs': '{count} párů',
       'Settings & Connected Services': 'Nastavení a propojené služby',
@@ -4533,6 +4529,10 @@ class AppStrings {
           '{n} aktivita|{n} aktivity|{n} aktivit',
       '{n} post|{n} posts|{n} posts':
           '{n} příspěvek|{n} příspěvky|{n} příspěvků',
+      '{n} section|{n} sections|{n} sections': '{n} sekce|{n} sekce|{n} sekcí',
+      '{n} effort|{n} efforts|{n} efforts': '{n} úsek|{n} úseky|{n} úseků',
+      '{n} correlation|{n} correlations|{n} correlations':
+          '{n} korelace|{n} korelace|{n} korelací',
       'Category {category}: {count} shown':
           'Kategorie {category}: zobrazeno {count}',
       'Selection cleared': 'Výběr vyčištěn',
@@ -6900,8 +6900,6 @@ class AppStrings {
       'OWNED': 'IM BESITZ',
       'PRESTIGE {prestige}': 'PRESTIGE {prestige}',
       'SPONSORED': 'GESPONSERT',
-      'UNLOCK IN PRO': 'IN PRO FREISCHALTEN',
-      'UNLOCK IN PLUS': 'IN PLUS FREISCHALTEN',
       'Data not available.': 'Daten sind nicht verfügbar.',
       'Send support email to {email}': 'Support-E-Mail an {email} senden',
       'Fan': 'Fan',
@@ -8467,8 +8465,6 @@ class AppStrings {
       'Loading history...': 'Verlauf wird geladen...',
       'Loading equipment stats...': 'Ausrüstungsstatistiken werden geladen...',
       'Custom profile': 'Eigenes Profil',
-      'Fitness & recovery, Readiness: {value}':
-          'Fitness & Erholung, Bereitschaft: {value}',
       'Awaiting data': 'Wartet auf Daten',
       '{count} pairs': '{count} Paare',
       'Settings & Connected Services': 'Einstellungen & verbundene Dienste',
@@ -9043,6 +9039,12 @@ class AppStrings {
       '{n} activity|{n} activities|{n} activities':
           '{n} Aktivität|{n} Aktivitäten|{n} Aktivitäten',
       '{n} post|{n} posts|{n} posts': '{n} Beitrag|{n} Beiträge|{n} Beiträge',
+      '{n} section|{n} sections|{n} sections':
+          '{n} Bereich|{n} Bereiche|{n} Bereiche',
+      '{n} effort|{n} efforts|{n} efforts':
+          '{n} Bestzeit|{n} Bestzeiten|{n} Bestzeiten',
+      '{n} correlation|{n} correlations|{n} correlations':
+          '{n} Korrelation|{n} Korrelationen|{n} Korrelationen',
       'Sorted by {sort}': 'Sortiert nach {sort}',
       '{item} added to wishlist': '{item} zur Wunschliste hinzugefügt',
       '{item} removed from wishlist': '{item} von der Wunschliste entfernt',
@@ -11339,8 +11341,6 @@ class AppStrings {
       'OWNED': 'EN PROPIEDAD',
       'PRESTIGE {prestige}': 'PRESTIGIO {prestige}',
       'SPONSORED': 'PATROCINADO',
-      'UNLOCK IN PRO': 'DESBLOQUEAR EN PRO',
-      'UNLOCK IN PLUS': 'DESBLOQUEAR EN PLUS',
       'Data not available.': 'Datos no disponibles.',
       'Send support email to {email}': 'Enviar correo de soporte a {email}',
       'Fan': 'Aficionado',
@@ -13000,8 +13000,6 @@ class AppStrings {
       'Loading history...': 'Cargando historial...',
       'Loading equipment stats...': 'Cargando estadísticas del equipo...',
       'Custom profile': 'Perfil personalizado',
-      'Fitness & recovery, Readiness: {value}':
-          'Forma y recuperación, Preparación: {value}',
       'Awaiting data': 'Esperando datos',
       '{count} pairs': '{count} pares',
       'Settings & Connected Services': 'Ajustes y servicios conectados',
@@ -13571,6 +13569,12 @@ class AppStrings {
           '{n} actividad|{n} actividades|{n} actividades',
       '{n} post|{n} posts|{n} posts':
           '{n} publicación|{n} publicaciones|{n} publicaciones',
+      '{n} section|{n} sections|{n} sections':
+          '{n} sección|{n} secciones|{n} secciones',
+      '{n} effort|{n} efforts|{n} efforts':
+          '{n} esfuerzo|{n} esfuerzos|{n} esfuerzos',
+      '{n} correlation|{n} correlations|{n} correlations':
+          '{n} correlación|{n} correlaciones|{n} correlaciones',
       'Sorted by {sort}': 'Ordenado por {sort}',
       '{item} added to wishlist': '{item} añadido a la lista de deseos',
       '{item} removed from wishlist': '{item} eliminado de la lista de deseos',

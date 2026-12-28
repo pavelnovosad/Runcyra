@@ -262,57 +262,6 @@ class RecoveryOptimizationEngine {
   }
 
   /**
-   * Predict recovery timeline for fatigue
-   * @param {number} currentFatigue - Current fatigue score
-   * @param {string} recoveryLevel - no_rest, light, moderate, complete
-   * @returns {Object} Recovery projection
-   */
-  static predictRecoveryTimeline(currentFatigue, recoveryLevel) {
-    let dailyRecovery;
-
-    switch (recoveryLevel) {
-      case 'complete':
-        dailyRecovery = 8;
-        break;
-      case 'moderate':
-        dailyRecovery = 5;
-        break;
-      case 'light':
-        dailyRecovery = 2;
-        break;
-      default:
-        dailyRecovery = 1;
-    }
-
-    // Calculate days to reach acceptable fatigue (<40)
-    const recoveryDays = Math.ceil((currentFatigue - 40) / dailyRecovery);
-
-    return {
-      daysToAcceptable: Math.max(1, recoveryDays),
-      daysToOptimal: Math.max(3, Math.ceil((currentFatigue - 25) / dailyRecovery)),
-      dailyRecovery,
-      projection: this.generateRecoveryProjection(currentFatigue, dailyRecovery),
-    };
-  }
-
-  static generateRecoveryProjection(currentFatigue, dailyRecovery) {
-    const days = [];
-    let fatigue = currentFatigue;
-
-    for (let i = 1; i <= 7; i++) {
-      fatigue = Math.max(20, fatigue - dailyRecovery);
-      days.push({
-        day: i,
-        fatigue: Math.round(fatigue),
-        status:
-          fatigue < 30 ? 'optimal' : fatigue < 50 ? 'good' : fatigue < 70 ? 'moderate' : 'elevated',
-      });
-    }
-
-    return days;
-  }
-
-  /**
    * Calculates a 4-Axis Readiness assessment (Cardiovascular, Neuromuscular, Mental, Metabolic)
    * And detects False Readiness conflicts and risk factor evaluations.
    * @param {Object} athleteStatus - Current athlete physiological telemetry

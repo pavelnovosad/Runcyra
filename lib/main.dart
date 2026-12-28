@@ -33,6 +33,7 @@ import 'services/offline/offline_mode_service.dart';
 import 'services/preferences/unit_preferences_service.dart';
 import 'services/haptic_service.dart';
 import 'services/performance/graphics_quality_service.dart';
+import 'widgets/cyra/accessible_in_tree_overlay_scope.dart';
 import 'services/crash_reporting_service.dart';
 import 'services/network/connectivity_service.dart';
 import 'services/notifications/local_notification_service.dart';
@@ -1101,8 +1102,8 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
                   child: Stack(
                     children: [
                       if (child != null)
-                        ExcludeFocus(
-                          excluding: _isPrivacyShieldActive,
+                        InertBackgroundScope(
+                          inert: _isPrivacyShieldActive,
                           child: child,
                         ),
                       _PrivacyShieldOverlay(
@@ -1419,160 +1420,146 @@ class _PrivacyShieldOverlayState extends State<_PrivacyShieldOverlay>
         : 0;
 
     return Positioned.fill(
-      child: BlockSemantics(
-        blocking: widget.active,
-        child: FocusScope(
-          autofocus: widget.active,
-          child: IgnorePointer(
-            ignoring: !widget.active,
-            child: FadeTransition(
-              opacity: fade,
-              child: Material(
-                color: const Color(0xFF0D1117),
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment(0, -0.15),
-                      radius: 0.9,
-                      colors: <Color>[Color(0xFF0F2A1E), Color(0xFF0D1117)],
-                    ),
-                  ),
-                  child: Center(
-                    child: ScaleTransition(
-                      scale: lift,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Container(
-                              width: 96,
-                              height: 96,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
+      child: AccessibleInTreeOverlayScope(
+        active: widget.active,
+        semanticLabel: 'Privacy protection active'.tr(context),
+        onDismiss: null,
+        child: FadeTransition(
+          opacity: fade,
+          child: Material(
+            color: const Color(0xFF0D1117),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0, -0.15),
+                  radius: 0.9,
+                  colors: <Color>[Color(0xFF0F2A1E), Color(0xFF0D1117)],
+                ),
+              ),
+              child: Center(
+                child: ScaleTransition(
+                  scale: lift,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Container(
+                          width: 96,
+                          height: 96,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(
+                              0xFF00FF66,
+                            ).withValues(alpha: 0.06),
+                            border: Border.all(
+                              color: const Color(
+                                0xFF00FF66,
+                              ).withValues(alpha: 0.28),
+                            ),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
                                 color: const Color(
                                   0xFF00FF66,
-                                ).withValues(alpha: 0.06),
-                                border: Border.all(
-                                  color: const Color(
-                                    0xFF00FF66,
-                                  ).withValues(alpha: 0.28),
-                                ),
-                                boxShadow: <BoxShadow>[
-                                  BoxShadow(
-                                    color: const Color(
-                                      0xFF00FF66,
-                                    ).withValues(alpha: 0.18),
-                                    blurRadius: 36,
-                                    spreadRadius: -6,
-                                  ),
-                                ],
+                                ).withValues(alpha: 0.18),
+                                blurRadius: 36,
+                                spreadRadius: -6,
                               ),
-                              child: Icon(
-                                isLockedOut
-                                    ? Icons.timer_outlined
-                                    : Icons.shield_outlined,
+                            ],
+                          ),
+                          child: Icon(
+                            isLockedOut
+                                ? Icons.timer_outlined
+                                : Icons.shield_outlined,
+                            color: isLockedOut
+                                ? const Color(0xFFFF9F0A)
+                                : const Color(0xFF00FF66),
+                            size: 52,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'RUNCYRA SECURE SHIELD',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        if (isLockedOut) ...<Widget>[
+                          const SizedBox(height: 12),
+                          Semantics(
+                            liveRegion: true,
+                            container: true,
+                            label: 'Too many failed attempts. Try again later.',
+                            child: const SizedBox.shrink(),
+                          ),
+                          Text(
+                            'Too many failed attempts. Try again in {seconds} s.'
+                                .tr()
+                                .replaceAll('{seconds}', '$remainingSeconds'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                        if (widget.errorMessage != null) ...<Widget>[
+                          const SizedBox(height: 12),
+                          Semantics(
+                            liveRegion: true,
+                            container: true,
+                            child: Text(
+                              widget.errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFFFF453A),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (widget.onUnlock != null) ...<Widget>[
+                          const SizedBox(height: 20),
+                          OutlinedButton.icon(
+                            onPressed: isLockedOut ? null : widget.onUnlock,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF00FF66),
+                              disabledForegroundColor: Colors.white38,
+                              side: BorderSide(
                                 color: isLockedOut
-                                    ? const Color(0xFFFF9F0A)
-                                    : const Color(0xFF00FF66),
-                                size: 52,
+                                    ? Colors.white24
+                                    : const Color(
+                                        0xFF00FF66,
+                                      ).withValues(alpha: 0.45),
                               ),
                             ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'RUNCYRA SECURE SHIELD',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 2,
-                              ),
-                            ),
-                            if (isLockedOut) ...<Widget>[
-                              const SizedBox(height: 12),
-                              Semantics(
-                                liveRegion: true,
-                                container: true,
-                                label:
-                                    'Too many failed attempts. Try again later.',
-                                child: const SizedBox.shrink(),
-                              ),
-                              Text(
-                                'Too many failed attempts. Try again in {seconds} s.'
-                                    .tr()
-                                    .replaceAll(
+                            icon: const Icon(Icons.lock_open_rounded, size: 18),
+                            label: Text(
+                              isLockedOut
+                                  ? 'Locked ({seconds} s)'.tr().replaceAll(
                                       '{seconds}',
                                       '$remainingSeconds',
-                                    ),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                            if (widget.errorMessage != null) ...<Widget>[
-                              const SizedBox(height: 12),
-                              Semantics(
-                                liveRegion: true,
-                                container: true,
-                                child: Text(
-                                  widget.errorMessage!,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Color(0xFFFF453A),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (widget.onUnlock != null) ...<Widget>[
-                              const SizedBox(height: 20),
-                              OutlinedButton.icon(
-                                onPressed: isLockedOut ? null : widget.onUnlock,
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF00FF66),
-                                  disabledForegroundColor: Colors.white38,
-                                  side: BorderSide(
-                                    color: isLockedOut
-                                        ? Colors.white24
-                                        : const Color(
-                                            0xFF00FF66,
-                                          ).withValues(alpha: 0.45),
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.lock_open_rounded,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  isLockedOut
-                                      ? 'Locked ({seconds} s)'.tr().replaceAll(
-                                          '{seconds}',
-                                          '$remainingSeconds',
-                                        )
-                                      : 'Unlock app'.tr(),
-                                ),
-                              ),
-                            ],
-                            if (widget.onSignOut != null) ...<Widget>[
-                              const SizedBox(height: 8),
-                              TextButton.icon(
-                                onPressed: widget.onSignOut,
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Colors.white70,
-                                ),
-                                icon: const Icon(
-                                  Icons.logout_rounded,
-                                  size: 18,
-                                ),
-                                label: Text('Sign out'.tr()),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                                    )
+                                  : 'Unlock app'.tr(),
+                            ),
+                          ),
+                        ],
+                        if (widget.onSignOut != null) ...<Widget>[
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: widget.onSignOut,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white70,
+                            ),
+                            icon: const Icon(Icons.logout_rounded, size: 18),
+                            label: Text('Sign out'.tr()),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),

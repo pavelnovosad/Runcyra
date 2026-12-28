@@ -495,7 +495,10 @@ class _FollowButton extends StatelessWidget {
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFFF5E3A),
-          foregroundColor: Colors.white,
+          foregroundColor: AppTheme.onSurfaceForBackground(
+            const Color(0xFFFF5E3A),
+          ),
+          iconColor: AppTheme.onSurfaceForBackground(const Color(0xFFFF5E3A)),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           minimumSize: Size.zero,

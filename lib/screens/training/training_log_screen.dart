@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import '../../localization/app_locale_controller.dart';
@@ -302,17 +303,16 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       await _loadSessions();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Sync done: {imported} new, {replaced} replaced, {upgraded} upgraded, {skipped} skipped, {duplicates} duplicates removed.'
-                  .trWith({
-                    'imported': result.importedCount,
-                    'replaced': result.replacedCount,
-                    'upgraded': result.upgradedCount,
-                    'skipped': result.skippedCount,
-                    'duplicates': result.removedDuplicatesCount,
-                  }),
-            ),
+          CyraSnackBar.build(
+            message:
+                'Sync done: {imported} new, {replaced} replaced, {upgraded} upgraded, {skipped} skipped, {duplicates} duplicates removed.'
+                    .trWith({
+                      'imported': result.importedCount,
+                      'replaced': result.replacedCount,
+                      'upgraded': result.upgradedCount,
+                      'skipped': result.skippedCount,
+                      'duplicates': result.removedDuplicatesCount,
+                    }),
             backgroundColor: Colors.green,
           ),
         );
@@ -320,10 +320,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Sync failed: {error}'.trWith(<String, Object?>{'error': e}),
-            ),
+          CyraSnackBar.build(
+            message: 'Sync failed: {error}'.trWith(<String, Object?>{
+              'error': e,
+            }),
             backgroundColor: Colors.red,
           ),
         );
@@ -529,11 +529,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             await _loadSessions();
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Imported {n} activity|Imported {n} activities|Imported {n} activities'
-                      .trPlural(selected.length),
-                ),
+              CyraSnackBar.build(
+                message:
+                    'Imported {n} activity|Imported {n} activities|Imported {n} activities'
+                        .trPlural(selected.length),
                 backgroundColor: Colors.green,
               ),
             );
@@ -543,8 +542,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Import failed: {error}'.trWith({'error': e})),
+        CyraSnackBar.build(
+          message: 'Import failed: {error}'.trWith({'error': e}),
           backgroundColor: Colors.red,
         ),
       );
@@ -591,8 +590,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       await _loadSessions();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Activity saved to training log'.tr()),
+          CyraSnackBar.build(
+            message: 'Activity saved to training log'.tr(),
             backgroundColor: Colors.green,
           ),
         );

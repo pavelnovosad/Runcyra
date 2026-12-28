@@ -180,7 +180,12 @@ class SocialHubScreen extends StatelessWidget {
                           },
                           style: FilledButton.styleFrom(
                             backgroundColor: _trackOrange,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppTheme.onSurfaceForBackground(
+                              _trackOrange,
+                            ),
+                            iconColor: AppTheme.onSurfaceForBackground(
+                              _trackOrange,
+                            ),
                           ),
                           icon: const Icon(Icons.flag_circle_rounded),
                           label: Text('Open challenge forge'.tr()),
@@ -341,7 +346,8 @@ class _Hero extends StatelessWidget {
             },
             style: FilledButton.styleFrom(
               backgroundColor: _accentBlue,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(_accentBlue),
+              iconColor: AppTheme.onSurfaceForBackground(_accentBlue),
             ),
             icon: const Icon(Icons.ios_share_rounded),
             label: Text('Open share cards'.tr()),
@@ -884,7 +890,8 @@ class _RelayRaceCard extends StatelessWidget {
             label: const Text('SPUSTIT ŠTAFETU'),
             style: ElevatedButton.styleFrom(
               backgroundColor: _trackOrange,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(_trackOrange),
+              iconColor: AppTheme.onSurfaceForBackground(_trackOrange),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -922,7 +929,8 @@ class _CombinedEventsCard extends StatelessWidget {
             label: const Text('SPUSTIT VÍCEBOJ'),
             style: ElevatedButton.styleFrom(
               backgroundColor: _accentAmber,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.onSurfaceForBackground(_accentAmber),
+              iconColor: AppTheme.onSurfaceForBackground(_accentAmber),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),

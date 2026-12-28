@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
@@ -325,12 +326,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   Future<void> _syncFromStrava() async {
     if (!_stravaAuthService.isConnected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Strava is not connected. Connect your account in settings.'.tr(
-              context,
-            ),
-          ),
+        CyraSnackBar.build(
+          message: 'Strava is not connected. Connect your account in settings.'
+              .tr(context),
           backgroundColor: Colors.orange,
         ),
       );
@@ -345,12 +343,10 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       await _loadData(forceRefreshNutrition: true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Strava synced: {count} new workouts.'.trWith({
-                'count': result.importedCount,
-              }, context),
-            ),
+          CyraSnackBar.build(
+            message: 'Strava synced: {count} new workouts.'.trWith({
+              'count': result.importedCount,
+            }, context),
             backgroundColor: Colors.green,
           ),
         );
@@ -358,8 +354,8 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${'Sync error'.tr()}: $e'),
+          CyraSnackBar.build(
+            message: '${'Sync error'.tr()}: $e',
             backgroundColor: Colors.red,
           ),
         );
@@ -704,6 +700,25 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                 ],
               ),
             ),
+          ),
+          Semantics(
+            liveRegion: true,
+            container: true,
+            label: 'Filter {filter}: {count} shown'.trWith({
+              'filter': _sportFilter?.displayName ?? 'All'.tr(context),
+              'count': '{n} activity|{n} activities|{n} activities'.trPlural(
+                _sessionsByDate.values
+                    .expand((list) => list)
+                    .where(
+                      (s) =>
+                          _sportFilter == null ||
+                          s.activityType == _sportFilter,
+                    )
+                    .length,
+                context,
+              ),
+            }, context),
+            child: const SizedBox(width: double.infinity, height: 0),
           ),
         ],
       ),

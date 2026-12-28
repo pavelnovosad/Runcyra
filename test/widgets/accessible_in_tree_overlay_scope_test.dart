@@ -164,4 +164,126 @@ void main() {
       contains("export 'accessible_in_tree_overlay_scope.dart';"),
     );
   });
+
+  testWidgets(
+    'AccessibleInTreeOverlayScope active false -> true -> false manages focus and inert exclusions',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      final triggerFocus = FocusNode();
+      var active = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => Stack(
+                children: [
+                  InertBackgroundScope(
+                    inert: active,
+                    child: ElevatedButton(
+                      focusNode: triggerFocus,
+                      onPressed: () => setState(() => active = true),
+                      child: const Text('Trigger'),
+                    ),
+                  ),
+                  AccessibleInTreeOverlayScope(
+                    active: active,
+                    semanticLabel: 'Shield dialog',
+                    child: ElevatedButton(
+                      onPressed: () => setState(() => active = false),
+                      child: const Text('Unlock'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      triggerFocus.requestFocus();
+      await tester.pump();
+      expect(triggerFocus.hasFocus, isTrue);
+      expect(find.byType(ModalSemanticsScope), findsNothing);
+      expect(find.byType(InertBackgroundScope), findsNWidgets(2));
+
+      await tester.tap(find.text('Trigger'));
+      await tester.pumpAndSettle();
+      expect(triggerFocus.hasFocus, isFalse);
+      expect(find.byType(ModalSemanticsScope), findsOneWidget);
+
+      await tester.tap(find.text('Unlock'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalSemanticsScope), findsNothing);
+      expect(triggerFocus.hasFocus, isTrue);
+
+      triggerFocus.dispose();
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'showCyraLoadingDialog exposes dialog role and a single liveRegion',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showCyraLoadingDialog<void>(
+                  context: context,
+                  semanticLabel: 'Loading route',
+                ),
+                child: const Text('Load'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Load'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final node = tester.getSemantics(find.byType(ModalSemanticsScope));
+      final data = node.getSemanticsData();
+      expect(data.role, SemanticsRole.dialog);
+      expect(data.flagsCollection.scopesRoute, isTrue);
+      expect(data.flagsCollection.namesRoute, isTrue);
+      expect(data.label, 'Loading route');
+
+      final liveRegions = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.liveRegion == true,
+      );
+      expect(liveRegions, findsOneWidget);
+      handle.dispose();
+    },
+  );
+
+  test(
+    'raw BlockSemantics( only appears in AccessibleInTreeOverlayScope and explicit allowlist (Batch 766 / deb7c0df)',
+    () {
+      const allowlist = <String>{
+        'lib/widgets/cyra/accessible_in_tree_overlay_scope.dart',
+        'lib/screens/game_mode/rhythm_runner_screen.dart',
+      };
+      final violations = <String>[];
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final path = entity.path.replaceAll('\\', '/');
+        if (allowlist.contains(path)) continue;
+        if (entity.readAsStringSync().contains('BlockSemantics(')) {
+          violations.add(path);
+        }
+      }
+      expect(
+        violations,
+        isEmpty,
+        reason:
+            'Use AccessibleInTreeOverlayScope instead of raw BlockSemantics:\n${violations.join('\n')}',
+      );
+    },
+  );
 }

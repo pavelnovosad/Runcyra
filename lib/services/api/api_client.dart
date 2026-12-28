@@ -59,7 +59,7 @@ class ApiClient {
     }
   }
 
-  Uri _buildUri(String endpoint, {Map<String, String>? queryParams}) {
+  Uri _buildUri(String endpoint, {Map<String, dynamic>? queryParams}) {
     final resolved = ApiConfig.resolvedBaseUrl;
     if (resolved == null) {
       throw ApiException(
@@ -91,16 +91,23 @@ class ApiClient {
   String? get authToken => _authToken ?? _globalAuthToken;
 
   /// Build headers for requests
-  Map<String, String> _buildHeaders({bool requiresAuth = true}) {
+  Map<String, String> _buildHeaders({
+    bool requiresAuth = true,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+  }) {
     final headers = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'Accept-Language': AppLocaleController.instance.currentCode,
     };
 
-    final token = _authToken ?? _globalAuthToken;
+    final token = authTokenOverride ?? _authToken ?? _globalAuthToken;
     if (requiresAuth && token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
+    }
+    if (extraHeaders != null && extraHeaders.isNotEmpty) {
+      headers.addAll(extraHeaders);
     }
 
     return headers;
@@ -133,24 +140,40 @@ class ApiClient {
     throw ApiException(errorMessage, statusCode: response.statusCode);
   }
 
-  /// GET request
-  Future<dynamic> get(
+  Future<dynamic> _sendRequest(
+    String method,
     String endpoint, {
-    Map<String, String>? queryParams,
+    Map<String, dynamic>? queryParams,
+    Map<String, dynamic>? body,
     bool requiresAuth = true,
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
   }) async {
-    if (ApiConfig.isOfflineMode) {
+    if (!skipOfflineCheck && ApiConfig.isOfflineMode) {
       throw ApiException(
         'Offline mode active. Utilizing local on-device cache.',
       );
     }
     try {
       final uri = _buildUri(endpoint, queryParams: queryParams);
+      final headers = _buildHeaders(
+        requiresAuth: requiresAuth,
+        authTokenOverride: authTokenOverride,
+        extraHeaders: extraHeaders,
+      );
+      final encodedBody = body != null ? jsonEncode(body) : null;
+      final requestTimeout = timeout ?? ApiConfig.connectTimeout;
 
-      final response = await _client
-          .get(uri, headers: _buildHeaders(requiresAuth: requiresAuth))
-          .timeout(ApiConfig.connectTimeout);
-
+      final Future<http.Response> future = switch (method) {
+        'GET' => _client.get(uri, headers: headers),
+        'POST' => _client.post(uri, headers: headers, body: encodedBody),
+        'PUT' => _client.put(uri, headers: headers, body: encodedBody),
+        'DELETE' => _client.delete(uri, headers: headers),
+        _ => throw ArgumentError('Unsupported HTTP method: $method'),
+      };
+      final response = await future.timeout(requestTimeout);
       return _handleResponse(response);
     } on HandshakeException {
       rethrow;
@@ -164,106 +187,84 @@ class ApiClient {
       throw ApiException('Network error: ${e.message}');
     }
   }
+
+  /// GET request
+  Future<dynamic> get(
+    String endpoint, {
+    Map<String, dynamic>? queryParams,
+    bool requiresAuth = true,
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
+  }) => _sendRequest(
+    'GET',
+    endpoint,
+    queryParams: queryParams,
+    requiresAuth: requiresAuth,
+    timeout: timeout,
+    authTokenOverride: authTokenOverride,
+    extraHeaders: extraHeaders,
+    skipOfflineCheck: skipOfflineCheck,
+  );
 
   /// POST request
   Future<dynamic> post(
     String endpoint, {
     Map<String, dynamic>? body,
     bool requiresAuth = true,
-  }) async {
-    if (ApiConfig.isOfflineMode) {
-      throw ApiException(
-        'Offline mode active. Utilizing local on-device cache.',
-      );
-    }
-    try {
-      final uri = _buildUri(endpoint);
-
-      final response = await _client
-          .post(
-            uri,
-            headers: _buildHeaders(requiresAuth: requiresAuth),
-            body: body != null ? jsonEncode(body) : null,
-          )
-          .timeout(ApiConfig.connectTimeout);
-
-      return _handleResponse(response);
-    } on HandshakeException {
-      rethrow;
-    } on SocketException {
-      throw ApiException('No internet connection');
-    } on http.ClientException catch (e) {
-      if (e.message.contains('HandshakeException') ||
-          e.message.contains('Certificate verification failed')) {
-        throw HandshakeException(e.message);
-      }
-      throw ApiException('Network error: ${e.message}');
-    }
-  }
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
+  }) => _sendRequest(
+    'POST',
+    endpoint,
+    body: body,
+    requiresAuth: requiresAuth,
+    timeout: timeout,
+    authTokenOverride: authTokenOverride,
+    extraHeaders: extraHeaders,
+    skipOfflineCheck: skipOfflineCheck,
+  );
 
   /// PUT request
   Future<dynamic> put(
     String endpoint, {
     Map<String, dynamic>? body,
     bool requiresAuth = true,
-  }) async {
-    if (ApiConfig.isOfflineMode) {
-      throw ApiException(
-        'Offline mode active. Utilizing local on-device cache.',
-      );
-    }
-    try {
-      final uri = _buildUri(endpoint);
-
-      final response = await _client
-          .put(
-            uri,
-            headers: _buildHeaders(requiresAuth: requiresAuth),
-            body: body != null ? jsonEncode(body) : null,
-          )
-          .timeout(ApiConfig.connectTimeout);
-
-      return _handleResponse(response);
-    } on HandshakeException {
-      rethrow;
-    } on SocketException {
-      throw ApiException('No internet connection');
-    } on http.ClientException catch (e) {
-      if (e.message.contains('HandshakeException') ||
-          e.message.contains('Certificate verification failed')) {
-        throw HandshakeException(e.message);
-      }
-      throw ApiException('Network error: ${e.message}');
-    }
-  }
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
+  }) => _sendRequest(
+    'PUT',
+    endpoint,
+    body: body,
+    requiresAuth: requiresAuth,
+    timeout: timeout,
+    authTokenOverride: authTokenOverride,
+    extraHeaders: extraHeaders,
+    skipOfflineCheck: skipOfflineCheck,
+  );
 
   /// DELETE request
-  Future<dynamic> delete(String endpoint, {bool requiresAuth = true}) async {
-    if (ApiConfig.isOfflineMode) {
-      throw ApiException(
-        'Offline mode active. Utilizing local on-device cache.',
-      );
-    }
-    try {
-      final uri = _buildUri(endpoint);
-
-      final response = await _client
-          .delete(uri, headers: _buildHeaders(requiresAuth: requiresAuth))
-          .timeout(ApiConfig.connectTimeout);
-
-      return _handleResponse(response);
-    } on HandshakeException {
-      rethrow;
-    } on SocketException {
-      throw ApiException('No internet connection');
-    } on http.ClientException catch (e) {
-      if (e.message.contains('HandshakeException') ||
-          e.message.contains('Certificate verification failed')) {
-        throw HandshakeException(e.message);
-      }
-      throw ApiException('Network error: ${e.message}');
-    }
-  }
+  Future<dynamic> delete(
+    String endpoint, {
+    bool requiresAuth = true,
+    Duration? timeout,
+    String? authTokenOverride,
+    Map<String, String>? extraHeaders,
+    bool skipOfflineCheck = false,
+  }) => _sendRequest(
+    'DELETE',
+    endpoint,
+    requiresAuth: requiresAuth,
+    timeout: timeout,
+    authTokenOverride: authTokenOverride,
+    extraHeaders: extraHeaders,
+    skipOfflineCheck: skipOfflineCheck,
+  );
 
   /// Check if backend is healthy
   Future<bool> checkHealth() async {

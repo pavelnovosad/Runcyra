@@ -203,33 +203,6 @@ class AICoachService {
   }
 
   /**
-   * Explain a workout to the athlete
-   * @param {Object} workout - Workout details
-   * @returns {string} Explanation
-   */
-  static explainWorkout(workout) {
-    const explanations = {
-      recovery:
-        'This easy effort allows your body to absorb recent training stress. The goal is movement, not stress - keep heart rate low and enjoy the motion.',
-      tempo:
-        'Tempo runs are performed at a "comfortably hard" pace - you can speak in short sentences but would rather not. This intensity improves your lactate threshold, allowing you to sustain faster paces for longer.',
-      intervals:
-        'Interval training alternates between high-intensity work and recovery. These sessions improve your VO2max - the maximum rate at which your body can use oxygen. Quality over quantity matters here.',
-      endurance:
-        'Long, easy runs build your aerobic base - the foundation of endurance performance. These sessions improve fat oxidation, capillary density, and mental toughness.',
-      progressive:
-        "Starting easy and finishing faster teaches your body to handle fatigue while maintaining form. This is race-specific training as you'll often fade in the final miles of a race if not practiced.",
-      race_pace:
-        'Running at target race pace trains your body to become efficient at that specific speed. It also builds mental confidence that you can sustain this intensity for your target duration.',
-    };
-
-    return (
-      explanations[workout.type] ||
-      'This workout is designed to improve your fitness. Focus on executing the prescribed effort levels.'
-    );
-  }
-
-  /**
    * Respond to athlete question
    * @param {string} question - Athlete's question
    * @param {Object} context - Athlete profile and status

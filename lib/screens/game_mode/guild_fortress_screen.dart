@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/semantics.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
@@ -98,29 +99,23 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        CyraSnackBar.build(
+          message: '🏰 Structure {name} upgraded to Level {level}!'.trWith({
+            'name': (building['name'] as String).tr(),
+            'level': building['level'].toString(),
+          }),
           backgroundColor: _neonCyan,
-          content: Text(
-            '🏰 Structure {name} upgraded to Level {level}!'.trWith({
-              'name': (building['name'] as String).tr(),
-              'level': building['level'].toString(),
-            }),
-            style: const TextStyle(color: _darkBg, fontWeight: FontWeight.bold),
-          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.bold),
         ),
       );
     } else {
       HapticService.heavy();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        CyraSnackBar.build(
+          message: '⚠️ Insufficient Stamina points to upgrade this structure!'
+              .tr(),
           backgroundColor: _neonPink,
-          content: Text(
-            '⚠️ Insufficient Stamina points to upgrade this structure!'.tr(),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.bold),
         ),
       );
     }

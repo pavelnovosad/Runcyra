@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../widgets/common/cyra_snack_bar.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -742,7 +743,6 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
 
   void _pushLiveActivityToOS() {
     const Color neonGreen = Color(0xFF39FF14);
-    const Color darkBg = Color(0xFF05070B);
 
     if (_isSyncingLiveActivity) return;
     HapticService.selection();
@@ -773,15 +773,11 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
           unawaited(_exportNativeSurfaces());
 
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            CyraSnackBar.build(
               backgroundColor: neonGreen,
-              content: Text(
-                '⚡ Synchronizace dokončena! Šablona ${_selectedLiveActivityTemplate.toUpperCase()} úspěšně exportována do nativních Live Activities.',
-                style: const TextStyle(
-                  color: darkBg,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              message:
+                  '⚡ Synchronizace dokončena! Šablona ${_selectedLiveActivityTemplate.toUpperCase()} úspěšně exportována do nativních Live Activities.',
+              textStyle: const TextStyle(fontWeight: FontWeight.bold),
             ),
           );
         });
@@ -1078,7 +1074,12 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFE1306C),
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFFE1306C),
+                        ),
+                        iconColor: AppTheme.onSurfaceForBackground(
+                          const Color(0xFFE1306C),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(999),
                         ),
@@ -2459,8 +2460,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Export failed: {error}'.trWith({'error': e})),
+        CyraSnackBar.build(
+          message: 'Export failed: {error}'.trWith({'error': e}),
           backgroundColor: Colors.red,
         ),
       );

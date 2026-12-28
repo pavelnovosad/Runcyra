@@ -105,6 +105,81 @@ class AppTheme {
     return darken ? const Color(0xFF1C1C1E) : Colors.white;
   }
 
+  /// Returns a contrast-safe foreground color for [background] under WCAG 2.2
+  /// SC 1.4.3 (>= [minRatio]). Evaluates white, [shellText] (`#1C1C1E`), then
+  /// obsidian dark (`#05070B`) so bright and mid-tone fills preserve their hue.
+  static Color onSurfaceForBackground(
+    Color background, {
+    double minRatio = 4.5,
+  }) {
+    if (contrastRatio(Colors.white, background) >= minRatio) {
+      return Colors.white;
+    }
+    if (contrastRatio(shellText, background) >= minRatio) {
+      return shellText;
+    }
+    const darkBg = Color(0xFF05070B);
+    if (contrastRatio(darkBg, background) >= minRatio) {
+      return darkBg;
+    }
+    return contrastRatio(Colors.white, background) >=
+            contrastRatio(darkBg, background)
+        ? Colors.white
+        : darkBg;
+  }
+
+  /// Builds an [ElevatedButton] style whose text and icons automatically meet
+  /// WCAG 2.2 SC 1.4.3 contrast against [background].
+  static ButtonStyle elevatedButtonStyleFor(
+    Color background, {
+    EdgeInsetsGeometry? padding,
+    OutlinedBorder? shape,
+    double? elevation,
+    Size? minimumSize,
+    TextStyle? textStyle,
+    BorderSide? side,
+    double minRatio = 4.5,
+  }) {
+    final fg = onSurfaceForBackground(background, minRatio: minRatio);
+    return ElevatedButton.styleFrom(
+      backgroundColor: background,
+      foregroundColor: fg,
+      iconColor: fg,
+      padding: padding,
+      shape: shape,
+      elevation: elevation,
+      minimumSize: minimumSize,
+      textStyle: textStyle,
+      side: side,
+    );
+  }
+
+  /// Builds a [FilledButton] style whose text and icons automatically meet
+  /// WCAG 2.2 SC 1.4.3 contrast against [background].
+  static ButtonStyle filledButtonStyleFor(
+    Color background, {
+    EdgeInsetsGeometry? padding,
+    OutlinedBorder? shape,
+    double? elevation,
+    Size? minimumSize,
+    TextStyle? textStyle,
+    BorderSide? side,
+    double minRatio = 4.5,
+  }) {
+    final fg = onSurfaceForBackground(background, minRatio: minRatio);
+    return FilledButton.styleFrom(
+      backgroundColor: background,
+      foregroundColor: fg,
+      iconColor: fg,
+      padding: padding,
+      shape: shape,
+      elevation: elevation,
+      minimumSize: minimumSize,
+      textStyle: textStyle,
+      side: side,
+    );
+  }
+
   /// Composites [tintColor] at [alpha] over [surface] and adjusts [foreground]
   /// until it satisfies [minRatio] contrast against the true blended background.
   static Color ensureContrastOnTint(
@@ -552,7 +627,7 @@ class AppTheme {
 
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: blueAccent,
-        foregroundColor: Colors.white,
+        foregroundColor: onSurfaceForBackground(blueAccent),
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),

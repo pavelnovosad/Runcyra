@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/common/cyra_snack_bar.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_context.dart';
 import '../../localization/app_strings.dart';
@@ -528,12 +529,9 @@ class _UserContextScreenState extends State<UserContextScreen>
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Coaching Profile updated & synced. Plan is recalculating!'.tr(
-                context,
-              ),
-            ),
+          CyraSnackBar.build(
+            message: 'Coaching Profile updated & synced. Plan is recalculating!'
+                .tr(context),
             backgroundColor: const Color(0xFF10B981),
           ),
         );
@@ -542,12 +540,10 @@ class _UserContextScreenState extends State<UserContextScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Error saving configuration: {error}'.trWith({
-                'error': e,
-              }, context),
-            ),
+          CyraSnackBar.build(
+            message: 'Error saving configuration: {error}'.trWith({
+              'error': e,
+            }, context),
             backgroundColor: Colors.red,
           ),
         );
@@ -660,7 +656,7 @@ class _UserContextScreenState extends State<UserContextScreen>
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isSaving ? null : _saveContext,
         backgroundColor: _accentBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.onSurfaceForBackground(_accentBlue),
         elevation: 2,
         icon: _isSaving
             ? SizedBox(
