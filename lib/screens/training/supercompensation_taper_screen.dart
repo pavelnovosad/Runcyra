@@ -610,13 +610,16 @@ class _SupercompensationTaperScreenState
               const SizedBox(height: 16),
 
               // 4. Biomarker metrics panel
-              Text(
-                'PROJECTED FITNESS BIOMETRICS'.tr(),
-                style: const TextStyle(
-                  color: _neonGold,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'PROJECTED FITNESS BIOMETRICS'.tr(),
+                  style: const TextStyle(
+                    color: _neonGold,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -654,13 +657,16 @@ class _SupercompensationTaperScreenState
               const SizedBox(height: 16),
 
               // 5. Detailed AI Strategy
-              Text(
-                'AI TAPERING RECOMMENDATIONS'.tr(),
-                style: const TextStyle(
-                  color: _neonGold,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'AI TAPERING RECOMMENDATIONS'.tr(),
+                  style: const TextStyle(
+                    color: _neonGold,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

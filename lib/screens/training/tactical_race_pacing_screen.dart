@@ -14,6 +14,7 @@ import '../training/activity_recording_screen.dart';
 import '../nutrition/race_fueling_strategy_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 
 class TacticalRacePacingScreen extends StatefulWidget {
   final RaceRoutePreset? initialPreset;
@@ -614,13 +615,16 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                     size: 18,
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'VÝŠKOVÝ PROFIL TRATĚ',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
+                  const SemanticHeading(
+                    level: 2,
+                    child: Text(
+                      'VÝŠKOVÝ PROFIL TRATĚ',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.8,
+                      ),
                     ),
                   ),
                 ],
@@ -795,13 +799,16 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 children: [
                   const Icon(Icons.bolt_rounded, color: _accentGold, size: 18),
                   const SizedBox(width: 8),
-                  const Text(
-                    'ENERGETICKÁ MATRICE & GLYKOGEN',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
+                  const SemanticHeading(
+                    level: 2,
+                    child: Text(
+                      'ENERGETICKÁ MATRICE & GLYKOGEN',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.8,
+                      ),
                     ),
                   ),
                 ],
@@ -910,17 +917,20 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
-            children: [
+          Row(
+            children: const [
               Icon(Icons.lunch_dining_rounded, color: _brandOrange, size: 18),
               SizedBox(width: 8),
-              Text(
-                'ČASOVÝ HARMONOGRAM ENERGETICKÝCH GELŮ',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'ČASOVÝ HARMONOGRAM ENERGETICKÝCH GELŮ',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
             ],

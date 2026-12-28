@@ -189,13 +189,16 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'DECOUPLING HR vs. PACE CURVE'.tr(),
-                            style: const TextStyle(
-                              color: _textWhite,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.8,
+                          SemanticHeading(
+                            level: 2,
+                            child: Text(
+                              'DECOUPLING HR vs. PACE CURVE'.tr(),
+                              style: const TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                           ),
                           CyraBadge(

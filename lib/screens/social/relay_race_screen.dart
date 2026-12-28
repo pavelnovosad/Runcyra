@@ -925,13 +925,16 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
 
           // Rewards Panel
           if (!_disqualified) ...[
-            Text(
-              'REWARDS'.tr(),
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
+            SemanticHeading(
+              level: 2,
+              child: Text(
+                'REWARDS'.tr(),
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -1014,13 +1017,16 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
           ],
 
           // Leg times and exchange deltas
-          Text(
-            'EXCHANGES TIMING'.tr(),
-            style: const TextStyle(
-              color: _muted,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'EXCHANGES TIMING'.tr(),
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
             ),
           ),
           const SizedBox(height: 8),

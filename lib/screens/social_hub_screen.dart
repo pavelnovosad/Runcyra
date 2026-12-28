@@ -12,6 +12,7 @@ import 'social/relay_race_screen.dart';
 import 'social/combined_events_screen.dart';
 import '../widgets/today/interactive_team_challenge_card.dart';
 import '../widgets/cyra/cyra_route_title.dart';
+import '../widgets/cyra/semantic_heading.dart';
 
 class SocialHubScreen extends StatelessWidget {
   const SocialHubScreen({
@@ -774,12 +775,15 @@ class _Panel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Expanded(
-                child: Text(
-                  title.tr(),
-                  style: const TextStyle(
-                    color: _inkPrimary,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                child: SemanticHeading(
+                  level: 2,
+                  child: Text(
+                    title.tr(),
+                    style: const TextStyle(
+                      color: _inkPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

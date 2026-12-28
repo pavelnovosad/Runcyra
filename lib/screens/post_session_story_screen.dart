@@ -257,13 +257,16 @@ class _MeaningCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            title.tr(),
-            style: const TextStyle(
-              color: Color(0xFFF59E0B),
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              title.tr(),
+              style: const TextStyle(
+                color: Color(0xFFF59E0B),
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
           const SizedBox(height: 8),

@@ -4,6 +4,7 @@ import '../../models/user_context.dart';
 import '../../localization/app_strings.dart';
 import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 
 class UserContextScreen extends StatefulWidget {
   const UserContextScreen({super.key});
@@ -707,12 +708,15 @@ class _UserContextScreenState extends State<UserContextScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: _inkPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: _inkPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           Divider(color: Colors.black.withValues(alpha: 0.08), height: 24),

@@ -716,13 +716,16 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                'WEEKLY AURA SUMMARY'.tr(),
-                                style: TextStyle(
-                                  color: activeColor,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
+                              SemanticHeading(
+                                level: 2,
+                                child: Text(
+                                  'WEEKLY AURA SUMMARY'.tr(),
+                                  style: TextStyle(
+                                    color: activeColor,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
                               ),
                             ],

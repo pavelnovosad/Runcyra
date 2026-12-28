@@ -11,6 +11,7 @@ import '../../services/wellness/wellness_service.dart';
 import '../../widgets/wellness/wellness_dashboard_section.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 
 /// Minimalist modern Apple-style Recovery Dashboard.
 /// Clean athletic telemetry standard — zero AI sci-fi clichés, zero glow clutter.
@@ -553,13 +554,16 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                   size: 20,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Daily Tags And Notes'.tr(),
-                  style: const TextStyle(
-                    color: _textPrimary,
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
+                SemanticHeading(
+                  level: 2,
+                  child: Text(
+                    'Daily Tags And Notes'.tr(),
+                    style: const TextStyle(
+                      color: _textPrimary,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ),
               ],

@@ -9,6 +9,7 @@ import '../../services/alerts/adaptive_alert_service.dart';
 import 'adaptive_alert_routing_command_screen.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 
 class AdaptiveAlertCommandScreen extends StatefulWidget {
   const AdaptiveAlertCommandScreen({super.key, required this.profile});
@@ -228,11 +229,14 @@ class _AdaptiveAlertCommandScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
+        SemanticHeading(
+          level: 2,
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ),
         const SizedBox(height: 6),

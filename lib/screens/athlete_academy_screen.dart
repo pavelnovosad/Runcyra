@@ -390,12 +390,15 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          'Lesson board'.tr(),
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
+        SemanticHeading(
+          level: 2,
+          child: Text(
+            'Lesson board'.tr(),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -423,12 +426,15 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'Support signals'.tr(),
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'Support signals'.tr(),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
           const SizedBox(height: 8),

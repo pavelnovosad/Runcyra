@@ -964,13 +964,16 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
             ),
           ),
           const SizedBox(height: 20),
-          Text(
-            'Standings'.tr(context).toUpperCase(),
-            style: const TextStyle(
-              color: AppTheme.shellMuted,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.0,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'Standings'.tr(context).toUpperCase(),
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.0,
+              ),
             ),
           ),
           const SizedBox(height: 8),

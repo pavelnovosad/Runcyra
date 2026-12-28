@@ -1434,13 +1434,16 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header info
-          Text(
-            'HISTORICAL PROGRESS ESTIMATES'.tr(),
-            style: TextStyle(
-              color: _neonCyan,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'HISTORICAL PROGRESS ESTIMATES'.tr(),
+              style: TextStyle(
+                color: _neonCyan,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+              ),
             ),
           ),
           const SizedBox(height: 8),

@@ -567,7 +567,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   Widget _sectionHeader(String title) {
     return Semantics(
       header: true,
-      headingLevel: 3,
+      headingLevel: 2,
       child: Text(
         title.toUpperCase(),
         style: TextStyle(

@@ -9,6 +9,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/effects/spatial_3d_tilt_card.dart';
 import '../../widgets/effects/spatial_3d_trophy_showcase.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 import '../../widgets/social/cinematic_reel_story_modal.dart';
 
 class AthleteHolographicTrophyScreen extends StatefulWidget {
@@ -616,13 +617,16 @@ class _AthleteHolographicTrophyScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'VITRÍNA MEDAILÍ & SEGMENTOVÝCH TROFEJÍ',
-          style: TextStyle(
-            color: AppTheme.shellMuted,
-            fontSize: 10,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.0,
+        const SemanticHeading(
+          level: 2,
+          child: Text(
+            'VITRÍNA MEDAILÍ & SEGMENTOVÝCH TROFEJÍ',
+            style: TextStyle(
+              color: AppTheme.shellMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.0,
+            ),
           ),
         ),
         const SizedBox(height: 10),
