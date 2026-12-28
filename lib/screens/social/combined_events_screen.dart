@@ -10,6 +10,8 @@ import '../../models/user_profile.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/common/accessible_timing_gauge.dart';
+import '../../widgets/common/minigame_timing_controller.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class CombinedEventsScreen extends StatefulWidget {
@@ -46,10 +48,24 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   bool _configHeptathlon = false;
 
   // Minigame UI & Animation State
-  late AnimationController _animationController;
+  late final MinigameTimingController _timingController;
+  Timer? _submitTimer;
   bool _isMinigameInteractive = true;
   String _timingFeedback = '';
   Color _feedbackColor = Colors.white;
+
+  static const AccessibleTimingGaugeStyle _gaugeStyle =
+      AccessibleTimingGaugeStyle(
+        activeColor: Color(0xFFFF9E00),
+        activeForegroundColor: Colors.black,
+        surfaceColor: AppTheme.shellSurfaceAlt,
+        borderColor: AppTheme.shellBorder,
+        textColor: AppTheme.shellText,
+        mutedTextColor: AppTheme.shellMuted,
+        disabledColor: Color(0xFF9CA3AF),
+        sliderInactiveColor: AppTheme.shellSurfaceAlt,
+        feedbackShadow: true,
+      );
 
   // Wind / Altitude indicators for aerodynamic feel
   double _currentWind = 0.0;
@@ -59,9 +75,9 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   void initState() {
     super.initState();
 
-    _animationController = AnimationController(
+    _timingController = MinigameTimingController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      baseDuration: const Duration(milliseconds: 900),
     );
 
     // Subscribe to incoming Unity messages
@@ -69,6 +85,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
       final type = msg['type'] as String? ?? '';
       if (type == 'combined_event_update') {
         if (!mounted) return;
+        final wasComplete = _complete;
         setState(() {
           _active = msg['active'] as bool? ?? false;
           _complete = msg['complete'] as bool? ?? false;
@@ -101,10 +118,21 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
             // Generate randomized wind condition for the next event: -2.0m/s to +2.0m/s
             _currentWind = (math.Random().nextDouble() - 0.5) * 4.0;
           });
-          _animationController.reset();
-          if (!AppMotion.reduced(context)) {
-            _animationController.repeat(reverse: true);
-          }
+          _timingController.resetForNextRound(
+            shouldAnimate: true,
+            context: context,
+          );
+          _timingController.announceStatus(
+            context,
+            '${_eventLabel.tr(context)} — ${'Current Event'.tr(context)} ${_eventIndex + 1} / $_eventCount',
+          );
+        } else if (_complete && !wasComplete) {
+          _timingController.stopAndCaptureValue();
+          _timingController.announceStatus(
+            context,
+            '${'FINISHED'.tr(context)}: ${'Place'.tr(context)} #$_rank, ${'Total Score'.tr(context)} $_totalScore',
+            assertive: true,
+          );
         }
       }
     });
@@ -113,18 +141,18 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _animationController.stop();
-    } else if (!_animationController.isAnimating) {
-      _animationController.repeat(reverse: true);
-    }
+    _timingController.syncWithContext(
+      context,
+      shouldAnimate: _active && !_complete && _isMinigameInteractive,
+    );
   }
 
   @override
   void dispose() {
+    _submitTimer?.cancel();
     _rivalCountNotifier.dispose();
     _bridgeSubscription?.cancel();
-    _animationController.dispose();
+    _timingController.dispose();
     super.dispose();
   }
 
@@ -154,8 +182,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
     if (!_isMinigameInteractive || _waitingForBridgeResponse) return;
 
     // Stop pointer animation
-    _animationController.stop();
-    final stopValue = _animationController.value;
+    final stopValue = _timingController.stopAndCaptureValue();
 
     // Proximity to target center (0.5)
     final distance = (stopValue - 0.5).abs();
@@ -191,9 +218,16 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
       _timingFeedback = feedbackText;
       _feedbackColor = feedbackColor;
     });
+    _timingController.announceStatus(
+      context,
+      feedbackText,
+      assertive: quality <= 0.08,
+      force: true,
+    );
 
     // Send the attempt to Unity after showing feedback
-    Timer(const Duration(milliseconds: 1000), () async {
+    _submitTimer?.cancel();
+    _submitTimer = Timer(const Duration(milliseconds: 1000), () async {
       if (!mounted) return;
       setState(() {
         _waitingForBridgeResponse = true;
@@ -426,7 +460,8 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   }
 
   Widget _buildLobbyView() {
-    return Padding(
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(24.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -658,6 +693,12 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                     ],
                   ),
                 ),
+                const SizedBox(height: 20),
+                AccessibleTimingModeSelector(
+                  controller: _timingController,
+                  shouldAnimate: false,
+                  style: _gaugeStyle,
+                ),
               ],
             ),
           ),
@@ -686,88 +727,34 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   }
 
   Widget _buildMinigameView() {
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${'Current Event'.tr(context)} ${_eventIndex + 1} / $_eventCount'
-                    .toUpperCase(),
-                style: const TextStyle(
-                  color: Color(0xFFFF9E00),
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.0,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-              Text(
-                'RANK: #{rank}'.trWith({'rank': _rank}).toUpperCase(),
-                style: const TextStyle(
-                  color: AppTheme.shellMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            _eventLabel.tr(context).toUpperCase(),
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 16),
-          CyraCard(
-            radius: 20,
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(24.0),
+          sliver: SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildMetricCol('Total Score'.tr(context), '$_totalScore'),
-                _buildMetricCol(
-                  'Projected Score'.tr(context),
-                  '$_projectedScore',
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          // Wind & aerodynamic visual indicators
-          if (_measure == 'ThrowMetres') ...[
-            Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black26,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Icon(
-                      Icons.air_rounded,
-                      color: Color(0xFF38BDF8),
-                      size: 16,
-                    ),
-                    const SizedBox(width: 6),
                     Text(
-                      'Wind: {value} m/s'.trWith({
-                        'value': _currentWind.toStringAsFixed(1),
-                      }, context),
+                      '${'Current Event'.tr(context)} ${_eventIndex + 1} / $_eventCount'
+                          .toUpperCase(),
                       style: const TextStyle(
-                        color: Color(0xFF38BDF8),
+                        color: Color(0xFFFF9E00),
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      'RANK: #{rank}'.trWith({'rank': _rank}).toUpperCase(),
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -775,80 +762,117 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                     ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
-          SizedBox(
-            height: 140,
-            child: Semantics(
-              image: true,
-              label:
-                  'Combined events timing gauge${_timingFeedback.isNotEmpty ? ': $_timingFeedback' : ''}',
-              child: ExcludeSemantics(
-                child: RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _animationController,
-                    builder: (context, child) {
-                      return CustomPaint(
-                        painter: _CombinedGaugePainter(
-                          pointerValue: _animationController.value,
-                        ),
-                      );
-                    },
+                const SizedBox(height: 10),
+                Text(
+                  _eventLabel.tr(context).toUpperCase(),
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: SizedBox(
-              height: 36,
-              child: Text(
-                _timingFeedback,
-                style: TextStyle(
-                  color: _feedbackColor,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  shadows: [
-                    Shadow(
-                      color: _feedbackColor.withValues(alpha: 0.4),
-                      blurRadius: 8,
-                    ),
-                  ],
+                const SizedBox(height: 16),
+                CyraCard(
+                  radius: 20,
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildMetricCol(
+                        'Total Score'.tr(context),
+                        '$_totalScore',
+                      ),
+                      _buildMetricCol(
+                        'Projected Score'.tr(context),
+                        '$_projectedScore',
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                const Spacer(),
+                const SizedBox(height: 12),
+                // Wind & aerodynamic visual indicators
+                if (_measure == 'ThrowMetres') ...[
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black26,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.air_rounded,
+                            color: Color(0xFF38BDF8),
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Wind: {value} m/s'.trWith({
+                              'value': _currentWind.toStringAsFixed(1),
+                            }, context),
+                            style: const TextStyle(
+                              color: Color(0xFF38BDF8),
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                AccessibleTimingGauge(
+                  controller: _timingController,
+                  painterBuilder: (pointerValue) =>
+                      _CombinedGaugePainter(pointerValue: pointerValue),
+                  semanticLabel: 'Combined events timing gauge',
+                  feedbackText: _timingFeedback,
+                  feedbackColor: _feedbackColor,
+                  isInteractive:
+                      _isMinigameInteractive && !_waitingForBridgeResponse,
+                  style: _gaugeStyle,
+                ),
+                const SizedBox(height: 12),
+                const Spacer(),
+                ElevatedButton(
+                  onPressed:
+                      _isMinigameInteractive && !_waitingForBridgeResponse
+                      ? _submitAttempt
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF9E00),
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    disabledBackgroundColor: Colors.white12,
+                  ),
+                  child: Text(
+                    _measure == 'TrackSeconds'
+                        ? 'Submit Performance'.tr(context).toUpperCase()
+                        : 'Submit Attempt'.tr(context).toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
             ),
           ),
-          const Spacer(),
-          ElevatedButton(
-            onPressed: _isMinigameInteractive && !_waitingForBridgeResponse
-                ? _submitAttempt
-                : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF9E00),
-              foregroundColor: Colors.black,
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              disabledBackgroundColor: Colors.white12,
-            ),
-            child: Text(
-              _measure == 'TrackSeconds'
-                  ? 'Submit Performance'.tr(context).toUpperCase()
-                  : 'Submit Attempt'.tr(context).toUpperCase(),
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.0,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -859,79 +883,84 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CyraCard(
-            radius: 24,
-            padding: const EdgeInsets.all(22),
-            glow: const Color(0xFFFFD122).withValues(alpha: 0.2),
-            child: Column(
-              children: [
-                const Icon(
-                  Icons.emoji_events_rounded,
-                  color: Color(0xFFFFD122),
-                  size: 48,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'FINISHED'.tr(context),
-                  style: const TextStyle(
-                    color: Color(0xFFFF9E00),
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.0,
+          Semantics(
+            liveRegion: true,
+            child: CyraCard(
+              radius: 24,
+              padding: const EdgeInsets.all(22),
+              glow: const Color(0xFFFFD122).withValues(alpha: 0.2),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.emoji_events_rounded,
+                    color: Color(0xFFFFD122),
+                    size: 48,
                   ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Column(
-                      children: [
-                        Text(
-                          'Place'.tr(context).toUpperCase(),
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 10,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '#$_rank',
-                          style: AppType.metricLarge(color: AppTheme.shellText)
-                              .copyWith(
-                                fontFeatures: const [
-                                  ui.FontFeature.tabularFigures(),
-                                ],
-                              ),
-                        ),
-                      ],
+                  const SizedBox(height: 12),
+                  Text(
+                    'FINISHED'.tr(context),
+                    style: const TextStyle(
+                      color: Color(0xFFFF9E00),
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
                     ),
-                    const SizedBox(width: 60),
-                    Column(
-                      children: [
-                        Text(
-                          'Total Score'.tr(context).toUpperCase(),
-                          style: const TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 10,
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Column(
+                        children: [
+                          Text(
+                            'Place'.tr(context).toUpperCase(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 10,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$_totalScore',
-                          style:
-                              AppType.metricLarge(
-                                color: const Color(0xFFFF9E00),
-                              ).copyWith(
-                                fontFeatures: const [
-                                  ui.FontFeature.tabularFigures(),
-                                ],
-                              ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+                          const SizedBox(height: 4),
+                          Text(
+                            '#$_rank',
+                            style:
+                                AppType.metricLarge(
+                                  color: AppTheme.shellText,
+                                ).copyWith(
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 60),
+                      Column(
+                        children: [
+                          Text(
+                            'Total Score'.tr(context).toUpperCase(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 10,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$_totalScore',
+                            style:
+                                AppType.metricLarge(
+                                  color: const Color(0xFFFF9E00),
+                                ).copyWith(
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 20),

@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/common/accessible_timing_gauge.dart';
+import '../../widgets/common/minigame_timing_controller.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/common/accessible_adaptive_slider.dart';
 
@@ -58,10 +60,23 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   final ValueNotifier<int> _rivalTeamsNotifier = ValueNotifier<int>(3);
 
   // Minigame UI & Animation State
-  late AnimationController _animationController;
+  late final MinigameTimingController _timingController;
+  Timer? _submitTimer;
   bool _isMinigameInteractive = true;
   String _timingFeedback = '';
   Color _feedbackColor = _ink;
+
+  static final AccessibleTimingGaugeStyle _gaugeStyle =
+      AccessibleTimingGaugeStyle(
+        activeColor: _blue,
+        activeForegroundColor: Colors.white,
+        surfaceColor: Colors.white,
+        borderColor: Colors.black.withValues(alpha: 0.14),
+        textColor: _ink,
+        mutedTextColor: _muted,
+        disabledColor: _muted.withValues(alpha: 0.45),
+        sliderInactiveColor: Colors.black.withValues(alpha: 0.12),
+      );
 
   Widget _appleCard({
     required Widget child,
@@ -93,9 +108,9 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   void initState() {
     super.initState();
 
-    _animationController = AnimationController(
+    _timingController = MinigameTimingController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      baseDuration: const Duration(milliseconds: 1000),
     );
 
     // Subscribe to incoming Unity messages
@@ -103,6 +118,8 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
       final type = msg['type'] as String? ?? '';
       if (type == 'relay_race_update') {
         if (!mounted) return;
+        final wasActive = _relayActive;
+        final wasResolved = _resolved;
         setState(() {
           _relayActive = msg['active'] as bool? ?? false;
           _exchangesSubmitted = msg['exchangesSubmitted'] as int? ?? 0;
@@ -137,54 +154,63 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
         });
 
         // Reset timing minigame loop for next exchange if the race is still active
-        if (_relayActive && !_resolved && _isMinigameInteractive == false) {
+        if (_relayActive &&
+            !_resolved &&
+            (!wasActive || _isMinigameInteractive == false)) {
           setState(() {
             _isMinigameInteractive = true;
             _timingFeedback = '';
           });
-          _animationController.reset();
-          if (AppMotion.reduced(context)) {
-            _animationController.value = 0.5;
-          } else {
-            _animationController.repeat(reverse: true);
-          }
+          _timingController.resetForNextRound(
+            shouldAnimate: true,
+            context: context,
+          );
+          _timingController.announceStatus(
+            context,
+            'Exchange {leg} / {total}'.trWith({
+              'leg': _exchangesSubmitted + 1,
+              'total': _exchangeCount,
+            }, context),
+          );
+        } else if (_resolved && !wasResolved) {
+          _timingController.stopAndCaptureValue();
+          final announcement = _disqualified
+              ? '${'Disqualified!'.tr(context)} $_dqReason'
+              : '${'FINISHED'.tr(context)}: ${'PLACE'.tr()} $_place / $_teamCount, ${_totalTime.toStringAsFixed(2)}s';
+          _timingController.announceStatus(
+            context,
+            announcement,
+            assertive: true,
+          );
         }
       }
     });
 
-    // Start pointer oscillation only when Reduce Motion is off
+    // Synchronize Reduce Motion state on first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (AppMotion.reduced(context)) {
-        _animationController.value = 0.5;
-      } else {
-        _animationController.repeat(reverse: true);
-      }
+      _timingController.syncWithContext(
+        context,
+        shouldAnimate: _relayActive && !_resolved && _isMinigameInteractive,
+      );
     });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduceMotion = AppMotion.reduced(context);
-    if (reduceMotion) {
-      if (_animationController.isAnimating) {
-        _animationController.stop();
-        _animationController.value = 0.5;
-      }
-    } else if (_relayActive &&
-        !_resolved &&
-        _isMinigameInteractive &&
-        !_animationController.isAnimating) {
-      _animationController.repeat(reverse: true);
-    }
+    _timingController.syncWithContext(
+      context,
+      shouldAnimate: _relayActive && !_resolved && _isMinigameInteractive,
+    );
   }
 
   @override
   void dispose() {
+    _submitTimer?.cancel();
     _rivalTeamsNotifier.dispose();
     _bridgeSubscription?.cancel();
-    _animationController.dispose();
+    _timingController.dispose();
     super.dispose();
   }
 
@@ -212,8 +238,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
     if (!_isMinigameInteractive || _waitingForBridgeResponse) return;
 
     // Stop cursor animation
-    _animationController.stop();
-    final stopValue = _animationController.value;
+    final stopValue = _timingController.stopAndCaptureValue();
 
     // Target is exactly 0.5 (center of the gauge)
     final distance = (stopValue - 0.5).abs();
@@ -253,9 +278,16 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
       _timingFeedback = feedbackText;
       _feedbackColor = feedbackColor;
     });
+    _timingController.announceStatus(
+      context,
+      feedbackText,
+      assertive: quality <= 0.12,
+      force: true,
+    );
 
     // Send exchange quality to Unity after a brief delay so user can see feedback
-    Timer(const Duration(milliseconds: 1200), () async {
+    _submitTimer?.cancel();
+    _submitTimer = Timer(const Duration(milliseconds: 1200), () async {
       if (!mounted) return;
       setState(() {
         _waitingForBridgeResponse = true;
@@ -392,7 +424,8 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   }
 
   Widget _buildLobbyView() {
-    return Padding(
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(20.0),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -533,6 +566,12 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
                     ],
                   ),
                 ),
+                const SizedBox(height: 18),
+                AccessibleTimingModeSelector(
+                  controller: _timingController,
+                  shouldAnimate: false,
+                  style: _gaugeStyle,
+                ),
               ],
             ),
           ),
@@ -575,216 +614,202 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
     final isPlayerOutgoing = _exchangesSubmitted + 1 == _playerLeg;
     final isPlayerIncoming = _exchangesSubmitted == _playerLeg;
 
-    return Padding(
-      padding: const EdgeInsets.all(20.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Exchanges submitted counter indicator
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Exchange {leg} / {total}'.trWith({
-                  'leg': currentLeg,
-                  'total': _exchangeCount,
-                }).toUpperCase(),
-                style: const TextStyle(
-                  color: _muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-              Row(
-                children: List.generate(_exchangeCount, (index) {
-                  final active = index < _exchangesSubmitted;
-                  final current = index == _exchangesSubmitted;
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Semantics(
-                      label: active
-                          ? 'Exchange ${index + 1}: completed'
-                          : current
-                          ? 'Exchange ${index + 1}: current'
-                          : 'Exchange ${index + 1}: upcoming',
-                      child: ExcludeSemantics(
-                        child: VisualGlyphBadge(
-                          shape: active
-                              ? VisualGlyphShape.checkCircle
-                              : current
-                              ? VisualGlyphShape.ring
-                              : VisualGlyphShape.dashedRing,
-                          color: active
-                              ? _green
-                              : current
-                              ? _blue
-                              : Colors.black.withValues(alpha: 0.35),
-                          size: 14,
-                          strokeWidth: 1.5,
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // Baton handover info panel
-          _appleCard(
-            radius: 22,
-            padding: const EdgeInsets.all(20),
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(20.0),
+          sliver: SliverFillRemaining(
+            hasScrollBody: false,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Exchanges submitted counter indicator
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            'INCOMING'.tr(),
-                            style: const TextStyle(
-                              color: _subtle,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            incomingRunner,
-                            style: TextStyle(
-                              color: isPlayerIncoming ? _blue : _ink,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (isPlayerIncoming)
-                            Text(
-                              '(YOU)'.tr(),
-                              style: const TextStyle(
-                                color: _blue,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                        ],
+                    Text(
+                      'Exchange {leg} / {total}'.trWith({
+                        'leg': currentLeg,
+                        'total': _exchangeCount,
+                      }).toUpperCase(),
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
                     ),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: _muted,
-                      size: 24,
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            'OUTGOING'.tr(),
-                            style: const TextStyle(
-                              color: _subtle,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            outgoingRunner,
-                            style: TextStyle(
-                              color: isPlayerOutgoing ? _blue : _ink,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (isPlayerOutgoing)
-                            Text(
-                              '(YOU)'.tr(),
-                              style: const TextStyle(
-                                color: _blue,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                    Row(
+                      children: List.generate(_exchangeCount, (index) {
+                        final active = index < _exchangesSubmitted;
+                        final current = index == _exchangesSubmitted;
+                        return Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Semantics(
+                            label: active
+                                ? 'Exchange ${index + 1}: completed'
+                                : current
+                                ? 'Exchange ${index + 1}: current'
+                                : 'Exchange ${index + 1}: upcoming',
+                            child: ExcludeSemantics(
+                              child: VisualGlyphBadge(
+                                shape: active
+                                    ? VisualGlyphShape.checkCircle
+                                    : current
+                                    ? VisualGlyphShape.ring
+                                    : VisualGlyphShape.dashedRing,
+                                color: active
+                                    ? _green
+                                    : current
+                                    ? _blue
+                                    : Colors.black.withValues(alpha: 0.35),
+                                size: 14,
+                                strokeWidth: 1.5,
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                        );
+                      }),
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                // Baton handover info panel
+                _appleCard(
+                  radius: 22,
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'INCOMING'.tr(),
+                                  style: const TextStyle(
+                                    color: _subtle,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  incomingRunner,
+                                  style: TextStyle(
+                                    color: isPlayerIncoming ? _blue : _ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (isPlayerIncoming)
+                                  Text(
+                                    '(YOU)'.tr(),
+                                    style: const TextStyle(
+                                      color: _blue,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: _muted,
+                            size: 24,
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'OUTGOING'.tr(),
+                                  style: const TextStyle(
+                                    color: _subtle,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  outgoingRunner,
+                                  style: TextStyle(
+                                    color: isPlayerOutgoing ? _blue : _ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (isPlayerOutgoing)
+                                  Text(
+                                    '(YOU)'.tr(),
+                                    style: const TextStyle(
+                                      color: _blue,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                const SizedBox(height: 12),
+                // Custom timing minigame canvas
+                AccessibleTimingGauge(
+                  controller: _timingController,
+                  painterBuilder: (pointerValue) =>
+                      _TimingGaugePainter(pointerValue: pointerValue),
+                  semanticLabel: 'Relay exchange timing gauge',
+                  feedbackText: _timingFeedback,
+                  feedbackColor: _feedbackColor,
+                  isInteractive:
+                      _isMinigameInteractive && !_waitingForBridgeResponse,
+                  style: _gaugeStyle,
+                ),
+                const SizedBox(height: 12),
+                const Spacer(),
+                // Action button
+                FilledButton(
+                  onPressed:
+                      _isMinigameInteractive && !_waitingForBridgeResponse
+                      ? _submitExchange
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _blue,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: const Color(0xFFE5E5EA),
+                    disabledForegroundColor: _subtle,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    'Submit Baton Pass'.tr(context).toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
               ],
             ),
           ),
-          const Spacer(),
-          // Custom timing minigame canvas
-          SizedBox(
-            height: 140,
-            child: Semantics(
-              image: true,
-              label:
-                  'Relay exchange timing gauge${_timingFeedback.isNotEmpty ? ': $_timingFeedback' : ''}',
-              child: ExcludeSemantics(
-                child: RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _animationController,
-                    builder: (context, child) {
-                      return CustomPaint(
-                        painter: _TimingGaugePainter(
-                          pointerValue: _animationController.value,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: SizedBox(
-              height: 36,
-              child: Text(
-                _timingFeedback,
-                style: TextStyle(
-                  color: _feedbackColor,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-          const Spacer(),
-          // Action button
-          FilledButton(
-            onPressed: _isMinigameInteractive && !_waitingForBridgeResponse
-                ? _submitExchange
-                : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: _blue,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: const Color(0xFFE5E5EA),
-              disabledForegroundColor: _subtle,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(
-              'Submit Baton Pass'.tr(context).toUpperCase(),
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -801,96 +826,99 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Placing & Result Banner
-          _appleCard(
-            radius: 22,
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              children: [
-                Text(
-                  title.toUpperCase(),
-                  style: TextStyle(
-                    color: accentColor,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (_disqualified)
+          Semantics(
+            liveRegion: true,
+            child: _appleCard(
+              radius: 22,
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                children: [
                   Text(
-                    _dqReason,
-                    style: const TextStyle(
-                      color: _muted,
-                      fontSize: 13.5,
-                      height: 1.4,
+                    title.toUpperCase(),
+                    style: TextStyle(
+                      color: accentColor,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
                     ),
-                    textAlign: TextAlign.center,
-                  )
-                else ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Column(
-                        children: [
-                          Text(
-                            'PLACE'.tr(),
-                            style: const TextStyle(
-                              color: _subtle,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$_place / $_teamCount',
-                            style: AppType.metricLarge(color: _ink).copyWith(
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (_disqualified)
+                    Text(
+                      _dqReason,
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 13.5,
+                        height: 1.4,
                       ),
-                      const SizedBox(width: 48),
-                      Column(
-                        children: [
-                          Text(
-                            'TOTAL TIME'.tr(),
-                            style: const TextStyle(
-                              color: _subtle,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
+                      textAlign: TextAlign.center,
+                    )
+                  else ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Column(
+                          children: [
+                            Text(
+                              'PLACE'.tr(),
+                              style: const TextStyle(
+                                color: _subtle,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${_totalTime.toStringAsFixed(2)}s',
-                            style: AppType.metricLarge(color: _blue).copyWith(
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
+                            const SizedBox(height: 4),
+                            Text(
+                              '$_place / $_teamCount',
+                              style: AppType.metricLarge(color: _ink).copyWith(
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        const SizedBox(width: 48),
+                        Column(
+                          children: [
+                            Text(
+                              'TOTAL TIME'.tr(),
+                              style: const TextStyle(
+                                color: _subtle,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${_totalTime.toStringAsFixed(2)}s',
+                              style: AppType.metricLarge(color: _blue).copyWith(
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    if (_timeSaved > 0) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Time Saved: -{seconds}s'.trWith({
+                          'seconds': _timeSaved.toStringAsFixed(2),
+                        }, context),
+                        style: const TextStyle(
+                          color: _green,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
                       ),
                     ],
-                  ),
-                  if (_timeSaved > 0) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      'Time Saved: -{seconds}s'.trWith({
-                        'seconds': _timeSaved.toStringAsFixed(2),
-                      }, context),
-                      style: const TextStyle(
-                        color: _green,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
                   ],
                 ],
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 18),

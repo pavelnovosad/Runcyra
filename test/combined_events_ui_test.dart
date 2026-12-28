@@ -140,6 +140,8 @@ void main() {
         // Click submit
         final submitButton = find.text('SUBMIT PERFORMANCE');
         expect(submitButton, findsOneWidget);
+        await tester.ensureVisible(submitButton);
+        await tester.pump();
         await tester.tap(submitButton);
         await tester.pump();
 
@@ -218,6 +220,8 @@ void main() {
 
         final submitButton = find.text('SUBMIT ATTEMPT');
         expect(submitButton, findsOneWidget);
+        await tester.ensureVisible(submitButton);
+        await tester.pump();
         await tester.tap(submitButton);
         await tester.pump();
 
@@ -279,6 +283,8 @@ void main() {
 
         final submitButton = find.text('SUBMIT ATTEMPT');
         expect(submitButton, findsOneWidget);
+        await tester.ensureVisible(submitButton);
+        await tester.pump();
         await tester.tap(submitButton);
         await tester.pump();
 
@@ -412,5 +418,64 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
       });
     });
+
+    testWidgets(
+      'defaults to No Timer at 0.5 under Reduce Motion and avoids forced Foul',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              home: CombinedEventsScreen(athlete: testAthlete),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Lobby exposes SC 2.2.1 timing mode selector.
+        expect(find.text('TIMING MODE'), findsOneWidget);
+        expect(find.text('Standard'), findsOneWidget);
+        expect(find.text('Slow'), findsOneWidget);
+        expect(find.text('No Timer'), findsOneWidget);
+
+        UnityBridge.instance.receive(
+          jsonEncode({
+            'type': 'combined_event_update',
+            'active': true,
+            'complete': false,
+            'heptathlon': false,
+            'eventLabel': '100 m',
+            'measure': 'TrackSeconds',
+            'eventIndex': 0,
+            'eventCount': 10,
+            'total': 0,
+            'projected': 0,
+            'rank': 1,
+            'standings': [
+              {'name': 'Hero', 'isPlayer': true, 'points': 0, 'rank': 1},
+            ],
+          }),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Manual pointer slider is available in Reduce Motion mode.
+        expect(find.byTooltip('Increase Pointer Position'), findsOneWidget);
+        expect(find.byTooltip('Decrease Pointer Position'), findsOneWidget);
+
+        // Submitting centered pointer yields Perfect Attempt!, never Foul!.
+        final submitButton = find.text('SUBMIT PERFORMANCE');
+        await tester.ensureVisible(submitButton);
+        await tester.pump();
+        await tester.tap(submitButton);
+        await tester.pump();
+        expect(find.text('Perfect Attempt!'), findsOneWidget);
+        expect(find.text('Foul!'), findsNothing);
+
+        // Drain submission timer cleanly.
+        await tester.pump(const Duration(milliseconds: 1100));
+      },
+    );
   });
 }

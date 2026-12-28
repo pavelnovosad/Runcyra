@@ -117,6 +117,8 @@ void main() {
       // Submit a baton pass
       final submitButton = find.text('SUBMIT BATON PASS');
       expect(submitButton, findsOneWidget);
+      await tester.ensureVisible(submitButton);
+      await tester.pump();
       await tester.tap(submitButton);
 
       // Pump to trigger rebuild and show feedback text
@@ -307,5 +309,52 @@ void main() {
       expect(find.text('Gegnerische Teams'), findsOneWidget);
       expect(find.text('Staffellauf starten'), findsOneWidget);
     });
+
+    testWidgets(
+      'exposes SC 2.2.1 timing controls and manual slider under Reduce Motion',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          const MediaQuery(
+            data: MediaQueryData(disableAnimations: true),
+            child: MaterialApp(home: RelayRaceScreen()),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Lobby exposes SC 2.2.1 timing mode selector.
+        expect(find.text('TIMING MODE'), findsOneWidget);
+        expect(find.text('Standard'), findsOneWidget);
+        expect(find.text('Slow'), findsOneWidget);
+        expect(find.text('No Timer'), findsOneWidget);
+
+        UnityBridge.instance.receive(
+          jsonEncode({
+            'type': 'relay_race_update',
+            'active': true,
+            'exchangesSubmitted': 0,
+            'exchangeCount': 3,
+            'playerLeg': 2,
+            'legRunnerNames': ['Okafor', 'Novak', 'Smith', 'Muller'],
+            'resolved': false,
+            'disqualified': false,
+          }),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byTooltip('Increase Pointer Position'), findsOneWidget);
+        expect(find.byTooltip('Decrease Pointer Position'), findsOneWidget);
+
+        final submitButton = find.text('SUBMIT BATON PASS');
+        await tester.ensureVisible(submitButton);
+        await tester.pump();
+        await tester.tap(submitButton);
+        await tester.pump();
+        expect(find.text('Perfect Exchange!'), findsOneWidget);
+
+        await tester.pump(const Duration(milliseconds: 1300));
+      },
+    );
   });
 }
