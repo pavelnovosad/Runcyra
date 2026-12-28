@@ -2402,36 +2402,74 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
           ?.name;
     }
 
-    return CyraContextMenu(
-      actions: [
-        CyraContextMenuAction(
-          label: 'Workout Details'.tr(),
-          icon: Icons.analytics_rounded,
-          onTap: () => _openSessionDetail(session),
-        ),
-        CyraContextMenuAction(
-          label: 'Edit Session'.tr(),
-          icon: Icons.edit_rounded,
-          onTap: () => _editSession(session),
-        ),
-        CyraContextMenuAction(
-          label: 'Share Story'.tr(),
-          icon: Icons.ios_share_rounded,
-          onTap: () => _openPostSessionStoryFor(session),
-        ),
-        CyraContextMenuAction(
-          label: 'Delete'.tr(),
-          icon: Icons.delete_outline_rounded,
-          isDestructive: true,
-          onTap: () => _deleteSession(session),
-        ),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TopLitSurface(
+    final cardKey = GlobalKey();
+    final menuActions = <CyraContextMenuAction>[
+      CyraContextMenuAction(
+        label: 'Workout Details'.tr(),
+        icon: Icons.analytics_rounded,
+        onTap: () => _openSessionDetail(session),
+      ),
+      CyraContextMenuAction(
+        label: 'Edit Session'.tr(),
+        icon: Icons.edit_rounded,
+        onTap: () => _editSession(session),
+      ),
+      CyraContextMenuAction(
+        label: 'Share Story'.tr(),
+        icon: Icons.ios_share_rounded,
+        onTap: () => _openPostSessionStoryFor(session),
+      ),
+      CyraContextMenuAction(
+        label: 'Delete'.tr(),
+        icon: Icons.delete_outline_rounded,
+        isDestructive: true,
+        onTap: () => _deleteSession(session),
+      ),
+    ];
+
+    return Builder(
+      builder: (cardContext) {
+        final surface = TopLitSurface(
+          key: cardKey,
           borderRadius: 20,
           padding: const EdgeInsets.all(16),
           onTap: () => _openSessionDetail(session),
+          onLongPress: () => CyraContextMenu.show(
+            cardContext,
+            targetKey: cardKey,
+            actions: menuActions,
+            preview: TopLitSurface(
+              borderRadius: 20,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        _getActivityIcon(session.activityType),
+                        size: 19,
+                        color: zoneColor,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          session.activityType.displayName.tr(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2733,8 +2771,12 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
               ],
             ],
           ),
-        ),
-      ),
+        );
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: surface,
+        );
+      },
     );
   }
 

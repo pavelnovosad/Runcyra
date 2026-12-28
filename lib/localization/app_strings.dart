@@ -185,6 +185,7 @@ class AppStrings {
           'E-mail podpory zkopírován do schránky',
       'Live link copied to clipboard':
           'Odkaz na živé sledování zkopírován do schránky',
+      'Show actions': 'Zobrazit akce',
       'Copy': 'Kopírovat',
       'Beginner (0–15 km/week)': 'Začátečník (0–15 km/týden)',
       'Regular runner (15–45 km/week)': 'Pravidelný běžec (15–45 km/týden)',
@@ -4615,6 +4616,7 @@ class AppStrings {
           'Support-E-Mail in die Zwischenablage kopiert',
       'Live link copied to clipboard':
           'Live-Link in die Zwischenablage kopiert',
+      'Show actions': 'Aktionen anzeigen',
       'Copy': 'Kopieren',
       'Beginner (0–15 km/week)': 'Anfänger (0–15 km/Woche)',
       'Regular runner (15–45 km/week)': 'Regelmäßiger Läufer (15–45 km/Woche)',
@@ -9081,6 +9083,7 @@ class AppStrings {
       'Support email copied to clipboard':
           'Correo de soporte copiado al portapapeles',
       'Live link copied to clipboard': 'Enlace en vivo copiado al portapapeles',
+      'Show actions': 'Mostrar acciones',
       'Copy': 'Copiar',
       'Beginner (0–15 km/week)': 'Principiante (0–15 km/semana)',
       'Regular runner (15–45 km/week)': 'Corredor habitual (15–45 km/semana)',

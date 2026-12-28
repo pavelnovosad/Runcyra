@@ -15,6 +15,7 @@ class TactileScaleTap extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onLongPress,
     this.pressedScale = 0.975,
     this.enableHaptics = true,
     this.semanticLabel,
@@ -22,6 +23,7 @@ class TactileScaleTap extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final double pressedScale;
   final bool enableHaptics;
   final String? semanticLabel;
@@ -51,6 +53,7 @@ class _TactileScaleTapState extends State<TactileScaleTap> {
       onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
       onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
       onTapCancel: widget.onTap == null ? null : () => _setPressed(false),
+      onLongPress: widget.onLongPress,
       onTap: widget.onTap == null
           ? null
           : () {
@@ -87,6 +90,7 @@ class TopLitSurface extends StatelessWidget {
     this.ambientGlowAlignment = const Alignment(0, -0.75),
     this.shadows,
     this.onTap,
+    this.onLongPress,
     this.pressedScale = 0.975,
     this.enableHaptics = true,
   });
@@ -101,6 +105,7 @@ class TopLitSurface extends StatelessWidget {
   final Alignment ambientGlowAlignment;
   final List<BoxShadow>? shadows;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final double pressedScale;
   final bool enableHaptics;
 
@@ -128,12 +133,13 @@ class TopLitSurface extends StatelessWidget {
       child: child,
     );
 
-    if (onTap == null) {
+    if (onTap == null && onLongPress == null) {
       return surface;
     }
 
     return TactileScaleTap(
       onTap: onTap,
+      onLongPress: onLongPress,
       pressedScale: pressedScale,
       enableHaptics: enableHaptics,
       child: surface,

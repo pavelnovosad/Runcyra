@@ -1,10 +1,13 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
+import 'cyra_focusable_tap.dart';
 import 'cyra_route_title.dart';
 import 'modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
@@ -54,18 +57,18 @@ class CyraContextMenu extends StatefulWidget {
   /// Optional custom preview widget shown in the highlighted state.
   final Widget? preview;
 
-  @override
-  State<CyraContextMenu> createState() => _CyraContextMenuState();
-}
-
-class _CyraContextMenuState extends State<CyraContextMenu> {
-  final GlobalKey _childKey = GlobalKey();
-  bool _isFocused = false;
-
-  void _showContextMenu() {
+  /// Opens the context menu overlay anchored to [targetKey] without wrapping
+  /// an already-interactive control in a second `button` role or Tab stop.
+  static void show(
+    BuildContext context, {
+    required GlobalKey targetKey,
+    required List<CyraContextMenuAction> actions,
+    required Widget preview,
+  }) {
+    if (actions.isEmpty) return;
     HapticService.medium();
     final renderBox =
-        _childKey.currentContext?.findRenderObject() as RenderBox?;
+        targetKey.currentContext?.findRenderObject() as RenderBox?;
     if (renderBox == null) return;
 
     final targetOffset = renderBox.localToGlobal(Offset.zero);
@@ -87,8 +90,8 @@ class _CyraContextMenuState extends State<CyraContextMenu> {
           return _CyraContextMenuOverlay(
             targetOffset: targetOffset,
             targetSize: targetSize,
-            actions: widget.actions,
-            preview: widget.preview ?? widget.child,
+            actions: actions,
+            preview: preview,
             animation: animation,
           );
         },
@@ -97,15 +100,56 @@ class _CyraContextMenuState extends State<CyraContextMenu> {
   }
 
   @override
+  State<CyraContextMenu> createState() => _CyraContextMenuState();
+}
+
+class _CyraContextMenuState extends State<CyraContextMenu> {
+  final GlobalKey _childKey = GlobalKey();
+  bool _isFocused = false;
+
+  void _showContextMenu() {
+    CyraContextMenu.show(
+      context,
+      targetKey: _childKey,
+      actions: widget.actions,
+      preview: widget.preview ?? widget.child,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final hasActions = widget.actions.isNotEmpty;
+    assert(() {
+      if (hasActions && CyraInteractiveAncestorScope.hasAncestor(context)) {
+        throw FlutterError(
+          'Nested CyraContextMenu detected inside an ancestor '
+          'CyraFocusableTap, interactive CyraCard, or TopLitSurface(onTap:). '
+          'Attach CyraContextMenu.show(...) to onLongPress instead.',
+        );
+      }
+      return true;
+    }());
     return Semantics(
-      button: hasActions,
+      onLongPress: hasActions ? _showContextMenu : null,
+      customSemanticsActions: hasActions
+          ? <CustomSemanticsAction, VoidCallback>{
+              CustomSemanticsAction(label: 'Show actions'.tr()):
+                  _showContextMenu,
+            }
+          : null,
       child: FocusableActionDetector(
         enabled: hasActions,
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.contextMenu):
+              SecondaryActionIntent(),
+          SingleActivator(LogicalKeyboardKey.f10, shift: true):
+              SecondaryActionIntent(),
+          SingleActivator(LogicalKeyboardKey.enter, alt: true):
+              SecondaryActionIntent(),
+        },
         actions: hasActions
             ? <Type, Action<Intent>>{
-                ActivateIntent: CallbackAction<ActivateIntent>(
+                SecondaryActionIntent: CallbackAction<SecondaryActionIntent>(
                   onInvoke: (_) {
                     _showContextMenu();
                     return null;
@@ -193,7 +237,7 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                   ),
                   child: Stack(
                     children: <Widget>[
-                      // Target Preview (gently scaled up)
+                      // Target Preview (gently scaled up, isolated from pointer, focus & semantics)
                       Positioned(
                         left: targetOffset.dx,
                         top: targetOffset.dy.clamp(
@@ -202,12 +246,18 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                         ),
                         width: targetSize.width,
                         height: targetSize.height,
-                        child: Transform.scale(
-                          scale: 1.0 + (0.03 * curved.value),
-                          alignment: Alignment.center,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: preview,
+                        child: IgnorePointer(
+                          child: ExcludeFocus(
+                            child: ExcludeSemantics(
+                              child: Transform.scale(
+                                scale: 1.0 + (0.03 * curved.value),
+                                alignment: Alignment.center,
+                                child: Material(
+                                  type: MaterialType.transparency,
+                                  child: preview,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -267,6 +317,7 @@ class _CyraContextMenuOverlay extends StatelessWidget {
                                             _CyraContextMenuActionRow(
                                               action: action,
                                               itemColor: itemColor,
+                                              autofocus: index == 0,
                                               onActivate: () {
                                                 HapticService.selection();
                                                 Navigator.of(context).pop();
@@ -308,11 +359,13 @@ class _CyraContextMenuActionRow extends StatefulWidget {
     required this.action,
     required this.itemColor,
     required this.onActivate,
+    this.autofocus = false,
   });
 
   final CyraContextMenuAction action;
   final Color itemColor;
   final VoidCallback onActivate;
+  final bool autofocus;
 
   @override
   State<_CyraContextMenuActionRow> createState() =>
@@ -320,7 +373,28 @@ class _CyraContextMenuActionRow extends StatefulWidget {
 }
 
 class _CyraContextMenuActionRowState extends State<_CyraContextMenuActionRow> {
+  final FocusNode _focusNode = FocusNode(
+    debugLabel: 'CyraContextMenuActionRow',
+  );
   bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autofocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _focusNode.requestFocus();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -330,9 +404,12 @@ class _CyraContextMenuActionRowState extends State<_CyraContextMenuActionRow> {
     return Semantics(
       button: true,
       label: widget.action.label,
+      excludeSemantics: true,
       child: Material(
         color: bg,
         child: InkWell(
+          focusNode: _focusNode,
+          autofocus: widget.autofocus,
           onFocusChange: (focused) {
             if (_focused != focused) setState(() => _focused = focused);
           },
