@@ -8,6 +8,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import 'recipe_hub_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_route_title.dart';
 
@@ -562,13 +563,16 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'PŘEDZÁVODNÍ NAKARBOVÁNÍ',
-                      style: TextStyle(
-                        color: Color(0xFFD97706),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
+                    const SemanticHeading(
+                      level: 2,
+                      child: Text(
+                        'PŘEDZÁVODNÍ NAKARBOVÁNÍ',
+                        style: TextStyle(
+                          color: Color(0xFFD97706),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                     ),
                     Text(
@@ -895,13 +899,16 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 size: 16,
               ),
               SizedBox(width: 8),
-              Text(
-                'ZLATÁ PRAVIDLA ZÁVODNÍHO DNE',
-                style: TextStyle(
-                  color: Color(0xFF007AFF),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'ZLATÁ PRAVIDLA ZÁVODNÍHO DNE',
+                  style: TextStyle(
+                    color: Color(0xFF007AFF),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
             ],

@@ -403,13 +403,16 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Text(
-                'THE CURVE IS STILL ACCUMULATING'.tr(),
-                style: const TextStyle(
-                  color: _neonGold,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'THE CURVE IS STILL ACCUMULATING'.tr(),
+                  style: const TextStyle(
+                    color: _neonGold,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
             ],
@@ -571,12 +574,15 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                    child: Text(
-                      'PLANNED TOMORROW SESSION (TSS)'.tr(),
-                      style: const TextStyle(
-                        color: _textWhite,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                    child: SemanticHeading(
+                      level: 2,
+                      child: Text(
+                        'PLANNED TOMORROW SESSION (TSS)'.tr(),
+                        style: const TextStyle(
+                          color: _textWhite,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -760,13 +766,16 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
               Icon(Icons.insights_rounded, color: _neonCyan, size: 20),
               SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'CO Z TOHO PLYNE'.tr(),
-                  style: TextStyle(
-                    color: _neonCyan,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
+                child: SemanticHeading(
+                  level: 2,
+                  child: Text(
+                    'CO Z TOHO PLYNE'.tr(),
+                    style: const TextStyle(
+                      color: _neonCyan,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
               ),
@@ -863,13 +872,16 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'WHERE THESE NUMBERS COME FROM'.tr(),
-            style: const TextStyle(
-              color: _textMuted,
-              fontSize: 9,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.8,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'WHERE THESE NUMBERS COME FROM'.tr(),
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+              ),
             ),
           ),
           const SizedBox(height: 8),

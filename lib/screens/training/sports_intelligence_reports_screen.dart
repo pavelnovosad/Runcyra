@@ -403,13 +403,16 @@ class _SportsIntelligenceReportsScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'LOAD RATIO (ACWR)'.tr(),
-                style: const TextStyle(
-                  color: _neonCyan,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'LOAD RATIO (ACWR)'.tr(),
+                  style: const TextStyle(
+                    color: _neonCyan,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
+                  ),
                 ),
               ),
               CyraBadge(
@@ -572,13 +575,16 @@ class _SportsIntelligenceReportsScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'ADAPTACE & MONITOR STAGNACE'.tr(),
-            style: const TextStyle(
-              color: _neonCyan,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'ADAPTACE & MONITOR STAGNACE'.tr(),
+              style: const TextStyle(
+                color: _neonCyan,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+              ),
             ),
           ),
           const SizedBox(height: 16),

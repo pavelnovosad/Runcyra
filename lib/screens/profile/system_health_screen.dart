@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 import '../../services/native/metrickit_telemetry_service.dart';
 import 'analytics_dashboard_screen.dart';
 import '../../theme/app_motion.dart';
@@ -1141,12 +1142,15 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'ANALYTICS & PRODUCT HEALTH'.tr(),
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
+                SemanticHeading(
+                  level: 2,
+                  child: Text(
+                    'ANALYTICS & PRODUCT HEALTH'.tr(),
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),

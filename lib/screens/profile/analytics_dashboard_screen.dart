@@ -4,6 +4,7 @@ import '../../widgets/common/accessible_visual_encoding.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../widgets/cyra/semantic_heading.dart';
 import '../../services/api/api_client.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
@@ -544,13 +545,16 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'SYNC RUN RESILIENCY RATIO'.tr(),
-            style: TextStyle(
-              color: _neonCyan,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'SYNC RUN RESILIENCY RATIO'.tr(),
+              style: TextStyle(
+                color: _neonCyan,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -749,13 +753,16 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'LIVE LATENCY VS PERFORMANCE BUDGETS'.tr(),
-            style: TextStyle(
-              color: _neonCyan,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'LIVE LATENCY VS PERFORMANCE BUDGETS'.tr(),
+              style: TextStyle(
+                color: _neonCyan,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -856,13 +863,16 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'UNUSED FEATURES (PRUNING OPPORTUNITIES)'.tr(),
-                style: TextStyle(
-                  color: _neonCyan,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'UNUSED FEATURES (PRUNING OPPORTUNITIES)'.tr(),
+                  style: TextStyle(
+                    color: _neonCyan,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
               Icon(
