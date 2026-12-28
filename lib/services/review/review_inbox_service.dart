@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/community_command_models.dart';
 import '../../models/review_inbox_models.dart';
 import '../aws/aws_backup_service.dart';
+import '../security/secure_storage_service.dart';
 
 class ReviewInboxService {
   static const String _templatesKey = 'review_templates_v1';
@@ -64,6 +65,8 @@ class ReviewInboxService {
     required CommunityCommandSnapshot communitySnapshot,
     required int epoch,
   }) async {
+    final clearEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
     final results = await Future.wait([getTemplates(), _loadSubmissions()]);
     final templates = results[0] as List<ReviewQuestionnaireTemplate>;
     final submissions = results[1] as List<ReviewSubmission>;
@@ -165,7 +168,9 @@ class ReviewInboxService {
       pendingSubmissions: pending.take(6).toList(growable: false),
       recentlyReviewed: reviewed.take(4).toList(growable: false),
     );
-    if (_cacheEpoch == epoch) {
+    if (_cacheEpoch == epoch &&
+        SecureStorageService.instance.clearEpoch == clearEpoch &&
+        AwsBackupService.instance.wipeEpoch == wipeEpoch) {
       _cachedSnapshot = snapshot;
       _cacheTimestamp = DateTime.now();
       _cachedCommunityScore = communitySnapshot.commandScore;
@@ -225,7 +230,15 @@ class ReviewInboxService {
     ReviewQuestionnaireTemplate template,
     List<ReviewQuestionAnswer> answers,
   ) async {
-    final submissions = await _loadSubmissions();
+    final epoch = _cacheEpoch;
+    final clearEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final submissions = List<ReviewSubmission>.from(await _loadSubmissions());
+    if (_cacheEpoch != epoch ||
+        SecureStorageService.instance.clearEpoch != clearEpoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final submittedAt = DateTime.now();
     final priority = _priorityFromAnswers(answers);
     submissions.insert(
@@ -246,36 +259,57 @@ class ReviewInboxService {
       ),
     );
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _submissionsKey,
-      jsonEncode(
-        submissions.map((item) => item.toJson()).toList(growable: false),
-      ),
+    final encoded = jsonEncode(
+      submissions.map((item) => item.toJson()).toList(growable: false),
     );
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _submissionsKey,
+      encoded,
+      expectedEpoch: clearEpoch,
+    );
+    if (_cacheEpoch != epoch ||
+        SecureStorageService.instance.clearEpoch != clearEpoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     clearCache();
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   Future<void> markReviewed(String submissionId) async {
-    final submissions = await _loadSubmissions();
+    final epoch = _cacheEpoch;
+    final clearEpoch = SecureStorageService.instance.clearEpoch;
+    final wipeEpoch = AwsBackupService.instance.wipeEpoch;
+    final submissions = List<ReviewSubmission>.from(await _loadSubmissions());
+    if (_cacheEpoch != epoch ||
+        SecureStorageService.instance.clearEpoch != clearEpoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     final index = submissions.indexWhere((item) => item.id == submissionId);
     if (index < 0) return;
     submissions[index] = submissions[index].copyWith(reviewed: true);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _submissionsKey,
-      jsonEncode(
-        submissions.map((item) => item.toJson()).toList(growable: false),
-      ),
+    final encoded = jsonEncode(
+      submissions.map((item) => item.toJson()).toList(growable: false),
     );
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _submissionsKey,
+      encoded,
+      expectedEpoch: clearEpoch,
+    );
+    if (_cacheEpoch != epoch ||
+        SecureStorageService.instance.clearEpoch != clearEpoch ||
+        AwsBackupService.instance.wipeEpoch != wipeEpoch) {
+      return;
+    }
     clearCache();
-    AwsBackupService.instance.scheduleSync();
+    AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
   }
 
   Future<List<ReviewSubmission>> _loadSubmissions() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_submissionsKey);
+    final raw = await SecureStorageService.instance.getStringMigrated(
+      _submissionsKey,
+    );
     if (raw == null || raw.isEmpty) {
       return <ReviewSubmission>[];
     }
@@ -285,7 +319,7 @@ class ReviewInboxService {
           .map(
             (item) => ReviewSubmission.fromJson(item as Map<String, dynamic>),
           )
-          .toList(growable: false);
+          .toList();
     } catch (_) {
       return <ReviewSubmission>[];
     }

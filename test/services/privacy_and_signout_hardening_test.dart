@@ -6,7 +6,9 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:athletics_app/models/athlete_identity_profile.dart';
 import 'package:athletics_app/models/privacy_zone.dart';
+import 'package:athletics_app/models/review_inbox_models.dart';
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/models/user_profile.dart';
 import 'package:athletics_app/services/aws/aws_backup_service.dart';
@@ -18,10 +20,12 @@ import 'package:athletics_app/services/map_service.dart';
 import 'package:athletics_app/services/offline/offline_mode_service.dart';
 import 'package:athletics_app/services/offline/offline_mutation_queue.dart';
 import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
+import 'package:athletics_app/services/review/review_inbox_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/setup/athlete_identity_service.dart';
 import 'package:athletics_app/services/training/adaptive_plan_companion_service.dart';
 import 'package:athletics_app/services/training/elevation_dem_service.dart';
+import 'package:athletics_app/services/training/gym_workout_service.dart';
 import 'package:athletics_app/services/wellness/wellness_service.dart';
 
 void main() {
@@ -428,4 +432,119 @@ void main() {
       );
     },
   );
+
+  group('Check-in, workout & identity encryption + sign-out guards (3e2ea1de)', () {
+    test(
+      'classifies review_submissions_v1, athlete_identity_profile_v2, and runcyra_gym_workouts_v1 as secure + device-only',
+      () {
+        for (final key in const <String>[
+          'review_submissions_v1',
+          'athlete_identity_profile_v2',
+          'runcyra_gym_workouts_v1',
+        ]) {
+          expect(SecureStorageService.instance.isSecureKey(key), isTrue);
+          expect(
+            SecureStorageService.instance.isDeviceOnlySecretKey(key),
+            isTrue,
+          );
+        }
+      },
+    );
+
+    test(
+      'ReviewInboxService, AthleteIdentityService, and GymWorkoutService migrate legacy prefs, encrypt writes, exclude from backup, and clear on sign-out',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+
+        // Legacy plaintext seeding
+        await prefs.setString(
+          'athlete_identity_profile_v2',
+          AthleteIdentityProfile.defaults(
+            athleteName: 'Legacy Runner',
+          ).encode(),
+        );
+        await prefs.setString(
+          'runcyra_gym_workouts_v1',
+          jsonEncode(<Map<String, dynamic>>[]),
+        );
+
+        // Migrate on read
+        final loadedId = await AthleteIdentityService().load();
+        expect(loadedId.athleteName, 'Legacy Runner');
+        expect(prefs.getString('athlete_identity_profile_v2'), isNull);
+        expect(
+          SecureStorageService.instance.getString(
+            'athlete_identity_profile_v2',
+          ),
+          contains('Legacy Runner'),
+        );
+
+        await GymWorkoutService.instance.getWorkoutHistory();
+        expect(prefs.getString('runcyra_gym_workouts_v1'), isNull);
+
+        // Encrypted writes
+        await AthleteIdentityService().save(
+          AthleteIdentityProfile.defaults(athleteName: 'Encrypted Athlete'),
+        );
+        expect(prefs.getString('athlete_identity_profile_v2'), isNull);
+        expect(
+          SecureStorageService.instance.getString(
+            'athlete_identity_profile_v2',
+          ),
+          contains('Encrypted Athlete'),
+        );
+
+        const template = ReviewQuestionnaireTemplate(
+          id: 'tpl-719',
+          title: 'Daily Health Check',
+          description: 'Health check',
+          questions: <ReviewQuestion>[
+            ReviewQuestion(
+              id: 'q1',
+              prompt: 'Any pain?',
+              type: ReviewQuestionType.text,
+            ),
+          ],
+        );
+        await ReviewInboxService().submitTemplate(
+          template,
+          const <ReviewQuestionAnswer>[
+            ReviewQuestionAnswer(questionId: 'q1', value: 'Left knee soreness'),
+          ],
+        );
+        expect(prefs.getString('review_submissions_v1'), isNull);
+        expect(
+          SecureStorageService.instance.getString('review_submissions_v1'),
+          contains('Left knee soreness'),
+        );
+
+        // Cloud backup excludes all 3 keys
+        final backupPayload = await AwsBackupService.instance
+            .captureLocalStateForTesting();
+        expect(backupPayload.containsKey('review_submissions_v1'), isFalse);
+        expect(
+          backupPayload.containsKey('athlete_identity_profile_v2'),
+          isFalse,
+        );
+        expect(backupPayload.containsKey('runcyra_gym_workouts_v1'), isFalse);
+
+        // Sign-out wipes storage and caches
+        await AwsBackupService.instance.clearLocalData();
+        expect(
+          SecureStorageService.instance.getString('review_submissions_v1'),
+          isNull,
+        );
+        expect(
+          SecureStorageService.instance.getString(
+            'athlete_identity_profile_v2',
+          ),
+          isNull,
+        );
+        final afterSignOut = await AthleteIdentityService().load(
+          fallbackName: 'Fresh User',
+        );
+        expect(afterSignOut.athleteName, 'Fresh User');
+      },
+    );
+  });
 }

@@ -3,6 +3,7 @@ import '../crash_reporting_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/athlete_identity_profile.dart';
+import '../security/secure_storage_service.dart';
 
 class AthleteIdentityService {
   static const String _profileKey = 'athlete_identity_profile_v2';
@@ -14,8 +15,10 @@ class AthleteIdentityService {
   static AthleteIdentityProfile? _cache;
   static bool? _cachedOnboardingComplete;
   static SharedPreferences? _cachedPrefs;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cache = null;
     _cachedOnboardingComplete = null;
     _cachedPrefs = null;
@@ -30,9 +33,14 @@ class AthleteIdentityService {
     if (cached != null) {
       return cached;
     }
+    final epoch = _cacheEpoch;
+    final clearEpoch = SecureStorageService.instance.clearEpoch;
     final prefs = await _prefs();
     final value = prefs.getBool(_onboardingCompleteKey) ?? false;
-    _cachedOnboardingComplete = value;
+    if (_cacheEpoch == epoch &&
+        SecureStorageService.instance.clearEpoch == clearEpoch) {
+      _cachedOnboardingComplete = value;
+    }
     return value;
   }
 
@@ -42,12 +50,22 @@ class AthleteIdentityService {
       return cached;
     }
 
-    final prefs = await _prefs();
-    final raw = prefs.getString(_profileKey);
+    final epoch = _cacheEpoch;
+    final clearEpoch = SecureStorageService.instance.clearEpoch;
+    final raw = await SecureStorageService.instance.getStringMigrated(
+      _profileKey,
+    );
+    if (_cacheEpoch != epoch ||
+        SecureStorageService.instance.clearEpoch != clearEpoch) {
+      return AthleteIdentityProfile.fromLegacy(athleteName: fallbackName);
+    }
     if (raw != null) {
       try {
         final profile = AthleteIdentityProfile.decode(raw);
-        _cache = profile;
+        if (_cacheEpoch == epoch &&
+            SecureStorageService.instance.clearEpoch == clearEpoch) {
+          _cache = profile;
+        }
         return profile;
       } catch (e, st) {
         unawaited(
@@ -60,24 +78,45 @@ class AthleteIdentityService {
       }
     }
 
+    final prefs = await _prefs();
     final profile = AthleteIdentityProfile.fromLegacy(
       athleteName: fallbackName,
       primaryGoal: prefs.getString(_legacyGoalKey),
       primaryFocus: prefs.getString(_legacyFocusKey),
       weeklyCadence: prefs.getString(_legacyCadenceKey),
     );
-    _cache = profile;
+    if (_cacheEpoch == epoch &&
+        SecureStorageService.instance.clearEpoch == clearEpoch) {
+      _cache = profile;
+    }
     return profile;
   }
 
   Future<void> save(AthleteIdentityProfile profile) async {
+    final epoch = _cacheEpoch;
+    final clearEpoch = SecureStorageService.instance.clearEpoch;
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _profileKey,
+      profile.encode(),
+      expectedEpoch: clearEpoch,
+    );
+    if (_cacheEpoch != epoch ||
+        SecureStorageService.instance.clearEpoch != clearEpoch) {
+      return;
+    }
     final prefs = await _prefs();
-    await prefs.setString(_profileKey, profile.encode());
+    if (_cacheEpoch != epoch ||
+        SecureStorageService.instance.clearEpoch != clearEpoch) {
+      return;
+    }
     await prefs.setBool(_onboardingCompleteKey, true);
     await prefs.setString(_legacyGoalKey, profile.primaryGoal);
     await prefs.setString(_legacyFocusKey, profile.primaryFocus);
     await prefs.setString(_legacyCadenceKey, profile.weeklyCadence);
-    _cache = profile;
-    _cachedOnboardingComplete = true;
+    if (_cacheEpoch == epoch &&
+        SecureStorageService.instance.clearEpoch == clearEpoch) {
+      _cache = profile;
+      _cachedOnboardingComplete = true;
+    }
   }
 }

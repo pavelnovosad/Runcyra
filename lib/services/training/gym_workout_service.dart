@@ -10,6 +10,7 @@ import '../../models/training_session.dart';
 import '../app_refresh_service.dart';
 import '../social/feed_service.dart';
 import '../aws/aws_backup_service.dart';
+import '../security/secure_storage_service.dart';
 import 'exercise_catalog.dart';
 import 'training_service.dart';
 
@@ -186,13 +187,17 @@ class GymWorkoutService {
   /// Returns all completed strength workouts sorted newest-first.
   Future<List<ScannedGymWorkout>> getWorkoutHistory() async {
     final epoch = _cacheEpoch;
-    final prefs = await _prefs();
-    final raw = prefs.getString(_historyKey);
+    final clearEpoch = SecureStorageService.instance.clearEpoch;
+    final raw = await SecureStorageService.instance.getStringMigrated(
+      _historyKey,
+    );
+    if (epoch != _cacheEpoch ||
+        clearEpoch != SecureStorageService.instance.clearEpoch) {
+      return [];
+    }
     if (raw == null || raw.isEmpty) {
-      if (epoch == _cacheEpoch) {
-        _cachedHistory = const [];
-        _cachedHistoryRaw = raw;
-      }
+      _cachedHistory = const [];
+      _cachedHistoryRaw = raw;
       return [];
     }
     if (_cachedHistory != null && _cachedHistoryRaw == raw) {
@@ -202,7 +207,8 @@ class GymWorkoutService {
       final parsed = raw.length >= _gymIsolateThresholdChars
           ? await compute(_decodeGymHistoryIsolate, raw)
           : _decodeGymHistoryIsolate(raw);
-      if (epoch == _cacheEpoch) {
+      if (epoch == _cacheEpoch &&
+          clearEpoch == SecureStorageService.instance.clearEpoch) {
         _cachedHistory = List<ScannedGymWorkout>.unmodifiable(parsed);
         _cachedHistoryRaw = raw;
       }
@@ -220,17 +226,30 @@ class GymWorkoutService {
   }) async {
     final epoch = expectedEpoch ?? _cacheEpoch;
     final wipeEpoch = expectedWipeEpoch ?? AwsBackupService.instance.wipeEpoch;
-    if (epoch != _cacheEpoch) return;
-    final prefs = await _prefs();
-    if (epoch != _cacheEpoch) return;
+    final clearEpoch = SecureStorageService.instance.clearEpoch;
+    if (epoch != _cacheEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch ||
+        clearEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
     final sorted = List<ScannedGymWorkout>.from(workouts)
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     final encoded = sorted.length >= 20
         ? await compute(_encodeGymHistoryIsolate, sorted)
         : _encodeGymHistoryIsolate(sorted);
-    if (epoch != _cacheEpoch) return;
-    await prefs.setString(_historyKey, encoded);
-    if (epoch == _cacheEpoch) {
+    if (epoch != _cacheEpoch ||
+        wipeEpoch != AwsBackupService.instance.wipeEpoch ||
+        clearEpoch != SecureStorageService.instance.clearEpoch) {
+      return;
+    }
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _historyKey,
+      encoded,
+      expectedEpoch: clearEpoch,
+    );
+    if (epoch == _cacheEpoch &&
+        wipeEpoch == AwsBackupService.instance.wipeEpoch &&
+        clearEpoch == SecureStorageService.instance.clearEpoch) {
       _cachedHistory = List<ScannedGymWorkout>.unmodifiable(sorted);
       _cachedHistoryRaw = encoded;
       AwsBackupService.instance.scheduleSync(expectedWipeEpoch: wipeEpoch);
