@@ -2398,7 +2398,12 @@ test('Terraform plans are encrypted & purged via isolated script + shared state-
     path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
     'utf8'
   );
-  assert(!tfMain.includes('aws_s3_bucket_lifecycle_configuration'));
+  assert(!tfMain.includes('tf_plan_expiration'));
+  assert(!tfMain.includes('expire-production-ephemeral-terraform-plans'));
+  assert(!tfMain.includes('expire-staging-ephemeral-terraform-plans'));
+  assert(
+    tfMain.includes('resource "aws_s3_bucket_lifecycle_configuration" "user_backups_lifecycle"')
+  );
   assert(tfMain.includes('refusing to attach an unvalidated ACM certificate'));
   assert(tfMain.includes('/aws/lambda/runcyra-${var.environment}-serverless-api'));
   assert(tfMain.includes('aws_route_table_association.private'));
@@ -4293,7 +4298,11 @@ test('Batch 165: CI concurrency queues main pushes, Lambda auth/session/JSON opt
   assert.equal(lambdaPy.includes('oauth2.googleapis.com/tokeninfo'), false);
   assert.ok(lambdaPy.includes('def _invalidate_session_cache('));
   assert.ok(lambdaPy.includes('parsed_body_out='));
-  assert.ok(lambdaPy.includes("ProjectionExpression='backup_payload, updated_at, backup_hash'"));
+  assert.ok(
+    lambdaPy.includes(
+      "ProjectionExpression='backup_s3_key, backup_payload, updated_at, backup_hash'"
+    )
+  );
   assert.ok(lambdaPy.includes("ProjectionExpression='updated_at, backup_hash'"));
   assert.equal(lambdaPy.includes('table.scan('), false);
 
