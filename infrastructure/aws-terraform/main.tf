@@ -840,6 +840,42 @@ resource "aws_iam_policy" "lambda_policy" {
         Resource = [
           aws_kms_key.lambda_env.arn
         ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject"
+        ]
+        Resource = [
+          "${aws_s3_bucket.user_backups.arn}/backups/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket"
+        ]
+        Resource = [
+          aws_s3_bucket.user_backups.arn
+        ]
+        Condition = {
+          StringLike = {
+            "s3:prefix" = ["backups/*"]
+          }
+        }
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "kms:Encrypt",
+          "kms:Decrypt",
+          "kms:GenerateDataKey"
+        ]
+        Resource = [
+          aws_kms_key.user_backups.arn
+        ]
       }
     ]
   })
@@ -955,6 +991,7 @@ resource "aws_lambda_function" "serverless_api" {
     variables = {
       DYNAMODB_TABLE     = aws_dynamodb_table.athlete_profiles.name
       STRAVA_AUTH_TABLE  = aws_dynamodb_table.strava_auth_codes.name
+      BACKUP_S3_BUCKET   = aws_s3_bucket.user_backups.id
       STRAVA_CLIENT_ID   = var.strava_client_id
       REDIS_HOST         = aws_elasticache_replication_group.redis.primary_endpoint_address
       REDIS_PORT         = "6379"
@@ -1056,6 +1093,142 @@ resource "aws_vpc_endpoint" "dynamodb" {
     Name        = "runcyra-${var.environment}-dynamodb-endpoint"
     Environment = var.environment
   }
+}
+
+# --- VPC Endpoint for S3 (Gateway) ---
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.aws_region}.s3"
+  vpc_endpoint_type = "Gateway"
+
+  route_table_ids = [
+    aws_route_table.public.id,
+    aws_route_table.private.id
+  ]
+
+  tags = {
+    Name        = "runcyra-${var.environment}-s3-endpoint"
+    Environment = var.environment
+  }
+}
+
+# --- S3 Bucket for Private Compressed User Cloud Backups ---
+resource "aws_kms_key" "user_backups" {
+  description             = "Dedicated KMS key for encrypting Runcyra user cloud backup snapshots in S3"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
+
+  tags = {
+    Name        = "runcyra-${var.environment}-user-backups-kms"
+    Environment = var.environment
+  }
+}
+
+resource "aws_kms_alias" "user_backups" {
+  name          = "alias/runcyra-${var.environment}-user-backups"
+  target_key_id = aws_kms_key.user_backups.key_id
+}
+
+resource "aws_s3_bucket" "user_backups" {
+  bucket        = "runcyra-user-backups-${var.environment}-2026"
+  force_destroy = false
+
+  tags = {
+    Name        = "runcyra-${var.environment}-user-backups"
+    Environment = var.environment
+    Purpose     = "user-cloud-backups"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "user_backups_privacy" {
+  bucket = aws_s3_bucket.user_backups.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "user_backups" {
+  bucket = aws_s3_bucket.user_backups.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "user_backups" {
+  bucket = aws_s3_bucket.user_backups.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "user_backups_encryption" {
+  bucket = aws_s3_bucket.user_backups.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.user_backups.arn
+    }
+    bucket_key_enabled = true
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "user_backups_lifecycle" {
+  bucket = aws_s3_bucket.user_backups.id
+
+  rule {
+    id     = "cleanup-noncurrent-backup-versions"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  rule {
+    id     = "cleanup-expired-delete-markers"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      expired_object_delete_marker = true
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "user_backups_tls_only" {
+  bucket = aws_s3_bucket.user_backups.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource = [
+          aws_s3_bucket.user_backups.arn,
+          "${aws_s3_bucket.user_backups.arn}/*"
+        ]
+        Condition = {
+          Bool = {
+            "aws:SecureTransport" = "false"
+          }
+        }
+      }
+    ]
+  })
 }
 
 # --- S3 Bucket for Unity Dynamic Asset Bundles ---

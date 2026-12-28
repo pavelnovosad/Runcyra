@@ -947,42 +947,59 @@ class AwsBackupService {
     );
   }
 
+  static const int _captureChunkSize = 16;
+
   @visibleForTesting
-  Future<Map<String, dynamic>> captureLocalStateForTesting() =>
-      _captureLocalState();
+  Future<Map<String, dynamic>> captureLocalStateForTesting({
+    VoidCallback? onChunkYield,
+  }) => _captureLocalState(onChunkYield: onChunkYield);
 
   @visibleForTesting
   Future<void> restoreLocalStateForTesting(Map<String, dynamic> payload) =>
       _restoreLocalState(payload);
 
-  Future<Map<String, dynamic>> _captureLocalState() async {
+  Future<Map<String, dynamic>> _captureLocalState({
+    VoidCallback? onChunkYield,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final payload = <String, dynamic>{};
 
     // 1. Capture only explicitly allowlisted non-sensitive SharedPreferences keys
-    for (final key in prefs.getKeys()) {
-      if (!_isAllowedBackupKey(key) ||
-          SecureStorageService.instance.isSecureKey(key)) {
-        continue;
+    // in small frame-yielding async chunks to keep UI-isolate work bounded.
+    final prefsKeys = prefs.getKeys().toList(growable: false);
+    for (var i = 0; i < prefsKeys.length; i++) {
+      final key = prefsKeys[i];
+      if (_isAllowedBackupKey(key) &&
+          !SecureStorageService.instance.isSecureKey(key)) {
+        final value = _readPreferenceValue(prefs, key);
+        final safeValue = _jsonSafeValue(value);
+        if (_shouldPersistValue(safeValue)) {
+          payload[key] = safeValue;
+        }
       }
-
-      final value = _readPreferenceValue(prefs, key);
-      final safeValue = _jsonSafeValue(value);
-      if (_shouldPersistValue(safeValue)) {
-        payload[key] = safeValue;
+      if ((i + 1) % _captureChunkSize == 0 && i + 1 < prefsKeys.length) {
+        onChunkYield?.call();
+        await Future<void>.delayed(Duration.zero);
       }
     }
 
     // 2. Capture only allowlisted non-secret keys from secure Hive box (never leak OAuth/health/device secrets)
     await SecureStorageService.instance.init();
-    for (final key in SecureStorageService.instance.secureKeys) {
-      if (!_isAllowedBackupKey(key)) {
-        continue;
+    final secureKeys = SecureStorageService.instance.secureKeys.toList(
+      growable: false,
+    );
+    for (var i = 0; i < secureKeys.length; i++) {
+      final key = secureKeys[i];
+      if (_isAllowedBackupKey(key)) {
+        final value = SecureStorageService.instance.get(key);
+        final safeValue = _jsonSafeValue(value);
+        if (_shouldPersistValue(safeValue)) {
+          payload[key] = safeValue;
+        }
       }
-      final value = SecureStorageService.instance.get(key);
-      final safeValue = _jsonSafeValue(value);
-      if (_shouldPersistValue(safeValue)) {
-        payload[key] = safeValue;
+      if ((i + 1) % _captureChunkSize == 0 && i + 1 < secureKeys.length) {
+        onChunkYield?.call();
+        await Future<void>.delayed(Duration.zero);
       }
     }
 

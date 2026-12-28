@@ -789,7 +789,7 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             self.assertEqual(len(get_item_calls), 1)
             self.assertEqual(
                 get_item_calls[0].get("ProjectionExpression"),
-                "backup_payload, updated_at, backup_hash",
+                "backup_s3_key, backup_payload, updated_at, backup_hash",
             )
 
             # 3b. POST /backup with payload_hash echoes hash & updated_at, GET ?meta_only=1 avoids backup_payload
@@ -1031,6 +1031,217 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             self.assertEqual(third, second)
         finally:
             self.mod._http_request_json = orig_http
+
+
+    def test_backup_s3_offload_restore_and_gdpr_delete(self):
+        import gzip
+        import io
+        import json
+
+        class _FakeS3:
+            def __init__(self):
+                self.objects = {}
+                self.ops = []
+                self.fail_put = False
+
+            def put_object(self, Bucket=None, Key=None, Body=None, **kwargs):
+                self.ops.append(("put", Bucket, Key))
+                if self.fail_put:
+                    raise RuntimeError("S3 unavailable")
+                self.objects[(Bucket, Key)] = (bytes(Body), dict(kwargs))
+                return {}
+
+            def get_object(self, Bucket=None, Key=None):
+                self.ops.append(("get", Bucket, Key))
+                entry = self.objects.get((Bucket, Key))
+                if entry is None:
+                    raise _FakeClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
+                body, meta = entry
+                return {
+                    "Body": io.BytesIO(body),
+                    "ContentEncoding": meta.get("ContentEncoding"),
+                }
+
+            def list_objects_v2(self, Bucket=None, Prefix="", ContinuationToken=None):
+                self.ops.append(("list", Bucket, Prefix))
+                matching = sorted(
+                    k for (b, k) in self.objects.keys() if b == Bucket and k.startswith(Prefix)
+                )
+                if ContinuationToken:
+                    matching = [k for k in matching if k > ContinuationToken]
+                page = matching[:1]
+                has_more = len(matching) > 1
+                res = {"Contents": [{"Key": k} for k in page], "IsTruncated": has_more}
+                if has_more:
+                    res["NextContinuationToken"] = page[-1]
+                return res
+
+            def delete_objects(self, Bucket=None, Delete=None):
+                self.ops.append(("delete_objects", Bucket, len((Delete or {}).get("Objects", []))))
+                for obj in (Delete or {}).get("Objects", []):
+                    self.objects.pop((Bucket, obj["Key"]), None)
+                return {}
+
+        class _EmptyQueryTable:
+            def query(self, **_kwargs):
+                return {"Items": []}
+
+        fake_s3 = _FakeS3()
+        orig_bucket = self.mod.BACKUP_S3_BUCKET
+        orig_s3 = self.mod.s3_client
+        orig_update = self.mod.table.update_item
+        orig_delete = getattr(self.mod.table, "delete_item", None)
+        orig_query = getattr(self.mod.table, "query", None)
+        orig_strava_query = getattr(self.mod.strava_table, "query", None)
+        user_id = "s3-backup-user-722"
+        other_user_id = "other-user-722"
+        self._seed_active_session(user_id)
+        update_exprs = []
+        deleted_ddb = []
+
+        def _recording_update(Key=None, UpdateExpression=None, ExpressionAttributeValues=None, **_kw):
+            update_exprs.append(UpdateExpression)
+            item = dict(self.mod.table.sessions.get(Key["user_id"], {"user_id": Key["user_id"]}))
+            vals = ExpressionAttributeValues or {}
+            if ":s3_key" in vals:
+                item["backup_s3_key"] = vals[":s3_key"]
+            if ":hash" in vals:
+                item["backup_hash"] = vals[":hash"]
+            if ":updated" in vals:
+                item["updated_at"] = vals[":updated"]
+            if "REMOVE backup_payload" in (UpdateExpression or ""):
+                item.pop("backup_payload", None)
+            self.mod.table.sessions[Key["user_id"]] = item
+            return {"Attributes": item}
+
+        def _recording_delete(Key=None):
+            deleted_ddb.append(Key["user_id"])
+            self.mod.table.sessions.pop(Key["user_id"], None)
+            return {}
+
+        self.mod.BACKUP_S3_BUCKET = "test-runcyra-backups"
+        self.mod.s3_client = fake_s3
+        self.mod.table.update_item = _recording_update
+        self.mod.table.delete_item = _recording_delete
+        self.mod.table.query = lambda **_kw: {"Items": []}
+        self.mod.strava_table.query = lambda **_kw: {"Items": []}
+        try:
+            # 1. Payload > 400 KB is gzip-compressed to S3 and removes inline backup_payload
+            self.mod.table.sessions[user_id]["backup_payload"] = {"legacy": True}
+            large_notes = "A" * 450_000
+            ev_post = self._signed_post_event(
+                user_id,
+                "/backup",
+                {"user_id": user_id, "payload": {"notes": large_notes}, "payload_hash": "hash722"},
+            )
+            res_post = self.mod.lambda_handler(ev_post, None)
+            self.assertEqual(res_post["statusCode"], 200)
+            self.assertEqual(len(fake_s3.objects), 1)
+            (bucket, s3_key), (raw_gz, put_meta) = next(iter(fake_s3.objects.items()))
+            self.assertEqual(bucket, "test-runcyra-backups")
+            self.assertTrue(s3_key.startswith(self.mod._backup_user_prefix(user_id)))
+            self.assertEqual(put_meta.get("ContentEncoding"), "gzip")
+            self.assertEqual(put_meta.get("ServerSideEncryption"), "aws:kms")
+            self.assertLess(len(raw_gz), 50_000)
+            self.assertIn("REMOVE backup_payload", update_exprs[-1])
+            self.assertNotIn("backup_payload", self.mod.table.sessions[user_id])
+            self.assertEqual(self.mod.table.sessions[user_id]["backup_s3_key"], s3_key)
+
+            # 2. Failed S3 write does NOT update DynamoDB pointer
+            prev_key = self.mod.table.sessions[user_id]["backup_s3_key"]
+            fake_s3.fail_put = True
+            ev_fail = self._signed_post_event(
+                user_id,
+                "/backup",
+                {"user_id": user_id, "payload": {"notes": "new"}, "payload_hash": "hashfail"},
+            )
+            res_fail = self.mod.lambda_handler(ev_fail, None)
+            self.assertEqual(res_fail["statusCode"], 500)
+            fake_s3.fail_put = False
+            self.assertEqual(self.mod.table.sessions[user_id]["backup_s3_key"], prev_key)
+
+            # 3. GET /backup?meta_only=1 never hits S3
+            fake_s3.ops.clear()
+            ev_meta = self._signed_get_event(user_id, "/backup")
+            ev_meta["queryStringParameters"]["meta_only"] = "1"
+            res_meta = self.mod.lambda_handler(ev_meta, None)
+            self.assertEqual(res_meta["statusCode"], 200)
+            self.assertEqual(fake_s3.ops, [])
+            meta_body = json.loads(res_meta["body"])
+            self.assertEqual(meta_body["payload_hash"], "hash722")
+
+            # 4. Full GET /backup restores >400 KB payload from S3
+            ev_get = self._signed_get_event(user_id, "/backup")
+            res_get = self.mod.lambda_handler(ev_get, None)
+            self.assertEqual(res_get["statusCode"], 200)
+            get_body = json.loads(res_get["body"])
+            self.assertEqual(get_body["payload"]["notes"], large_notes)
+
+            # 5. Cross-user S3 pointer is rejected
+            self.mod.table.sessions[user_id]["backup_s3_key"] = (
+                f"{self.mod._backup_user_prefix(other_user_id)}stolen.json.gz"
+            )
+            res_bad_ptr = self.mod.lambda_handler(self._signed_get_event(user_id, "/backup"), None)
+            self.assertEqual(res_bad_ptr["statusCode"], 500)
+            self.mod.table.sessions[user_id]["backup_s3_key"] = prev_key
+
+            # 6. Legacy inline backup_payload still works when no S3 pointer exists
+            self.mod.table.sessions[user_id].pop("backup_s3_key", None)
+            self.mod.table.sessions[user_id]["backup_payload"] = {"legacy_ok": 42}
+            res_legacy = self.mod.lambda_handler(self._signed_get_event(user_id, "/backup"), None)
+            self.assertEqual(res_legacy["statusCode"], 200)
+            self.assertEqual(json.loads(res_legacy["body"])["payload"], {"legacy_ok": 42})
+
+            # 7. DELETE /backup erases DynamoDB item + all paginated S3 objects for user
+            second_key = f"{self.mod._backup_user_prefix(user_id)}older_snap.json.gz"
+            other_key = f"{self.mod._backup_user_prefix(other_user_id)}keep.json.gz"
+            fake_s3.objects[("test-runcyra-backups", second_key)] = (gzip.compress(b"{}"), {})
+            fake_s3.objects[("test-runcyra-backups", other_key)] = (gzip.compress(b"{}"), {})
+            import time as _time
+            derived_key = self._seed_active_session(user_id)
+            ts = str(int(_time.time()))
+            req_nonce = f"d-{len(self.mod.strava_table.nonces)}-{_time.time_ns()}"
+            canonical = f"DELETE:/backup?user_id={user_id}&timestamp={ts}&nonce={req_nonce}"
+            sig = hmac.new(derived_key, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+            ev_del = {
+                "requestContext": {"http": {"method": "DELETE", "path": "/backup"}},
+                "queryStringParameters": {
+                    "user_id": user_id,
+                    "timestamp": ts,
+                    "nonce": req_nonce,
+                },
+                "headers": {
+                    "origin": "https://runcyra.com",
+                    "x-signature": sig,
+                    "x-timestamp": ts,
+                    "x-nonce": req_nonce,
+                },
+            }
+            res_del = self.mod.lambda_handler(ev_del, None)
+            self.assertEqual(res_del["statusCode"], 200)
+            self.assertIn(user_id, deleted_ddb)
+            self.assertEqual(
+                [k for (_b, k) in fake_s3.objects.keys()],
+                [other_key],
+            )
+            # Idempotent delete when prefix is already empty
+            self.assertEqual(self.mod._delete_user_backups_from_s3(user_id), 0)
+        finally:
+            self.mod.BACKUP_S3_BUCKET = orig_bucket
+            self.mod.s3_client = orig_s3
+            self.mod.table.update_item = orig_update
+            if orig_delete is not None:
+                self.mod.table.delete_item = orig_delete
+            elif hasattr(self.mod.table, "delete_item"):
+                delattr(self.mod.table, "delete_item")
+            if orig_query is not None:
+                self.mod.table.query = orig_query
+            elif hasattr(self.mod.table, "query"):
+                delattr(self.mod.table, "query")
+            if orig_strava_query is not None:
+                self.mod.strava_table.query = orig_strava_query
+            elif hasattr(self.mod.strava_table, "query"):
+                delattr(self.mod.strava_table, "query")
 
 
 if __name__ == "__main__":

@@ -57,4 +57,30 @@ void main() {
       },
     );
   });
+
+  group('Batch 722 chunked backup capture (f9364cc6)', () {
+    test(
+      'captureLocalStateForTesting yields between key chunks and excludes device-only secrets',
+      () async {
+        final seed = <String, Object>{
+          'game_mode_athlete_v2': '{"name":"Chunked"}',
+          'strava_access_token': 'never-export-token',
+          'auth_token': 'never-export-auth',
+        };
+        for (var i = 0; i < 40; i++) {
+          seed['unrelated_pref_$i'] = 'v$i';
+        }
+        SharedPreferences.setMockInitialValues(seed);
+
+        var yields = 0;
+        final payload = await AwsBackupService.instance
+            .captureLocalStateForTesting(onChunkYield: () => yields++);
+
+        expect(yields, greaterThanOrEqualTo(2));
+        expect(payload['game_mode_athlete_v2'], '{"name":"Chunked"}');
+        expect(payload.containsKey('strava_access_token'), isFalse);
+        expect(payload.containsKey('auth_token'), isFalse);
+      },
+    );
+  });
 }

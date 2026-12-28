@@ -1,4 +1,5 @@
 import base64
+import gzip
 import json
 import re
 import secrets
@@ -97,6 +98,96 @@ STRAVA_AUTH_TABLE = (
     or 'runcyra_strava_auth_codes'
 )
 strava_table = dynamodb.Table(STRAVA_AUTH_TABLE)
+
+BACKUP_S3_BUCKET = os.environ.get('BACKUP_S3_BUCKET', '').strip()
+s3_client = None
+
+
+def _get_s3_client():
+    global s3_client
+    if s3_client is not None:
+        return s3_client
+    s3_kwargs = {'region_name': AWS_REGION}
+    if _BOTO_CONFIG is not None:
+        s3_kwargs['config'] = _BOTO_CONFIG
+    s3_client = boto3.client('s3', **s3_kwargs)
+    return s3_client
+
+
+def _backup_user_prefix(user_id):
+    digest = hashlib.sha256(str(user_id).encode('utf-8')).hexdigest()
+    return f"backups/{digest}/"
+
+
+def _write_backup_to_s3(user_id, backup_payload, payload_hash, updated_at_ts):
+    bucket = BACKUP_S3_BUCKET or os.environ.get('BACKUP_S3_BUCKET', '').strip()
+    if not bucket:
+        return None
+    raw_bytes = json.dumps(
+        backup_payload,
+        separators=(',', ':'),
+        default=str,
+    ).encode('utf-8')
+    compressed = gzip.compress(raw_bytes)
+    safe_suffix = re.sub(r'[^A-Za-z0-9_-]', '', (payload_hash or ''))[:24]
+    if not safe_suffix:
+        safe_suffix = hashlib.sha256(raw_bytes).hexdigest()[:16]
+    s3_key = f"{_backup_user_prefix(user_id)}{updated_at_ts}_{safe_suffix}.json.gz"
+    _get_s3_client().put_object(
+        Bucket=bucket,
+        Key=s3_key,
+        Body=compressed,
+        ContentType='application/json',
+        ContentEncoding='gzip',
+        ServerSideEncryption='aws:kms',
+    )
+    return s3_key
+
+
+def _read_backup_from_s3(user_id, s3_key):
+    bucket = BACKUP_S3_BUCKET or os.environ.get('BACKUP_S3_BUCKET', '').strip()
+    if not bucket or not isinstance(s3_key, str) or not s3_key:
+        return None
+    expected_prefix = _backup_user_prefix(user_id)
+    if not s3_key.startswith(expected_prefix):
+        raise ValueError("Invalid backup S3 key prefix for user.")
+    resp = _get_s3_client().get_object(Bucket=bucket, Key=s3_key)
+    body = resp['Body'].read()
+    if isinstance(body, str):
+        body = body.encode('utf-8')
+    if body[:2] == b'\x1f\x8b' or resp.get('ContentEncoding') == 'gzip':
+        body = gzip.decompress(body)
+    return json.loads(body.decode('utf-8'))
+
+
+def _delete_user_backups_from_s3(user_id):
+    bucket = BACKUP_S3_BUCKET or os.environ.get('BACKUP_S3_BUCKET', '').strip()
+    if not bucket:
+        return 0
+    prefix = _backup_user_prefix(user_id)
+    client = _get_s3_client()
+    deleted_count = 0
+    list_kwargs = {'Bucket': bucket, 'Prefix': prefix}
+    while True:
+        try:
+            resp = client.list_objects_v2(**list_kwargs)
+        except ClientError as err:
+            code = str((err.response or {}).get('Error', {}).get('Code', ''))
+            if code in ('NoSuchBucket', 'NoSuchKey', '404'):
+                return deleted_count
+            raise
+        contents = resp.get('Contents') or []
+        keys_batch = [{'Key': obj['Key']} for obj in contents if obj.get('Key')]
+        if keys_batch:
+            client.delete_objects(
+                Bucket=bucket,
+                Delete={'Objects': keys_batch, 'Quiet': True},
+            )
+            deleted_count += len(keys_batch)
+        if not resp.get('IsTruncated') or not resp.get('NextContinuationToken'):
+            break
+        list_kwargs['ContinuationToken'] = resp['NextContinuationToken']
+    return deleted_count
 
 _RUNTIME_SECRETS = {}
 
@@ -1241,7 +1332,7 @@ def lambda_handler(event, context):
 
             return reply(200, {'status': 'sync_success', 'user_id': user_id})
 
-        # Route: POST /backup (Unified cloud progression backup straight to DynamoDB)
+        # Route: POST /backup (Compressed snapshot in S3 with DynamoDB metadata pointer)
         elif path == '/backup' and http_method == 'POST':
             body = _get_post_body()
             user_id = body.get('user_id')
@@ -1257,7 +1348,35 @@ def lambda_handler(event, context):
                 return reply(400, {'error': 'Missing user_id or payload'})
 
             updated_at_ts = int(time.time())
-            if payload_hash:
+            # Write compressed snapshot to S3 BEFORE updating the DynamoDB pointer
+            # so a failed S3 upload never leaves a dangling pointer.
+            s3_key = _write_backup_to_s3(
+                user_id,
+                backup_payload,
+                payload_hash,
+                updated_at_ts,
+            )
+            if s3_key:
+                if payload_hash:
+                    table.update_item(
+                        Key={'user_id': user_id},
+                        UpdateExpression="SET backup_s3_key = :s3_key, backup_hash = :hash, updated_at = :updated REMOVE backup_payload",
+                        ExpressionAttributeValues={
+                            ':s3_key': s3_key,
+                            ':hash': payload_hash,
+                            ':updated': Decimal(str(updated_at_ts)),
+                        },
+                    )
+                else:
+                    table.update_item(
+                        Key={'user_id': user_id},
+                        UpdateExpression="SET backup_s3_key = :s3_key, updated_at = :updated REMOVE backup_payload",
+                        ExpressionAttributeValues={
+                            ':s3_key': s3_key,
+                            ':updated': Decimal(str(updated_at_ts)),
+                        },
+                    )
+            elif payload_hash:
                 table.update_item(
                     Key={'user_id': user_id},
                     UpdateExpression="SET backup_payload = :payload, backup_hash = :hash, updated_at = :updated",
@@ -1312,10 +1431,25 @@ def lambda_handler(event, context):
 
             db_res = table.get_item(
                 Key={'user_id': user_id},
-                ProjectionExpression='backup_payload, updated_at, backup_hash',
+                ProjectionExpression='backup_s3_key, backup_payload, updated_at, backup_hash',
             )
             item = db_res.get('Item', {})
+            s3_key = item.get('backup_s3_key')
             backup_payload = item.get('backup_payload', {})
+            if s3_key:
+                try:
+                    resolved = _read_backup_from_s3(user_id, s3_key)
+                    if resolved is not None:
+                        backup_payload = resolved
+                except ValueError:
+                    return reply(500, {'error': 'Invalid backup pointer'})
+                except ClientError as s3_err:
+                    err_code = str((s3_err.response or {}).get('Error', {}).get('Code', ''))
+                    if err_code in ('NoSuchKey', '404') and 'backup_payload' in item:
+                        backup_payload = item.get('backup_payload', {})
+                    else:
+                        print(f"Failed to read S3 backup for {user_id}: {s3_err}")
+                        return reply(500, {'error': 'Failed to read cloud backup'})
             updated_at = item.get('updated_at')
 
             return reply(200, {
@@ -1388,6 +1522,9 @@ def lambda_handler(event, context):
                     with strava_table.batch_writer() as sbatch:
                         for st_pk in strava_states:
                             sbatch.delete_item(Key={'state': st_pk})
+
+                # Erase all compressed S3 backup snapshots for this user (GDPR Art. 17)
+                _delete_user_backups_from_s3(user_id)
 
                 _invalidate_session_cache(user_id)
                 if redis_client:
