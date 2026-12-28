@@ -4091,8 +4091,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
-            child: CyraFocusableTap(
-              onTap: () {
+            child: _coachDeckWorkoutCard(
+              item: item,
+              bucket: bucket,
+              onAdvanceCard: () {
                 final nextIndex = (index + 1) % nextItems.length;
                 _coachWorkoutDeckController.animateToPage(
                   nextIndex,
@@ -4100,7 +4102,6 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   curve: Curves.easeInOutCubic,
                 );
               },
-              child: _coachDeckWorkoutCard(item: item, bucket: bucket),
             ),
           ),
           Positioned(
@@ -4145,6 +4146,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   Widget _coachDeckWorkoutCard({
     required _CoachWorkoutDeckItem item,
     required _CoachDeckBucket bucket,
+    required VoidCallback onAdvanceCard,
   }) {
     final workout = item.slot.workout;
     final accent = _coachWorkoutCardAccent(workout, bucket);
@@ -4199,42 +4201,54 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  _coachDeckMetric(
-                    label: 'Time',
-                    value: _durationLabel(workout.duration),
+              Expanded(
+                child: CyraFocusableTap(
+                  onTap: onAdvanceCard,
+                  borderRadius: BorderRadius.circular(24),
+                  semanticLabel: workout.title,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _coachDeckMetric(
+                            label: 'Time',
+                            value: _durationLabel(workout.duration),
+                          ),
+                          const SizedBox(width: 18),
+                          _coachDeckMetric(
+                            label: 'Load',
+                            value: workout.intensityLabel,
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      Text(
+                        workout.title,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1.2,
+                          height: 1.02,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        body,
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.88),
+                          fontSize: 16,
+                          height: 1.36,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 18),
-                  _coachDeckMetric(
-                    label: 'Load',
-                    value: workout.intensityLabel,
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Text(
-                workout.title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1.2,
-                  height: 1.02,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                body,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.88),
-                  fontSize: 16,
-                  height: 1.36,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 18),
