@@ -131,62 +131,73 @@ class AthleticsLeaderboardEntryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return CyraCard(
       elevation: CyraElevation.e1,
-      onTap: onOpenAthlete,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: <Widget>[
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppTheme.shellSurfaceAlt,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
-                width: 1.0,
-              ),
-            ),
-            child: Text(
-              '${entry.rank}',
-              style: const TextStyle(
-                color: AppTheme.shellText,
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  entry.athleteName,
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${entry.countryCode} • ${entry.venue}',
-                  style: const TextStyle(
-                    color: AppTheme.shellMuted,
-                    fontSize: 12.5,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${entry.mark} • ${DateFormat('d MMM').format(entry.date)}',
-                  style: AppType.metricSmall(color: AppTheme.cyanAccent)
-                      .copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
+            child: CyraFocusableTap(
+              onTap: onOpenAthlete,
+              borderRadius: BorderRadius.circular(12),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.shellSurfaceAlt,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        width: 1.0,
                       ),
-                ),
-              ],
+                    ),
+                    child: Text(
+                      '${entry.rank}',
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          entry.athleteName,
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${entry.countryCode} • ${entry.venue}',
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${entry.mark} • ${DateFormat('d MMM').format(entry.date)}',
+                          style: AppType.metricSmall(color: AppTheme.cyanAccent)
+                              .copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 12),

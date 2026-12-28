@@ -166,7 +166,9 @@ class _LiveCheerBarState extends State<LiveCheerBar>
         child: AnimatedBuilder(
           animation: p.controller,
           child: RepaintBoundary(
-            child: Text(p.emoji, style: const TextStyle(fontSize: 26)),
+            child: ExcludeSemantics(
+              child: Text(p.emoji, style: const TextStyle(fontSize: 26)),
+            ),
           ),
           builder: (context, child) {
             final progress = p.controller.value;
@@ -225,17 +227,18 @@ class _CheerButtonState extends State<_CheerButton> {
   @override
   Widget build(BuildContext context) {
     final accent = widget.accentColor;
+    const containerBg = Color(0xFFF2F2F7);
     final fgColor = accent != null
         ? AppTheme.ensureContrastOnTint(
             accent,
             accent,
-            Colors.white,
+            containerBg,
             alpha: 0.12,
             minRatio: 4.5,
           )
         : const Color(0xFF1C1C1E);
     final borderColor = accent != null
-        ? AppTheme.ensureContrast(accent, Colors.white, minRatio: 3.0)
+        ? AppTheme.ensureContrast(accent, containerBg, minRatio: 3.0)
         : const Color(0xFF76767A);
     return CyraFocusableTap(
       onTapDown: (_) => setState(() => _isPressed = true),
@@ -263,7 +266,9 @@ class _CheerButtonState extends State<_CheerButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(widget.emoji, style: const TextStyle(fontSize: 16)),
+              ExcludeSemantics(
+                child: Text(widget.emoji, style: const TextStyle(fontSize: 16)),
+              ),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(

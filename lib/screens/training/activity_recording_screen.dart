@@ -1950,14 +1950,22 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 if (_recordingService.isRecording) ...[
                   Divider(color: Colors.black.withValues(alpha: 0.08)),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.delete_outline_rounded,
-                      color: Color(0xFFFF3B30),
+                      color: AppTheme.ensureContrast(
+                        const Color(0xFFFF3B30),
+                        Colors.white,
+                        minRatio: 4.5,
+                      ),
                     ),
                     title: Text(
                       'Discard workout recording'.tr(ctx),
-                      style: const TextStyle(
-                        color: Color(0xFFFF3B30),
+                      style: TextStyle(
+                        color: AppTheme.ensureContrast(
+                          const Color(0xFFFF3B30),
+                          Colors.white,
+                          minRatio: 4.5,
+                        ),
                         fontSize: 16,
                       ),
                     ),
@@ -5743,15 +5751,23 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       ),
                       child: OutlinedButton.icon(
                         onPressed: _isSaving ? null : _discardRecording,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.delete_outline_rounded,
                           size: 18,
-                          color: Color(0xFFFF3B30),
+                          color: AppTheme.ensureContrast(
+                            const Color(0xFFFF3B30),
+                            Colors.white,
+                            minRatio: 4.5,
+                          ),
                         ),
                         label: Text(
                           'Discard'.tr(context),
-                          style: const TextStyle(
-                            color: Color(0xFFFF3B30),
+                          style: TextStyle(
+                            color: AppTheme.ensureContrast(
+                              const Color(0xFFFF3B30),
+                              Colors.white,
+                              minRatio: 4.5,
+                            ),
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
@@ -5759,9 +5775,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
                           side: BorderSide(
-                            color: const Color(
-                              0xFFFF3B30,
-                            ).withValues(alpha: 0.4),
+                            color: AppTheme.ensureContrast(
+                              const Color(0xFFFF3B30),
+                              Colors.white,
+                              minRatio: 3.0,
+                            ),
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),

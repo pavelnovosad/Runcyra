@@ -593,7 +593,13 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       decoration: BoxDecoration(
         color: cs.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: AppTheme.ensureContrast(
+            cs.outlineVariant,
+            cs.surface,
+            minRatio: 3.0,
+          ),
+        ),
       ),
       child: SwitchListTile(
         secondary: Icon(
@@ -613,8 +619,8 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
         ),
         value: granted,
-        activeThumbColor: AppTheme.accessibleBlue,
-        activeTrackColor: AppTheme.accessibleBlue.withValues(alpha: 0.4),
+        activeThumbColor: Colors.white,
+        activeTrackColor: AppTheme.accessibleBlue,
         onChanged: (v) => _toggleConsent(cat, v),
       ),
     );
@@ -635,7 +641,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         decoration: BoxDecoration(
           color: cs.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
+          border: Border.all(
+            color: AppTheme.ensureContrast(color, cs.surface, minRatio: 3.0),
+          ),
         ),
         child: Row(
           children: [
@@ -656,7 +664,10 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: color.withValues(alpha: 0.6)),
+            Icon(
+              Icons.chevron_right,
+              color: AppTheme.ensureContrast(color, cs.surface, minRatio: 3.0),
+            ),
           ],
         ),
       ),
