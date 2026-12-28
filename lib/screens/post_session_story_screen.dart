@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../localization/app_strings.dart';
 import '../services/haptic_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 
 class PostSessionStoryScreen extends StatelessWidget {
@@ -50,8 +49,6 @@ class PostSessionStoryScreen extends StatelessWidget {
 
     return CyraScaffold(
       routeTitle: 'Post Session Story',
-      variant: AppBackgroundVariant.social,
-      hueShift: 0.17,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

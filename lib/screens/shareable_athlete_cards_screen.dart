@@ -10,7 +10,6 @@ import 'package:share_plus/share_plus.dart';
 import '../localization/app_strings.dart';
 import '../models/shareable_athlete_card_models.dart';
 import '../services/haptic_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/social/cinematic_reel_story_modal.dart';
 import 'profile/athlete_holographic_trophy_screen.dart';
 import '../widgets/cyra/cyra.dart';
@@ -31,8 +30,6 @@ class ShareableAthleteCardsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Athlete Cards',
-      variant: AppBackgroundVariant.social,
-      hueShift: 0.25,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [
@@ -543,7 +540,7 @@ class _TransparentStickerExportModalState
             const SizedBox(height: 16),
             Semantics(
               header: true,
-              headingLevel: 3,
+              headingLevel: 2,
               child: const Text(
                 'TRANSPARENTNÍ SAMOLEPKA (IG / TIKTOK)',
                 style: TextStyle(

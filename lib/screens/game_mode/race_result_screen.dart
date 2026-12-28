@@ -1840,13 +1840,17 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel({required this.text});
   final String text;
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(
-      color: Color(0xFF8A9BB5),
-      fontSize: 10,
-      letterSpacing: 1.5,
-      fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    headingLevel: 2,
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: Color(0xFF8A9BB5),
+        fontSize: 10,
+        letterSpacing: 1.5,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }

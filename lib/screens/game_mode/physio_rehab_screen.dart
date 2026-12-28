@@ -366,13 +366,17 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
         ),
         child: Column(
           children: [
-            Text(
-              'ATHLETE ANATOMICAL MAP'.tr(),
-              style: const TextStyle(
-                color: Color(0xFFB91C1C),
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
+            Semantics(
+              header: true,
+              headingLevel: 2,
+              child: Text(
+                'ATHLETE ANATOMICAL MAP'.tr(),
+                style: const TextStyle(
+                  color: Color(0xFFB91C1C),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                ),
               ),
             ),
             const SizedBox(height: 14),

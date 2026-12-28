@@ -66,7 +66,6 @@ import '../live/live_beacon_service.dart';
 import '../live/live_broadcast_service.dart';
 import '../athlete/athlete_trophy_case_service.dart';
 import '../athlete_academy_service.dart';
-import '../community/team_challenge_service.dart';
 import '../map/live_segment_service.dart';
 import '../social/athlete_connection_service.dart';
 import '../training/activity_recording_service.dart';
@@ -1334,7 +1333,6 @@ class AwsBackupService {
     AthleteTrophyCaseService.instance.clearCache();
     LiveSegmentService.instance.clearCache();
     AthleteAcademyService.clearCache();
-    TeamChallengeService.instance.clearCache();
     BestEffortsCalculator.clearCache();
     BleHeartRateService.instance.clearCache();
     MetabolicRampTestService.instance.resetForSignOut();

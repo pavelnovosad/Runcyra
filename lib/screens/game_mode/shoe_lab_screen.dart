@@ -172,12 +172,16 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
             const SizedBox(height: 24),
 
             // Carbon Rigidity Slider
-            Text(
-              'CARBON PLATE RIGIDITY'.tr(),
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.shellText,
+            Semantics(
+              header: true,
+              headingLevel: 2,
+              child: Text(
+                'CARBON PLATE RIGIDITY'.tr(),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.shellText,
+                ),
               ),
             ),
             ValueListenableBuilder<double>(

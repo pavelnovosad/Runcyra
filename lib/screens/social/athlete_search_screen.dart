@@ -226,7 +226,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                   children: [
                     Semantics(
                       header: true,
-                      headingLevel: 3,
+                      headingLevel: 2,
                       child: Text(
                         _searchQuery.isEmpty
                             ? 'Doporučení atleti'

@@ -358,8 +358,6 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
   Widget build(BuildContext context) {
     return AppSectionScaffold(
       routeTitle: 'System Health',
-      variant: AppBackgroundVariant.gear,
-      hueShift: 0.14,
       body: SafeArea(
         child: Column(
           children: [
@@ -627,13 +625,16 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'CORE SYSTEM CONNECTIVITY'.tr(),
-                    style: TextStyle(
-                      color: _neonCyan,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+                  SemanticHeading(
+                    level: 2,
+                    child: Text(
+                      'CORE SYSTEM CONNECTIVITY'.tr(),
+                      style: TextStyle(
+                        color: _neonCyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -749,13 +750,16 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'POSTGRES DATA METRICS'.tr(),
-            style: TextStyle(
-              color: _neonCyan,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
+          SemanticHeading(
+            level: 2,
+            child: Text(
+              'POSTGRES DATA METRICS'.tr(),
+              style: TextStyle(
+                color: _neonCyan,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -889,13 +893,16 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'BACKGROUND SYNC QUEUE MONITOR'.tr(),
-                style: TextStyle(
-                  color: _neonCyan,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'BACKGROUND SYNC QUEUE MONITOR'.tr(),
+                  style: TextStyle(
+                    color: _neonCyan,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
               Container(
@@ -987,13 +994,16 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'LIVE API TRACING BUFFER (CIRCULAR LOG)'.tr(),
-                style: TextStyle(
-                  color: _neonCyan,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'LIVE API TRACING BUFFER (CIRCULAR LOG)'.tr(),
+                  style: TextStyle(
+                    color: _neonCyan,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
               Text(

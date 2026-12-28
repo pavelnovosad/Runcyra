@@ -217,7 +217,6 @@ class _SupercompensationTaperScreenState
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.energy,
       title: Semantics(
         header: true,
         headingLevel: 1,

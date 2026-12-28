@@ -148,8 +148,6 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.arena,
-      hueShift: 0.8,
       title: Semantics(
         header: true,
         headingLevel: 1,
@@ -238,13 +236,17 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
           ),
           const SizedBox(height: 20),
 
-          Text(
-            'ACTIVE DUELS & WAGERS'.tr(),
-            style: const TextStyle(
-              color: _textWhite,
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.5,
+          Semantics(
+            header: true,
+            headingLevel: 2,
+            child: Text(
+              'ACTIVE DUELS & WAGERS'.tr(),
+              style: const TextStyle(
+                color: _textWhite,
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
           const SizedBox(height: 12),

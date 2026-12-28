@@ -37,7 +37,6 @@ import 'data_privacy_screen.dart';
 import 'help_center_screen.dart';
 import 'user_context_screen.dart';
 import 'system_health_screen.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../models/user_profile.dart';
 import '../../services/monetization/monetization_service.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -1276,8 +1275,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Settings',
-      variant: AppBackgroundVariant.profile,
-      hueShift: 0.33,
       body: _isLoading
           ? Center(
               child: Semantics(

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:athletics_app/services/athlete/athlete_trophy_case_service.dart';
 import 'package:athletics_app/services/athlete_academy_service.dart';
 import 'package:athletics_app/services/aws/aws_backup_service.dart';
-import 'package:athletics_app/services/community/team_challenge_service.dart';
 import 'package:athletics_app/services/live/live_activity_service.dart';
 import 'package:athletics_app/services/live/live_broadcast_service.dart';
 import 'package:athletics_app/services/map/live_segment_service.dart';
@@ -99,7 +98,6 @@ void main() {
 
       expect(AthleteConnectionService.instance.searchAthletes(''), isEmpty);
       expect(LiveBroadcastService.instance.isBroadcasting, isFalse);
-      expect(TeamChallengeService.instance.challenges, isEmpty);
       AthleteTrophyCaseService.instance.clearCache();
       LiveSegmentService.instance.clearCache();
       AthleteAcademyService.clearCache();

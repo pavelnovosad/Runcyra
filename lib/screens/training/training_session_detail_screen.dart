@@ -47,7 +47,6 @@ import '../post_session_story_screen.dart';
 import '../profile/recovery_center_screen.dart';
 import '../streak_meaning_screen.dart';
 import '../../localization/app_strings.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../services/haptic_service.dart';
 import '../../services/sync/wearable_workout_sync_service.dart';
@@ -1398,8 +1397,6 @@ class _TrainingSessionDetailScreenState
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Workout Detail',
-      variant: AppBackgroundVariant.training,
-      hueShift: 0.88,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

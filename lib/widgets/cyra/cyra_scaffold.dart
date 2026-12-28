@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
-import '../app_cinematic_background.dart';
 import 'cyra_focus_visibility_scope.dart';
 import 'cyra_landmark_scope.dart';
 import 'cyra_refresh_scope.dart';
@@ -16,7 +15,6 @@ import 'cyra_route_title.dart';
 class CyraScaffold extends StatelessWidget {
   const CyraScaffold({
     super.key,
-    required this.variant,
     required this.body,
     this.title,
     this.routeTitle,
@@ -28,16 +26,12 @@ class CyraScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.floatingActionButtonLocation,
     this.bottomNavigationBar,
-    this.hueShift = 0.0,
-    this.show3DEffects = true,
-    this.overlayStrength = 1,
     this.safeAreaTop = false,
     this.extendBodyBehindAppBar = true,
     this.resizeToAvoidBottomInset,
     this.onRefresh,
   });
 
-  final AppBackgroundVariant variant;
   final Widget body;
   final String? title;
   final String? routeTitle;
@@ -49,9 +43,6 @@ class CyraScaffold extends StatelessWidget {
   final Widget? floatingActionButton;
   final FloatingActionButtonLocation? floatingActionButtonLocation;
   final Widget? bottomNavigationBar;
-  final double hueShift;
-  final bool show3DEffects;
-  final double overlayStrength;
   final bool safeAreaTop;
   final bool extendBodyBehindAppBar;
   final bool? resizeToAvoidBottomInset;

@@ -123,11 +123,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: CyraScaffold(
-            variant: AppBackgroundVariant.training,
-            title: 'Standalone Screen',
-            body: Text('Content'),
-          ),
+          home: CyraScaffold(title: 'Standalone Screen', body: Text('Content')),
         ),
       );
       final standaloneTitle = tester.widget<Title>(find.byType(Title).last);
@@ -137,11 +133,7 @@ void main() {
         const MaterialApp(
           home: CyraMainLandmark(
             label: 'Main content',
-            child: CyraScaffold(
-              variant: AppBackgroundVariant.training,
-              title: 'Embedded Tab',
-              body: Text('Content'),
-            ),
+            child: CyraScaffold(title: 'Embedded Tab', body: Text('Content')),
           ),
         ),
       );
@@ -155,7 +147,6 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: CyraScaffold(
-            variant: AppBackgroundVariant.training,
             routeTitle: 'Athlete Academy',
             body: Text('SliverBody'),
           ),
@@ -172,7 +163,6 @@ void main() {
           home: CyraRouteTitle(
             title: 'Outer Route',
             child: CyraScaffold(
-              variant: AppBackgroundVariant.training,
               routeTitle: 'Inner Scaffold',
               body: Text('NestedBody'),
             ),
@@ -193,7 +183,6 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: AppSectionScaffold(
-            variant: AppBackgroundVariant.training,
             title: Column(children: [Text('Race Predictor'), Text('Subtitle')]),
             body: Text('PredictorBody'),
           ),
@@ -207,7 +196,6 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: AppSectionScaffold(
-            variant: AppBackgroundVariant.training,
             routeTitle: 'System Health',
             body: Text('HealthBody'),
           ),

@@ -11,7 +11,6 @@ import '../../models/nutrition_models.dart';
 import '../../models/nutrition_recipe_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import 'add_food_screen.dart';
 
@@ -240,8 +239,6 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
     final filtered = _filteredRecipes;
     return CyraScaffold(
       routeTitle: 'Recipe Hub',
-      variant: AppBackgroundVariant.nutrition,
-      hueShift: 0.36,
       body: _isLoading
           ? const SafeArea(child: CyraSkeletonList(count: 5))
           : CustomScrollView(
@@ -881,8 +878,6 @@ class RecipeDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Recipe Hub',
-      variant: AppBackgroundVariant.nutrition,
-      hueShift: 0.36,
       bottomNavigationBar: _buildDetailBottomBar(context),
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,

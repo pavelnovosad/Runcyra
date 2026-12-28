@@ -136,7 +136,6 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.cardio,
       title: Semantics(
         header: true,
         headingLevel: 1,

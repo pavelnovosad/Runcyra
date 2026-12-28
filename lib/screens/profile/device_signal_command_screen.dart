@@ -93,7 +93,6 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SpaceCommandScaffold(
-          accent: accent,
           child: SafeArea(
             child: _isLoading
                 ? Center(
@@ -210,7 +209,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
   Widget _buildHero(DeviceSignalSnapshot snapshot, Color accent) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: spacePanelDecoration(accent, radius: 30),
+      decoration: spacePanelDecoration(radius: 30),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 620;
@@ -678,7 +677,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
   Widget _panel({required Widget child}) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: spacePanelDecoration(const Color(0xFF38BDF8)),
+      decoration: spacePanelDecoration(),
       child: child,
     );
   }
@@ -714,11 +713,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
     required String title,
     required String value,
   }) {
-    return SpaceInfoChip(
-      icon: icon,
-      label: '$title: $value',
-      accent: const Color(0xFF38BDF8),
-    );
+    return SpaceInfoChip(icon: icon, label: '$title: $value');
   }
 
   Color _accentFor(int score) {

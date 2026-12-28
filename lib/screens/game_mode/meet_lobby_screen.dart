@@ -5,7 +5,6 @@ import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/effects/effects.dart';
 
@@ -77,8 +76,6 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
     final d = widget.data;
     return CyraScaffold(
       routeTitle: 'Meet Lobby',
-      variant: AppBackgroundVariant.race,
-      hueShift: 0.12,
       bottomNavigationBar: _buildBottomBar(context, d),
       body: FadeTransition(
         opacity: _fade,
@@ -250,13 +247,16 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
         children: [
           Row(
             children: [
-              Text(
-                'READINESS'.tr(),
-                style: const TextStyle(
-                  color: _sub,
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                  fontWeight: FontWeight.w800,
+              SemanticHeading(
+                level: 2,
+                child: Text(
+                  'READINESS'.tr(),
+                  style: const TextStyle(
+                    color: _sub,
+                    fontSize: 11,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const Spacer(),

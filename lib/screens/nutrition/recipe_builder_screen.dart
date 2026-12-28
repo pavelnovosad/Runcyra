@@ -7,7 +7,6 @@ import '../../services/haptic_service.dart';
 import '../../services/nutrition/food_api_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../localization/app_strings.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class RecipeBuilderScreen extends StatefulWidget {
@@ -316,7 +315,6 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Recipe Builder',
-      variant: AppBackgroundVariant.nutrition,
       body: _isLoading
           ? const CyraSkeletonList(count: 4)
           : CustomScrollView(

@@ -230,8 +230,6 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.arena,
-      hueShift: 0.6,
       title: Semantics(
         header: true,
         headingLevel: 1,
@@ -308,13 +306,17 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
                     const SizedBox(height: 20),
 
                     // 2. Guild members live telemetry section
-                    Text(
-                      'GUILD LIVE TELEMETRY (ECG PULSES)'.tr(),
-                      style: const TextStyle(
-                        color: _textWhite,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
+                    Semantics(
+                      header: true,
+                      headingLevel: 2,
+                      child: Text(
+                        'GUILD LIVE TELEMETRY (ECG PULSES)'.tr(),
+                        style: const TextStyle(
+                          color: _textWhite,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),

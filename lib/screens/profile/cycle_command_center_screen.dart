@@ -58,7 +58,6 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SpaceCommandScaffold(
-          accent: accent,
           child: SafeArea(
             child: _isLoading
                 ? Center(
@@ -175,7 +174,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
   Widget _buildHero(CycleCommandSnapshot snapshot, Color accent) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: spacePanelDecoration(accent, radius: 20),
+      decoration: spacePanelDecoration(radius: 20),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 620;
@@ -683,11 +682,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
   }
 
   Widget _infoChip({required IconData icon, required String label}) {
-    return SpaceInfoChip(
-      icon: icon,
-      label: label,
-      accent: const Color(0xFFEC4899),
-    );
+    return SpaceInfoChip(icon: icon, label: label);
   }
 
   Widget _presetButton({

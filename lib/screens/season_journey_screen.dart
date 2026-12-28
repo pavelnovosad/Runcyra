@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../models/today_brief_models.dart';
 import '../services/haptic_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 import '../localization/app_strings.dart';
 
@@ -23,8 +22,6 @@ class SeasonJourneyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Season Journey',
-      variant: AppBackgroundVariant.stats,
-      hueShift: 0.57,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

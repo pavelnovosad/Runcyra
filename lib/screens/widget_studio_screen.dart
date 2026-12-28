@@ -18,7 +18,6 @@ import '../services/haptic_service.dart';
 import '../services/native_surface_export_service.dart';
 import '../services/preferences/unit_preferences_service.dart';
 import '../services/widget_studio_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 
 class WidgetStudioScreen extends StatefulWidget {
@@ -89,14 +88,12 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
 
     if (_isLoading) {
       return const CyraScaffold(
-        variant: AppBackgroundVariant.command,
         body: SafeArea(child: CyraSkeletonList(count: 5)),
       );
     }
 
     return CyraScaffold(
       routeTitle: 'Widget Studio',
-      variant: AppBackgroundVariant.command,
       onRefresh: _load,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,

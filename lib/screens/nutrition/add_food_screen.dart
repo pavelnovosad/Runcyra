@@ -16,7 +16,6 @@ import '../../services/training/ocr/on_device_ocr_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/xp_service.dart';
 import '../../utils/numeric_form_validators.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import 'barcode_scanner_screen.dart';
 import 'custom_food_screen.dart';
@@ -231,13 +230,17 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (widget.category == NutritionCategory.meal) ...[
-                    Text(
-                      'Meal slot'.tr(),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.shellMuted,
-                        letterSpacing: 0.5,
+                    Semantics(
+                      header: true,
+                      headingLevel: 2,
+                      child: Text(
+                        'Meal slot'.tr(),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.shellMuted,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -739,7 +742,6 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const CyraScaffold(
-        variant: AppBackgroundVariant.nutrition,
         body: SafeArea(child: CyraSkeletonList(count: 6)),
       );
     }
@@ -748,7 +750,6 @@ class _AddFoodScreenState extends State<AddFoodScreen>
 
     return CyraScaffold(
       routeTitle: 'Add Food',
-      variant: AppBackgroundVariant.nutrition,
       extendBodyBehindAppBar: false,
       titleWidget: Semantics(
         header: true,

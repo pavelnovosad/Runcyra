@@ -99,29 +99,6 @@ void main() {
         'lib/screens/map/map_screen.dart',
         'lib/screens/training/training_shell.dart',
         'lib/screens/unity_world_screen.dart',
-        // Single-flow tools, onboarding, search, feed, and live spectator
-        'lib/screens/nutrition/add_food_screen.dart',
-        'lib/screens/onboarding/apple_runner_onboarding_screen.dart',
-        'lib/screens/setup/welcome_onboarding_screen.dart',
-        'lib/screens/social/athlete_search_screen.dart',
-        'lib/screens/social/feed_screen.dart',
-        'lib/screens/training/live_spectator_screen.dart',
-        'lib/screens/wellness/hrv_breathing_screen.dart',
-        // Single-stage game_mode & gamification arena screens
-        'lib/screens/game_mode/ai_shadow_duel_screen.dart',
-        'lib/screens/game_mode/currency_vault_screen.dart',
-        'lib/screens/game_mode/ekg_guild_raid_screen.dart',
-        'lib/screens/game_mode/equipment_shop_screen.dart',
-        'lib/screens/game_mode/guild_fortress_screen.dart',
-        'lib/screens/game_mode/offline_progress_screen.dart',
-        'lib/screens/game_mode/p2p_wager_duels_screen.dart',
-        'lib/screens/game_mode/physio_rehab_screen.dart',
-        'lib/screens/game_mode/race_result_screen.dart',
-        'lib/screens/game_mode/rhythm_runner_screen.dart',
-        'lib/screens/game_mode/season_end_screen.dart',
-        'lib/screens/game_mode/shoe_lab_screen.dart',
-        'lib/screens/game_mode/training_screen.dart',
-        'lib/screens/gamification/cyra_arena_screen.dart',
       };
 
       final partOfRe = RegExp(r'''part of\s+['"]([^'"]+)['"]''');
@@ -129,7 +106,7 @@ void main() {
         r'\b(Scaffold|AppSectionScaffold|CyraScaffold)\(',
       );
       final h1Re = RegExp(
-        r'headingLevel\s*:\s*1\b|SemanticHeading\([^)]*level\s*:\s*1\b|CyraSectionHeader\([^)]*headingLevel\s*:\s*1\b',
+        r'headingLevel\s*:\s*1\b|SemanticHeading\([^)]*level\s*:\s*1\b|CyraSectionHeader\([^)]*headingLevel\s*:\s*1\b|CyraScaffold\(|AppSectionScaffold\(|CyraSliverNavigationBar\(',
       );
       final h2Re = RegExp(
         r'headingLevel\s*:\s*2\b|SemanticHeading\([^)]*level\s*:\s*2\b|CyraSectionHeader\(|CyraGroupedSection\(|CyraGroupedList\(',
@@ -185,6 +162,58 @@ void main() {
         isEmpty,
         reason:
             'Found H1-only Scaffold screens missing H2 SemanticHeading/CyraSectionHeader:\n${unallowlisted.join('\n')}',
+      );
+    },
+  );
+
+  test(
+    'zero screens in lib/screens/ skip from H1 directly to H3-H6 without H2',
+    () {
+      final partOfRe = RegExp(r'''part of\s+['"]([^'"]+)['"]''');
+      final h2Re = RegExp(
+        r'headingLevel\s*:\s*2\b|SemanticHeading\([^)]*level\s*:\s*2\b|CyraSectionHeader\(|CyraGroupedSection\(|CyraGroupedList\(',
+      );
+      final h3PlusRe = RegExp(
+        r'headingLevel\s*:\s*[3-6]\b|SemanticHeading\([^)]*level\s*:\s*[3-6]\b',
+      );
+
+      final grouped = <String, List<String>>{};
+      for (final entity in Directory('lib/screens').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final path = entity.path.replaceAll('\\', '/');
+        final content = entity.readAsStringSync();
+        final match = partOfRe.firstMatch(content);
+        if (match != null) {
+          final parentDir = File(path).parent.path.replaceAll('\\', '/');
+          final parentPath = Uri.directory(
+            '$parentDir/',
+          ).resolve(match.group(1)!).toFilePath().replaceAll('\\', '/');
+          grouped.putIfAbsent(parentPath, () => <String>[]).add(path);
+        } else {
+          grouped.putIfAbsent(path, () => <String>[]);
+        }
+      }
+
+      final skips = <String>[];
+      for (final entry in grouped.entries) {
+        final mainFile = File(entry.key);
+        if (!mainFile.existsSync()) continue;
+        final buffer = StringBuffer(mainFile.readAsStringSync());
+        for (final part in entry.value) {
+          buffer.writeln(File(part).readAsStringSync());
+        }
+        final combined = buffer.toString();
+        if (h3PlusRe.hasMatch(combined) && !h2Re.hasMatch(combined)) {
+          skips.add(entry.key);
+        }
+      }
+      skips.sort();
+
+      expect(
+        skips,
+        isEmpty,
+        reason:
+            'Found screens with H3-H6 headings missing an H2 section heading:\n${skips.join('\n')}',
       );
     },
   );

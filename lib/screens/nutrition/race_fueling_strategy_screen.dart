@@ -65,8 +65,6 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
   Widget build(BuildContext context) {
     return AppSectionScaffold(
       routeTitle: 'Race Fueling Strategy',
-      variant: AppBackgroundVariant.nutrition,
-      hueShift: 0.15,
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
@@ -209,13 +207,16 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'ZÁVODNÍ ITINERÁŘ OBČERSTVENÍ',
-                      style: TextStyle(
-                        color: Color(0xFF8E8E93),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
+                    const SemanticHeading(
+                      level: 2,
+                      child: Text(
+                        'ZÁVODNÍ ITINERÁŘ OBČERSTVENÍ',
+                        style: TextStyle(
+                          color: Color(0xFF8E8E93),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                     ),
                     Text(
@@ -291,13 +292,16 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'METABOLICKÁ PALIVOVÁ NÁLOŽ',
-                style: TextStyle(
-                  color: Color(0xFF6C6C70),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
+              const SemanticHeading(
+                level: 2,
+                child: Text(
+                  'METABOLICKÁ PALIVOVÁ NÁLOŽ',
+                  style: TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
             ],

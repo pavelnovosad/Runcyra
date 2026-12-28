@@ -413,13 +413,17 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                     const SizedBox(height: 24),
 
                     // 6. In-App Purchase Gem Store
-                    Text(
-                      'DIAMOND GEM VAULT 💎'.tr(),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        color: goldAccent,
-                        letterSpacing: 1.2,
+                    Semantics(
+                      header: true,
+                      headingLevel: 2,
+                      child: Text(
+                        'DIAMOND GEM VAULT 💎'.tr(),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: goldAccent,
+                          letterSpacing: 1.2,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),

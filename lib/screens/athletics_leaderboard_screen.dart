@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../localization/app_strings.dart';
 import '../models/top_list_entry.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 import '../widgets/leaderboard/athletics_leaderboard_card.dart';
 
@@ -45,7 +44,6 @@ class AthleticsLeaderboardScreen extends StatelessWidget {
 
     return CyraScaffold(
       routeTitle: 'Athletics Leaderboard',
-      variant: AppBackgroundVariant.race,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

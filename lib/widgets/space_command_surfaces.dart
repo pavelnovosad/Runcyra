@@ -17,13 +17,8 @@ const _spaceVoid = Color(0xFF000000);
 const _spacePanel = Color(0xFF1C1C1E);
 
 class SpaceCommandScaffold extends StatelessWidget {
-  const SpaceCommandScaffold({
-    super.key,
-    required this.accent,
-    required this.child,
-  });
+  const SpaceCommandScaffold({super.key, required this.child});
 
-  final Color accent;
   final Widget child;
 
   @override
@@ -233,22 +228,16 @@ class SpaceGhostButton extends StatelessWidget {
 }
 
 class SpaceInfoChip extends StatelessWidget {
-  const SpaceInfoChip({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.accent,
-  });
+  const SpaceInfoChip({super.key, required this.icon, required this.label});
 
   final IconData icon;
   final String label;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: spaceGlassChipDecoration(accent),
+      decoration: spaceGlassChipDecoration(),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -274,11 +263,7 @@ class SpaceInfoChip extends StatelessWidget {
 }
 
 /// Minimalist, modern card decoration (replaces neon sci-fi panels)
-BoxDecoration spacePanelDecoration(
-  Color accent, {
-  double radius = 18,
-  double glowAlpha = 0.0,
-}) {
+BoxDecoration spacePanelDecoration({double radius = 18}) {
   return BoxDecoration(
     color: _spacePanel,
     borderRadius: BorderRadius.circular(radius),
@@ -287,7 +272,7 @@ BoxDecoration spacePanelDecoration(
 }
 
 /// Minimalist pill decoration
-BoxDecoration spaceGlassChipDecoration(Color accent, {double radius = 999}) {
+BoxDecoration spaceGlassChipDecoration({double radius = 999}) {
   return BoxDecoration(
     color: Colors.white.withValues(alpha: 0.05),
     borderRadius: BorderRadius.circular(radius),

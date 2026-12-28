@@ -250,8 +250,6 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
         InertBackgroundScope(
           inert: _showSuccessDialog,
           child: AppSectionScaffold(
-            variant: AppBackgroundVariant.social,
-            hueShift: 0.75,
             title: Semantics(
               header: true,
               headingLevel: 1,

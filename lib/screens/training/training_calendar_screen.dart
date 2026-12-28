@@ -21,7 +21,6 @@ import '../../models/training_session.dart';
 import '../../utils/calendar_date_utils.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/calendar/activity_calendar.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import 'training_session_detail_screen.dart';
 import 'add_edit_training_session_screen.dart';
@@ -917,7 +916,6 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Training Calendar',
-      variant: AppBackgroundVariant.training,
       onRefresh: () => _loadData(forceRefreshNutrition: true),
       body: RefreshIndicator(
         onRefresh: () => _loadData(forceRefreshNutrition: true),

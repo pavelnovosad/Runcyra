@@ -204,7 +204,6 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.training,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

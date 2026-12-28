@@ -11,7 +11,6 @@ import '../services/event_hub_service.dart';
 import '../services/haptic_service.dart';
 import '../services/meet_calendar_service.dart';
 import '../services/push_notification_handler.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 import 'athlete_spotlight_screen.dart';
 
@@ -246,8 +245,6 @@ class _EventHubScreenState extends State<EventHubScreen> {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Event Hub',
-      variant: AppBackgroundVariant.command,
-      hueShift: 0.33,
       onRefresh: _restorePreferences,
       body: _isLoadingPrefs
           ? SafeArea(

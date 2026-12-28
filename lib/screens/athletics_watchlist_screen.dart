@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../localization/app_strings.dart';
 import '../models/top_list_entry.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 
 class AthleticsWatchlistScreen extends StatelessWidget {
@@ -34,8 +33,6 @@ class AthleticsWatchlistScreen extends StatelessWidget {
 
     return CyraScaffold(
       routeTitle: 'Athletics Watchlist',
-      variant: AppBackgroundVariant.athletics,
-      hueShift: 0.33,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

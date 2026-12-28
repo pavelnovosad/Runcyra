@@ -1111,33 +1111,6 @@ jobs:
             --bucket "$TF_STATE_BUCKET" \
             --key "$PLAN_S3_KEY"
 
-  deploy-cloudformation-team-challenges:
-    name: Deploy Team Challenges CloudFormation Stack
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    needs: [deploy-infrastructure]
-    environment: ${{ inputs.environment || 'production' }}
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
-      - name: Deploy CloudFormation DynamoDB Stack
-        env:
-          DEPLOY_ENV: ${{ inputs.environment || 'production' }}
-        run: |
-          aws cloudformation deploy \
-            --template-file aws/cloudformation/team_challenges.yaml \
-            --stack-name "runcyra-${DEPLOY_ENV}-team-challenges" \
-            --parameter-overrides "Environment=${DEPLOY_ENV}" \
-            --no-fail-on-empty-changeset
-
   deploy-vercel-redirect:
     name: Deploy Vercel Live Beacon Redirect
     runs-on: ubuntu-latest
@@ -1185,7 +1158,7 @@ jobs:
     name: Publish GitHub Release & Provenance Notes
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [build-and-push-backend, deploy-backend-runtime, deploy-cloudformation-team-challenges, deploy-vercel-redirect]
+    needs: [build-and-push-backend, deploy-backend-runtime, deploy-vercel-redirect]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write

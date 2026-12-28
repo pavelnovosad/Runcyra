@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
 /// Rivals & Rankings screen.
@@ -101,8 +100,6 @@ class _RivalsScreenState extends State<RivalsScreen> {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Rivals',
-      variant: AppBackgroundVariant.race,
-      hueShift: 0.38,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

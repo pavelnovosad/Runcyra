@@ -410,14 +410,18 @@ class _AppleRunnerOnboardingScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Running telemetry'.tr(context),
-                  style: const TextStyle(
-                    color: AppTheme.shellText,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -1.1,
-                    height: 1.08,
+                Semantics(
+                  header: true,
+                  headingLevel: 2,
+                  child: Text(
+                    'Running telemetry'.tr(context),
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.1,
+                      height: 1.08,
+                    ),
                   ),
                 ),
                 Text(

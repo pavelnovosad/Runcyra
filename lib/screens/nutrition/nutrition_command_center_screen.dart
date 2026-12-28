@@ -54,8 +54,6 @@ class _NutritionCommandCenterScreenState
 
     return AppSectionScaffold(
       routeTitle: 'Hydration & Fueling',
-      variant: AppBackgroundVariant.nutrition,
-      hueShift: 0.18,
       onRefresh: () => _load(forceRefresh: true),
       body: SafeArea(
         child: _isLoading

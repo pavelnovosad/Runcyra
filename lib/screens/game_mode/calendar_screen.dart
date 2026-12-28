@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
 /// Season calendar screen.
@@ -68,7 +67,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Season Calendar',
-      variant: AppBackgroundVariant.game,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

@@ -92,7 +92,7 @@ jobs:
           IOS=false
           SCREENSHOTS=false
           UNITY=false
-          if echo "$CHANGED" | grep -qE '^(backend/|database/|vercel-redirect/|infrastructure/|docker-compose.*\.yml$|aws/cloudformation/|scripts/(build_mobile_dart_defines|purge_s3_plan_bundle|flutter_json_to_junit)\.py$|scripts/(setup-hooks|build_release)\.sh$|fastlane/(Fastfile|Appfile)$|dart_define\.example\.json$|\.githooks/pre-commit$|\.github/dependabot\.yml$)'; then
+          if echo "$CHANGED" | grep -qE '^(backend/|database/|vercel-redirect/|infrastructure/|docker-compose.*\.yml$|scripts/(build_mobile_dart_defines|purge_s3_plan_bundle|flutter_json_to_junit)\.py$|scripts/(setup-hooks|build_release)\.sh$|fastlane/(Fastfile|Appfile)$|dart_define\.example\.json$|\.githooks/pre-commit$|\.github/dependabot\.yml$)'; then
             BACKEND=true
           fi
           if echo "$CHANGED" | grep -qE '^(backend/|database/|docker-compose.*\.yml$)'; then
@@ -256,15 +256,6 @@ jobs:
         with:
           scan-type: 'config'
           scan-ref: 'infrastructure/aws-terraform'
-          format: 'table'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '1'
-
-      - name: Trivy CloudFormation IaC Security Scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: 'config'
-          scan-ref: 'aws/cloudformation'
           format: 'table'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'

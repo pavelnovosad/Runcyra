@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../localization/app_strings.dart';
 import '../models/streak_meaning_models.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 
 class StreakMeaningScreen extends StatelessWidget {
@@ -24,8 +23,6 @@ class StreakMeaningScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Streak Insights',
-      variant: AppBackgroundVariant.onboarding,
-      hueShift: 0.67,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

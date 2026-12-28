@@ -163,8 +163,6 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
   Widget build(BuildContext context) {
     return AppSectionScaffold(
       routeTitle: 'Analytics Dashboard',
-      variant: AppBackgroundVariant.stats,
-      hueShift: 0.43,
       body: SafeArea(
         child: Column(
           children: [

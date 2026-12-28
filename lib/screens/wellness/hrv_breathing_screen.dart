@@ -153,8 +153,6 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.cardio,
-      hueShift: 0.33,
       title: Semantics(
         header: true,
         headingLevel: 1,
@@ -175,13 +173,17 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Top Coach Intro block
-              const Text(
-                'RESPIRATORNÍ HRV BIOFEEDBACK',
-                style: TextStyle(
-                  color: _neonCyan,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
+              Semantics(
+                header: true,
+                headingLevel: 2,
+                child: const Text(
+                  'RESPIRATORNÍ HRV BIOFEEDBACK',
+                  style: TextStyle(
+                    color: _neonCyan,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

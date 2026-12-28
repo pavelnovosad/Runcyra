@@ -5,7 +5,6 @@ import 'package:athletics_app/screens/profile/analytics_dashboard_screen.dart';
 import 'package:athletics_app/screens/profile/system_health_screen.dart';
 import 'package:athletics_app/screens/training/chronic_load_screen.dart';
 import 'package:athletics_app/screens/training/zone_calibration_screen.dart';
-import 'package:athletics_app/widgets/app_cinematic_background.dart';
 import 'package:athletics_app/widgets/cyra/cyra.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -213,7 +212,6 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           const CyraScaffold(
-            variant: AppBackgroundVariant.training,
             title: 'Page Title',
             body: Column(
               children: [

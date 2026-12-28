@@ -6,28 +6,6 @@ import 'cyra/cyra_landmark_scope.dart';
 import 'cyra/cyra_refresh_scope.dart';
 import 'cyra/cyra_route_title.dart';
 
-enum AppBackgroundVariant {
-  profile,
-  training,
-  nutrition,
-  athletics,
-  command,
-  game,
-  map,
-  wellness,
-  social,
-  recovery,
-  race,
-  biometric,
-  neural,
-  cardio,
-  energy,
-  arena,
-  gear,
-  onboarding,
-  stats,
-}
-
 class AppTopChromeVeil extends StatelessWidget {
   const AppTopChromeVeil({super.key, this.tint = Colors.white});
 
@@ -53,31 +31,23 @@ class AppTopChromeVeil extends StatelessWidget {
 class AppSectionScaffold extends StatelessWidget {
   const AppSectionScaffold({
     super.key,
-    required this.variant,
     required this.body,
     this.title,
     this.routeTitle,
     this.actions,
     this.floatingActionButton,
     this.extendBodyBehindAppBar = false,
-    this.overlayStrength = 1,
     this.appBarBottom,
-    this.show3DEffects = true,
-    this.hueShift = 0.0,
     this.onRefresh,
   });
 
-  final AppBackgroundVariant variant;
   final Widget body;
   final Widget? title;
   final String? routeTitle;
   final List<Widget>? actions;
   final Widget? floatingActionButton;
   final bool extendBodyBehindAppBar;
-  final double overlayStrength;
   final PreferredSizeWidget? appBarBottom;
-  final bool show3DEffects;
-  final double hueShift;
   final Future<void> Function()? onRefresh;
 
   @override

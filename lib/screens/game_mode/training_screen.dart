@@ -628,7 +628,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                     Expanded(
                       child: Semantics(
                         header: true,
-                        headingLevel: 3,
+                        headingLevel: 2,
                         child: Text(
                           '3D OLYMPIC START BLOCKS & REACTION RIG'.tr(),
                           style: const TextStyle(

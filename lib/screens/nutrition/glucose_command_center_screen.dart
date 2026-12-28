@@ -50,7 +50,6 @@ class _GlucoseCommandCenterScreenState
 
     return AppSectionScaffold(
       routeTitle: 'Glucose Overview',
-      variant: AppBackgroundVariant.nutrition,
       onRefresh: () => _load(forceRefresh: true),
       body: SafeArea(
         child: _isLoading

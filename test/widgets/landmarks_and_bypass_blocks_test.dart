@@ -52,10 +52,8 @@ void main() {
           home: CyraMainLandmark(
             label: 'Primary workspace',
             child: CyraScaffold(
-              variant: AppBackgroundVariant.training,
               title: 'Nested cyra',
               body: AppSectionScaffold(
-                variant: AppBackgroundVariant.training,
                 body: CyraMainLandmark(
                   label: 'Inner landmark',
                   child: Text('Body text'),
@@ -87,11 +85,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: CyraScaffold(
-          variant: AppBackgroundVariant.training,
-          title: 'Workouts',
-          body: Text('Workout list'),
-        ),
+        home: CyraScaffold(title: 'Workouts', body: Text('Workout list')),
       ),
     );
 

@@ -95,8 +95,6 @@ class _SportsIntelligenceReportsScreenState
   Widget build(BuildContext context) {
     return AppSectionScaffold(
       routeTitle: 'Intelligence Reports',
-      variant: AppBackgroundVariant.stats,
-      hueShift: 0.71,
       body: SafeArea(
         child: _isLoading
             ? Center(

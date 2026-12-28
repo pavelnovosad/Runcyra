@@ -357,8 +357,6 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
       length: 3,
       child: AppSectionScaffold(
         routeTitle: 'Zone Calibration',
-        variant: AppBackgroundVariant.stats,
-        hueShift: 0.55,
         extendBodyBehindAppBar: false,
         appBarBottom: TabBar(
           onTap: (_) => HapticService.selection(),

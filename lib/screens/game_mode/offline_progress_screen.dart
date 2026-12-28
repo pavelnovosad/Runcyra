@@ -188,13 +188,17 @@ class _OfflineProgressScreenState extends State<OfflineProgressScreen>
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'WELCOME BACK'.tr(),
-              style: TextStyle(
-                color: _cyan,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.5,
+            Semantics(
+              header: true,
+              headingLevel: 2,
+              child: Text(
+                'WELCOME BACK'.tr(),
+                style: TextStyle(
+                  color: _cyan,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                ),
               ),
             ),
             const SizedBox(height: 2),

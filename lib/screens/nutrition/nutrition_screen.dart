@@ -23,7 +23,6 @@ import '../../widgets/nutrition/food_entry_tile.dart';
 import '../../widgets/nutrition/premium_hydration_card.dart';
 import '../../utils/calendar_date_utils.dart';
 import '../../widgets/calendar/activity_calendar.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../training/add_edit_training_session_screen.dart';
 import '../training/training_session_detail_screen.dart';
@@ -492,8 +491,6 @@ class _NutritionScreenState extends State<NutritionScreen> {
         builder: (context) {
           return CyraScaffold(
             routeTitle: 'Nutrition',
-            variant: AppBackgroundVariant.nutrition,
-            hueShift: 0.27,
             onRefresh: _loadData,
             body: RefreshIndicator(
               onRefresh: _loadData,

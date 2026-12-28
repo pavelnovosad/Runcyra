@@ -635,13 +635,17 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
               decoration: BoxDecoration(shape: BoxShape.circle, color: demoFg),
             ),
             const SizedBox(width: 5),
-            Text(
-              'DEMO SIMULACE',
-              style: TextStyle(
-                color: demoFg,
-                fontSize: 10.0,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5,
+            Semantics(
+              header: true,
+              headingLevel: 2,
+              child: Text(
+                'DEMO SIMULACE',
+                style: TextStyle(
+                  color: demoFg,
+                  fontSize: 10.0,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                ),
               ),
             ),
           ],

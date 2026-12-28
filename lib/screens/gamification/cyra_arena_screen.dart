@@ -455,13 +455,17 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                     children: [
                       Row(
                         children: [
-                          const Text(
-                            'SÁZKA NA DISCIPLÍNU',
-                            style: TextStyle(
-                              color: Color(0xFF8E8E93),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
+                          Semantics(
+                            header: true,
+                            headingLevel: 2,
+                            child: const Text(
+                              'SÁZKA NA DISCIPLÍNU',
+                              style: TextStyle(
+                                color: Color(0xFF8E8E93),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 6),

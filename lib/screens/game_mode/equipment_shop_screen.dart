@@ -487,7 +487,6 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
             : kEquipmentById[_selectedItemId!];
 
         return AppSectionScaffold(
-          variant: AppBackgroundVariant.gear,
           title: Semantics(
             header: true,
             headingLevel: 1,
@@ -622,6 +621,14 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
               resultCount: items.length,
             ),
           ),
+        SliverToBoxAdapter(
+          child: Semantics(
+            header: true,
+            headingLevel: 2,
+            label: kShopSections[_sectionIndex].label,
+            child: const SizedBox.shrink(),
+          ),
+        ),
         if (featured) ..._featuredSlivers() else ..._catalogSlivers(items),
         const SliverToBoxAdapter(child: SizedBox(height: 28)),
       ],

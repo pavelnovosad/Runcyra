@@ -52,47 +52,6 @@ function testMigrateSqlAndRollback() {
   assert(source.includes('--rollback'), 'migrate.js must support --rollback execution');
 }
 
-function testCloudFormationTemplate() {
-  const cfnPath = path.join(repoRoot, 'aws/cloudformation/team_challenges.yaml');
-  const pyCheck = `
-import json, sys, yaml
-
-class CfnLoader(yaml.SafeLoader):
-    pass
-
-def _ctor(loader, tag_suffix, node):
-    if isinstance(node, yaml.ScalarNode):
-        return {tag_suffix: loader.construct_scalar(node)}
-    if isinstance(node, yaml.SequenceNode):
-        return {tag_suffix: loader.construct_sequence(node)}
-    return {tag_suffix: loader.construct_mapping(node)}
-
-for tag in ("!GetAtt", "!Ref", "!Sub", "!Join", "!Select"):
-    CfnLoader.add_constructor(tag, lambda l, n, t=tag: _ctor(l, t, n))
-
-with open(sys.argv[1], "r", encoding="utf-8") as fh:
-    doc = yaml.load(fh, Loader=CfnLoader)
-
-assert doc.get("AWSTemplateFormatVersion") == "2010-09-09"
-params = doc.get("Parameters") or {}
-assert "Environment" in params, "CloudFormation template must parameterize Environment"
-assert params["Environment"].get("AllowedValues") == ["staging", "production"]
-resources = doc.get("Resources") or {}
-for name in ("TeamChallengesTable", "ChallengeContributionsTable"):
-    res = resources[name]
-    assert res["Type"] == "AWS::DynamoDB::Table"
-    props = res["Properties"]
-    assert props["BillingMode"] == "PAY_PER_REQUEST"
-    assert (props.get("SSESpecification") or {}).get("SSEEnabled") is True
-    assert (props.get("PointInTimeRecoverySpecification") or {}).get("PointInTimeRecoveryEnabled") is True
-assert doc.get("Outputs"), "CloudFormation template must expose Outputs"
-print(json.dumps({"ok": True, "resources": sorted(resources.keys())}))
-`;
-  const out = execFileSync('python3', ['-c', pyCheck, cfnPath], { encoding: 'utf8' });
-  const parsed = JSON.parse(out);
-  assert.equal(parsed.ok, true);
-}
-
 function testVercelRedirectAssets() {
   const vercelDir = path.join(repoRoot, 'vercel-redirect');
   const config = JSON.parse(fs.readFileSync(path.join(vercelDir, 'vercel.json'), 'utf8'));
@@ -323,8 +282,7 @@ function testMobileDartDefinesAndTerraformEnvWiring() {
 }
 
 testMigrateSqlAndRollback();
-testCloudFormationTemplate();
 testVercelRedirectAssets();
 testSetupHooksVersionParity();
 testMobileDartDefinesAndTerraformEnvWiring();
-console.log('✓ IaC, CloudFormation, SQL migrations, web-redirect & hook parity checks passed.');
+console.log('✓ IaC, SQL migrations, web-redirect & hook parity checks passed.');

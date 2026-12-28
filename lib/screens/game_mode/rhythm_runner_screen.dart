@@ -786,12 +786,16 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  story.title.tr(),
-                                  style: const TextStyle(
-                                    color: AppTheme.shellText,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
+                                Semantics(
+                                  header: true,
+                                  headingLevel: 2,
+                                  child: Text(
+                                    story.title.tr(),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
                                 Container(

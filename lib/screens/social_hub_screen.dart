@@ -5,12 +5,10 @@ import 'package:flutter/material.dart';
 import '../localization/app_strings.dart';
 import '../models/challenge_hub_models.dart';
 import '../models/social_engagement_models.dart';
-import '../models/team_challenge.dart';
 import '../../services/haptic_service.dart';
 import 'social/feed_screen.dart';
 import 'social/relay_race_screen.dart';
 import 'social/combined_events_screen.dart';
-import '../widgets/today/interactive_team_challenge_card.dart';
 import '../widgets/cyra/cyra_route_title.dart';
 import '../widgets/cyra/semantic_heading.dart';
 import '../theme/app_theme.dart';
@@ -25,9 +23,7 @@ class SocialHubScreen extends StatelessWidget {
     required this.onOpenAthletics,
     required this.onOpenShareCards,
     required this.onForgeMission,
-    this.liveTeamChallenges = const [],
     this.userName = 'Athlete',
-    this.onTeamChallengeContributed,
   });
 
   final SocialEngagementSnapshot social;
@@ -37,9 +33,7 @@ class SocialHubScreen extends StatelessWidget {
   final VoidCallback onOpenAthletics;
   final VoidCallback onOpenShareCards;
   final VoidCallback onForgeMission;
-  final List<TeamChallenge> liveTeamChallenges;
   final String userName;
-  final VoidCallback? onTeamChallengeContributed;
 
   @override
   Widget build(BuildContext context) {
@@ -159,19 +153,6 @@ class SocialHubScreen extends StatelessWidget {
                     if (featuredChallenge != null) ...<Widget>[
                       const SizedBox(height: 12),
                       _TeamChallengeCard(challenge: featuredChallenge),
-                    ],
-                    // Live team challenges from TeamChallengeService
-                    if (liveTeamChallenges.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 12),
-                      ...(liveTeamChallenges
-                          .take(2)
-                          .map(
-                            (challenge) => InteractiveTeamChallengeCard(
-                              challenge: challenge,
-                              displayName: userName,
-                              onContributed: onTeamChallengeContributed,
-                            ),
-                          )),
                     ],
                     if (featuredFeed != null) ...<Widget>[
                       const SizedBox(height: 12),

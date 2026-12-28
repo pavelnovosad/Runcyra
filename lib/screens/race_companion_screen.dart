@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../localization/app_strings.dart';
 import '../models/today_brief_models.dart';
 import '../services/haptic_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 
 class RaceCompanionScreen extends StatelessWidget {
@@ -21,8 +20,6 @@ class RaceCompanionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return CyraScaffold(
       routeTitle: 'Race Companion',
-      variant: AppBackgroundVariant.race,
-      hueShift: 0.62,
       bottomNavigationBar: _buildBottomBar(context),
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,

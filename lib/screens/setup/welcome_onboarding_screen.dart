@@ -173,12 +173,16 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Endurance & running system'.tr(context),
-                          style: const TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                        Semantics(
+                          header: true,
+                          headingLevel: 2,
+                          child: Text(
+                            'Endurance & running system'.tr(context),
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),

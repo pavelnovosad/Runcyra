@@ -131,8 +131,6 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
     final activeData = _buildings[_selectedBuilding]!;
 
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.arena,
-      hueShift: 0.7,
       title: Semantics(
         header: true,
         headingLevel: 1,
@@ -181,13 +179,17 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'GUILD BASE TACTICAL GRID'.tr(),
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
+                        Semantics(
+                          header: true,
+                          headingLevel: 2,
+                          child: Text(
+                            'GUILD BASE TACTICAL GRID'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                         Container(

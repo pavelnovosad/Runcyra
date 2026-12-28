@@ -2768,11 +2768,9 @@ test('Batch 152: CI scans CFN/Compose, CD deploys CFN/Vercel + publishes release
   const path = require('path');
 
   const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
-  assert(ciSource.includes("scan-ref: 'aws/cloudformation'"));
   assert(ciSource.includes("scan-ref: 'docker-compose.yml'"));
 
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
-  assert(cdSource.includes('deploy-cloudformation-team-challenges:'));
   assert(cdSource.includes('deploy-vercel-redirect:'));
   assert(cdSource.includes('publish-github-release:'));
   assert(cdSource.includes('Enforce Release Branch/Tag Governance'));
@@ -4145,7 +4143,6 @@ test('Batch 164: CI path filters cover omitted scripts/IaC, Strava HTTP pools & 
   // 1. CI path filters (ecbba62f)
   const ciYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
   for (const needle of [
-    'aws/cloudformation/',
     'build_mobile_dart_defines',
     'purge_s3_plan_bundle',
     'flutter_json_to_junit',

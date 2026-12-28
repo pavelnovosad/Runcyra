@@ -62,7 +62,6 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AppSectionScaffold(
-            variant: AppBackgroundVariant.arena,
             title: Semantics(
               header: true,
               headingLevel: 1,

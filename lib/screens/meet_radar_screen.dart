@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../localization/app_strings.dart';
 import '../models/top_list_entry.dart';
 import '../services/haptic_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 import '../widgets/effects/glow_effect.dart';
 
@@ -46,8 +45,6 @@ class MeetRadarScreen extends StatelessWidget {
 
     return CyraScaffold(
       routeTitle: 'Meet Radar',
-      variant: AppBackgroundVariant.race,
-      hueShift: 0.5,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [
@@ -141,13 +138,16 @@ class _Hero extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              'This is the editorial layer behind the list.'.tr(),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                height: 1.15,
+            SemanticHeading(
+              level: 2,
+              child: Text(
+                'This is the editorial layer behind the list.'.tr(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  height: 1.15,
+                ),
               ),
             ),
             const SizedBox(height: 10),

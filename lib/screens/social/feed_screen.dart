@@ -614,13 +614,17 @@ class _ActivityCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    activity.title,
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                      letterSpacing: -0.3,
+                  Semantics(
+                    header: true,
+                    headingLevel: 2,
+                    child: Text(
+                      activity.title,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                   ),
                   if (activity.highlightBadge != null &&

@@ -1592,7 +1592,6 @@ class _AddEditTrainingSessionScreenState
     final isEditMode = widget.session != null;
 
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.training,
       title: Text(
         isEditMode ? 'Edit Training Session'.tr() : 'Add Training Session'.tr(),
       ),

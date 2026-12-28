@@ -149,7 +149,6 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: CyraScaffold(
-            variant: AppBackgroundVariant.training,
             title: 'Demo',
             onRefresh: () async {
               cyraCalls++;
@@ -174,7 +173,6 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: CyraScaffold(
-            variant: AppBackgroundVariant.training,
             onRefresh: () async {
               cyraCalls++;
             },
@@ -194,7 +192,6 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: AppSectionScaffold(
-            variant: AppBackgroundVariant.profile,
             title: const Text('Section'),
             onRefresh: () async {
               sectionCalls++;
@@ -227,7 +224,6 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: CyraScaffold(
-            variant: AppBackgroundVariant.profile,
             onRefresh: () async {
               calls++;
             },

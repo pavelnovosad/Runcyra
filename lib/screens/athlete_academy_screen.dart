@@ -12,7 +12,6 @@ import '../services/game_mode_service.dart';
 import '../services/haptic_service.dart';
 import '../services/setup/athlete_identity_service.dart';
 import '../services/training/training_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 import '../widgets/effects/glow_effect.dart';
 import '../widgets/three_d_progress_ring.dart';
@@ -110,7 +109,6 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
     final snapshot = _snapshot;
     if (_isLoading || snapshot == null) {
       return const CyraScaffold(
-        variant: AppBackgroundVariant.onboarding,
         body: SafeArea(child: CyraSkeletonList(count: 5)),
       );
     }
@@ -120,7 +118,6 @@ class _AthleteAcademyScreenState extends State<AthleteAcademyScreen> {
 
     return CyraScaffold(
       routeTitle: 'Athlete Academy',
-      variant: AppBackgroundVariant.onboarding,
       onRefresh: _load,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,

@@ -7,7 +7,6 @@ import '../../services/haptic_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../localization/app_strings.dart';
 import '../../utils/numeric_form_validators.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class CustomFoodScreen extends StatefulWidget {
@@ -188,7 +187,6 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const CyraScaffold(
-        variant: AppBackgroundVariant.nutrition,
         body: SafeArea(child: CyraSkeletonList(count: 5)),
       );
     }
@@ -197,7 +195,6 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
 
     return CyraScaffold(
       routeTitle: 'Custom Food',
-      variant: AppBackgroundVariant.nutrition,
       bottomNavigationBar: ClipRect(
         child: Container(
           padding: EdgeInsets.fromLTRB(

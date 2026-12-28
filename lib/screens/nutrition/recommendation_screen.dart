@@ -9,7 +9,6 @@ import '../../services/haptic_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../services/nutrition/recommendation_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class RecommendationScreen extends StatefulWidget {
@@ -116,15 +115,12 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const CyraScaffold(
-        variant: AppBackgroundVariant.nutrition,
         body: SafeArea(child: CyraSkeletonList(count: 5)),
       );
     }
 
     return CyraScaffold(
       routeTitle: 'Nutrition Recommendations',
-      variant: AppBackgroundVariant.nutrition,
-      hueShift: 0.45,
       bottomNavigationBar: Container(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -182,13 +178,16 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'BIOMETRICS'.tr(),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.shellMuted,
-                          letterSpacing: 0.5,
+                      SemanticHeading(
+                        level: 2,
+                        child: Text(
+                          'BIOMETRICS'.tr(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.shellMuted,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),

@@ -166,8 +166,6 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
   @override
   Widget build(BuildContext context) {
     return AppSectionScaffold(
-      variant: AppBackgroundVariant.arena,
-      hueShift: 0.2,
       title: Semantics(
         header: true,
         headingLevel: 1,
@@ -216,13 +214,17 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'HOLOGRAPHIC DUEL COCKPIT'.tr(),
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
+                        Semantics(
+                          header: true,
+                          headingLevel: 2,
+                          child: Text(
+                            'HOLOGRAPHIC DUEL COCKPIT'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                            ),
                           ),
                         ),
                         Container(

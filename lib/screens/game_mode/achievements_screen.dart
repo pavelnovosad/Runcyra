@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../localization/app_strings.dart';
 
@@ -82,8 +81,6 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
 
     return CyraScaffold(
       routeTitle: 'Achievements',
-      variant: AppBackgroundVariant.arena,
-      hueShift: 0.1,
       body: CustomScrollView(
         physics: AppMotion.bouncingScroll,
         slivers: [

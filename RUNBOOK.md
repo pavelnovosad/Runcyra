@@ -59,3 +59,28 @@ If the application is running in degraded mode due to a PostgreSQL connection dr
    curl http://localhost:3000/health/ready
    ```
    If the response returns `200 OK` with `"status": "ok"`, the application has successfully re-established the database connection.
+
+---
+
+## 5. Decommissioning Orphaned Team Challenges CloudFormation Stack
+
+The standalone `aws/cloudformation/team_challenges.yaml` stack, CI/CD deploy job, and unreachable Flutter client were removed from the repository because no backend routes, Lambda handlers, or Terraform IAM policies consumed either table. Operators must manually delete the legacy AWS stacks in both `staging` and `production` after verifying zero active data:
+
+```bash
+for ENV in staging production; do
+  echo "=== Checking ${ENV} ==="
+  aws dynamodb scan --table-name "runcyra-${ENV}-team-challenges" --select COUNT --output text
+  aws dynamodb scan --table-name "runcyra-${ENV}-challenge-contributions" --select COUNT --output text
+done
+```
+
+If either table contains unexpected items, export a backup before proceeding (`aws dynamodb create-backup --table-name <table> --backup-name pre-decommission-$(date +%Y%m%d)`). Once both counts are confirmed zero (or backed up):
+
+```bash
+for ENV in staging production; do
+  aws cloudformation delete-stack --stack-name "runcyra-${ENV}-team-challenges"
+  aws cloudformation wait stack-delete-complete --stack-name "runcyra-${ENV}-team-challenges"
+  echo "Stack runcyra-${ENV}-team-challenges reached DELETE_COMPLETE"
+done
+```
+

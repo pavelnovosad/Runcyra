@@ -101,7 +101,6 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SpaceCommandScaffold(
-          accent: palette.accent,
           child: SafeArea(
             child: _isLoading
                 ? Center(
@@ -1668,17 +1667,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
     required String title,
     required String value,
   }) {
-    return SpaceInfoChip(
-      icon: icon,
-      label: '${title.tr()} · $value',
-      accent: _chipAccent(title),
-    );
-  }
-
-  Color _chipAccent(String title) {
-    if (title.contains('Body')) return const Color(0xFF38BDF8);
-    if (title.contains('Connected')) return const Color(0xFF22C55E);
-    return const Color(0xFFF59E0B);
+    return SpaceInfoChip(icon: icon, label: '${title.tr()} · $value');
   }
 
   String _formatMinutes(int minutes) {
