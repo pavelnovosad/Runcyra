@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../cyra/accessible_draggable_sheet.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -782,43 +783,42 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
               runSpacing: 8,
               children: Vo2TrendRange.values.map((range) {
                 final selected = range == selectedRange;
-                return Semantics(
-                  button: false,
+                return CyraFocusableTap(
                   selected: selected,
                   checked: selected,
                   inMutuallyExclusiveGroup: true,
-                  child: InkWell(
-                    onTap: () => _selectedVo2Range.value = range,
-                    borderRadius: BorderRadius.circular(10),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
+                  useMaterialInk: true,
+                  enforceMinTargetSize: false,
+                  onTap: () => _selectedVo2Range.value = range,
+                  borderRadius: BorderRadius.circular(10),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? const Color(0xFF007AFF)
+                          : const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
                         color: selected
                             ? const Color(0xFF007AFF)
-                            : const Color(0xFFF2F2F7),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: selected
-                              ? const Color(0xFF007AFF)
-                              : Colors.black.withValues(alpha: 0.06),
-                          width: 0.8,
-                        ),
+                            : Colors.black.withValues(alpha: 0.06),
+                        width: 0.8,
                       ),
-                      child: Text(
-                        range.label,
-                        style: TextStyle(
-                          color: selected
-                              ? Colors.white
-                              : const Color(0xFF6C6C70),
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          fontSize: 13,
-                        ),
+                    ),
+                    child: Text(
+                      range.label,
+                      style: TextStyle(
+                        color: selected
+                            ? Colors.white
+                            : const Color(0xFF6C6C70),
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        fontSize: 13,
                       ),
                     ),
                   ),
@@ -1163,32 +1163,28 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
               ),
               Tooltip(
                 message: 'Edit zones',
-                child: Semantics(
-                  button: true,
-                  label: 'Edit zones',
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: onEdit,
+                child: CyraFocusableTap(
+                  semanticLabel: 'Edit zones',
+                  excludeSemantics: true,
+                  useMaterialInk: true,
+                  onTap: onEdit,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF2F2F7),
                       borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF2F2F7),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            width: 0.8,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.tune_rounded,
-                          color: Color(0xFF1C1C1E),
-                          size: 18,
-                        ),
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        width: 0.8,
                       ),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.tune_rounded,
+                      color: Color(0xFF1C1C1E),
+                      size: 18,
                     ),
                   ),
                 ),

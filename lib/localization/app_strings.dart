@@ -191,6 +191,10 @@ class AppStrings {
       'Slow': 'Pomalý',
       'No Timer': 'Bez časovače',
       'Pointer Position': 'Pozice ukazatele',
+      'Danger! Cyber-wolves closing in below 30 meters.':
+          'Nebezpečí! Kybervlci se blíží pod 30 metrů.',
+      'Nearing escape! Almost clear.': 'Blížíš se úniku! Skoro hotovo.',
+      'Distance recovered above 30 meters.': 'Odstup obnoven nad 30 metrů.',
       'Copy': 'Kopírovat',
       'Beginner (0–15 km/week)': 'Začátečník (0–15 km/týden)',
       'Regular runner (15–45 km/week)': 'Pravidelný běžec (15–45 km/týden)',
@@ -4627,6 +4631,10 @@ class AppStrings {
       'Slow': 'Langsam',
       'No Timer': 'Kein Timer',
       'Pointer Position': 'Zeigerposition',
+      'Danger! Cyber-wolves closing in below 30 meters.':
+          'Gefahr! Cyber-Wölfe unter 30 Metern Abstand.',
+      'Nearing escape! Almost clear.': 'Kurz vor der Flucht! Fast geschafft.',
+      'Distance recovered above 30 meters.': 'Abstand wieder über 30 Meter.',
       'Copy': 'Kopieren',
       'Beginner (0–15 km/week)': 'Anfänger (0–15 km/Woche)',
       'Regular runner (15–45 km/week)': 'Regelmäßiger Läufer (15–45 km/Woche)',
@@ -9099,6 +9107,11 @@ class AppStrings {
       'Slow': 'Lento',
       'No Timer': 'Sin temporizador',
       'Pointer Position': 'Posición del puntero',
+      'Danger! Cyber-wolves closing in below 30 meters.':
+          '¡Peligro! Ciberlobos a menos de 30 metros.',
+      'Nearing escape! Almost clear.': '¡Casi escapas! Ya casi está.',
+      'Distance recovered above 30 meters.':
+          'Distancia recuperada por encima de 30 metros.',
       'Copy': 'Copiar',
       'Beginner (0–15 km/week)': 'Principiante (0–15 km/semana)',
       'Regular runner (15–45 km/week)': 'Corredor habitual (15–45 km/semana)',

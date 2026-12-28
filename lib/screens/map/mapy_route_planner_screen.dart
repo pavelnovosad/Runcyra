@@ -2219,34 +2219,35 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     final isSelected = _selectedTransportMode == mode;
                     return Tooltip(
                       message: mode.label,
-                      child: Semantics(
+                      child: CyraFocusableTap(
                         checked: isSelected,
                         selected: isSelected,
                         inMutuallyExclusiveGroup: true,
-                        label: mode.label,
-                        child: InkWell(
-                          onTap: () {
-                            HapticService.selection();
-                            setState(() => _selectedTransportMode = mode);
-                          },
-                          borderRadius: BorderRadius.circular(16),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? const Color(0xFF00A300)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Icon(
-                              mode.icon,
-                              size: 20,
-                              color: isSelected ? Colors.white : Colors.black87,
-                            ),
+                        semanticLabel: mode.label,
+                        excludeSemantics: true,
+                        useMaterialInk: true,
+                        enforceMinTargetSize: false,
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() => _selectedTransportMode = mode);
+                        },
+                        borderRadius: BorderRadius.circular(16),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFF00A300)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            mode.icon,
+                            size: 20,
+                            color: isSelected ? Colors.white : Colors.black87,
                           ),
                         ),
                       ),

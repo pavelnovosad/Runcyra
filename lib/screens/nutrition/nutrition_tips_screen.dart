@@ -407,36 +407,35 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                 final isSelected = _selectedSport == type;
                 return Padding(
                   padding: const EdgeInsets.only(right: 10),
-                  child: Semantics(
-                    button: false,
+                  child: CyraFocusableTap(
                     selected: isSelected,
                     checked: isSelected,
                     inMutuallyExclusiveGroup: true,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => setState(() => _selectedSport = type),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 11,
+                    useMaterialInk: true,
+                    enforceMinTargetSize: false,
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => setState(() => _selectedSport = type),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected ? _activeAccent : _cardSurface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isSelected
+                              ? _activeAccent
+                              : Colors.black.withValues(alpha: 0.08),
                         ),
-                        decoration: BoxDecoration(
-                          color: isSelected ? _activeAccent : _cardSurface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isSelected
-                                ? _activeAccent
-                                : Colors.black.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        child: Text(
-                          type.displayName,
-                          style: TextStyle(
-                            color: isSelected ? Colors.white : _inkPrimary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
+                      ),
+                      child: Text(
+                        type.displayName,
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : _inkPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
                         ),
                       ),
                     ),

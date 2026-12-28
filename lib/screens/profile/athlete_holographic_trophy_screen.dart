@@ -9,6 +9,7 @@ import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/effects/spatial_3d_tilt_card.dart';
 import '../../widgets/effects/spatial_3d_trophy_showcase.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/semantic_heading.dart';
 import '../../widgets/social/cinematic_reel_story_modal.dart';
 
@@ -577,36 +578,34 @@ class _AthleteHolographicTrophyScreenState
   Widget _buildMaterialButton(String label, TrophyMaterial mat, Color accent) {
     final isSelected = _activeMaterial == mat;
 
-    return Semantics(
-      button: false,
+    return CyraFocusableTap(
+      useMaterialInk: true,
       selected: isSelected,
       checked: isSelected,
       inMutuallyExclusiveGroup: true,
-      child: InkWell(
-        onTap: () {
-          HapticService.selection();
-          setState(() => _activeMaterial = mat);
-        },
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? accent.withValues(alpha: 0.14)
-                : AppTheme.shellSurfaceAlt,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected ? accent : AppTheme.hairline,
-              width: isSelected ? 1.5 : 1.0,
-            ),
+      borderRadius: BorderRadius.circular(10),
+      onTap: () {
+        HapticService.selection();
+        setState(() => _activeMaterial = mat);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? accent.withValues(alpha: 0.14)
+              : AppTheme.shellSurfaceAlt,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? accent : AppTheme.hairline,
+            width: isSelected ? 1.5 : 1.0,
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: isSelected ? accent : AppTheme.shellText,
-              fontSize: 10,
-              fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-            ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? accent : AppTheme.shellText,
+            fontSize: 10,
+            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
           ),
         ),
       ),
@@ -643,85 +642,84 @@ class _AthleteHolographicTrophyScreenState
                     final t = identity.trophies[i];
                     final isSelected = _selectedTrophy?.id == t.id;
 
-                    return Semantics(
-                      button: false,
+                    return CyraFocusableTap(
+                      useMaterialInk: true,
+                      expand: true,
                       selected: isSelected,
                       checked: isSelected,
                       inMutuallyExclusiveGroup: true,
-                      child: InkWell(
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() {
-                            _selectedTrophy = t;
-                            _activeMaterial = t.material;
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? _neonGold.withValues(alpha: 0.1)
-                                : _cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isSelected ? _neonGold : AppTheme.hairline,
-                              width: isSelected ? 1.5 : 1.0,
-                            ),
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() {
+                          _selectedTrophy = t;
+                          _activeMaterial = t.material;
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? _neonGold.withValues(alpha: 0.1)
+                              : _cardBg,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isSelected ? _neonGold : AppTheme.hairline,
+                            width: isSelected ? 1.5 : 1.0,
                           ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: _neonGold.withValues(alpha: 0.15),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: _neonGold.withValues(alpha: 0.5),
-                                  ),
-                                ),
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.emoji_events_rounded,
-                                    color: _neonGold,
-                                    size: 24,
-                                  ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: _neonGold.withValues(alpha: 0.15),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: _neonGold.withValues(alpha: 0.5),
                                 ),
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      t.title,
-                                      style: const TextStyle(
-                                        color: AppTheme.shellText,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${t.eventCategory} • +${t.xpReward} XP',
-                                      style: const TextStyle(
-                                        color: AppTheme.shellMuted,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Text(
-                                t.achievementValue,
-                                style: const TextStyle(
+                              child: const Center(
+                                child: Icon(
+                                  Icons.emoji_events_rounded,
                                   color: _neonGold,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w900,
+                                  size: 24,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.title,
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${t.eventCategory} • +${t.xpReward} XP',
+                                    style: const TextStyle(
+                                      color: AppTheme.shellMuted,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              t.achievementValue,
+                              style: const TextStyle(
+                                color: _neonGold,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );

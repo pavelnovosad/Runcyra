@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/effects/celebration_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/formatters.dart';
@@ -112,6 +113,46 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   int _maxCombo = 0;
   String _lastJudgment = '';
   Color _judgmentColor = Colors.transparent;
+  String _lastAnnouncedJudgment = '';
+  DateTime? _lastJudgmentAnnouncedAt;
+  String? _lastChaseThresholdKey;
+  static const Duration _judgmentAnnounceCooldown = Duration(milliseconds: 600);
+
+  void _announceStatus(String message, {bool assertive = false}) {
+    final trimmed = message.trim();
+    if (!mounted || trimmed.isEmpty) return;
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        trimmed,
+        assertiveness: assertive
+            ? Assertiveness.assertive
+            : Assertiveness.polite,
+      ),
+    );
+  }
+
+  void _announceChaseThreshold(double distance) {
+    final String key;
+    final String message;
+    var assertive = false;
+    if (distance < 30.0) {
+      key = 'danger';
+      message = 'Danger! Cyber-wolves closing in below 30 meters.'.tr();
+      assertive = true;
+    } else if (distance >= 120.0) {
+      key = 'near_escape';
+      message = 'Nearing escape! Almost clear.'.tr();
+    } else if (_lastChaseThresholdKey == 'danger') {
+      key = 'recover';
+      message = 'Distance recovered above 30 meters.'.tr();
+    } else {
+      return;
+    }
+    if (key == _lastChaseThresholdKey) return;
+    _lastChaseThresholdKey = key;
+    _announceStatus(message, assertive: assertive);
+  }
 
   // Chase status
   bool _isChaseActive = false;
@@ -280,6 +321,12 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
 
     // Game announcement toast
     if (mounted) {
+      _lastChaseThresholdKey = 'start';
+      _announceStatus(
+        'CRISIS! CYBER-WOLVES ARE CLOSING IN! Keep cadence above {targetBpm} and sprint!'
+            .trWith({'targetBpm': (_selectedStory.targetBpm + 10).toString()}),
+        assertive: true,
+      );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: const Color(0xFFEF4444),
@@ -337,6 +384,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           _combo = 0;
         });
         HapticService.heavy();
+        _lastChaseThresholdKey = 'captured';
+        _announceStatus(
+          'You were captured! Combo multiplier lost.'.tr(),
+          assertive: true,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: const Color(0xFF7F1D1D),
@@ -355,6 +407,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           _score += 1500;
           _activeCelebration = CelebrationType.personalRecord;
         });
+        _lastChaseThresholdKey = 'escaped';
+        _announceStatus(
+          'Escape successful! Bonus +1500 points!'.tr(),
+          assertive: true,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: const Color(0xFF065F46),
@@ -366,6 +423,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           distance: _chaseDistance,
           speed: _playerSpeed,
         );
+        _announceChaseThreshold(_chaseDistance);
       }
     });
   }
@@ -476,6 +534,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       setState(() {
         _activeCelebration = CelebrationType.streakMilestone;
       });
+      _announceStatus('$_combo combo milestone!');
     }
   }
 
@@ -484,6 +543,15 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       _lastJudgment = label;
       _judgmentColor = color;
     });
+    final now = DateTime.now();
+    if (label == _lastAnnouncedJudgment &&
+        _lastJudgmentAnnouncedAt != null &&
+        now.difference(_lastJudgmentAnnouncedAt!) < _judgmentAnnounceCooldown) {
+      return;
+    }
+    _lastAnnouncedJudgment = label;
+    _lastJudgmentAnnouncedAt = now;
+    _announceStatus(label);
   }
 
   String _formatDuration(int seconds) =>
@@ -496,37 +564,25 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       body: Stack(
         children: [
           Positioned.fill(
-            child: ExcludeFocus(
-              excluding: _activeCelebration != null,
-              child: ExcludeSemantics(
-                excluding: _activeCelebration != null,
-                child: Column(
-                  children: [
-                    _buildHeaderHud(),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Expanded(flex: 3, child: _buildStoryAudioDashboard()),
-                          Expanded(flex: 4, child: _buildRhythmExergameTrack()),
-                        ],
-                      ),
-                    ),
-                  ],
+            child: Column(
+              children: [
+                _buildHeaderHud(),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(flex: 3, child: _buildStoryAudioDashboard()),
+                      Expanded(flex: 4, child: _buildRhythmExergameTrack()),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
           if (_activeCelebration != null)
             Positioned.fill(
-              child: BlockSemantics(
-                blocking: true,
-                child: FocusScope(
-                  autofocus: true,
-                  child: ParticleExplosionOverlay(
-                    type: _activeCelebration!,
-                    onFinished: () => setState(() => _activeCelebration = null),
-                  ),
-                ),
+              child: ParticleExplosionOverlay(
+                type: _activeCelebration!,
+                onFinished: () => setState(() => _activeCelebration = null),
               ),
             ),
         ],
@@ -694,129 +750,127 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: Semantics(
+                    child: CyraFocusableTap(
                       checked: isSelected,
                       selected: isSelected,
                       inMutuallyExclusiveGroup: true,
-                      enabled: !_isPlaying,
-                      child: InkWell(
-                        onTap: _isPlaying
-                            ? null
-                            : () {
-                                HapticService.selection();
-                                setState(() {
-                                  _selectedStory = story;
-                                  _secondsRemaining =
-                                      story.durationMinutes * 60;
-                                  _secondsNotifier.value = _secondsRemaining;
-                                });
-                              },
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppTheme.shellSurface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isSelected
-                                  ? const Color(0xFF007AFF)
-                                  : AppTheme.shellBorder,
-                              width: isSelected ? 1.5 : 0.9,
-                            ),
+                      exposeDisabledSemantics: true,
+                      useMaterialInk: true,
+                      expand: true,
+                      onTap: _isPlaying
+                          ? null
+                          : () {
+                              HapticService.selection();
+                              setState(() {
+                                _selectedStory = story;
+                                _secondsRemaining = story.durationMinutes * 60;
+                                _secondsNotifier.value = _secondsRemaining;
+                              });
+                            },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppTheme.shellSurface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isSelected
+                                ? const Color(0xFF007AFF)
+                                : AppTheme.shellBorder,
+                            width: isSelected ? 1.5 : 0.9,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    story.title.tr(),
-                                    style: const TextStyle(
-                                      color: AppTheme.shellText,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  story.title.tr(),
+                                  style: const TextStyle(
+                                    color: AppTheme.shellText,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.shellBackground,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      story.difficulty.tr(),
-                                      style: TextStyle(
-                                        color: story.difficulty == 'Hard'
-                                            ? const Color(0xFFEF4444)
-                                            : (story.difficulty == 'Medium'
-                                                  ? const Color(0xFFF59E0B)
-                                                  : const Color(0xFF10B981)),
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                story.description.tr(),
-                                style: const TextStyle(
-                                  color: AppTheme.shellMuted,
-                                  fontSize: 11,
-                                  height: 1.35,
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.directions_run_rounded,
-                                    size: 13,
-                                    color: AppTheme.shellMuted,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${story.targetBpm} BPM',
-                                    style: const TextStyle(
-                                      color: AppTheme.shellMuted,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
-                                      ],
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.shellBackground,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    story.difficulty.tr(),
+                                    style: TextStyle(
+                                      color: story.difficulty == 'Hard'
+                                          ? const Color(0xFFEF4444)
+                                          : (story.difficulty == 'Medium'
+                                                ? const Color(0xFFF59E0B)
+                                                : const Color(0xFF10B981)),
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
                                     ),
                                   ),
-                                  const SizedBox(width: 14),
-                                  const Icon(
-                                    Icons.timer_rounded,
-                                    size: 13,
-                                    color: AppTheme.shellMuted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '{duration} min'.trWith({
-                                      'duration': story.durationMinutes
-                                          .toString(),
-                                    }),
-                                    style: const TextStyle(
-                                      color: AppTheme.shellMuted,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              story.description.tr(),
+                              style: const TextStyle(
+                                color: AppTheme.shellMuted,
+                                fontSize: 11,
+                                height: 1.35,
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.directions_run_rounded,
+                                  size: 13,
+                                  color: AppTheme.shellMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${story.targetBpm} BPM',
+                                  style: const TextStyle(
+                                    color: AppTheme.shellMuted,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                const Icon(
+                                  Icons.timer_rounded,
+                                  size: 13,
+                                  color: AppTheme.shellMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '{duration} min'.trWith({
+                                    'duration': story.durationMinutes
+                                        .toString(),
+                                  }),
+                                  style: const TextStyle(
+                                    color: AppTheme.shellMuted,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -973,30 +1027,34 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'CYBER-WOLVES IN RANGE!'.tr(),
-                  style: const TextStyle(
-                    color: Color(0xFFEF4444),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
+            Semantics(
+              liveRegion: true,
+              container: true,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'CYBER-WOLVES IN RANGE!'.tr(),
+                    style: const TextStyle(
+                      color: Color(0xFFEF4444),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                    ),
                   ),
-                ),
-                Text(
-                  '{distance}m from you'.trWith({
-                    'distance': chase.distance.toStringAsFixed(1),
-                  }),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  Text(
+                    '{distance}m from you'.trWith({
+                      'distance': chase.distance.toStringAsFixed(1),
+                    }),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             ClipRRect(
@@ -1134,33 +1192,39 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                 left: 0,
                 right: 0,
                 top: 80,
-                child: Center(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 160),
-                    builder: (context, value, child) {
-                      return Transform.scale(
-                        scale: 0.7 + (value * 0.4),
-                        child: Opacity(
-                          opacity: (1.0 - value).clamp(0.0, 1.0),
-                          child: Text(
-                            _lastJudgment,
-                            style: TextStyle(
-                              color: _judgmentColor,
-                              fontSize: 34,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.0,
-                              shadows: [
-                                BoxShadow(
-                                  color: _judgmentColor.withValues(alpha: 0.6),
-                                  blurRadius: 12,
-                                ),
-                              ],
+                child: Semantics(
+                  liveRegion: true,
+                  container: true,
+                  child: Center(
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0.0, end: 1.0),
+                      duration: const Duration(milliseconds: 160),
+                      builder: (context, value, child) {
+                        return Transform.scale(
+                          scale: 0.7 + (value * 0.4),
+                          child: Opacity(
+                            opacity: (1.0 - value).clamp(0.0, 1.0),
+                            child: Text(
+                              _lastJudgment,
+                              style: TextStyle(
+                                color: _judgmentColor,
+                                fontSize: 34,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.0,
+                                shadows: [
+                                  BoxShadow(
+                                    color: _judgmentColor.withValues(
+                                      alpha: 0.6,
+                                    ),
+                                    blurRadius: 12,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),

@@ -672,34 +672,33 @@ class RouteItinerarySheet extends StatelessWidget {
             final isSelected = route.transportMode == mode;
             return Tooltip(
               message: mode.label,
-              child: Semantics(
-                button: false,
+              child: CyraFocusableTap(
                 selected: isSelected,
                 checked: isSelected,
                 inMutuallyExclusiveGroup: true,
-                child: InkWell(
-                  onTap: () {
-                    HapticService.selection();
-                    onTransportModeChanged(mode);
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? const Color(0xFF00A300)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Icon(
-                      mode.icon,
-                      size: 20,
-                      color: isSelected ? Colors.white : Colors.black87,
-                    ),
+                useMaterialInk: true,
+                enforceMinTargetSize: false,
+                onTap: () {
+                  HapticService.selection();
+                  onTransportModeChanged(mode);
+                },
+                borderRadius: BorderRadius.circular(16),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? const Color(0xFF00A300)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    mode.icon,
+                    size: 20,
+                    color: isSelected ? Colors.white : Colors.black87,
                   ),
                 ),
               ),
@@ -1010,78 +1009,75 @@ class RouteItinerarySheet extends StatelessWidget {
             final isSelected = index == selectedVariantIndex;
             final v = variants[index];
 
-            return Semantics(
-              button: false,
+            return CyraFocusableTap(
               selected: isSelected,
               checked: isSelected,
               inMutuallyExclusiveGroup: true,
-              child: InkWell(
-                onTap: () {
-                  HapticService.selection();
-                  onVariantSelected?.call(index);
-                },
-                borderRadius: BorderRadius.circular(14),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  constraints: const BoxConstraints(minWidth: 130),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
+              useMaterialInk: true,
+              enforceMinTargetSize: false,
+              onTap: () {
+                HapticService.selection();
+                onVariantSelected?.call(index);
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                constraints: const BoxConstraints(minWidth: 130),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF0066FF)
+                      : const Color(0xFFF2F2F7),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
                     color: isSelected
                         ? const Color(0xFF0066FF)
-                        : const Color(0xFFF2F2F7),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFF0066FF)
-                          : Colors.grey.shade300,
-                      width: isSelected ? 1.5 : 1,
-                    ),
+                        : Colors.grey.shade300,
+                    width: isSelected ? 1.5 : 1,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            v['time']!,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                              color: isSelected ? Colors.white : Colors.black87,
-                            ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          v['time']!,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            color: isSelected ? Colors.white : Colors.black87,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '| ${v['dist']}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected
-                                  ? Colors.white70
-                                  : Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        v['desc']!,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? Colors.white.withValues(alpha: 0.85)
-                              : Colors.grey.shade600,
                         ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '| ${v['dist']}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isSelected ? Colors.white70 : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      v['desc']!,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected
+                            ? Colors.white.withValues(alpha: 0.85)
+                            : Colors.grey.shade600,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -1411,53 +1407,50 @@ class RouteItinerarySheet extends StatelessWidget {
   }) {
     final isSelected = weatherViewType == id;
     return Expanded(
-      child: Semantics(
-        button: false,
+      child: CyraFocusableTap(
         selected: isSelected,
         checked: isSelected,
         inMutuallyExclusiveGroup: true,
-        child: InkWell(
-          onTap: () {
-            HapticService.selection();
-            onWeatherViewTypeChanged?.call(id);
-          },
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            decoration: BoxDecoration(
-              color: isSelected ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 14,
-                  color: isSelected ? const Color(0xFF0066FF) : Colors.black54,
+        useMaterialInk: true,
+        expand: true,
+        onTap: () {
+          HapticService.selection();
+          onWeatherViewTypeChanged?.call(id);
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: isSelected ? const Color(0xFF0066FF) : Colors.black54,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? const Color(0xFF0066FF) : Colors.black87,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    color: isSelected
-                        ? const Color(0xFF0066FF)
-                        : Colors.black87,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

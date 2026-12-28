@@ -919,38 +919,35 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     bool isMuted = false,
   }) {
     final isSelected = _selectedFilter == filterId;
-    return Semantics(
-      button: false,
+    return CyraFocusableTap(
       selected: isSelected,
       checked: isSelected,
       inMutuallyExclusiveGroup: true,
-      child: InkWell(
-        onTap: () => setState(() => _selectedFilter = filterId),
-        borderRadius: BorderRadius.circular(20),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF007AFF) : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF007AFF)
-                  : Colors.black.withValues(alpha: 0.06),
-              width: isSelected ? 1.2 : 0.8,
-            ),
+      useMaterialInk: true,
+      enforceMinTargetSize: false,
+      onTap: () => setState(() => _selectedFilter = filterId),
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF007AFF) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFF007AFF)
+                : Colors.black.withValues(alpha: 0.06),
+            width: isSelected ? 1.2 : 0.8,
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: isSelected
-                  ? Colors.white
-                  : (isMuted
-                        ? const Color(0xFF8E8E93)
-                        : const Color(0xFF1C1C1E)),
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-              fontSize: 12.5,
-            ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected
+                ? Colors.white
+                : (isMuted ? const Color(0xFF8E8E93) : const Color(0xFF1C1C1E)),
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+            fontSize: 12.5,
           ),
         ),
       ),
@@ -3051,44 +3048,43 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: Semantics(
-        button: false,
+      child: CyraFocusableTap(
         selected: isSelected,
         checked: isSelected,
         inMutuallyExclusiveGroup: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF007AFF) : Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isSelected
-                    ? const Color(0xFF007AFF)
-                    : Colors.black.withValues(alpha: 0.08),
-                width: isSelected ? 1.2 : 0.8,
+        useMaterialInk: true,
+        expand: true,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFF007AFF) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF007AFF)
+                  : Colors.black.withValues(alpha: 0.08),
+              width: isSelected ? 1.2 : 0.8,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                icon,
+                color: isSelected ? Colors.white : const Color(0xFF48484A),
+                size: 20,
               ),
-            ),
-            child: Column(
-              children: [
-                Icon(
-                  icon,
-                  color: isSelected ? Colors.white : const Color(0xFF48484A),
-                  size: 20,
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : const Color(0xFF1C1C1E),
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: isSelected ? Colors.white : const Color(0xFF1C1C1E),
-                    fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -12,7 +12,8 @@ class SecondaryActionIntent extends Intent {
 
 /// Keyboard-focusable wrapper for custom tap targets across RunCyra.
 /// Supports Tab traversal, Enter/Space via [ActivateIntent], Semantics button
-/// metadata, and a 2.0px #007AFF focus outline per WCAG 2.2 SC 2.1.1 & 2.4.7.
+/// metadata, and a high-contrast 2.0px #1476FF focus ring (`AppTheme.focusRingColor`)
+/// with a contrasting white halo per WCAG 2.2 SC 2.1.1, 2.4.7 & 1.4.11.
 class CyraFocusableTap extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -117,21 +118,60 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
           )
         : widget.child;
 
-    final focusedDecorated = DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: widget.borderRadius,
-        border: _focused
-            ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
-            : (_hovered && enabled
-                  ? Border.all(
-                      color: const Color(0xFF007AFF).withValues(alpha: 0.25),
-                      width: 1.0,
-                    )
-                  : null),
-      ),
-      child: innerContent,
-    );
+    // Mirrors AppTheme.focusRingColor (#1476FF) without pulling theme transitions
+    // into lightweight widget tests.
+    const focusRingColor = Color(0xFF1476FF);
+    final customBorder = widget.customBorder;
+    final Decoration? focusDecoration;
+    if (_focused) {
+      if (customBorder is OutlinedBorder) {
+        focusDecoration = ShapeDecoration(
+          shape: customBorder.copyWith(
+            side: const BorderSide(color: focusRingColor, width: 2.0),
+          ),
+          shadows: const <BoxShadow>[
+            BoxShadow(color: Colors.white, spreadRadius: 1.5),
+          ],
+        );
+      } else {
+        focusDecoration = BoxDecoration(
+          borderRadius: widget.borderRadius,
+          border: Border.all(color: focusRingColor, width: 2.0),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(color: Colors.white, spreadRadius: 1.5),
+          ],
+        );
+      }
+    } else if (_hovered && enabled) {
+      if (customBorder is OutlinedBorder) {
+        focusDecoration = ShapeDecoration(
+          shape: customBorder.copyWith(
+            side: BorderSide(
+              color: focusRingColor.withValues(alpha: 0.25),
+              width: 1.0,
+            ),
+          ),
+        );
+      } else {
+        focusDecoration = BoxDecoration(
+          borderRadius: widget.borderRadius,
+          border: Border.all(
+            color: focusRingColor.withValues(alpha: 0.25),
+            width: 1.0,
+          ),
+        );
+      }
+    } else {
+      focusDecoration = null;
+    }
+
+    final focusedDecorated = focusDecoration == null
+        ? innerContent
+        : DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: focusDecoration,
+            child: innerContent,
+          );
 
     final constrained = ConstrainedBox(
       constraints: enabled && widget.enforceMinTargetSize

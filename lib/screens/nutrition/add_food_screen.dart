@@ -283,45 +283,44 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                               'Anytime',
                             ].map((t) {
                               final isSelected = supplementTiming == t;
-                              return Semantics(
-                                button: false,
+                              return CyraFocusableTap(
                                 selected: isSelected,
                                 checked: isSelected,
                                 inMutuallyExclusiveGroup: true,
-                                child: InkWell(
-                                  onTap: () {
-                                    HapticService.selection();
-                                    setDialogState(() => supplementTiming = t);
-                                  },
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 200),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
+                                useMaterialInk: true,
+                                enforceMinTargetSize: false,
+                                onTap: () {
+                                  HapticService.selection();
+                                  setDialogState(() => supplementTiming = t);
+                                },
+                                borderRadius: BorderRadius.circular(12),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? accent.withValues(alpha: 0.14)
+                                        : AppTheme.shellBackground,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
                                       color: isSelected
-                                          ? accent.withValues(alpha: 0.14)
-                                          : AppTheme.shellBackground,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: isSelected
-                                            ? accent
-                                            : AppTheme.shellBorder,
-                                      ),
+                                          ? accent
+                                          : AppTheme.shellBorder,
                                     ),
-                                    child: Text(
-                                      t.tr(),
-                                      style: TextStyle(
-                                        color: isSelected
-                                            ? accent
-                                            : AppTheme.shellText,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        fontSize: 12,
-                                      ),
+                                  ),
+                                  child: Text(
+                                    t.tr(),
+                                    style: TextStyle(
+                                      color: isSelected
+                                          ? accent
+                                          : AppTheme.shellText,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ),

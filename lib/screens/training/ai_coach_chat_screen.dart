@@ -1328,50 +1328,50 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
               ),
             ),
             const SizedBox(width: 6),
-            Semantics(
-              container: true,
-              button: true,
-              label: 'Send'.tr(),
-              child: InkWell(
-                onTap: (_hasInputText && !_isSending)
-                    ? () {
-                        final text = _messageController.text;
-                        if (text.trim().isNotEmpty) {
-                          HapticService.selection();
-                          _sendMessage(text);
-                        }
+            CyraFocusableTap(
+              semanticLabel: 'Send'.tr(),
+              useMaterialInk: true,
+              exposeDisabledSemantics: true,
+              enforceMinTargetSize: false,
+              borderRadius: BorderRadius.circular(20),
+              customBorder: const CircleBorder(),
+              onTap: (_hasInputText && !_isSending)
+                  ? () {
+                      final text = _messageController.text;
+                      if (text.trim().isNotEmpty) {
+                        HapticService.selection();
+                        _sendMessage(text);
                       }
-                    : null,
-                borderRadius: BorderRadius.circular(20),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: (_isSending || _hasInputText)
-                        ? AppTheme.blueAccent
-                        : AppTheme.shellSurfaceAlt,
-                  ),
-                  child: _isSending
-                      ? Semantics(
-                          liveRegion: true,
-                          container: true,
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                              semanticsLabel: 'Sending'.tr(context),
-                            ),
-                          ),
-                        )
-                      : Icon(
-                          Icons.arrow_upward_rounded,
-                          color: _hasInputText ? Colors.white : _textMuted,
-                          size: 19,
-                        ),
+                    }
+                  : null,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: (_isSending || _hasInputText)
+                      ? AppTheme.blueAccent
+                      : AppTheme.shellSurfaceAlt,
                 ),
+                child: _isSending
+                    ? Semantics(
+                        liveRegion: true,
+                        container: true,
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                            semanticsLabel: 'Sending'.tr(context),
+                          ),
+                        ),
+                      )
+                    : Icon(
+                        Icons.arrow_upward_rounded,
+                        color: _hasInputText ? Colors.white : _textMuted,
+                        size: 19,
+                      ),
               ),
             ),
           ],

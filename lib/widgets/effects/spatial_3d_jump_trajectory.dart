@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
@@ -236,30 +237,27 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
                   // Reset Orbit Button
                   Tooltip(
                     message: 'Reset orbit',
-                    child: Semantics(
-                      button: true,
-                      label: 'Reset orbit',
-                      child: InkWell(
-                        onTap: _resetCamera,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.all(7),
-                          decoration: BoxDecoration(
+                    child: CyraFocusableTap(
+                      semanticLabel: 'Reset orbit',
+                      excludeSemantics: true,
+                      useMaterialInk: true,
+                      onTap: _resetCamera,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF161618).withValues(alpha: 0.8),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
                             color: const Color(
-                              0xFF161618,
-                            ).withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: const Color(
-                                0xFF00D1FA,
-                              ).withValues(alpha: 0.35),
-                            ),
+                              0xFF00D1FA,
+                            ).withValues(alpha: 0.35),
                           ),
-                          child: const Icon(
-                            Icons.refresh,
-                            size: 16,
-                            color: Color(0xFF00D1FA),
-                          ),
+                        ),
+                        child: const Icon(
+                          Icons.refresh,
+                          size: 16,
+                          color: Color(0xFF00D1FA),
                         ),
                       ),
                     ),

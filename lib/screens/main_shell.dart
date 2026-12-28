@@ -1013,62 +1013,61 @@ class _MainShellState extends State<MainShell> {
                   horizontal: 16,
                   vertical: 8,
                 ),
-                child: Semantics(
-                  button: true,
-                  label: 'Search...'.tr(context),
-                  child: InkWell(
-                    onTap: () {
-                      setState(() {
-                        _showSpotlight = true;
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF2F2F7),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0x14000000)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.search_rounded,
+                child: CyraFocusableTap(
+                  semanticLabel: 'Search...'.tr(context),
+                  useMaterialInk: true,
+                  expand: true,
+                  onTap: () {
+                    setState(() {
+                      _showSpotlight = true;
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0x14000000)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.search_rounded,
+                          color: Color(0xFF3A3A3C),
+                          size: 18,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Search...'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF3A3A3C),
-                            size: 18,
+                            fontSize: 13,
                           ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Search...'.tr(context),
-                            style: const TextStyle(
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE5E5EA),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text(
+                            '⌘K',
+                            style: TextStyle(
                               color: Color(0xFF3A3A3C),
-                              fontSize: 13,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5E5EA),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Text(
-                              '⌘K',
-                              style: TextStyle(
-                                color: Color(0xFF3A3A3C),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

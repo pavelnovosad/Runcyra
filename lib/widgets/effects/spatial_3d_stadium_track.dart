@@ -219,30 +219,27 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
                   // Reset Orbit Button
                   Tooltip(
                     message: 'Reset orbit',
-                    child: Semantics(
-                      button: true,
-                      label: 'Reset orbit',
-                      child: InkWell(
-                        onTap: _resetCamera,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.all(7),
-                          decoration: BoxDecoration(
+                    child: CyraFocusableTap(
+                      semanticLabel: 'Reset orbit',
+                      excludeSemantics: true,
+                      useMaterialInk: true,
+                      onTap: _resetCamera,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF161618).withValues(alpha: 0.8),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
                             color: const Color(
-                              0xFF161618,
-                            ).withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: const Color(
-                                0xFF00D1FA,
-                              ).withValues(alpha: 0.35),
-                            ),
+                              0xFF00D1FA,
+                            ).withValues(alpha: 0.35),
                           ),
-                          child: const Icon(
-                            Icons.refresh,
-                            size: 16,
-                            color: Color(0xFF00D1FA),
-                          ),
+                        ),
+                        child: const Icon(
+                          Icons.refresh,
+                          size: 16,
+                          color: Color(0xFF00D1FA),
                         ),
                       ),
                     ),

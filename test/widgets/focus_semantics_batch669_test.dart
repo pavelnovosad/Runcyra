@@ -1,11 +1,14 @@
 import 'dart:io';
 import 'dart:ui' show Tristate;
 
+import 'package:athletics_app/models/talent_build.dart';
+import 'package:athletics_app/models/talent_node.dart';
 import 'package:athletics_app/widgets/common/accessible_adaptive_slider.dart';
 import 'package:athletics_app/widgets/common/single_pointer_orbit_controls.dart';
 import 'package:athletics_app/widgets/common/single_pointer_zoom_controls.dart';
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
 import 'package:athletics_app/widgets/effects/spatial_3d_animation_pause_mixin.dart';
+import 'package:athletics_app/widgets/talent/talent_loadout_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -176,6 +179,75 @@ void main() {
       ).readAsStringSync();
       expect(adaptiveSlider, isNot(contains('ExcludeSemantics(')));
       expect(adaptiveSlider, contains('MergeSemantics('));
+    },
+  );
+
+  testWidgets(
+    'TalentLoadoutBar slots preserve focusable, enabled, and tap semantics on empty and filled slots (b46c6566)',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        final equippedNode = TalentNode(
+          id: 'spd_active_1',
+          title: 'Overdrive Burst',
+          description: 'Sprint surge',
+          statKey: 'speed',
+          statBonus: 5,
+          cost: 1,
+          icon: 'bolt',
+        )..rank = 1;
+        final controller = AnimationController(
+          vsync: tester,
+          duration: const Duration(milliseconds: 500),
+        );
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TalentLoadoutBar(
+                loadout: const TalentLoadout(<String>['overdrive']),
+                skillNodes: <TalentNode>[equippedNode],
+                skillIdByNodeId: const <String, String>{
+                  'spd_active_1': 'overdrive',
+                },
+                ambient: controller,
+                onTapSlot: (_) {},
+                onTapEmpty: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final filledNode = tester.getSemantics(
+          find.bySemanticsLabel('Overdrive Burst'),
+        );
+        final filledData = filledNode.getSemanticsData();
+        expect(filledData.flagsCollection.isButton, isTrue);
+        expect(filledData.flagsCollection.isFocused, isNot(Tristate.none));
+        expect(filledData.hasAction(SemanticsAction.focus), isTrue);
+        expect(filledData.hasAction(SemanticsAction.tap), isTrue);
+
+        final emptyNodes = find.bySemanticsLabel('Assign race talent slot');
+        expect(emptyNodes, findsNWidgets(2));
+        for (final element in emptyNodes.evaluate()) {
+          final data = element.renderObject!.debugSemantics!.getSemanticsData();
+          expect(data.flagsCollection.isButton, isTrue);
+          expect(data.flagsCollection.isFocused, isNot(Tristate.none));
+          expect(data.flagsCollection.isEnabled, isNot(Tristate.none));
+          expect(data.hasAction(SemanticsAction.focus), isTrue);
+          expect(data.hasAction(SemanticsAction.tap), isTrue);
+        }
+
+        final source = File(
+          'lib/widgets/talent/talent_loadout_bar.dart',
+        ).readAsStringSync();
+        expect(source, contains('CyraFocusableTap('));
+        expect(source, isNot(contains('excludeSemantics: filled == null')));
+      } finally {
+        handle.dispose();
+      }
     },
   );
 }

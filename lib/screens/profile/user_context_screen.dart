@@ -4,6 +4,7 @@ import '../../models/user_context.dart';
 import '../../localization/app_strings.dart';
 import '../../utils/numeric_form_validators.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../widgets/cyra/semantic_heading.dart';
 
 class UserContextScreen extends StatefulWidget {
@@ -987,39 +988,39 @@ class _UserContextScreenState extends State<UserContextScreen>
           children: List.generate(7, (index) {
             final dayVal = index + 1;
             final isSelected = selectedDays.contains(dayVal);
-            return Semantics(
-              button: true,
+            return CyraFocusableTap(
               selected: isSelected,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () {
-                  final list = List<int>.from(selectedDays);
-                  if (list.contains(dayVal)) {
-                    list.remove(dayVal);
-                  } else {
-                    list.add(dayVal);
-                  }
-                  onChanged(list);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isSelected ? _accentBlue : _bgGrouped,
-                    border: Border.all(
-                      color: isSelected
-                          ? _accentBlue
-                          : Colors.black.withValues(alpha: 0.08),
-                    ),
+              useMaterialInk: true,
+              enforceMinTargetSize: false,
+              borderRadius: BorderRadius.circular(20),
+              customBorder: const CircleBorder(),
+              onTap: () {
+                final list = List<int>.from(selectedDays);
+                if (list.contains(dayVal)) {
+                  list.remove(dayVal);
+                } else {
+                  list.add(dayVal);
+                }
+                onChanged(list);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isSelected ? _accentBlue : _bgGrouped,
+                  border: Border.all(
+                    color: isSelected
+                        ? _accentBlue
+                        : Colors.black.withValues(alpha: 0.08),
                   ),
-                  child: Text(
-                    dayNames[index],
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : _inkSecondary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
+                ),
+                child: Text(
+                  dayNames[index],
+                  style: TextStyle(
+                    color: isSelected ? Colors.white : _inkSecondary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
                   ),
                 ),
               ),

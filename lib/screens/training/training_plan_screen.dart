@@ -3934,89 +3934,88 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return Semantics(
-      button: false,
+    return CyraFocusableTap(
       selected: selected,
       checked: selected,
       inMutuallyExclusiveGroup: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: EdgeInsets.fromLTRB(
-            10,
-            selected ? 9 : 8,
-            14,
-            selected ? 9 : 8,
-          ),
-          decoration: BoxDecoration(
+      useMaterialInk: true,
+      enforceMinTargetSize: false,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.fromLTRB(
+          10,
+          selected ? 9 : 8,
+          14,
+          selected ? 9 : 8,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? bucket.accent
+              : Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
             color: selected
-                ? bucket.accent
-                : Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected
-                  ? Colors.white.withValues(alpha: 0.24)
-                  : Colors.white.withValues(alpha: 0.12),
+                ? Colors.white.withValues(alpha: 0.24)
+                : Colors.white.withValues(alpha: 0.12),
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: bucket.accent.withValues(alpha: 0.30),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: selected
+                    ? const Color(0xFF06111F).withValues(alpha: 0.12)
+                    : Colors.white.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                bucket.icon,
+                size: 19,
+                color: selected ? const Color(0xFF06111F) : bucket.accent,
+              ),
             ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: bucket.accent.withValues(alpha: 0.30),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? const Color(0xFF06111F).withValues(alpha: 0.12)
-                      : Colors.white.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  bucket.icon,
-                  size: 19,
-                  color: selected ? const Color(0xFF06111F) : bucket.accent,
-                ),
-              ),
-              const SizedBox(width: 9),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    bucket.label.tr(),
-                    style: TextStyle(
-                      color: selected
-                          ? const Color(0xFF06111F)
-                          : Colors.white.withValues(alpha: 0.88),
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12.5,
-                    ),
+            const SizedBox(width: 9),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bucket.label.tr(),
+                  style: TextStyle(
+                    color: selected
+                        ? const Color(0xFF06111F)
+                        : Colors.white.withValues(alpha: 0.88),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12.5,
                   ),
-                  Text(
-                    bucket.subtitle.tr(),
-                    style: TextStyle(
-                      color: selected
-                          ? const Color(0xFF06111F).withValues(alpha: 0.68)
-                          : Colors.white.withValues(alpha: 0.48),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 10.5,
-                    ),
+                ),
+                Text(
+                  bucket.subtitle.tr(),
+                  style: TextStyle(
+                    color: selected
+                        ? const Color(0xFF06111F).withValues(alpha: 0.68)
+                        : Colors.white.withValues(alpha: 0.48),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10.5,
                   ),
-                ],
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import '../cyra/cyra_focusable_tap.dart';
 import '../../services/haptic_service.dart';
 import 'vector_3d.dart';
 import 'spatial_3d_animation_pause_mixin.dart';
@@ -496,45 +497,43 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
   Widget _buildDesignButton(String label, IconData icon, TrophyDesign design) {
     final isSelected = _currentDesign == design;
     final accent = _getAccentColor(_currentMaterial);
-    return Semantics(
-      button: false,
+    return CyraFocusableTap(
       selected: isSelected,
       checked: isSelected,
       inMutuallyExclusiveGroup: true,
-      child: InkWell(
-        onTap: () {
-          HapticService.selection();
-          setState(() => _currentDesign = design);
-        },
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? accent.withValues(alpha: 0.2)
-                : const Color(0xFF161618).withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected ? accent : Colors.white.withValues(alpha: 0.08),
-              width: isSelected ? 1.4 : 0.8,
-            ),
+      useMaterialInk: true,
+      onTap: () {
+        HapticService.selection();
+        setState(() => _currentDesign = design);
+      },
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? accent.withValues(alpha: 0.2)
+              : const Color(0xFF161618).withValues(alpha: 0.8),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? accent : Colors.white.withValues(alpha: 0.08),
+            width: isSelected ? 1.4 : 0.8,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 13, color: isSelected ? accent : Colors.white60),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.white60,
-                  fontSize: 10,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: isSelected ? accent : Colors.white60),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.white60,
+                fontSize: 10,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
