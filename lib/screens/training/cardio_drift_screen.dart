@@ -629,41 +629,48 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: _neonPink.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.favorite_rounded,
-                      color: _neonPink,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '3D HEART CHAMBER & CARDIOMATRIX'.tr(),
-                        style: const TextStyle(
-                          color: _textWhite,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.6,
-                        ),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: _neonPink.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      Text(
-                        'Ventricular pulsation, systolic contraction & stress zones'
-                            .tr(),
-                        style: const TextStyle(color: _textMuted, fontSize: 10),
+                      child: const Icon(
+                        Icons.favorite_rounded,
+                        color: _neonPink,
+                        size: 18,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '3D HEART CHAMBER & CARDIOMATRIX'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                          Text(
+                            'Ventricular pulsation, systolic contraction & stress zones'
+                                .tr(),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               CyraDisclosureToggle(
                 isExpanded: _show3DCardio,

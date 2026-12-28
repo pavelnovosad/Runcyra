@@ -37,11 +37,6 @@ TRANSLATIONS_RE = re.compile(
     r"_translations\s*=\s*<String,\s*Map<String,\s*String>>\s*\{"
 )
 OVERRIDES_RE = re.compile(r"_englishSourceOverrides\s*=\s*<String,\s*String>\s*\{")
-ADJ_STR_RE = re.compile(
-    r"(?:r?(?:'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"))"
-    r"(?:\s+(?:r?(?:'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\")))*"
-)
-PIECE_RE = re.compile(r"r?(?:'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\")")
 
 
 def normalize_escapes(raw: str) -> str:
@@ -58,11 +53,120 @@ def skip_ws_comments(text: str, i: int) -> int:
             nl = text.find("\n", i)
             i = n if nl == -1 else nl + 1
         elif text[i : i + 2] == "/*":
-            end = text.find("*/", i + 2)
-            i = n if end == -1 else end + 2
+            depth = 1
+            i += 2
+            while i < n and depth > 0:
+                if text[i : i + 2] == "/*":
+                    depth += 1
+                    i += 2
+                elif text[i : i + 2] == "*/":
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
         else:
             break
     return i
+
+
+def _scan_interp_braces(text: str, i: int, out: set[str]) -> int:
+    """Scan inside `${...}` collecting nested string literals until matching `}`."""
+    n = len(text)
+    depth = 1
+    while i < n and depth > 0:
+        ch = text[i]
+        if ch == "{":
+            depth += 1
+            i += 1
+        elif ch == "}":
+            depth -= 1
+            i += 1
+        elif ch == "/" and i + 1 < n and text[i + 1] in ("/", "*"):
+            i = skip_ws_comments(text, i)
+        elif ch == "r" and i + 1 < n and text[i + 1] in ("'", '"'):
+            pieces, i = _scan_string_atom(text, i, out)
+            out.update(pieces)
+        elif ch in ("'", '"'):
+            pieces, i = _scan_string_atom(text, i, out)
+            out.update(pieces)
+        else:
+            i += 1
+    return i
+
+
+def _scan_string_atom(text: str, i: int, out: set[str]) -> tuple[list[str], int]:
+    """Scan one Dart string literal (raw/triple/single/double), recursing into `${}`."""
+    n = len(text)
+    is_raw = False
+    if text[i] == "r" and i + 1 < n and text[i + 1] in ("'", '"'):
+        is_raw = True
+        i += 1
+    quote = text[i]
+    if text[i : i + 3] == quote * 3:
+        delim = quote * 3
+        i += 3
+    else:
+        delim = quote
+        i += 1
+    dlen = len(delim)
+    start = i
+    while i < n:
+        ch = text[i]
+        if not is_raw and ch == "\\":
+            i += 2
+            continue
+        if not is_raw and ch == "$" and i + 1 < n and text[i + 1] == "{":
+            i = _scan_interp_braces(text, i + 2, out)
+            continue
+        if text[i : i + dlen] == delim:
+            return [normalize_escapes(text[start:i])], i + dlen
+        i += 1
+    return [], n
+
+
+def collect_literals(root_dir: Path, *, exclude: Path | None = None) -> set[str]:
+    lits: set[str] = set()
+    if not root_dir.is_dir():
+        return lits
+    excl_res = exclude.resolve() if exclude is not None else None
+    for path in root_dir.rglob("*.dart"):
+        if not path.is_file():
+            continue
+        if excl_res is not None and path.resolve() == excl_res:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        i = 0
+        n = len(text)
+        while i < n:
+            ch = text[i]
+            if ch == "/" and i + 1 < n and text[i + 1] in ("/", "*"):
+                i = skip_ws_comments(text, i)
+                continue
+            if ch in ("'", '"') or (
+                ch == "r"
+                and i + 1 < n
+                and text[i + 1] in ("'", '"')
+                and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_"))
+            ):
+                pieces: list[str] = []
+                while i < n:
+                    if text[i] in ("'", '"') or (
+                        text[i] == "r"
+                        and i + 1 < n
+                        and text[i + 1] in ("'", '"')
+                    ):
+                        part, i = _scan_string_atom(text, i, lits)
+                        pieces.extend(part)
+                        i = skip_ws_comments(text, i)
+                    else:
+                        break
+                if pieces:
+                    lits.add("".join(pieces))
+                    for pc in pieces:
+                        lits.add(pc)
+                continue
+            i += 1
+    return lits
 
 
 def parse_dart_string(text: str, i: int) -> tuple[str, int]:
@@ -147,29 +251,6 @@ def parse_app_strings(
     return locales, ov_entries
 
 
-def collect_literals(root_dir: Path, *, exclude: Path | None = None) -> set[str]:
-    lits: set[str] = set()
-    if not root_dir.is_dir():
-        return lits
-    excl_res = exclude.resolve() if exclude is not None else None
-    for path in root_dir.rglob("*.dart"):
-        if not path.is_file():
-            continue
-        if excl_res is not None and path.resolve() == excl_res:
-            continue
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        for match in ADJ_STR_RE.finditer(text):
-            pieces = [
-                pm.group(1) if pm.group(1) is not None else pm.group(2)
-                for pm in PIECE_RE.finditer(match.group(0))
-            ]
-            joined = "".join(pieces)
-            lits.add(normalize_escapes(joined))
-            for pc in pieces:
-                lits.add(normalize_escapes(pc))
-    return lits
-
-
 def is_live_entry(
     loc: str,
     key: str,
@@ -190,6 +271,11 @@ def main() -> int:
 
     errors: list[str] = []
     allow_norm = {normalize_escapes(k) for k in SHOE_WEAR_ALLOWLIST}
+    cs_rev_only_set = {
+        normalize_escapes(k)
+        for _, _, k, v in locales.get("cs", [])
+        if normalize_escapes(k) not in all_lits and normalize_escapes(v) in all_lits
+    }
 
     for loc, entries in sorted(locales.items()):
         for start, _, key, val in entries:
@@ -200,7 +286,8 @@ def main() -> int:
                     f"unmatchable escaped key in {loc} (L{line}): {key[:60]!r}"
                 )
             elif not is_live_entry(loc, key, val, all_lits):
-                errors.append(f"orphaned key in {loc} (L{line}): {key[:60]!r}")
+                if loc == "cs" or nk not in cs_rev_only_set:
+                    errors.append(f"orphaned key in {loc} (L{line}): {key[:60]!r}")
 
     for start, _, key, _ in ov_entries:
         line = src.count("\n", 0, start) + 1
@@ -212,7 +299,7 @@ def main() -> int:
         elif nk not in all_lits:
             errors.append(f"orphaned override (L{line}): {key[:60]!r}")
 
-    # Enforce parity across cs/de/es for non-reverse-lookup keys.
+    # Enforce strict cs/de/es key parity (matching production_hardening_test.dart).
     cs_entries = locales.get("cs", [])
     de_keys = {normalize_escapes(k) for _, _, k, _ in locales.get("de", [])}
     es_keys = {normalize_escapes(k) for _, _, k, _ in locales.get("es", [])}
@@ -222,9 +309,8 @@ def main() -> int:
         for _, _, k, v in cs_entries
         if normalize_escapes(k) not in all_lits and normalize_escapes(v) in all_lits
     }
-    expected_non_rev = cs_keys - cs_rev_only
     for loc, lkeys in (("de", de_keys), ("es", es_keys)):
-        missing = sorted(expected_non_rev - lkeys)
+        missing = sorted(cs_keys - lkeys)
         extra = sorted(lkeys - cs_keys)
         for k in missing[:10]:
             errors.append(f"parity mismatch: {loc} missing {k[:60]!r}")
