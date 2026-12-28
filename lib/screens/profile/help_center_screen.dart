@@ -92,6 +92,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       'email': _supportEmail,
     }, context);
     final copyLabel = 'Copy'.tr(context);
+    final copiedEmailMsg = 'Support email copied to clipboard'.tr(context);
     final reportCount = CrashReportingService.instance.reportCount;
     final lastError = (_syncStatus?.lastError ?? '').trim();
     final subject = isBugReport
@@ -129,9 +130,18 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           showCloseIcon: true,
           action: SnackBarAction(
             label: copyLabel,
-            onPressed: () => unawaited(
-              Clipboard.setData(const ClipboardData(text: _supportEmail)),
-            ),
+            onPressed: () async {
+              await Clipboard.setData(const ClipboardData(text: _supportEmail));
+              if (!mounted) return;
+              messenger.hideCurrentSnackBar();
+              messenger.showSnackBar(
+                SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  content: Text(copiedEmailMsg),
+                  duration: const Duration(seconds: 3),
+                ),
+              );
+            },
           ),
         ),
       );

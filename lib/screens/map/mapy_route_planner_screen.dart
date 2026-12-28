@@ -1,4 +1,5 @@
 import '../../services/crash_reporting_service.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../localization/app_strings.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -4376,8 +4377,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   void _showLiveTrackingModal() {
     final liveUrl =
         'https://runcyra.com/live/route?id=${DateTime.now().millisecondsSinceEpoch}';
-    Clipboard.setData(ClipboardData(text: liveUrl));
+    unawaited(Clipboard.setData(ClipboardData(text: liveUrl)));
     HapticService.selection();
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        'Live link copied to clipboard'.tr(context),
+      ),
+    );
 
     SharePlus.instance.share(
       ShareParams(

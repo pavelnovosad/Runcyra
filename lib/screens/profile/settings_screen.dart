@@ -2774,6 +2774,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'email': 'support@runcyra.com',
             }, context);
             final copyLabel = 'Copy'.tr(context);
+            final copiedEmailMsg = 'Support email copied to clipboard'.tr(
+              context,
+            );
             final launched = await SafeUrlLauncher.launch(
               'mailto:support@runcyra.com?subject=RunCyra%20Podpora',
             );
@@ -2786,11 +2789,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   showCloseIcon: true,
                   action: SnackBarAction(
                     label: copyLabel,
-                    onPressed: () => unawaited(
-                      Clipboard.setData(
+                    onPressed: () async {
+                      await Clipboard.setData(
                         const ClipboardData(text: 'support@runcyra.com'),
-                      ),
-                    ),
+                      );
+                      if (!mounted) return;
+                      messenger.hideCurrentSnackBar();
+                      messenger.showSnackBar(
+                        SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          content: Text(copiedEmailMsg),
+                          duration: const Duration(seconds: 3),
+                        ),
+                      );
+                    },
                   ),
                 ),
               );

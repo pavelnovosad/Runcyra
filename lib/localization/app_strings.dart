@@ -180,6 +180,11 @@ class AppStrings {
       'What is my ACWR ratio and what does it mean?':
           'Jaký je můj poměr ACWR a co to znamená?',
       'Copied': 'Zkopírováno',
+      'Message copied to clipboard': 'Zpráva zkopírována do schránky',
+      'Support email copied to clipboard':
+          'E-mail podpory zkopírován do schránky',
+      'Live link copied to clipboard':
+          'Odkaz na živé sledování zkopírován do schránky',
       'Copy': 'Kopírovat',
       'Beginner (0–15 km/week)': 'Začátečník (0–15 km/týden)',
       'Regular runner (15–45 km/week)': 'Pravidelný běžec (15–45 km/týden)',
@@ -4605,6 +4610,11 @@ class AppStrings {
       'What is my ACWR ratio and what does it mean?':
           'Wie lautet mein ACWR-Verhältnis und was bedeutet es?',
       'Copied': 'Kopiert',
+      'Message copied to clipboard': 'Nachricht in die Zwischenablage kopiert',
+      'Support email copied to clipboard':
+          'Support-E-Mail in die Zwischenablage kopiert',
+      'Live link copied to clipboard':
+          'Live-Link in die Zwischenablage kopiert',
       'Copy': 'Kopieren',
       'Beginner (0–15 km/week)': 'Anfänger (0–15 km/Woche)',
       'Regular runner (15–45 km/week)': 'Regelmäßiger Läufer (15–45 km/Woche)',
@@ -9067,6 +9077,10 @@ class AppStrings {
       'What is my ACWR ratio and what does it mean?':
           '¿Cuál es mi relación ACWR y qué significa?',
       'Copied': 'Copiado',
+      'Message copied to clipboard': 'Mensaje copiado al portapapeles',
+      'Support email copied to clipboard':
+          'Correo de soporte copiado al portapapeles',
+      'Live link copied to clipboard': 'Enlace en vivo copiado al portapapeles',
       'Copy': 'Copiar',
       'Beginner (0–15 km/week)': 'Principiante (0–15 km/semana)',
       'Regular runner (15–45 km/week)': 'Corredor habitual (15–45 km/semana)',

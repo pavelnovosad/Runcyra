@@ -9,6 +9,7 @@ import '../../localization/app_strings.dart';
 import '../../models/chat_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/ai/ai_chat_service.dart';
+import '../../services/accessibility_announcer.dart';
 import '../../services/api/api_client.dart';
 import '../../services/coach/voice_coach_service.dart';
 import '../../services/haptic_service.dart';
@@ -238,6 +239,12 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     HapticService.selection();
     _copiedResetTimer?.cancel();
     if (!mounted) return;
+    unawaited(
+      AccessibilityAnnouncer.announce(
+        context,
+        'Message copied to clipboard'.tr(context),
+      ),
+    );
     setState(() => _copiedMessageId = msg.id);
     _copiedResetTimer = Timer(const Duration(milliseconds: 1800), () {
       if (mounted && _copiedMessageId == msg.id) {
