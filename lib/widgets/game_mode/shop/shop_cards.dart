@@ -80,11 +80,9 @@ class PriceTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final discounted = finalCost < cost;
-    // Při zvětšeném systémovém písmu se cena raději zmenší, než aby vylezla
-    // z karty.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
+    // Při zvětšeném systémovém písmu zůstane cena čitelná s horizontálním posuvem.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -25,72 +25,82 @@ class SectionRail extends StatelessWidget {
       role: SemanticsRole.navigation,
       container: true,
       label: 'Section navigation',
-      child: SizedBox(
-        height: 44,
-        child: ListView.separated(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          itemCount: kShopSections.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, i) {
-            final section = kShopSections[i];
-            final active = i == activeIndex;
-            return Semantics(
-              container: true,
-              button: true,
-              selected: active,
-              label: section.label,
-              onTap: () => onSelect(i),
-              child: CyraFocusableTap(
-                excludeSemantics: true,
-                onTap: () => onSelect(i),
-                child: AnimatedContainer(
-                  duration: AppMotion.fast,
-                  curve: AppMotion.standard,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    gradient: active
-                        ? LinearGradient(
-                            colors: [
-                              ShopTokens.cyan.withValues(alpha: 0.28),
-                              ShopTokens.cyan.withValues(alpha: 0.08),
-                            ],
-                          )
-                        : null,
-                    color: active ? null : Colors.white.withValues(alpha: 0.04),
-                    border: Border.all(
-                      color: active
-                          ? ShopTokens.cyan
-                          : Colors.white.withValues(alpha: 0.08),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        section.icon,
-                        size: 15,
-                        color: active ? ShopTokens.cyan : ShopTokens.sub,
+          child: Row(
+            children: [
+              for (var i = 0; i < kShopSections.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Semantics(
+                  container: true,
+                  button: true,
+                  selected: i == activeIndex,
+                  label: kShopSections[i].label,
+                  onTap: () => onSelect(i),
+                  child: CyraFocusableTap(
+                    excludeSemantics: true,
+                    onTap: () => onSelect(i),
+                    child: AnimatedContainer(
+                      duration: AppMotion.fast,
+                      curve: AppMotion.standard,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
-                      const SizedBox(width: 7),
-                      Text(
-                        section.label,
-                        style: TextStyle(
-                          color: active ? ShopTokens.cyan : ShopTokens.sub,
-                          fontSize: 12.5,
-                          fontWeight: active
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                          letterSpacing: 0.3,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        gradient: i == activeIndex
+                            ? LinearGradient(
+                                colors: [
+                                  ShopTokens.cyan.withValues(alpha: 0.28),
+                                  ShopTokens.cyan.withValues(alpha: 0.08),
+                                ],
+                              )
+                            : null,
+                        color: i == activeIndex
+                            ? null
+                            : Colors.white.withValues(alpha: 0.04),
+                        border: Border.all(
+                          color: i == activeIndex
+                              ? ShopTokens.cyan
+                              : Colors.white.withValues(alpha: 0.08),
                         ),
                       ),
-                    ],
+                      child: Row(
+                        children: [
+                          Icon(
+                            kShopSections[i].icon,
+                            size: 15,
+                            color: i == activeIndex
+                                ? ShopTokens.cyan
+                                : ShopTokens.sub,
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            kShopSections[i].label,
+                            style: TextStyle(
+                              color: i == activeIndex
+                                  ? ShopTokens.cyan
+                                  : ShopTokens.sub,
+                              fontSize: 12.5,
+                              fontWeight: i == activeIndex
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -372,8 +382,8 @@ class _SortButton extends StatelessWidget {
           ),
       ],
       child: Container(
-        height: 42,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        constraints: const BoxConstraints(minHeight: 42),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           color: Colors.white.withValues(alpha: 0.05),

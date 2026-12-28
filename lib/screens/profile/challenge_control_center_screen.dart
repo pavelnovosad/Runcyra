@@ -612,15 +612,40 @@ class _ChallengeControlCenterScreenState
         ),
         const SizedBox(height: 12),
         if (snapshot.pinnedChallenges.isNotEmpty)
-          SizedBox(
-            height: 162,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: snapshot.pinnedChallenges.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) =>
-                  _badgeCard(snapshot.pinnedChallenges[index], pinned: true),
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 360) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (
+                      var i = 0;
+                      i < snapshot.pinnedChallenges.length;
+                      i++
+                    ) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      _badgeCard(
+                        snapshot.pinnedChallenges[i],
+                        pinned: true,
+                        stacked: true,
+                      ),
+                    ],
+                  ],
+                );
+              }
+              return SizedBox(
+                height: 162,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: snapshot.pinnedChallenges.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) => _badgeCard(
+                    snapshot.pinnedChallenges[index],
+                    pinned: true,
+                  ),
+                ),
+              );
+            },
           ),
         if (snapshot.pinnedChallenges.isNotEmpty) const SizedBox(height: 16),
         Wrap(
@@ -634,9 +659,13 @@ class _ChallengeControlCenterScreenState
     );
   }
 
-  Widget _badgeCard(Challenge challenge, {required bool pinned}) {
+  Widget _badgeCard(
+    Challenge challenge, {
+    required bool pinned,
+    bool stacked = false,
+  }) {
     return Container(
-      width: 208,
+      width: stacked ? double.infinity : 208,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
@@ -685,7 +714,7 @@ class _ChallengeControlCenterScreenState
                 ),
             ],
           ),
-          const Spacer(),
+          if (stacked) const SizedBox(height: 12) else const Spacer(),
           Text(
             challenge.title,
             style: const TextStyle(

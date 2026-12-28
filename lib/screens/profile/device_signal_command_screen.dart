@@ -404,16 +404,12 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${metric.value}${metric.unit.isEmpty ? '' : ' ${metric.unit}'}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 28,
-                      ),
+                  child: Text(
+                    '${metric.value}${metric.unit.isEmpty ? '' : ' ${metric.unit}'}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 28,
                     ),
                   ),
                 ),

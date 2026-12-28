@@ -173,7 +173,7 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
               child: Container(
-                height: 38,
+                constraints: const BoxConstraints(minHeight: 44),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(12),

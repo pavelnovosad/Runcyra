@@ -205,17 +205,14 @@ class NutritionSummaryCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  '${current.toStringAsFixed(0)} / ${target.toStringAsFixed(0)} g',
-                  style: const TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
+              child: Text(
+                '${current.toStringAsFixed(0)} / ${target.toStringAsFixed(0)} g',
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                  color: Color(0xFF6C6C70),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
             ),

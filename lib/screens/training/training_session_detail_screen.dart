@@ -3812,15 +3812,9 @@ class _TrainingSessionDetailScreenState
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: valueStyle,
-                ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Text(value, maxLines: 1, style: valueStyle),
               ),
             ),
           ),
@@ -4568,9 +4562,8 @@ class _TrainingSessionDetailScreenState
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             child: Text(
               value,
               style: TextStyle(
@@ -6650,8 +6643,8 @@ class _TrainingStoryShareCard extends StatelessWidget {
             : durationLabel);
 
     return Container(
-      width: 320,
-      constraints: const BoxConstraints(minHeight: 570),
+      width: double.infinity,
+      constraints: const BoxConstraints(maxWidth: 320, minHeight: 570),
       padding: const EdgeInsets.all(1.2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(34),

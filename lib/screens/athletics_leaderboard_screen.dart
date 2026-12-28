@@ -74,23 +74,45 @@ class AthleticsLeaderboardScreen extends StatelessWidget {
                   accent: AppTheme.goldAccent,
                 ),
                 const SizedBox(height: 12),
-                SizedBox(
-                  height: 172,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: podium.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (context, index) {
-                      final entry = podium[index];
-                      return AthleticsLeaderboardPodiumCard(
-                        entry: entry,
-                        isFollowed: followedAthleteIds.contains(
-                          entry.athleteId,
-                        ),
-                        onTap: () => onOpenAthlete(entry),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth < 360) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < podium.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 12),
+                            AthleticsLeaderboardPodiumCard(
+                              entry: podium[i],
+                              width: null,
+                              isFollowed: followedAthleteIds.contains(
+                                podium[i].athleteId,
+                              ),
+                              onTap: () => onOpenAthlete(podium[i]),
+                            ),
+                          ],
+                        ],
                       );
-                    },
-                  ),
+                    }
+                    return SizedBox(
+                      height: 172,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: podium.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (context, index) {
+                          final entry = podium[index];
+                          return AthleticsLeaderboardPodiumCard(
+                            entry: entry,
+                            isFollowed: followedAthleteIds.contains(
+                              entry.athleteId,
+                            ),
+                            onTap: () => onOpenAthlete(entry),
+                          );
+                        },
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 18),
                 Row(

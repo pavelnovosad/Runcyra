@@ -656,16 +656,17 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        SizedBox(
-          height: 220,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: timeline.length,
-            itemBuilder: (context, index) {
-              final item = timeline[index];
+        LayoutBuilder(
+          builder: (context, constraints) {
+            Widget buildCard(
+              Map<String, dynamic> item, {
+              required bool stacked,
+            }) {
               return Container(
-                width: 280,
-                margin: const EdgeInsets.only(right: 16),
+                width: stacked ? double.infinity : 280,
+                margin: stacked
+                    ? const EdgeInsets.only(bottom: 12)
+                    : const EdgeInsets.only(right: 16),
                 child: Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -715,7 +716,10 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                             item['simpleAdvice'],
                             margin: const EdgeInsets.only(top: 8),
                           ),
-                        const Spacer(),
+                        if (stacked)
+                          const SizedBox(height: 10)
+                        else
+                          const Spacer(),
                         const Divider(),
                         Row(
                           children: [
@@ -741,8 +745,26 @@ class _NutritionTipsScreenState extends State<NutritionTipsScreen> {
                   ),
                 ),
               );
-            },
-          ),
+            }
+
+            if (constraints.maxWidth < 360) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in timeline) buildCard(item, stacked: true),
+                ],
+              );
+            }
+            return SizedBox(
+              height: 220,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: timeline.length,
+                itemBuilder: (context, index) =>
+                    buildCard(timeline[index], stacked: false),
+              ),
+            );
+          },
         ),
       ],
     );

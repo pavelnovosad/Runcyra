@@ -1,6 +1,5 @@
 // Export all 3D and visual effects
 export 'ambient_loops.dart';
-export 'glassmorphic_container.dart';
 export 'glow_effect.dart';
 export 'liquid_wave_progress.dart';
 export 'particle_explosion_painter.dart';

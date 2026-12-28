@@ -188,26 +188,25 @@ class _BiofeedbackMetricCardState extends State<_BiofeedbackMetricCard> {
               const SizedBox(height: 14),
               Align(
                 alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        metric.value,
-                        style: const TextStyle(
-                          color: Color(0xFF1C1C1E),
-                          fontSize: 23,
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
-                          letterSpacing: -0.6,
-                        ),
+                child: Wrap(
+                  spacing: 5,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  children: [
+                    Text(
+                      metric.value,
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 23,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                        letterSpacing: -0.6,
                       ),
-                      if (metric.unit.isNotEmpty) ...[
-                        const SizedBox(width: 5),
-                        Text(
+                    ),
+                    if (metric.unit.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
                           metric.unit,
                           style: const TextStyle(
                             color: Color(0xFF6E6E73),
@@ -215,9 +214,8 @@ class _BiofeedbackMetricCardState extends State<_BiofeedbackMetricCard> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),

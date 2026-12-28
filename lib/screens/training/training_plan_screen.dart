@@ -1262,96 +1262,104 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       ),
     ];
 
-    return SizedBox(
-      height: 60,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 60),
       child: Semantics(
         role: SemanticsRole.radioGroup,
         container: true,
         explicitChildNodes: true,
-        child: ListView.builder(
+        child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
-          itemCount: groups.length,
-          itemBuilder: (context, index) {
-            final group = groups[index];
-            final isSelected = _selectedCoachStackIndex == index;
-            return Padding(
-              padding: EdgeInsets.only(
-                left: index == 0 ? 0 : 8,
-                right: index == groups.length - 1 ? 0 : 8,
-                top: 4,
-                bottom: 4,
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: Semantics(
-                  button: false,
-                  selected: isSelected,
-                  checked: isSelected,
-                  inMutuallyExclusiveGroup: true,
-                  child: InkWell(
-                    onTap: () {
-                      HapticService.selection();
-                      setState(() {
-                        _selectedCoachStackIndex = index;
-                        if (_currentTab == 2 &&
-                            !_computedCoachStackGroups.contains(index)) {
-                          _ensureCoachStackGroupComputed(index);
-                        }
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Ink(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? group.accent.withValues(alpha: 0.14)
-                            : Colors.white,
+          child: Row(
+            children: [
+              for (var index = 0; index < groups.length; index++) ...[
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: index == 0 ? 0 : 8,
+                    right: index == groups.length - 1 ? 0 : 8,
+                    top: 4,
+                    bottom: 4,
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Semantics(
+                      button: false,
+                      selected: _selectedCoachStackIndex == index,
+                      checked: _selectedCoachStackIndex == index,
+                      inMutuallyExclusiveGroup: true,
+                      child: InkWell(
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() {
+                            _selectedCoachStackIndex = index;
+                            if (_currentTab == 2 &&
+                                !_computedCoachStackGroups.contains(index)) {
+                              _ensureCoachStackGroupComputed(index);
+                            }
+                          });
+                        },
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: isSelected
-                              ? group.accent
-                              : Colors.black.withValues(alpha: 0.07),
-                          width: isSelected ? 1.5 : 0.8,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isSelected
-                                ? group.accent.withValues(alpha: 0.14)
-                                : Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
+                        child: Ink(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            group.icon,
-                            color: isSelected
-                                ? group.accent
-                                : AppTheme.shellMuted,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            group.title,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? AppTheme.shellText
-                                  : AppTheme.shellMuted,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12.5,
+                          decoration: BoxDecoration(
+                            color: _selectedCoachStackIndex == index
+                                ? groups[index].accent.withValues(alpha: 0.14)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: _selectedCoachStackIndex == index
+                                  ? groups[index].accent
+                                  : Colors.black.withValues(alpha: 0.07),
+                              width: _selectedCoachStackIndex == index
+                                  ? 1.5
+                                  : 0.8,
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _selectedCoachStackIndex == index
+                                    ? groups[index].accent.withValues(
+                                        alpha: 0.14,
+                                      )
+                                    : Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                        ],
+                          child: Row(
+                            children: [
+                              Icon(
+                                groups[index].icon,
+                                color: _selectedCoachStackIndex == index
+                                    ? groups[index].accent
+                                    : AppTheme.shellMuted,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                groups[index].title,
+                                style: TextStyle(
+                                  color: _selectedCoachStackIndex == index
+                                      ? AppTheme.shellText
+                                      : AppTheme.shellMuted,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -2037,7 +2045,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                       ? selectedDay.workouts.first.title
                                       : selectedDay.title,
                                 )
-                              : 'Den volna a regenerace',
+                              : 'Rest and recovery day'.tr(),
                           style: const TextStyle(
                             color: Color(0xFF111111),
                             fontSize: 14,

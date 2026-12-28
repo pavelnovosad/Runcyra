@@ -2044,9 +2044,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
                           child: CyraStatusIndicator(
                             shape: (isRecording && !isPaused)
                                 ? VisualGlyphShape.circle

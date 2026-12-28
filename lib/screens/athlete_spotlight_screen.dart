@@ -143,12 +143,9 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
                 ),
                 const SizedBox(height: 16),
                 Center(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: RepaintBoundary(
-                      key: _shareCardKey,
-                      child: _AthleteSpotlightShareCard(entry: entry),
-                    ),
+                  child: RepaintBoundary(
+                    key: _shareCardKey,
+                    child: _AthleteSpotlightShareCard(entry: entry),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -592,7 +589,8 @@ class _AthleteSpotlightShareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = _accentForDiscipline(entry.discipline);
     return Container(
-      width: 320,
+      width: double.infinity,
+      constraints: const BoxConstraints(maxWidth: 320),
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(32),

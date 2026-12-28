@@ -878,9 +878,10 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     final confirmed = await showDialog<bool>(
                       context: context,
                       builder: (dlgCtx) => AlertDialog(
-                        title: const Text('Odhlásit se?'),
-                        content: const Text(
-                          'Opravdu se chceš odhlásit a vymazat lokální přihlašovací údaje?',
+                        title: Text('Sign out?'.tr()),
+                        content: Text(
+                          'Are you sure you want to sign out and clear local credentials?'
+                              .tr(),
                         ),
                         actions: [
                           TextButton(
@@ -892,7 +893,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                             style: TextButton.styleFrom(
                               foregroundColor: const Color(0xFFB91C1C),
                             ),
-                            child: const Text('Odhlásit'),
+                            child: Text('Sign out'.tr()),
                           ),
                         ],
                       ),

@@ -1897,8 +1897,8 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                   ),
                   const SizedBox(height: 14),
 
-                  SizedBox(
-                    height: 50,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 50),
                     child: ElevatedButton.icon(
                       onPressed: isSaving
                           ? null

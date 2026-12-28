@@ -265,9 +265,8 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
                       child: _node.isMaxed
                           ? _Chip(
                               label: _node.maxRank > 1

@@ -977,9 +977,8 @@ class _RunFinisherStoryShareModalState
                   shadows: textShadows,
                 ),
               ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
@@ -1204,9 +1203,8 @@ class _RunFinisherStoryShareModalState
           ),
         ),
         const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: Text(
             value,
             maxLines: 1,

@@ -990,9 +990,8 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             child: Text(
               value,
               style: TextStyle(

@@ -375,9 +375,8 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
                           child: Text(
                             formatTerritoryArea(snap.totalPlayerAreaM2),
                             style: TextStyle(

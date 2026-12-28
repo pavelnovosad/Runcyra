@@ -326,4 +326,159 @@ void main() {
       expect(controller.value, Matrix4.identity());
     },
   );
+
+  test(
+    'GymAnatomyAtlasScreen pins 2D zoom controls outside InteractiveViewer and wires Web orbit bridge (e4348a44)',
+    () {
+      final source = File(
+        'lib/screens/wellness/gym_anatomy_atlas_screen.dart',
+      ).readAsStringSync();
+      expect(
+        source,
+        contains("import 'gym_anatomy/model_viewer_web_orbit.dart';"),
+      );
+      expect(source, contains("id: 'runcyra-anatomy-viewer'"));
+      expect(source, contains('clamp(80.0, 180.0)'));
+      expect(source, contains('Math.max(80, currentPct'));
+      expect(source, contains('adjustWebModelViewerOrbit('));
+      expect(
+        source,
+        contains('pinned outside\n                    // InteractiveViewer'),
+      );
+      expect(
+        File(
+          'lib/screens/wellness/gym_anatomy/model_viewer_web_orbit_web.dart',
+        ).existsSync(),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'SinglePointerZoomControls pinned outside InteractiveViewer stays unclipped at 320x410 after zooming (e4348a44)',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 410);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = TransformationController();
+      addTearDown(controller.dispose);
+      const viewport = Size(320, 410);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox.fromSize(
+                size: viewport,
+                child: Stack(
+                  children: <Widget>[
+                    Positioned.fill(
+                      child: InteractiveViewer(
+                        transformationController: controller,
+                        minScale: 1.0,
+                        maxScale: 2.8,
+                        child: Container(color: Colors.grey.shade200),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 8,
+                      right: 8,
+                      child: ValueListenableBuilder<Matrix4>(
+                        valueListenable: controller,
+                        builder: (context, matrix, _) {
+                          return SinglePointerZoomControls(
+                            dark: false,
+                            visualSize: 34,
+                            showPanControls: matrix.getMaxScaleOnAxis() > 1.01,
+                            onZoomIn: () =>
+                                SinglePointerZoomControls.zoomTransformBy(
+                                  controller,
+                                  1.35,
+                                  minScale: 1.0,
+                                  maxScale: 2.8,
+                                ),
+                            onZoomOut: () =>
+                                SinglePointerZoomControls.zoomTransformBy(
+                                  controller,
+                                  1 / 1.35,
+                                  minScale: 1.0,
+                                  maxScale: 2.8,
+                                ),
+                            onPanLeft: () =>
+                                SinglePointerZoomControls.panTransformBy(
+                                  controller,
+                                  dx: 64,
+                                  dy: 0,
+                                  viewportSize: viewport,
+                                ),
+                            onPanRight: () =>
+                                SinglePointerZoomControls.panTransformBy(
+                                  controller,
+                                  dx: -64,
+                                  dy: 0,
+                                  viewportSize: viewport,
+                                ),
+                            onPanUp: () =>
+                                SinglePointerZoomControls.panTransformBy(
+                                  controller,
+                                  dx: 0,
+                                  dy: 82,
+                                  viewportSize: viewport,
+                                ),
+                            onPanDown: () =>
+                                SinglePointerZoomControls.panTransformBy(
+                                  controller,
+                                  dx: 0,
+                                  dy: -82,
+                                  viewportSize: viewport,
+                                ),
+                            onReset: () =>
+                                controller.value = Matrix4.identity(),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(InteractiveViewer),
+          matching: find.byType(SinglePointerZoomControls),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(controller.value.getMaxScaleOnAxis(), closeTo(1.35, 0.01));
+
+      final bounds = Rect.fromLTWH(0, 0, viewport.width, viewport.height);
+      for (final label in const <String>[
+        'Pan left',
+        'Pan right',
+        'Pan up',
+        'Pan down',
+      ]) {
+        final rect = tester.getRect(find.byTooltip(label));
+        expect(rect.left, greaterThanOrEqualTo(bounds.left));
+        expect(rect.top, greaterThanOrEqualTo(bounds.top));
+        expect(rect.right, lessThanOrEqualTo(bounds.right));
+        expect(rect.bottom, lessThanOrEqualTo(bounds.bottom));
+      }
+
+      await tester.tap(find.byTooltip('Pan right'));
+      await tester.pump();
+      expect(controller.value.storage[12], lessThan(0));
+    },
+  );
 }

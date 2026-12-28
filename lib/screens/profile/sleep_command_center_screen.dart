@@ -505,28 +505,24 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: RichText(
-                      text: TextSpan(
-                        text: metric.value,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 26,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: metric.unit.isEmpty ? '' : ' ${metric.unit}',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.50),
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
+                  child: RichText(
+                    text: TextSpan(
+                      text: metric.value,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 26,
                       ),
+                      children: [
+                        TextSpan(
+                          text: metric.unit.isEmpty ? '' : ' ${metric.unit}',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.50),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -589,16 +585,12 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      card.primaryValue,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 26,
-                      ),
+                  child: Text(
+                    card.primaryValue,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 26,
                     ),
                   ),
                 ),

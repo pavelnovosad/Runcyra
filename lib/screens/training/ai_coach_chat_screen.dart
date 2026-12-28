@@ -972,47 +972,52 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
   }
 
   Widget _buildSuggestionsDeck() {
-    return SizedBox(
-      height: 46,
-      child: ListView.builder(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 46),
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
-        itemCount: _suggestions.length,
-        itemBuilder: (context, index) {
-          final text = _suggestions[index].tr(context);
-          return Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: CyraFocusableTap(
-              useMaterialInk: true,
-              onTap: () {
-                HapticService.selection();
-                _sendMessage(text);
-              },
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.shellSurface,
+        child: Row(
+          children: [
+            for (var index = 0; index < _suggestions.length; index++) ...[
+              Padding(
+                padding: const EdgeInsets.only(right: 8.0),
+                child: CyraFocusableTap(
+                  useMaterialInk: true,
+                  onTap: () {
+                    HapticService.selection();
+                    _sendMessage(_suggestions[index].tr(context));
+                  },
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppTheme.shellBorder, width: 0.8),
-                ),
-                child: Center(
-                  child: Text(
-                    text,
-                    style: const TextStyle(
-                      color: _textPrimary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.shellSurface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: AppTheme.shellBorder,
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        _suggestions[index].tr(context),
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            ],
+          ],
+        ),
       ),
     );
   }

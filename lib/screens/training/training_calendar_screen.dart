@@ -360,7 +360,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Chyba synchronizace: $e'),
+            content: Text('${'Sync error'.tr()}: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -885,9 +885,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                     width: 0.8,
                   ),
                 ),
-                child: const Text(
-                  'Dnes',
-                  style: TextStyle(
+                child: Text(
+                  'Today'.tr(),
+                  style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: StravaSportPalette.runOrange,

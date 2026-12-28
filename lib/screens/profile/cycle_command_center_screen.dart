@@ -401,28 +401,24 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: RichText(
-                      text: TextSpan(
-                        text: metric.value,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 28,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: metric.unit.isEmpty ? '' : ' ${metric.unit}',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.58),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
+                  child: RichText(
+                    text: TextSpan(
+                      text: metric.value,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 28,
                       ),
+                      children: [
+                        TextSpan(
+                          text: metric.unit.isEmpty ? '' : ' ${metric.unit}',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.58),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -484,16 +480,12 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      card.primaryValue,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 28,
-                      ),
+                  child: Text(
+                    card.primaryValue,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 28,
                     ),
                   ),
                 ),

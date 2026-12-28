@@ -392,9 +392,11 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
             const SizedBox(height: 24),
 
             // Save Prototype Button
-            SizedBox(
-              width: double.infinity,
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 52,
+              ),
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryColor,

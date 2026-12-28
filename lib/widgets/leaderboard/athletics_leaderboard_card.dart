@@ -13,11 +13,13 @@ class AthleticsLeaderboardPodiumCard extends StatelessWidget {
     required this.entry,
     required this.isFollowed,
     required this.onTap,
+    this.width = 220,
   });
 
   final TopListEntry entry;
   final bool isFollowed;
   final VoidCallback onTap;
+  final double? width;
 
   @override
   Widget build(BuildContext context) {
@@ -30,13 +32,14 @@ class AthleticsLeaderboardPodiumCard extends StatelessWidget {
         : AppTheme.cyanAccent;
 
     return SizedBox(
-      width: 220,
+      width: width,
       child: CyraCard(
         elevation: entry.rank == 1 ? CyraElevation.e2 : CyraElevation.e1,
         glow: entry.rank == 1 ? rankColor.withValues(alpha: 0.18) : null,
         onTap: onTap,
         padding: const EdgeInsets.all(16),
         child: Column(
+          mainAxisSize: width == null ? MainAxisSize.min : MainAxisSize.max,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Row(
@@ -69,7 +72,7 @@ class AthleticsLeaderboardPodiumCard extends StatelessWidget {
                 height: 1.15,
               ),
             ),
-            const Spacer(),
+            if (width == null) const SizedBox(height: 12) else const Spacer(),
             Row(
               children: [
                 Text(

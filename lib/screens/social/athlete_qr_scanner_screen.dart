@@ -177,9 +177,11 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                   ),
                 ),
                 const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: double.infinity,
+                    minHeight: 48,
+                  ),
                   child: ElevatedButton(
                     onPressed: () {
                       HapticService.selection();

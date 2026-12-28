@@ -248,8 +248,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                             alignment: Alignment.center,
                             child: Padding(
                               padding: const EdgeInsets.all(8.0),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
+                              child: SingleChildScrollView(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [

@@ -513,16 +513,18 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                  letterSpacing: -0.4,
+            Flexible(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                    letterSpacing: -0.4,
+                  ),
                 ),
               ),
             ),

@@ -378,94 +378,101 @@ class _NutritionCommandCenterScreenState
                         horizontal: 16,
                         vertical: 10,
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: CyraFocusableTap(
-                              useMaterialInk: true,
-                              expand: true,
-                              semanticRole: SemanticsRole.tab,
-                              selected: activeTabIndex == 0,
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: () {
-                                HapticService.light();
-                                setModalState(() => activeTabIndex = 0);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: activeTabIndex == 0
-                                      ? const Color(
-                                          0xFF007AFF,
-                                        ).withValues(alpha: 0.14)
-                                      : AppTheme.shellBackground,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: activeTabIndex == 0
-                                        ? const Color(0xFF007AFF)
-                                        : AppTheme.shellBorder,
+                      child: Semantics(
+                        role: SemanticsRole.tabBar,
+                        container: true,
+                        explicitChildNodes: true,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: CyraFocusableTap(
+                                useMaterialInk: true,
+                                expand: true,
+                                semanticRole: SemanticsRole.tab,
+                                inMutuallyExclusiveGroup: true,
+                                selected: activeTabIndex == 0,
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () {
+                                  HapticService.light();
+                                  setModalState(() => activeTabIndex = 0);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
                                   ),
-                                ),
-                                child: Text(
-                                  'Klima & Elektrolyty',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
+                                  decoration: BoxDecoration(
                                     color: activeTabIndex == 0
-                                        ? const Color(0xFF007AFF)
-                                        : AppTheme.shellText,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                        ? const Color(
+                                            0xFF007AFF,
+                                          ).withValues(alpha: 0.14)
+                                        : AppTheme.shellBackground,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: activeTabIndex == 0
+                                          ? const Color(0xFF007AFF)
+                                          : AppTheme.shellBorder,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Klima & Elektrolyty',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: activeTabIndex == 0
+                                          ? const Color(0xFF007AFF)
+                                          : AppTheme.shellText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: CyraFocusableTap(
-                              useMaterialInk: true,
-                              expand: true,
-                              semanticRole: SemanticsRole.tab,
-                              selected: activeTabIndex == 1,
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: () {
-                                HapticService.light();
-                                setModalState(() => activeTabIndex = 1);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: activeTabIndex == 1
-                                      ? const Color(
-                                          0xFFB45309,
-                                        ).withValues(alpha: 0.14)
-                                      : AppTheme.shellBackground,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: activeTabIndex == 1
-                                        ? const Color(0xFFB45309)
-                                        : AppTheme.shellBorder,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: CyraFocusableTap(
+                                useMaterialInk: true,
+                                expand: true,
+                                semanticRole: SemanticsRole.tab,
+                                inMutuallyExclusiveGroup: true,
+                                selected: activeTabIndex == 1,
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () {
+                                  HapticService.light();
+                                  setModalState(() => activeTabIndex = 1);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
                                   ),
-                                ),
-                                child: Text(
-                                  'Superkompenzace Sacharidů',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
+                                  decoration: BoxDecoration(
                                     color: activeTabIndex == 1
-                                        ? const Color(0xFFB45309)
-                                        : AppTheme.shellText,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
+                                        ? const Color(
+                                            0xFFB45309,
+                                          ).withValues(alpha: 0.14)
+                                        : AppTheme.shellBackground,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: activeTabIndex == 1
+                                          ? const Color(0xFFB45309)
+                                          : AppTheme.shellBorder,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Superkompenzace Sacharidů',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: activeTabIndex == 1
+                                          ? const Color(0xFFB45309)
+                                          : AppTheme.shellText,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     Expanded(

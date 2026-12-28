@@ -1427,31 +1427,36 @@ class ActivityMonthCalendar extends StatelessWidget {
     final startWeekday = firstDay.weekday; // 1 = Monday, 7 = Sunday
     final rowCount = (startWeekday - 1 + daysInMonth + 6) ~/ 7;
 
-    return Column(
-      children: [
-        for (var row = 0; row < rowCount; row++) ...[
-          if (row > 0) const SizedBox(height: 4),
-          SizedBox(
-            height: 68,
-            child: Row(
-              children: [
-                for (var col = 0; col < 7; col++) ...[
-                  if (col > 0) const SizedBox(width: 4),
-                  Expanded(
-                    child: _buildMonthGridCell(
-                      index: row * 7 + col,
-                      startWeekday: startWeekday,
-                      daysInMonth: daysInMonth,
-                      maxMetricValue: maxMetricValue,
-                      now: now,
+    return Semantics(
+      role: SemanticsRole.radioGroup,
+      container: true,
+      explicitChildNodes: true,
+      child: Column(
+        children: [
+          for (var row = 0; row < rowCount; row++) ...[
+            if (row > 0) const SizedBox(height: 4),
+            SizedBox(
+              height: 68,
+              child: Row(
+                children: [
+                  for (var col = 0; col < 7; col++) ...[
+                    if (col > 0) const SizedBox(width: 4),
+                    Expanded(
+                      child: _buildMonthGridCell(
+                        index: row * 7 + col,
+                        startWeekday: startWeekday,
+                        daysInMonth: daysInMonth,
+                        maxMetricValue: maxMetricValue,
+                        now: now,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 

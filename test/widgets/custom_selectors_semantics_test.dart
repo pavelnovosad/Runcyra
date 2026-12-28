@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -171,6 +172,228 @@ void main() {
             'Raw Semantics(button: true, inMutuallyExclusiveGroup: true) '
             'conflicts found:\n${conflicts.join('\n')}',
       );
+    },
+  );
+
+  test(
+    'every inMutuallyExclusiveGroup and SemanticsRole.tab control sits in a group role',
+    () {
+      const crossFileHelpers = <String, String>{
+        'lib/widgets/game_mode/shop/shop_cards.dart':
+            'lib/screens/game_mode/equipment_shop_screen.dart',
+      };
+      final missingGroup = <String>[];
+      final tabsMissingTabBar = <String>[];
+      final tabsMissingMutuallyExclusive = <String>[];
+      final tabRolePattern = RegExp(r'SemanticsRole\.tab\b');
+      final partOfPattern = RegExp(r"part of\s+'([^']+)'\s*;");
+
+      String effectiveSource(File file, String text) {
+        final path = file.path.replaceAll('\\', '/');
+        final helperTarget = crossFileHelpers[path];
+        if (helperTarget != null) {
+          return '$text\n${File(helperTarget).readAsStringSync()}';
+        }
+        final partMatch = partOfPattern.firstMatch(text);
+        if (partMatch != null) {
+          final parentFile = File('${file.parent.path}/${partMatch.group(1)!}');
+          if (parentFile.existsSync()) {
+            return '$text\n${parentFile.readAsStringSync()}';
+          }
+        }
+        return text;
+      }
+
+      for (final entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final path = entity.path.replaceAll('\\', '/');
+        if (path == 'lib/widgets/cyra/cyra_focusable_tap.dart') continue;
+
+        final text = entity.readAsStringSync();
+        final source = effectiveSource(entity, text);
+        final hasGroup =
+            source.contains('SemanticsRole.radioGroup') ||
+            source.contains('SemanticsRole.tabBar');
+
+        if (text.contains('inMutuallyExclusiveGroup: true') && !hasGroup) {
+          missingGroup.add(path);
+        }
+
+        if (tabRolePattern.hasMatch(text)) {
+          if (!source.contains('SemanticsRole.tabBar')) {
+            tabsMissingTabBar.add(path);
+          }
+          for (final m in tabRolePattern.allMatches(text)) {
+            final start = (m.start - 180).clamp(0, text.length);
+            final end = (m.end + 260).clamp(0, text.length);
+            final window = text.substring(start, end);
+            if (!window.contains('inMutuallyExclusiveGroup: true')) {
+              final line =
+                  '\n'.allMatches(text.substring(0, m.start)).length + 1;
+              tabsMissingMutuallyExclusive.add('$path:$line');
+            }
+          }
+        }
+      }
+
+      expect(
+        missingGroup,
+        isEmpty,
+        reason:
+            'Files with inMutuallyExclusiveGroup: true missing SemanticsRole.radioGroup '
+            'or SemanticsRole.tabBar:\n${missingGroup.join('\n')}',
+      );
+      expect(
+        tabsMissingTabBar,
+        isEmpty,
+        reason:
+            'Files with SemanticsRole.tab missing SemanticsRole.tabBar:\n'
+            '${tabsMissingTabBar.join('\n')}',
+      );
+      expect(
+        tabsMissingMutuallyExclusive,
+        isEmpty,
+        reason:
+            'SemanticsRole.tab controls missing inMutuallyExclusiveGroup: true:\n'
+            '${tabsMissingMutuallyExclusive.join('\n')}',
+      );
+    },
+  );
+
+  testWidgets(
+    'SliverSemantics radioGroup wraps SliverGrid items cleanly in CustomScrollView',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: <Widget>[
+                SliverSemantics(
+                  role: SemanticsRole.radioGroup,
+                  container: true,
+                  explicitChildNodes: true,
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                        ),
+                    delegate: SliverChildListDelegate(<Widget>[
+                      CyraFocusableTap(
+                        selected: true,
+                        inMutuallyExclusiveGroup: true,
+                        excludeSemantics: true,
+                        semanticLabel: 'Item A',
+                        onTap: () {},
+                        child: const Text('A'),
+                      ),
+                      CyraFocusableTap(
+                        selected: false,
+                        inMutuallyExclusiveGroup: true,
+                        excludeSemantics: true,
+                        semanticLabel: 'Item B',
+                        onTap: () {},
+                        child: const Text('B'),
+                      ),
+                    ]),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      final itemANode = tester.getSemantics(find.bySemanticsLabel('Item A'));
+      var hasRadioGroupAncestor = false;
+      var cursor = itemANode.parent;
+      while (cursor != null) {
+        if (cursor.getSemanticsData().role == SemanticsRole.radioGroup) {
+          hasRadioGroupAncestor = true;
+          break;
+        }
+        cursor = cursor.parent;
+      }
+      expect(
+        hasRadioGroupAncestor,
+        isTrue,
+        reason: 'Expected an ancestor node with SemanticsRole.radioGroup',
+      );
+      expect(
+        itemANode.getSemanticsData().flagsCollection.isInMutuallyExclusiveGroup,
+        isTrue,
+      );
+      expect(
+        itemANode.getSemanticsData().flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+
+      handle.dispose();
+    },
+  );
+
+  testWidgets(
+    'Semantics tabBar wraps mutually exclusive CyraFocusableTap tabs cleanly',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Semantics(
+              role: SemanticsRole.tabBar,
+              container: true,
+              explicitChildNodes: true,
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: CyraFocusableTap(
+                      useMaterialInk: true,
+                      expand: true,
+                      semanticRole: SemanticsRole.tab,
+                      inMutuallyExclusiveGroup: true,
+                      selected: true,
+                      excludeSemantics: true,
+                      semanticLabel: 'Climate Tab',
+                      onTap: () {},
+                      child: const Text('Climate'),
+                    ),
+                  ),
+                  Expanded(
+                    child: CyraFocusableTap(
+                      useMaterialInk: true,
+                      expand: true,
+                      semanticRole: SemanticsRole.tab,
+                      inMutuallyExclusiveGroup: true,
+                      selected: false,
+                      excludeSemantics: true,
+                      semanticLabel: 'Carb Tab',
+                      onTap: () {},
+                      child: const Text('Carb'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      final tabNode = tester.getSemantics(find.bySemanticsLabel('Climate Tab'));
+      final tabData = tabNode.getSemanticsData();
+      expect(tabNode.parent?.getSemanticsData().role, SemanticsRole.tabBar);
+      expect(tabData.role, SemanticsRole.tab);
+      expect(tabData.flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+      expect(tabData.flagsCollection.isSelected, Tristate.isTrue);
+
+      handle.dispose();
     },
   );
 }

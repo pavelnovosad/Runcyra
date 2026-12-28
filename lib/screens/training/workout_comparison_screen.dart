@@ -620,17 +620,13 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '${RunCyraFormatters.formatDistanceKm(session.distance, decimals: 2)} • ${RunCyraFormatters.formatPaceSeconds(paceSec, includeUnit: true)}',
-              style: TextStyle(
-                color: accent,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
-              ),
+          Text(
+            '${RunCyraFormatters.formatDistanceKm(session.distance, decimals: 2)} • ${RunCyraFormatters.formatPaceSeconds(paceSec, includeUnit: true)}',
+            style: TextStyle(
+              color: accent,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -676,18 +672,13 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              primary,
-              maxLines: 1,
-              style: TextStyle(
-                color: accent,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
-              ),
+          Text(
+            primary,
+            style: TextStyle(
+              color: accent,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 4),

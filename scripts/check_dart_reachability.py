@@ -13,9 +13,10 @@ LIB_DIR = REPO_ROOT / "lib"
 ENTRYPOINT = LIB_DIR / "main.dart"
 PACKAGE_PREFIX = "package:athletics_app/"
 DIRECTIVE_RE = re.compile(
-    r"""^\s*(?:import|export|part(?:\s+of)?)\s+['"]([^'"]+)['"]""",
+    r"""^\s*(?:import|export|part(?:\s+of)?)\s+['"]([^'"]+)['"]([^;]*)""",
     re.MULTILINE,
 )
+CONDITIONAL_URI_RE = re.compile(r"""\bif\s*\([^)]*\)\s*['"]([^'"]+)['"]""")
 
 
 def resolve_directive(source: Path, uri: str) -> Path | None:
@@ -59,9 +60,11 @@ def find_unreachable_files(
         visited.add(current)
         text = current.read_text(encoding="utf-8", errors="ignore")
         for match in DIRECTIVE_RE.finditer(text):
-            target = resolve_directive(current, match.group(1))
-            if target is not None and target not in visited:
-                queue.append(target)
+            uris = [match.group(1)] + CONDITIONAL_URI_RE.findall(match.group(2))
+            for uri in uris:
+                target = resolve_directive(current, uri)
+                if target is not None and target not in visited:
+                    queue.append(target)
 
     unreachable: list[str] = []
     for path in sorted(all_files - visited):

@@ -1211,9 +1211,11 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                     // Launch Ghost Runner button
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 48,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: double.infinity,
+                          minHeight: 48,
+                        ),
                         child: ElevatedButton.icon(
                           onPressed: () {
                             HapticService.success();

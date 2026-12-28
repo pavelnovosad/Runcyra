@@ -802,7 +802,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           children: [
             Expanded(
               child: Container(
-                height: 40,
+                constraints: const BoxConstraints(minHeight: 44),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -2194,50 +2194,56 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       children: [
                         // 1. Category Switcher
                         _buildFormLabel('KATEGORIE VÝBAVY'),
-                        Row(
-                          children: [
-                            _buildCategoryOption(
-                              title: 'Běžecká obuv',
-                              icon: Icons.directions_run_rounded,
-                              isSelected:
-                                  selectedCategory ==
-                                  EquipmentCategory.runningShoes,
-                              onTap: () {
-                                setModalState(() {
-                                  selectedCategory =
-                                      EquipmentCategory.runningShoes;
-                                  maxKmController.text = '700';
-                                });
-                              },
-                            ),
-                            const SizedBox(width: 8),
-                            _buildCategoryOption(
-                              title: 'Tretry',
-                              icon: Icons.bolt_rounded,
-                              isSelected:
-                                  selectedCategory == EquipmentCategory.spikes,
-                              onTap: () {
-                                setModalState(() {
-                                  selectedCategory = EquipmentCategory.spikes;
-                                  maxKmController.text = '250';
-                                  selectedRole = 'track';
-                                });
-                              },
-                            ),
-                            const SizedBox(width: 8),
-                            _buildCategoryOption(
-                              title: 'Kolo',
-                              icon: Icons.directions_bike_rounded,
-                              isSelected:
-                                  selectedCategory == EquipmentCategory.bike,
-                              onTap: () {
-                                setModalState(() {
-                                  selectedCategory = EquipmentCategory.bike;
-                                  maxKmController.text = '5000';
-                                });
-                              },
-                            ),
-                          ],
+                        Semantics(
+                          role: SemanticsRole.radioGroup,
+                          container: true,
+                          explicitChildNodes: true,
+                          child: Row(
+                            children: [
+                              _buildCategoryOption(
+                                title: 'Běžecká obuv',
+                                icon: Icons.directions_run_rounded,
+                                isSelected:
+                                    selectedCategory ==
+                                    EquipmentCategory.runningShoes,
+                                onTap: () {
+                                  setModalState(() {
+                                    selectedCategory =
+                                        EquipmentCategory.runningShoes;
+                                    maxKmController.text = '700';
+                                  });
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              _buildCategoryOption(
+                                title: 'Tretry',
+                                icon: Icons.bolt_rounded,
+                                isSelected:
+                                    selectedCategory ==
+                                    EquipmentCategory.spikes,
+                                onTap: () {
+                                  setModalState(() {
+                                    selectedCategory = EquipmentCategory.spikes;
+                                    maxKmController.text = '250';
+                                    selectedRole = 'track';
+                                  });
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              _buildCategoryOption(
+                                title: 'Kolo',
+                                icon: Icons.directions_bike_rounded,
+                                isSelected:
+                                    selectedCategory == EquipmentCategory.bike,
+                                onTap: () {
+                                  setModalState(() {
+                                    selectedCategory = EquipmentCategory.bike;
+                                    maxKmController.text = '5000';
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 18),
 

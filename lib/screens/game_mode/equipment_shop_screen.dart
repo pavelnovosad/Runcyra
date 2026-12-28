@@ -665,31 +665,36 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
   Widget _grid(List<EquipItem> items) {
     // Dlaždice musí povyrůst se systémovým písmem, jinak z nich text vyleze.
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    return SliverGrid(
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        childAspectRatio: 0.74 / textScale,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
+    return SliverSemantics(
+      role: SemanticsRole.radioGroup,
+      container: true,
+      explicitChildNodes: true,
+      sliver: SliverGrid(
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 200,
+          childAspectRatio: 0.74 / textScale,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+        ),
+        delegate: SliverChildBuilderDelegate((context, i) {
+          final item = items[i];
+          // Odlesk běží jen u nejvzácnějších kusů a jen v plátně artworku,
+          // takže mřížka se kvůli animaci nepřestavuje.
+          final showcase = (kRarityTier[item.rarity] ?? 0) >= 4;
+          return ShopItemCard(
+            item: item,
+            state: _shop.stateOf(item),
+            finalCost: _shop.finalCost(item),
+            coins: _shop.coins,
+            isDeal: _shop.isDeal(item),
+            upgradeDelta: _shop.upgradeDelta(item),
+            selected: _selectedItemId == item.id,
+            sheenAnimation: showcase ? _sheenCtrl : null,
+            wishlisted: _shop.isWishlisted(item),
+            onTap: () => _openItem(item),
+          );
+        }, childCount: items.length),
       ),
-      delegate: SliverChildBuilderDelegate((context, i) {
-        final item = items[i];
-        // Odlesk běží jen u nejvzácnějších kusů a jen v plátně artworku,
-        // takže mřížka se kvůli animaci nepřestavuje.
-        final showcase = (kRarityTier[item.rarity] ?? 0) >= 4;
-        return ShopItemCard(
-          item: item,
-          state: _shop.stateOf(item),
-          finalCost: _shop.finalCost(item),
-          coins: _shop.coins,
-          isDeal: _shop.isDeal(item),
-          upgradeDelta: _shop.upgradeDelta(item),
-          selected: _selectedItemId == item.id,
-          sheenAnimation: showcase ? _sheenCtrl : null,
-          wishlisted: _shop.isWishlisted(item),
-          onTap: () => _openItem(item),
-        );
-      }, childCount: items.length),
     );
   }
 }

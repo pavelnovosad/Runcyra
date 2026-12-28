@@ -121,19 +121,29 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 10),
-            ...splits.asMap().entries.map((entry) {
-              final index = entry.key;
-              final split = entry.value;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _buildSplitCard(
-                  context,
-                  split: split,
-                  index: index,
-                  selected: index == _selectedSplitIndex,
-                ),
-              );
-            }),
+            Semantics(
+              role: SemanticsRole.radioGroup,
+              container: true,
+              explicitChildNodes: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ...splits.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final split = entry.value;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _buildSplitCard(
+                        context,
+                        split: split,
+                        index: index,
+                        selected: index == _selectedSplitIndex,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
           ],
         ),
       ),

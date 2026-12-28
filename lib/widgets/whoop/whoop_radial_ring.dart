@@ -176,8 +176,8 @@ class WhoopRadialRing extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           // Main Numeric Figure with Tabular Figures
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -214,8 +214,8 @@ class WhoopRadialRing extends StatelessWidget {
           // Metadata Tag & Status Dot
           if (label != null && label!.isNotEmpty) ...[
             SizedBox(height: (size * 0.035).clamp(2.0, 5.0)),
-            FittedBox(
-              fit: BoxFit.scaleDown,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,

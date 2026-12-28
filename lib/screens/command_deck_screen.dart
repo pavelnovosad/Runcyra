@@ -799,7 +799,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
 
   Widget _buildSearchBar(Color accent) {
     return Container(
-      height: 46,
+      constraints: const BoxConstraints(minHeight: 46),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: Colors.white,

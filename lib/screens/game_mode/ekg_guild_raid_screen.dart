@@ -468,29 +468,35 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
                           '${(hpPercent.clamp(0.0, 1.0) * 100).toStringAsFixed(1)}%',
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Stack(
-                          children: [
-                            Container(
-                              height: 12,
-                              color: Colors.white.withValues(alpha: 0.05),
-                            ),
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              height: 12,
-                              width: 330 * hpPercent, // scale appropriately
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [_neonPurple, _neonPink],
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            return Stack(
+                              children: [
+                                Container(
+                                  height: 12,
+                                  color: Colors.white.withValues(alpha: 0.05),
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _neonPink.withValues(alpha: 0.5),
-                                    blurRadius: 8,
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 250),
+                                  height: 12,
+                                  width:
+                                      constraints.maxWidth *
+                                      hpPercent.clamp(0.0, 1.0),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [_neonPurple, _neonPink],
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _neonPink.withValues(alpha: 0.5),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                          ],
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),

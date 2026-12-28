@@ -508,9 +508,11 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                   ),
                 )
               else
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: double.infinity,
+                    minHeight: 48,
+                  ),
                   child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.of(ctx).pop();

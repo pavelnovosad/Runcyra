@@ -93,39 +93,44 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
             ),
           )
         else
-          Column(
-            children: [
-              for (var i = 0; i < filtered.length; i += 2) ...[
-                if (i > 0) const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AspectRatio(
-                        aspectRatio: 1.38,
-                        child: _buildEffortCard(
-                          filtered[i],
-                          widget.selectedEffort?.distanceCategory ==
-                              filtered[i].distanceCategory,
+          Semantics(
+            role: SemanticsRole.radioGroup,
+            container: true,
+            explicitChildNodes: true,
+            child: Column(
+              children: [
+                for (var i = 0; i < filtered.length; i += 2) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AspectRatio(
+                          aspectRatio: 1.38,
+                          child: _buildEffortCard(
+                            filtered[i],
+                            widget.selectedEffort?.distanceCategory ==
+                                filtered[i].distanceCategory,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: i + 1 < filtered.length
-                          ? AspectRatio(
-                              aspectRatio: 1.38,
-                              child: _buildEffortCard(
-                                filtered[i + 1],
-                                widget.selectedEffort?.distanceCategory ==
-                                    filtered[i + 1].distanceCategory,
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: i + 1 < filtered.length
+                            ? AspectRatio(
+                                aspectRatio: 1.38,
+                                child: _buildEffortCard(
+                                  filtered[i + 1],
+                                  widget.selectedEffort?.distanceCategory ==
+                                      filtered[i + 1].distanceCategory,
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
       ],
     );

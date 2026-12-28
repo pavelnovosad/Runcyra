@@ -983,16 +983,11 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
             'Open Deep Recovery and annotate a day. Once you add context, this panel starts showing which real-life behaviours moved your readiness.',
           )
         else
-          SizedBox(
-            height: 170,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: snapshot.journalPulses.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final pulse = snapshot.journalPulses[index];
+          LayoutBuilder(
+            builder: (context, constraints) {
+              Widget buildPulseCard(dynamic pulse, {required bool stacked}) {
                 return Container(
-                  width: 232,
+                  width: stacked ? double.infinity : 232,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
@@ -1079,7 +1074,7 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                         spacing: 8,
                         runSpacing: 8,
                         children: pulse.tags
-                            .map(
+                            .map<Widget>(
                               (tag) => Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
@@ -1101,7 +1096,10 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                             )
                             .toList(),
                       ),
-                      const Spacer(),
+                      if (stacked)
+                        const SizedBox(height: 12)
+                      else
+                        const Spacer(),
                       Text(
                         pulse.note.trim().isEmpty
                             ? 'Tagged context only'
@@ -1116,8 +1114,32 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
                     ],
                   ),
                 );
-              },
-            ),
+              }
+
+              if (constraints.maxWidth < 360) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < snapshot.journalPulses.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      buildPulseCard(snapshot.journalPulses[i], stacked: true),
+                    ],
+                  ],
+                );
+              }
+              return SizedBox(
+                height: 170,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: snapshot.journalPulses.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) => buildPulseCard(
+                    snapshot.journalPulses[index],
+                    stacked: false,
+                  ),
+                ),
+              );
+            },
           ),
       ],
     );

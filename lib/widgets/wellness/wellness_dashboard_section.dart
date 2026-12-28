@@ -2970,58 +2970,75 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
   }
 
   Widget _buildHighlights() {
-    return SizedBox(
-      height: 112,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: widget.snapshot.highlights.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final highlight = widget.snapshot.highlights[index];
-          return Container(
-            width: 210,
-            decoration: _panelDecoration(borderRadius: 18),
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  highlight.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _textSecondary,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  highlight.value,
-                  style: const TextStyle(
-                    color: _textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  highlight.detail,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _textTertiary,
-                    fontSize: 11.5,
-                    height: 1.3,
-                  ),
-                ),
-              ],
+    Widget buildCard(dynamic highlight, {required bool stacked}) {
+      return Container(
+        width: stacked ? double.infinity : 210,
+        decoration: _panelDecoration(borderRadius: 18),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              highlight.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _textSecondary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            if (stacked) const SizedBox(height: 8) else const Spacer(),
+            Text(
+              highlight.value,
+              style: const TextStyle(
+                color: _textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                fontFeatures: [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              highlight.detail,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _textTertiary,
+                fontSize: 11.5,
+                height: 1.3,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 360) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < widget.snapshot.highlights.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                buildCard(widget.snapshot.highlights[i], stacked: true),
+              ],
+            ],
           );
-        },
-      ),
+        }
+        return SizedBox(
+          height: 112,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: widget.snapshot.highlights.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, index) =>
+                buildCard(widget.snapshot.highlights[index], stacked: false),
+          ),
+        );
+      },
     );
   }
 

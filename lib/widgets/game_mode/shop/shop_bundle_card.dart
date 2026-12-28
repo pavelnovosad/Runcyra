@@ -155,9 +155,8 @@ class BundleCard extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
                                 child: PriceTag(
                                   cost: bundle.fullPrice,
                                   finalCost: bundle.bundlePrice,

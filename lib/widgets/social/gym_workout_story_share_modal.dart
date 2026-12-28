@@ -668,217 +668,181 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                   // ════════════════════════════════════════════════════════════
                   RepaintBoundary(
                     key: _cardRepaintKey,
-                    child: Container(
-                      width: 315,
-                      height:
-                          560, // Exact 9:16 aspect ratio (315x560 -> 1080x1920)
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0C0E14),
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          width: 0.8,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.6),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Background Clean Gradient
-                          Positioned.fill(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    const Color(0xFF141722),
-                                    const Color(0xFF0C0E14),
-                                    const Color(0xFF000000),
-                                  ],
-                                  stops: const [0.0, 0.45, 1.0],
-                                ),
-                              ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 315),
+                      child: AspectRatio(
+                        aspectRatio: 9 / 16,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0C0E14),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.12),
+                              width: 0.8,
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.6),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                           ),
-
-                          // Ambient Backlight Behind 3D Anatomical Body (Studio Torso Halo)
-                          Positioned(
-                            top: 40,
-                            left: 30,
-                            right: 30,
-                            height: 250,
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: RadialGradient(
-                                    center: const Alignment(0.0, -0.1),
-                                    radius: 0.65,
-                                    colors: [
-                                      (_isPlannedMode
-                                              ? const Color(0xFF5AC8FA)
-                                              : const Color(0xFFFF9F0A))
-                                          .withValues(alpha: 0.22),
-                                      Colors.transparent,
-                                    ],
+                          clipBehavior: Clip.antiAlias,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              // Background Clean Gradient
+                              Positioned.fill(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        const Color(0xFF141722),
+                                        const Color(0xFF0C0E14),
+                                        const Color(0xFF000000),
+                                      ],
+                                      stops: const [0.0, 0.45, 1.0],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
 
-                          // Ambient Backlight Behind 3D Lower Body / Legs (Separates Silhouette from Pitch Black)
-                          Positioned(
-                            top: 220,
-                            bottom: 135,
-                            left: 50,
-                            right: 50,
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      (_isPlannedMode
-                                              ? const Color(0xFF5AC8FA)
-                                              : const Color(0xFFFF9F0A))
-                                          .withValues(alpha: 0.10),
-                                      Colors.white.withValues(alpha: 0.04),
-                                      Colors.transparent,
-                                    ],
-                                    stops: const [0.0, 0.5, 1.0],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // Studio Stage Pedestal Light Directly Under Feet
-                          Positioned(
-                            bottom: 132,
-                            left: 70,
-                            right: 70,
-                            height: 22,
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: const BorderRadius.all(
-                                    Radius.elliptical(80, 11),
-                                  ),
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      (_isPlannedMode
-                                              ? const Color(0xFF5AC8FA)
-                                              : const Color(0xFFFF9F0A))
-                                          .withValues(alpha: 0.28),
-                                      Colors.transparent,
-                                    ],
-                                    radius: 0.75,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // 3D Anatomical Atlas Stack (Graphite Base -> Clipped Full-Color Reveal -> Biological Shader)
-                          Positioned(
-                            top: 38,
-                            bottom: 136,
-                            left: 0,
-                            right: 0,
-                            child: RepaintBoundary(
-                              child: Builder(
-                                builder: (context) {
-                                  final String plateAsset = _isMale
-                                      ? (_viewSide == MuscleViewSide.anterior
-                                            ? 'assets/anatomy/muscle_atlas_anterior.png'
-                                            : 'assets/anatomy/muscle_atlas_posterior.png')
-                                      : (_viewSide == MuscleViewSide.anterior
-                                            ? 'assets/anatomy/muscle_atlas_female_anterior.png'
-                                            : 'assets/anatomy/muscle_atlas_female_posterior.png');
-                                  final painter = RealisticMuscleModelPainter(
-                                    viewSide: _viewSide,
-                                    selectedMuscleKey: '',
-                                    muscleFatigue: const {},
-                                    isHighlightOnly: true,
-                                    isMale: _isMale,
-                                    activeExerciseInfluence: _activeTargets,
-                                    isPlannedMode: _isPlannedMode,
-                                    animationValue: 0.25,
-                                  );
-                                  return Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Positioned.fill(
-                                        child: ColorFiltered(
-                                          colorFilter:
-                                              const ColorFilter.matrix(<double>[
-                                                0.29,
-                                                0.54,
-                                                0.12,
-                                                0,
-                                                -4,
-                                                0.24,
-                                                0.59,
-                                                0.14,
-                                                0,
-                                                -4,
-                                                0.24,
-                                                0.54,
-                                                0.24,
-                                                0,
-                                                2,
-                                                0,
-                                                0,
-                                                0,
-                                                1,
-                                                0,
-                                              ]),
-                                          child: Image.asset(
-                                            plateAsset,
-                                            fit: BoxFit.contain,
-                                            cacheWidth: 768,
-                                            filterQuality: FilterQuality.high,
-                                            excludeFromSemantics: true,
-                                            errorBuilder: (ctx, err, trace) =>
-                                                const SizedBox.shrink(),
-                                          ),
-                                        ),
+                              // Ambient Backlight Behind 3D Anatomical Body (Studio Torso Halo)
+                              Positioned(
+                                top: 40,
+                                left: 30,
+                                right: 30,
+                                height: 250,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: RadialGradient(
+                                        center: const Alignment(0.0, -0.1),
+                                        radius: 0.65,
+                                        colors: [
+                                          (_isPlannedMode
+                                                  ? const Color(0xFF5AC8FA)
+                                                  : const Color(0xFFFF9F0A))
+                                              .withValues(alpha: 0.22),
+                                          Colors.transparent,
+                                        ],
                                       ),
-                                      if (!_isPlannedMode)
-                                        Positioned.fill(
-                                          child: ClipPath(
-                                            clipper: ActiveMuscleRevealClipper(
-                                              painter: painter,
-                                            ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // Ambient Backlight Behind 3D Lower Body / Legs (Separates Silhouette from Pitch Black)
+                              Positioned(
+                                top: 220,
+                                bottom: 135,
+                                left: 50,
+                                right: 50,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          (_isPlannedMode
+                                                  ? const Color(0xFF5AC8FA)
+                                                  : const Color(0xFFFF9F0A))
+                                              .withValues(alpha: 0.10),
+                                          Colors.white.withValues(alpha: 0.04),
+                                          Colors.transparent,
+                                        ],
+                                        stops: const [0.0, 0.5, 1.0],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // Studio Stage Pedestal Light Directly Under Feet
+                              Positioned(
+                                bottom: 132,
+                                left: 70,
+                                right: 70,
+                                height: 22,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      borderRadius: const BorderRadius.all(
+                                        Radius.elliptical(80, 11),
+                                      ),
+                                      gradient: RadialGradient(
+                                        colors: [
+                                          (_isPlannedMode
+                                                  ? const Color(0xFF5AC8FA)
+                                                  : const Color(0xFFFF9F0A))
+                                              .withValues(alpha: 0.28),
+                                          Colors.transparent,
+                                        ],
+                                        radius: 0.75,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // 3D Anatomical Atlas Stack (Graphite Base -> Clipped Full-Color Reveal -> Biological Shader)
+                              Positioned(
+                                top: 38,
+                                bottom: 136,
+                                left: 0,
+                                right: 0,
+                                child: RepaintBoundary(
+                                  child: Builder(
+                                    builder: (context) {
+                                      final String plateAsset = _isMale
+                                          ? (_viewSide ==
+                                                    MuscleViewSide.anterior
+                                                ? 'assets/anatomy/muscle_atlas_anterior.png'
+                                                : 'assets/anatomy/muscle_atlas_posterior.png')
+                                          : (_viewSide ==
+                                                    MuscleViewSide.anterior
+                                                ? 'assets/anatomy/muscle_atlas_female_anterior.png'
+                                                : 'assets/anatomy/muscle_atlas_female_posterior.png');
+                                      final painter =
+                                          RealisticMuscleModelPainter(
+                                            viewSide: _viewSide,
+                                            selectedMuscleKey: '',
+                                            muscleFatigue: const {},
+                                            isHighlightOnly: true,
+                                            isMale: _isMale,
+                                            activeExerciseInfluence:
+                                                _activeTargets,
+                                            isPlannedMode: _isPlannedMode,
+                                            animationValue: 0.25,
+                                          );
+                                      return Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          Positioned.fill(
                                             child: ColorFiltered(
                                               colorFilter:
                                                   const ColorFilter.matrix(
                                                     <double>[
-                                                      1.24,
-                                                      -0.06,
-                                                      -0.06,
-                                                      0,
-                                                      6,
-                                                      -0.04,
-                                                      1.04,
-                                                      -0.04,
+                                                      0.29,
+                                                      0.54,
+                                                      0.12,
                                                       0,
                                                       -4,
-                                                      -0.04,
-                                                      -0.04,
-                                                      1.04,
+                                                      0.24,
+                                                      0.59,
+                                                      0.14,
                                                       0,
                                                       -4,
+                                                      0.24,
+                                                      0.54,
+                                                      0.24,
+                                                      0,
+                                                      2,
                                                       0,
                                                       0,
                                                       0,
@@ -899,210 +863,272 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      Positioned.fill(
-                                        child: Semantics(
-                                          image: true,
-                                          label:
-                                              'Workout muscle activation diagram',
-                                          child: ExcludeSemantics(
-                                            child: CustomPaint(
-                                              painter: painter,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        left: 8,
-                                        right: 8,
-                                        bottom: 8,
-                                        child: Center(
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.72,
+                                          if (!_isPlannedMode)
+                                            Positioned.fill(
+                                              child: ClipPath(
+                                                clipper:
+                                                    ActiveMuscleRevealClipper(
+                                                      painter: painter,
+                                                    ),
+                                                child: ColorFiltered(
+                                                  colorFilter:
+                                                      const ColorFilter.matrix(
+                                                        <double>[
+                                                          1.24,
+                                                          -0.06,
+                                                          -0.06,
+                                                          0,
+                                                          6,
+                                                          -0.04,
+                                                          1.04,
+                                                          -0.04,
+                                                          0,
+                                                          -4,
+                                                          -0.04,
+                                                          -0.04,
+                                                          1.04,
+                                                          0,
+                                                          -4,
+                                                          0,
+                                                          0,
+                                                          0,
+                                                          1,
+                                                          0,
+                                                        ],
+                                                      ),
+                                                  child: Image.asset(
+                                                    plateAsset,
+                                                    fit: BoxFit.contain,
+                                                    cacheWidth: 768,
+                                                    filterQuality:
+                                                        FilterQuality.high,
+                                                    excludeFromSemantics: true,
+                                                    errorBuilder:
+                                                        (ctx, err, trace) =>
+                                                            const SizedBox.shrink(),
+                                                  ),
+                                                ),
                                               ),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
                                             ),
-                                            child: const Wrap(
-                                              spacing: 8,
-                                              runSpacing: 2,
-                                              alignment: WrapAlignment.center,
-                                              children: [
-                                                AccessibleLegendItem(
-                                                  swatch: VisualHatchSwatch(
-                                                    color: Color(0xFFE11D48),
-                                                    style: VisualHatchStyle
-                                                        .crossHatch,
-                                                    size: 10,
-                                                  ),
-                                                  label: 'P',
-                                                  textStyle: TextStyle(
-                                                    fontSize: 9.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Colors.white,
-                                                  ),
+                                          Positioned.fill(
+                                            child: Semantics(
+                                              image: true,
+                                              label:
+                                                  'Workout muscle activation diagram',
+                                              child: ExcludeSemantics(
+                                                child: CustomPaint(
+                                                  painter: painter,
                                                 ),
-                                                AccessibleLegendItem(
-                                                  swatch: VisualHatchSwatch(
-                                                    color: Color(0xFFF97316),
-                                                    style: VisualHatchStyle
-                                                        .diagonal,
-                                                    size: 10,
-                                                  ),
-                                                  label: 'S',
-                                                  textStyle: TextStyle(
-                                                    fontSize: 9.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                                AccessibleLegendItem(
-                                                  swatch: VisualHatchSwatch(
-                                                    color: Color(0xFF14B8A6),
-                                                    style: VisualHatchStyle
-                                                        .stipple,
-                                                    size: 10,
-                                                  ),
-                                                  label: 'St',
-                                                  textStyle: TextStyle(
-                                                    fontSize: 9.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ],
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-
-                          // CARD HEADER (Top)
-                          Positioned(
-                            top: 14,
-                            left: 14,
-                            right: 14,
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(5),
-                                  decoration: BoxDecoration(
-                                    color: _isPlannedMode
-                                        ? const Color(
-                                            0xFF5AC8FA,
-                                          ).withValues(alpha: 0.18)
-                                        : const Color(
-                                            0xFFFF9F0A,
-                                          ).withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Icon(
-                                    _isPlannedMode
-                                        ? Icons.assignment_turned_in_rounded
-                                        : Icons.bolt_rounded,
-                                    color: _isPlannedMode
-                                        ? const Color(0xFF5AC8FA)
-                                        : const Color(0xFFFF9F0A),
-                                    size: 14,
+                                          Positioned(
+                                            left: 8,
+                                            right: 8,
+                                            bottom: 8,
+                                            child: Center(
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 4,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.72),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: const Wrap(
+                                                  spacing: 8,
+                                                  runSpacing: 2,
+                                                  alignment:
+                                                      WrapAlignment.center,
+                                                  children: [
+                                                    AccessibleLegendItem(
+                                                      swatch: VisualHatchSwatch(
+                                                        color: Color(
+                                                          0xFFE11D48,
+                                                        ),
+                                                        style: VisualHatchStyle
+                                                            .crossHatch,
+                                                        size: 10,
+                                                      ),
+                                                      label: 'P',
+                                                      textStyle: TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                    AccessibleLegendItem(
+                                                      swatch: VisualHatchSwatch(
+                                                        color: Color(
+                                                          0xFFF97316,
+                                                        ),
+                                                        style: VisualHatchStyle
+                                                            .diagonal,
+                                                        size: 10,
+                                                      ),
+                                                      label: 'S',
+                                                      textStyle: TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                    AccessibleLegendItem(
+                                                      swatch: VisualHatchSwatch(
+                                                        color: Color(
+                                                          0xFF14B8A6,
+                                                        ),
+                                                        style: VisualHatchStyle
+                                                            .stipple,
+                                                        size: 10,
+                                                      ),
+                                                      label: 'St',
+                                                      textStyle: TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
+                              ),
+
+                              // CARD HEADER (Top)
+                              Positioned(
+                                top: 14,
+                                left: 14,
+                                right: 14,
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: _isPlannedMode
+                                            ? const Color(
+                                                0xFF5AC8FA,
+                                              ).withValues(alpha: 0.18)
+                                            : const Color(
+                                                0xFFFF9F0A,
+                                              ).withValues(alpha: 0.18),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Icon(
                                         _isPlannedMode
-                                            ? 'CYRA • TRÉNINKOVÝ PLÁN'
-                                            : 'CYRA • ATHLETE LAB',
+                                            ? Icons.assignment_turned_in_rounded
+                                            : Icons.bolt_rounded,
+                                        color: _isPlannedMode
+                                            ? const Color(0xFF5AC8FA)
+                                            : const Color(0xFFFF9F0A),
+                                        size: 14,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            _isPlannedMode
+                                                ? 'CYRA • TRÉNINKOVÝ PLÁN'
+                                                : 'CYRA • ATHLETE LAB',
+                                            style: TextStyle(
+                                              color: _isPlannedMode
+                                                  ? const Color(0xFF5AC8FA)
+                                                  : const Color(0xFFFF9F0A),
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 1.4,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 1),
+                                          Text(
+                                            _currentTitle,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: -0.2,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 3.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _isPlannedMode
+                                            ? const Color(
+                                                0xFF5AC8FA,
+                                              ).withValues(alpha: 0.15)
+                                            : Colors.white.withValues(
+                                                alpha: 0.10,
+                                              ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: _isPlannedMode
+                                            ? Border.all(
+                                                color: const Color(
+                                                  0xFF5AC8FA,
+                                                ).withValues(alpha: 0.35),
+                                              )
+                                            : Border.all(
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.12,
+                                                ),
+                                              ),
+                                      ),
+                                      child: Text(
+                                        _isPlannedMode
+                                            ? 'V PLÁNU'
+                                            : 'ODCVIČENO',
                                         style: TextStyle(
                                           color: _isPlannedMode
                                               ? const Color(0xFF5AC8FA)
-                                              : const Color(0xFFFF9F0A),
-                                          fontSize: 9,
+                                              : Colors.white,
+                                          fontSize: 8,
                                           fontWeight: FontWeight.w800,
-                                          letterSpacing: 1.4,
+                                          letterSpacing: 0.8,
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(height: 1),
-                                      Text(
-                                        _currentTitle,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: -0.2,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 3.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _isPlannedMode
-                                        ? const Color(
-                                            0xFF5AC8FA,
-                                          ).withValues(alpha: 0.15)
-                                        : Colors.white.withValues(alpha: 0.10),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: _isPlannedMode
-                                        ? Border.all(
-                                            color: const Color(
-                                              0xFF5AC8FA,
-                                            ).withValues(alpha: 0.35),
-                                          )
-                                        : Border.all(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.12,
-                                            ),
-                                          ),
-                                  ),
-                                  child: Text(
-                                    _isPlannedMode ? 'V PLÁNU' : 'ODCVIČENO',
-                                    style: TextStyle(
-                                      color: _isPlannedMode
-                                          ? const Color(0xFF5AC8FA)
-                                          : Colors.white,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.8,
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
+                              ),
 
-                          // BOTTOM COMPOSITION: UNIFIED MASTER WORKOUT CARD
-                          Positioned(
-                            bottom: 12,
-                            left: 12,
-                            right: 12,
-                            child: _buildUnifiedSummaryCard(),
+                              // BOTTOM COMPOSITION: UNIFIED MASTER WORKOUT CARD
+                              Positioned(
+                                bottom: 12,
+                                left: 12,
+                                right: 12,
+                                child: _buildUnifiedSummaryCard(),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -1112,8 +1138,8 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                   Row(
                     children: [
                       Expanded(
-                        child: SizedBox(
-                          height: 50,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 50),
                           child: ElevatedButton.icon(
                             key: _actionButtonKey,
                             onPressed: _isExporting
@@ -1152,8 +1178,8 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      SizedBox(
-                        height: 50,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 50),
                         child: OutlinedButton.icon(
                           onPressed: _isSavingImage ? null : _saveCardToGallery,
                           icon: _isSavingImage
@@ -1271,9 +1297,8 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                       ],
                     ),
                     const SizedBox(height: 1),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
@@ -1354,9 +1379,8 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                       ],
                     ),
                     const SizedBox(height: 1),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,

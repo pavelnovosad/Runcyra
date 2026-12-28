@@ -988,9 +988,9 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'VRSTVY MAPY',
-                      style: TextStyle(
+                    Text(
+                      'MAP LAYERS'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.blueAccent,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -1001,9 +1001,9 @@ class _MapScreenState extends State<MapScreen> {
                     Semantics(
                       header: true,
                       headingLevel: 1,
-                      child: const Text(
-                        'Vrstvy mapy',
-                        style: TextStyle(
+                      child: Text(
+                        'Map layers'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellText,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -1046,9 +1046,9 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Text(
-                      'FILTR AKTIVIT',
-                      style: TextStyle(
+                    Text(
+                      'ACTIVITY FILTER'.tr(context),
+                      style: const TextStyle(
                         color: AppTheme.shellMuted,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -1084,7 +1084,7 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                           const SizedBox(width: 8),
                           _buildStyleChip(
-                            label: 'Kolo',
+                            label: 'Cycling'.tr(context),
                             selected:
                                 _activityFilter == _MapActivityFilter.cycling,
                             onTap: () {
@@ -1101,7 +1101,7 @@ class _MapScreenState extends State<MapScreen> {
                     const SizedBox(height: 18),
                     const Divider(color: AppTheme.hairline, height: 1),
                     _buildLayerToggleRow(
-                      label: 'Moje trasy',
+                      label: 'My routes'.tr(context),
                       value: _showRoutes,
                       onChanged: (v) => updateBoth(() => _showRoutes = v),
                     ),
@@ -1788,7 +1788,7 @@ class _MapScreenState extends State<MapScreen> {
                 const SizedBox(height: 8),
                 _buildRailButton(
                   icon: Icons.my_location_rounded,
-                  tooltip: 'Moje poloha',
+                  tooltip: 'My location'.tr(context),
                   iconColor: _followLocation
                       ? AppTheme.blueAccent
                       : _chromeText,

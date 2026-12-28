@@ -482,9 +482,8 @@ class _DealBannerState extends State<DealBanner> with WidgetsBindingObserver {
                             ),
                             const SizedBox(width: 4),
                             Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
                                 child: Text(
                                   _countdown,
                                   maxLines: 1,
@@ -528,9 +527,8 @@ class _DealBannerState extends State<DealBanner> with WidgetsBindingObserver {
                         Row(
                           children: [
                             Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
                                 child: widget.owned
                                     ? Text(
                                         'ALREADY OWNED'.tr(),

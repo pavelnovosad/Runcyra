@@ -1122,62 +1122,79 @@ class _PersonalBestsProgressionHubState
   }
 
   Widget _buildMissionRail(HubSummary summary) {
-    return SizedBox(
-      height: 118,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: summary.missions.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final mission = summary.missions[index];
-          return Container(
-            width: 250,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+    Widget buildCard(dynamic mission, {required bool stacked}) {
+      return Container(
+        width: stacked ? double.infinity : 250,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mission.title,
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  mission.subtitle,
-                  style: const TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 12.5,
-                    height: 1.4,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  mission.discipline,
-                  style: const TextStyle(
-                    color: Color(0xFF007AFF),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              mission.title,
+              style: const TextStyle(
+                color: Color(0xFF1C1C1E),
+                fontWeight: FontWeight.w800,
+              ),
             ),
+            const SizedBox(height: 8),
+            Text(
+              mission.subtitle,
+              style: const TextStyle(
+                color: Color(0xFF6C6C70),
+                fontSize: 12.5,
+                height: 1.4,
+              ),
+            ),
+            if (stacked) const SizedBox(height: 10) else const Spacer(),
+            Text(
+              mission.discipline,
+              style: const TextStyle(
+                color: Color(0xFF007AFF),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 360) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < summary.missions.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                buildCard(summary.missions[i], stacked: true),
+              ],
+            ],
           );
-        },
-      ),
+        }
+        return SizedBox(
+          height: 118,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: summary.missions.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 10),
+            itemBuilder: (context, index) =>
+                buildCard(summary.missions[index], stacked: false),
+          ),
+        );
+      },
     );
   }
 
@@ -2266,8 +2283,8 @@ class _StoryShareCard extends StatelessWidget {
     final accent = strongest.currentBand.color;
 
     return Container(
-      width: 320,
-      constraints: const BoxConstraints(minHeight: 570),
+      width: double.infinity,
+      constraints: const BoxConstraints(maxWidth: 320, minHeight: 570),
       padding: const EdgeInsets.all(1.2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(34),
