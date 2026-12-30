@@ -6,14 +6,38 @@ import '../../models/chat_models.dart';
 import '../api/api_client.dart';
 import '../api/endpoints.dart';
 import '../aws/aws_auth_service.dart';
+import '../privacy/privacy_consent_service.dart';
 import '../security/secure_storage_service.dart';
 import '../training/training_service.dart';
 
+/// Raised when an AI Coach / Athlete Story request is blocked because
+/// [DataCategory.aiPersonalisation] consent has not been granted.
+class AiConsentRequiredException implements Exception {
+  const AiConsentRequiredException([this.message]);
+
+  final String? message;
+
+  @override
+  String toString() =>
+      message ??
+      'AI personalization consent is required in Privacy & Data.'.tr();
+}
+
 class AiChatService {
   final ApiClient _apiClient;
+  final Future<bool> Function() _hasAiConsent;
 
-  AiChatService({ApiClient? apiClient})
-    : _apiClient = apiClient ?? ApiClient.shared;
+  AiChatService({ApiClient? apiClient, Future<bool> Function()? hasAiConsent})
+    : _apiClient = apiClient ?? ApiClient.shared,
+      _hasAiConsent =
+          hasAiConsent ??
+          (() => PrivacyConsentService.instance.canUseAiPersonalisation);
+
+  Future<void> _requireAiConsent() async {
+    if (!(await _hasAiConsent())) {
+      throw const AiConsentRequiredException();
+    }
+  }
 
   /// The signed-in athlete's id, or null when nobody is signed in.
   ///
@@ -119,6 +143,7 @@ class AiChatService {
 
   /// Fetch user chat sessions, using encrypted local fallback if offline
   Future<List<ChatSession>> getSessions(String userId) async {
+    await _requireAiConsent();
     try {
       final response = await _apiClient.get(
         Endpoints.chatSessions,
@@ -145,6 +170,7 @@ class AiChatService {
 
   /// Fetch message history for a specific session
   Future<List<ChatMessage>> getMessages(String sessionId) async {
+    await _requireAiConsent();
     try {
       final response = await _apiClient.get(
         '${Endpoints.chatSessions}/$sessionId',
@@ -175,6 +201,7 @@ class AiChatService {
     String? sessionId,
     String? persona,
   }) async {
+    await _requireAiConsent();
     try {
       final body = {
         'userId': userId,
@@ -208,6 +235,8 @@ class AiChatService {
         };
       }
       throw Exception('Invalid response format from server'.tr());
+    } on AiConsentRequiredException {
+      rethrow;
     } on ApiException catch (e) {
       if (e.statusCode == 401 ||
           e.statusCode == 402 ||
@@ -344,6 +373,7 @@ class AiChatService {
 
   /// Get microcycle story summary
   Future<AthleteStoryResponse> getAthleteStory(String userId) async {
+    await _requireAiConsent();
     try {
       final response = await _apiClient.post(
         Endpoints.athleteStory,

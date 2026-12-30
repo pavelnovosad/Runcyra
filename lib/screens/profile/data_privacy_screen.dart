@@ -492,47 +492,66 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _sectionHeader('Data processing consent'.tr(context)),
-                const SizedBox(height: 8),
-                _consentTile(
-                  DataCategory.activityTracking,
-                  'Activity tracking'.tr(context),
-                  'GPS routes, distance, pace — required for core app features'
-                      .tr(context),
-                  Icons.directions_run,
+                _sectionHeader(
+                  'External & cloud processing (active)'.tr(context),
                 ),
+                const SizedBox(height: 8),
                 _consentTile(
                   DataCategory.healthMetrics,
                   'Health metrics'.tr(context),
                   (defaultTargetPlatform == TargetPlatform.iOS
-                          ? 'Heart rate, HRV, sleep and steps from Apple Health'
-                          : 'Heart rate, HRV, sleep and steps from Health Connect')
+                          ? 'Reads and writes heart rate, HRV, sleep, steps and workouts with Apple Health'
+                          : 'Reads and writes heart rate, HRV, sleep, steps and workouts with Health Connect')
                       .tr(context),
                   Icons.favorite,
                 ),
                 _consentTile(
-                  DataCategory.nutritionTracking,
-                  'Nutrition'.tr(context),
-                  'Meals, barcode scans, daily intake'.tr(context),
-                  Icons.restaurant,
-                ),
-                _consentTile(
-                  DataCategory.sensitiveHealth,
-                  'Sensitive health data'.tr(context),
-                  'Body weight, menstrual cycle, biomarkers'.tr(context),
-                  Icons.health_and_safety,
-                ),
-                _consentTile(
                   DataCategory.aiPersonalisation,
                   'AI personalization'.tr(context),
-                  'Behavioral data for AI training coach'.tr(context),
+                  'Controls cloud AI Coach and Athlete Story requests'.tr(
+                    context,
+                  ),
                   Icons.psychology,
                 ),
                 _consentTile(
                   DataCategory.analytics,
                   'Analytics'.tr(context),
-                  'Anonymous feature usage data (no PII)'.tr(context),
+                  'Controls workout telemetry, remote crash reports and MetricKit diagnostics'
+                      .tr(context),
                   Icons.bar_chart,
+                ),
+                const SizedBox(height: 20),
+                _sectionHeader(
+                  'On-device tracking (Phase 2 gating)'.tr(context),
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    'These categories are stored encrypted on this device so core logging keeps working. Full local-storage gating is scheduled for a follow-up update.'
+                        .tr(context),
+                    style: TextStyle(
+                      color: cs.onSurfaceVariant,
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+                _deferredLocalCategoryTile(
+                  'Activity tracking'.tr(context),
+                  'GPS routes, distance, pace — required for core app features'
+                      .tr(context),
+                  Icons.directions_run,
+                ),
+                _deferredLocalCategoryTile(
+                  'Nutrition'.tr(context),
+                  'Meals, barcode scans, daily intake'.tr(context),
+                  Icons.restaurant,
+                ),
+                _deferredLocalCategoryTile(
+                  'Sensitive health data'.tr(context),
+                  'Body weight, menstrual cycle, biomarkers'.tr(context),
+                  Icons.health_and_safety,
                 ),
                 const SizedBox(height: 24),
                 _sectionHeader('GDPR Rights'.tr(context)),
@@ -622,6 +641,79 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         activeThumbColor: Colors.white,
         activeTrackColor: AppTheme.accessibleBlue,
         onChanged: (v) => _toggleConsent(cat, v),
+      ),
+    );
+  }
+
+  Widget _deferredLocalCategoryTile(
+    String title,
+    String subtitle,
+    IconData icon,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final badgeFg = AppTheme.ensureContrast(
+      cs.onSurfaceVariant,
+      cs.surfaceContainerHighest,
+      minRatio: 4.5,
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.ensureContrast(
+            cs.outlineVariant,
+            cs.surface,
+            minRatio: 3.0,
+          ),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, color: cs.onSurfaceVariant, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: cs.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'On-device'.tr(context),
+              style: TextStyle(
+                color: badgeFg,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

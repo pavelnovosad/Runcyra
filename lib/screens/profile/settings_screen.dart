@@ -2820,7 +2820,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         SnackBar(
                           behavior: SnackBarBehavior.floating,
                           content: Text(copiedEmailMsg),
-                          duration: const Duration(seconds: 3),
+                          duration: const Duration(seconds: 5),
+                          showCloseIcon: true,
                         ),
                       );
                     },

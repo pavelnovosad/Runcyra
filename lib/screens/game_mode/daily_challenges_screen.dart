@@ -402,7 +402,8 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
             ),
           ],
         ),
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
       ),
     );
   }

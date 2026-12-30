@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../localization/app_strings.dart';
 import '../../../models/equipment_catalog.dart';
+import '../../../services/feedback/feedback_history_service.dart';
 import '../../../theme/app_motion.dart';
 import 'athlete_mannequin.dart';
 import 'equipment_item_art.dart';
@@ -10,6 +12,9 @@ import 'shop_cards.dart';
 
 // ── Odhalení po nákupu ───────────────────────────────────────────────────────
 /// Krátká oslava po nákupu — kus vyjede z výbuchu jisker v barvě vzácnosti.
+///
+/// Při zapnutém omezení pohybu zůstává karta staticky viditelná na plné
+/// průhlednosti s tlačítkem pro ruční zavření (WCAG 2.2 SC 2.2.1).
 class PurchaseRevealOverlay extends StatefulWidget {
   const PurchaseRevealOverlay({
     super.key,
@@ -40,19 +45,35 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
   );
 
   bool _didStartReveal = false;
+  bool _isReducedMotion = false;
+  bool _didFinish = false;
+
+  void _finish() {
+    if (_didFinish) return;
+    _didFinish = true;
+    widget.onFinished();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_didStartReveal) return;
     _didStartReveal = true;
-    if (AppMotion.reduced(context)) {
-      _ctrl.value = 1.0;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onFinished();
-      });
+
+    final label = widget.title ?? widget.item.name;
+    FeedbackHistoryService.instance.record(
+      '$label — ${'Added to gear'.tr(context)}',
+      source: FeedbackSource.shop,
+    );
+
+    _isReducedMotion = AppMotion.reduced(context);
+    if (_isReducedMotion) {
+      // Keep the reveal visible at full opacity with an explicit dismiss button.
+      _ctrl.value = 0.5;
     } else {
-      _ctrl.forward().whenComplete(widget.onFinished);
+      _ctrl.forward().whenComplete(() {
+        if (mounted) _finish();
+      });
     }
   }
 
@@ -91,9 +112,9 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'PŘIDÁNO DO VÝBAVY',
-          style: TextStyle(
+        Text(
+          'Added to gear'.tr(context).toUpperCase(),
+          style: const TextStyle(
             color: ShopTokens.sub,
             fontSize: 11,
             letterSpacing: 1.6,
@@ -106,51 +127,100 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
         ? null
         : AthleteMannequin(equippedIds: widget.mannequinIds!);
 
-    return IgnorePointer(
-      child: FadeTransition(
-        opacity: _fadeAnimation,
-        child: ColoredBox(
-          color: Colors.black.withValues(alpha: 0.55),
-          child: AnimatedBuilder(
-            animation: _ctrl,
-            child: staticLabelFooter,
-            builder: (context, footer) {
-              final t = _ctrl.value;
-              final pop = Curves.easeOutBack.transform(
-                (t / 0.45).clamp(0.0, 1.0),
-              );
-              return Stack(
-                alignment: Alignment.center,
+    if (_isReducedMotion) {
+      return Semantics(
+        scopesRoute: true,
+        explicitChildNodes: true,
+        label: widget.title ?? widget.item.name,
+        child: Material(
+          color: Colors.black.withValues(alpha: 0.72),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Positioned.fill(
-                    child: ExcludeSemantics(
-                      child: RepaintBoundary(
-                        child: CustomPaint(
-                          painter: _SparkPainter(progress: t, colour: rarity),
-                        ),
+                  SizedBox(
+                    width: 190,
+                    height: 190,
+                    child:
+                        staticMannequin ??
+                        EquipmentItemArt(item: widget.item, sheen: 0.5),
+                  ),
+                  staticLabelFooter,
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(160, 48),
+                    ),
+                    onPressed: _finish,
+                    child: Text('Continue'.tr(context)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.55),
+        child: AnimatedBuilder(
+          animation: _ctrl,
+          child: staticLabelFooter,
+          builder: (context, footer) {
+            final t = _ctrl.value;
+            final pop = Curves.easeOutBack.transform(
+              (t / 0.45).clamp(0.0, 1.0),
+            );
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: ExcludeSemantics(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _SparkPainter(progress: t, colour: rarity),
                       ),
                     ),
                   ),
-                  Transform.scale(
-                    scale: 0.6 + pop * 0.4,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 190,
-                          height: 190,
-                          child:
-                              staticMannequin ??
-                              EquipmentItemArt(item: widget.item, sheen: t),
-                        ),
-                        footer!,
-                      ],
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Transform.scale(
+                      scale: 0.6 + pop * 0.4,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 190,
+                            height: 190,
+                            child:
+                                staticMannequin ??
+                                EquipmentItemArt(item: widget.item, sheen: t),
+                          ),
+                          footer!,
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
+                    const SizedBox(height: 16),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(120, 48),
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: _finish,
+                      child: Text('Continue'.tr(context)),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

@@ -121,7 +121,8 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
             borderRadius: BorderRadius.circular(14),
             side: BorderSide(color: Colors.black.withValues(alpha: 0.08)),
           ),
-          duration: const Duration(seconds: 2),
+          duration: const Duration(seconds: 5),
+          showCloseIcon: true,
         ),
       );
     }

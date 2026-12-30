@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../widgets/cyra/accessible_in_tree_overlay_scope.dart';
 import '../widgets/cyra/cyra_landmark_scope.dart';
 import '../widgets/cyra/cyra_route_title.dart';
+import '../widgets/common/feedback_history_sheet.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -852,46 +853,57 @@ class _MainShellState extends State<MainShell> {
                                   : 0.0),
                     child: bodyContent,
                   ),
-                  floatingActionButton:
-                      !isWide &&
-                          _currentIndex == 0 &&
-                          (_profile?.appMode != AthleteAppMode.simple)
-                      ? _FocusableShellAction(
-                          label: _shellExperience.commandDeckLabel,
-                          borderRadius: 999,
-                          onTap: () {
-                            HapticService.selection();
-                            _openCommandDeck();
-                          },
-                          child: TopLitSurface(
-                            borderRadius: 999,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
+                  floatingActionButton: !isWide
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FeedbackHistoryButton(
+                              backgroundColor: Colors.white,
+                              iconColor: const Color(0xFF1C1C1E),
+                              compact: true,
                             ),
-                            backgroundColor: Colors.white,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const IconlyIcon(
-                                  glyph: IconlyGlyph.layers,
-                                  style: IconlyStyle.bulk,
-                                  size: 17,
-                                  color: Color(0xFF1C1C1E),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  _shellExperience.commandDeckLabel,
-                                  style: const TextStyle(
-                                    color: Color(0xFF1C1C1E),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.2,
+                            if (_currentIndex == 0 &&
+                                _profile?.appMode != AthleteAppMode.simple) ...[
+                              const SizedBox(width: 8),
+                              _FocusableShellAction(
+                                label: _shellExperience.commandDeckLabel,
+                                borderRadius: 999,
+                                onTap: () {
+                                  HapticService.selection();
+                                  _openCommandDeck();
+                                },
+                                child: TopLitSurface(
+                                  borderRadius: 999,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
+                                  ),
+                                  backgroundColor: Colors.white,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const IconlyIcon(
+                                        glyph: IconlyGlyph.layers,
+                                        style: IconlyStyle.bulk,
+                                        size: 17,
+                                        color: Color(0xFF1C1C1E),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        _shellExperience.commandDeckLabel,
+                                        style: const TextStyle(
+                                          color: Color(0xFF1C1C1E),
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            ],
+                          ],
                         )
                       : null,
                   bottomNavigationBar: isWide
@@ -1007,6 +1019,11 @@ class _MainShellState extends State<MainShell> {
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.5,
                       ),
+                    ),
+                    const Spacer(),
+                    const FeedbackHistoryButton(
+                      iconColor: Color(0xFF1C1C1E),
+                      compact: true,
                     ),
                   ],
                 ),

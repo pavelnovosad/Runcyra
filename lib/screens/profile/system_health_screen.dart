@@ -271,7 +271,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Replaying API Request...'.tr()),
-        duration: Duration(milliseconds: 600),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
       ),
     );
 

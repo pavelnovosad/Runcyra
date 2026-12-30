@@ -1,4 +1,5 @@
 import '../crash_reporting_service.dart';
+import '../privacy/privacy_consent_service.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
@@ -33,6 +34,15 @@ class PlatformHealthReader {
 
   @visibleForTesting
   HealthWorkoutWriterFn? workoutWriterOverride;
+
+  @visibleForTesting
+  Future<bool> Function()? healthConsentCheckerOverride;
+
+  Future<bool> _hasHealthConsent() {
+    final override = healthConsentCheckerOverride;
+    if (override != null) return override();
+    return PrivacyConsentService.instance.canSyncHealthData;
+  }
 
   bool get isSupportedPlatform =>
       !kIsWeb &&
@@ -155,6 +165,9 @@ class PlatformHealthReader {
     required DateTime end,
     List<HealthDataType>? types,
   }) async {
+    if (!(await _hasHealthConsent())) {
+      return const <HealthDataPoint>[];
+    }
     final targetTypes = types == null
         ? _supportedReadTypes
         : types.where(_supportedReadTypes.contains).toList(growable: false);
@@ -191,6 +204,9 @@ class PlatformHealthReader {
     required DateTime start,
     required DateTime end,
   }) async {
+    if (!(await _hasHealthConsent())) {
+      return const <HealthDataPoint>[];
+    }
     if (!isSupportedPlatform) return const <HealthDataPoint>[];
     if (!_supportedReadTypes.contains(HealthDataType.HEART_RATE)) {
       return const <HealthDataPoint>[];
@@ -401,6 +417,9 @@ class PlatformHealthReader {
     @visibleForTesting bool? isIosOverride,
     @visibleForTesting bool? hasAccessOverride,
   }) async {
+    if (!(await _hasHealthConsent())) {
+      return false;
+    }
     final supported = platformSupportedOverride ?? isSupportedPlatform;
     if (!supported) {
       return false;

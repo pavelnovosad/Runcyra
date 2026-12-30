@@ -2794,26 +2794,17 @@ class AppStrings {
           'Export osobních údajů v souladu s článkem 20 GDPR (Právo na přenositelnost údajů).',
       'Data export error: {error}': 'Chyba při exportu dat: {error}',
       'Privacy & Data': 'Soukromí & Data',
-      'Data processing consent': 'Souhlas se zpracováním dat',
       'Activity tracking': 'Sledování aktivit',
       'GPS routes, distance, pace — required for core app features':
           'GPS trasy, vzdálenost, tempo — nutné pro základní funkce aplikace',
       'Health metrics': 'Zdravotní metriky',
-      'Heart rate, HRV, sleep and steps from Apple Health':
-          'Tep, HRV, spánek a kroky z Apple Health',
-      'Heart rate, HRV, sleep and steps from Health Connect':
-          'Tep, HRV, spánek a kroky z Health Connect',
       'Meals, barcode scans, daily intake':
           'Jídla, skeny čárových kódů, denní příjem',
       'Sensitive health data': 'Citlivé zdravotní údaje',
       'Body weight, menstrual cycle, biomarkers':
           'Tělesná hmotnost, menstruační cyklus, biomarkery',
       'AI personalization': 'AI personalizace',
-      'Behavioral data for AI training coach':
-          'Behaviorální data pro tréninkový AI kouč',
       'Analytics': 'Analytika',
-      'Anonymous feature usage data (no PII)':
-          'Anonymní data o používání funkcí (žádné PII)',
       'GDPR Rights': 'Práva dle GDPR',
       'Export my data': 'Exportovat moje data',
       'Download a JSON file with your activities, nutrition, goals, and profile (Art. 20)':
@@ -4549,6 +4540,41 @@ class AppStrings {
       '{item} removed from wishlist': '{item} odebráno ze sledovaných',
       'Showing all {count}': 'Zobrazeno vše: {count}',
       'Filter {filter}: {count} shown': 'Filtr {filter}: zobrazeno {count}',
+      'AI personalization consent is required in Privacy & Data.':
+          'V části Soukromí a data je vyžadován souhlas s personalizací AI.',
+      'Open Privacy': 'Otevřít soukromí',
+      'Health sync is disabled in Privacy & Data':
+          'Synchronizace zdraví je vypnuta v Soukromí a data',
+      'Enable Health metrics consent in Privacy & Data to read recovery data from Apple Health or Health Connect.':
+          'Pro čtení dat regenerace z Apple Health nebo Health Connect povolte souhlas se zdravotními metrikami v části Soukromí a data.',
+      'Analytics consent is disabled. Telemetry was not sent.':
+          'Souhlas s analytikou je vypnutý. Telemetrie nebyla odeslána.',
+      'External & cloud processing (active)':
+          'Externí a cloudové zpracování (aktivní)',
+      'Reads and writes heart rate, HRV, sleep, steps and workouts with Apple Health':
+          'Čte a zapisuje tep, HRV, spánek, kroky a tréninky v Apple Health',
+      'Reads and writes heart rate, HRV, sleep, steps and workouts with Health Connect':
+          'Čte a zapisuje tep, HRV, spánek, kroky a tréninky v Health Connect',
+      'Controls cloud AI Coach and Athlete Story requests':
+          'Řídí cloudové požadavky na AI kouče a Příběh sportovce',
+      'Controls workout telemetry, remote crash reports and MetricKit diagnostics':
+          'Řídí telemetrii tréninků, vzdálené hlášení pádů a diagnostiku MetricKit',
+      'On-device tracking (Phase 2 gating)':
+          'Sledování na zařízení (řízení ve fázi 2)',
+      'These categories are stored encrypted on this device so core logging keeps working. Full local-storage gating is scheduled for a follow-up update.':
+          'Tyto kategorie jsou uloženy šifrovaně v tomto zařízení, aby základní záznam dál fungoval. Plné lokální řízení je plánováno v navazující aktualizaci.',
+      'On-device': 'Na zařízení',
+      'Recent messages': 'Poslední zprávy',
+      'Cues & Splits': 'Pokyny a mezičasy',
+      'Clear history': 'Vymazat historii',
+      'No recent messages yet.': 'Zatím žádné nedávné zprávy.',
+      'Coach cue': 'Pokyn trenéra',
+      'Split': 'Mezičas',
+      'Shop': 'Obchod',
+      'Talent': 'Talent',
+      'Alert': 'Upozornění',
+      'System': 'Systém',
+      'Added to gear': 'Přidáno do výbavy',
     },
     'de': <String, String>{
       'Day {day}: completed': 'Tag {day}: abgeschlossen',
@@ -7000,26 +7026,17 @@ class AppStrings {
           'Export personenbezogener Daten gemäß Art. 20 DSGVO (Datenübertragbarkeit).',
       'Data export error: {error}': 'Fehler beim Datenexport: {error}',
       'Privacy & Data': 'Datenschutz & Daten',
-      'Data processing consent': 'Einwilligung zur Datenverarbeitung',
       'Activity tracking': 'Aktivitäts-Tracking',
       'GPS routes, distance, pace — required for core app features':
           'GPS-Routen, Distanz, Pace — für Kernfunktionen erforderlich',
       'Health metrics': 'Gesundheitsmetriken',
-      'Heart rate, HRV, sleep and steps from Apple Health':
-          'Herzfrequenz, HRV, Schlaf und Schritte aus Apple Health',
-      'Heart rate, HRV, sleep and steps from Health Connect':
-          'Herzfrequenz, HRV, Schlaf und Schritte aus Health Connect',
       'Meals, barcode scans, daily intake':
           'Mahlzeiten, Barcode-Scans, Tagesbedarf',
       'Sensitive health data': 'Sensible Gesundheitsdaten',
       'Body weight, menstrual cycle, biomarkers':
           'Körpergewicht, Zyklus, Biomarker',
       'AI personalization': 'KI-Personalisierung',
-      'Behavioral data for AI training coach':
-          'Verhaltensdaten für den KI-Laufcoach',
       'Analytics': 'Analyse',
-      'Anonymous feature usage data (no PII)':
-          'Anonyme Nutzungsdaten (keine PII)',
       'GDPR Rights': 'DSGVO-Rechte',
       'Export my data': 'Meine Daten exportieren',
       'Download a JSON file with your activities, nutrition, goals, and profile (Art. 20)':
@@ -9063,6 +9080,41 @@ class AppStrings {
       'Section {section} selected': 'Bereich {section} ausgewählt',
       'Showing all {count}': 'Alle {count} angezeigt',
       'Filter {filter}: {count} shown': 'Filter {filter}: {count} angezeigt',
+      'AI personalization consent is required in Privacy & Data.':
+          'In Datenschutz & Daten ist die Einwilligung zur KI-Personalisierung erforderlich.',
+      'Open Privacy': 'Datenschutz öffnen',
+      'Health sync is disabled in Privacy & Data':
+          'Gesundheitssynchronisierung ist in Datenschutz & Daten deaktiviert',
+      'Enable Health metrics consent in Privacy & Data to read recovery data from Apple Health or Health Connect.':
+          'Aktiviere die Einwilligung für Gesundheitsmetriken in Datenschutz & Daten, um Erholungsdaten aus Apple Health oder Health Connect zu lesen.',
+      'Analytics consent is disabled. Telemetry was not sent.':
+          'Analyse-Einwilligung ist deaktiviert. Telemetrie wurde nicht gesendet.',
+      'External & cloud processing (active)':
+          'Externe & Cloud-Verarbeitung (aktiv)',
+      'Reads and writes heart rate, HRV, sleep, steps and workouts with Apple Health':
+          'Liest und schreibt Herzfrequenz, HRV, Schlaf, Schritte und Trainings mit Apple Health',
+      'Reads and writes heart rate, HRV, sleep, steps and workouts with Health Connect':
+          'Liest und schreibt Herzfrequenz, HRV, Schlaf, Schritte und Trainings mit Health Connect',
+      'Controls cloud AI Coach and Athlete Story requests':
+          'Steuert Cloud-Anfragen für KI-Coach und Athleten-Story',
+      'Controls workout telemetry, remote crash reports and MetricKit diagnostics':
+          'Steuert Trainingstelemetrie, Remote-Absturzberichte und MetricKit-Diagnosen',
+      'On-device tracking (Phase 2 gating)':
+          'Gerätebasiertes Tracking (Phase-2-Steuerung)',
+      'These categories are stored encrypted on this device so core logging keeps working. Full local-storage gating is scheduled for a follow-up update.':
+          'Diese Kategorien werden verschlüsselt auf diesem Gerät gespeichert, damit die Grundaufzeichnung weiter funktioniert. Die vollständige lokale Steuerung folgt in einem späteren Update.',
+      'On-device': 'Auf dem Gerät',
+      'Recent messages': 'Letzte Meldungen',
+      'Cues & Splits': 'Hinweise & Splits',
+      'Clear history': 'Verlauf löschen',
+      'No recent messages yet.': 'Noch keine letzten Meldungen.',
+      'Coach cue': 'Coach-Hinweis',
+      'Split': 'Split',
+      'Shop': 'Shop',
+      'Talent': 'Talent',
+      'Alert': 'Warnung',
+      'System': 'System',
+      'Added to gear': 'Zur Ausrüstung hinzugefügt',
     },
     'es': <String, String>{
       'Day {day}: completed': 'Día {day}: completado',
@@ -11443,25 +11495,17 @@ class AppStrings {
           'Exportación de datos personales según el art. 20 del RGPD (Portabilidad).',
       'Data export error: {error}': 'Error al exportar datos: {error}',
       'Privacy & Data': 'Privacidad y Datos',
-      'Data processing consent': 'Consentimiento de tratamiento de datos',
       'Activity tracking': 'Seguimiento de actividad',
       'GPS routes, distance, pace — required for core app features':
           'Rutas GPS, distancia, ritmo — necesario para funciones básicas',
       'Health metrics': 'Métricas de salud',
-      'Heart rate, HRV, sleep and steps from Apple Health':
-          'Pulso, VFC, sueño y pasos de Apple Health',
-      'Heart rate, HRV, sleep and steps from Health Connect':
-          'Pulso, VFC, sueño y pasos de Health Connect',
       'Meals, barcode scans, daily intake':
           'Comidas, códigos de barras, ingesta diaria',
       'Sensitive health data': 'Datos sensibles de salud',
       'Body weight, menstrual cycle, biomarkers':
           'Peso corporal, ciclo menstrual, biomarcadores',
       'AI personalization': 'Personalización con IA',
-      'Behavioral data for AI training coach': 'Datos para el entrenador de IA',
       'Analytics': 'Analítica',
-      'Anonymous feature usage data (no PII)':
-          'Uso anónimo de funciones (sin PII)',
       'GDPR Rights': 'Derechos RGPD',
       'Export my data': 'Exportar mis datos',
       'Download a JSON file with your activities, nutrition, goals, and profile (Art. 20)':
@@ -13594,6 +13638,41 @@ class AppStrings {
       'Section {section} selected': 'Sección {section} seleccionada',
       'Showing all {count}': 'Mostrando todos: {count}',
       'Filter {filter}: {count} shown': 'Filtro {filter}: {count} mostrados',
+      'AI personalization consent is required in Privacy & Data.':
+          'Se requiere consentimiento de personalización de IA en Privacidad y datos.',
+      'Open Privacy': 'Abrir privacidad',
+      'Health sync is disabled in Privacy & Data':
+          'La sincronización de salud está desactivada en Privacidad y datos',
+      'Enable Health metrics consent in Privacy & Data to read recovery data from Apple Health or Health Connect.':
+          'Activa el consentimiento de métricas de salud en Privacidad y datos para leer datos de recuperación de Apple Health o Health Connect.',
+      'Analytics consent is disabled. Telemetry was not sent.':
+          'El consentimiento de analítica está desactivado. No se envió telemetría.',
+      'External & cloud processing (active)':
+          'Procesamiento externo y en la nube (activo)',
+      'Reads and writes heart rate, HRV, sleep, steps and workouts with Apple Health':
+          'Lee y escribe frecuencia cardíaca, HRV, sueño, pasos y entrenamientos con Apple Health',
+      'Reads and writes heart rate, HRV, sleep, steps and workouts with Health Connect':
+          'Lee y escribe frecuencia cardíaca, HRV, sueño, pasos y entrenamientos con Health Connect',
+      'Controls cloud AI Coach and Athlete Story requests':
+          'Controla las solicitudes en la nube de AI Coach e Historia del atleta',
+      'Controls workout telemetry, remote crash reports and MetricKit diagnostics':
+          'Controla la telemetría de entrenamiento, los informes de fallos remotos y el diagnóstico MetricKit',
+      'On-device tracking (Phase 2 gating)':
+          'Seguimiento en el dispositivo (control en fase 2)',
+      'These categories are stored encrypted on this device so core logging keeps working. Full local-storage gating is scheduled for a follow-up update.':
+          'Estas categorías se almacenan cifradas en este dispositivo para que el registro básico siga funcionando. El control local completo está previsto para una actualización posterior.',
+      'On-device': 'En dispositivo',
+      'Recent messages': 'Mensajes recientes',
+      'Cues & Splits': 'Avisos y parciales',
+      'Clear history': 'Borrar historial',
+      'No recent messages yet.': 'Todavía no hay mensajes recientes.',
+      'Coach cue': 'Aviso del entrenador',
+      'Split': 'Parcial',
+      'Shop': 'Tienda',
+      'Talent': 'Talento',
+      'Alert': 'Alerta',
+      'System': 'Sistema',
+      'Added to gear': 'Añadido al equipo',
     },
   };
 

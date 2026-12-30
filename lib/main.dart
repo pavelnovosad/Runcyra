@@ -37,6 +37,7 @@ import 'services/haptic_service.dart';
 import 'services/performance/graphics_quality_service.dart';
 import 'widgets/cyra/accessible_in_tree_overlay_scope.dart';
 import 'services/crash_reporting_service.dart';
+import 'services/feedback/feedback_history_service.dart';
 import 'services/network/connectivity_service.dart';
 import 'services/notifications/local_notification_service.dart';
 import 'services/push_notification_handler.dart';
@@ -1260,21 +1261,24 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
                       AppSecurityService.instance.recordActivityThrottled();
                     }
                   },
-                  child: Stack(
-                    children: [
-                      if (child != null)
-                        InertBackgroundScope(
-                          inert: _isPrivacyShieldActive,
-                          child: child,
+                  child: CyraScaffoldMessenger(
+                    child: Stack(
+                      children: [
+                        if (child != null)
+                          InertBackgroundScope(
+                            inert: _isPrivacyShieldActive,
+                            child: child,
+                          ),
+                        _PrivacyShieldOverlay(
+                          active: _isPrivacyShieldActive,
+                          errorMessage: _privacyShieldError,
+                          onUnlock: () =>
+                              unawaited(_checkSessionExpirationAndUnlock()),
+                          onSignOut: () =>
+                              unawaited(_signOutFromPrivacyShield()),
                         ),
-                      _PrivacyShieldOverlay(
-                        active: _isPrivacyShieldActive,
-                        errorMessage: _privacyShieldError,
-                        onUnlock: () =>
-                            unawaited(_checkSessionExpirationAndUnlock()),
-                        onSignOut: () => unawaited(_signOutFromPrivacyShield()),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

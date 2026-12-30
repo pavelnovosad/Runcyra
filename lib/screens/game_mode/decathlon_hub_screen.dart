@@ -94,7 +94,8 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
         content: Text(
           'Loaded historic profile: {title}'.trWith({'title': title}),
         ),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
         backgroundColor: AppTheme.shellText,
       ),
     );

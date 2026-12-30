@@ -524,7 +524,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
         SnackBar(
           content: Text(activatedText),
           backgroundColor: const Color(0xFF1E1E22),
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 5),
+          showCloseIcon: true,
         ),
       );
     } else {
@@ -1974,16 +1975,23 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.baseline,
                                 textBaseline: TextBaseline.alphabetic,
                                 children: [
-                                  Semantics(
-                                    header: true,
-                                    headingLevel: 1,
-                                    child: Text(
-                                      'Today'.tr(context),
-                                      style: const TextStyle(
-                                        color: AppTheme.shellText,
-                                        fontSize: 32,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.6,
+                                  Flexible(
+                                    child: Semantics(
+                                      header: true,
+                                      headingLevel: 1,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          'Today'.tr(context),
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            color: AppTheme.shellText,
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.6,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -3282,21 +3290,27 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                       ),
                       if (!hasAnyData) ...[
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF2F2F7),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(
-                            '0 RUNS'.tr(context),
-                            style: const TextStyle(
-                              color: Color(0xFF6C6C70),
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF2F2F7),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '0 RUNS'.tr(context),
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ),
                         ),

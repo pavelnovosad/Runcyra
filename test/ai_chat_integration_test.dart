@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/services/ai/ai_chat_service.dart';
 import 'package:athletics_app/services/api/api_client.dart';
+import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 
 // Inline mock ApiClient for clean, dependency-free unit testing
@@ -53,6 +54,13 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     SecureStorageService.instance.setMockInitialized();
+    PrivacyConsentService.instance.testConsentOverrides = {
+      DataCategory.aiPersonalisation: true,
+    };
+  });
+
+  tearDown(() {
+    PrivacyConsentService.instance.clearTestConsentOverrides();
   });
 
   group('Stage 8: AiChatService Caching & Fallbacks', () {

@@ -5738,7 +5738,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   'mode': mode.localizedLabel,
                 }),
         ),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
       ),
     );
   }
@@ -5780,7 +5781,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   'unit': paceSuffix,
                 }),
         ),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
       ),
     );
   }

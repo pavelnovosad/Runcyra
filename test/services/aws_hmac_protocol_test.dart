@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:athletics_app/services/aws/aws_config.dart';
 import 'package:athletics_app/services/offline/offline_mode_service.dart';
+import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/sync/aws_sync_service.dart';
 import 'package:crypto/crypto.dart';
@@ -31,10 +32,14 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     SecureStorageService.instance.setMockInitialized();
     await OfflineModeService.instance.setOfflineMode(false);
+    PrivacyConsentService.instance.testConsentOverrides = {
+      DataCategory.analytics: true,
+    };
     AwsSyncService.instance.allowUnconfiguredForTesting = true;
   });
 
   tearDown(() {
+    PrivacyConsentService.instance.clearTestConsentOverrides();
     AwsSyncService.instance.allowUnconfiguredForTesting = false;
   });
 

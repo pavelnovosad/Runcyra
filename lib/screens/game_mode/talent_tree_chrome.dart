@@ -30,7 +30,8 @@ void showTalentToast(
       behavior: SnackBarBehavior.floating,
       backgroundColor: const Color(0xFF080D18),
       elevation: 12,
-      duration: const Duration(seconds: 3),
+      duration: const Duration(seconds: 5),
+      showCloseIcon: true,
       margin: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),

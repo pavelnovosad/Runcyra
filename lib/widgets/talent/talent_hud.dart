@@ -25,6 +25,7 @@ class TalentHud extends StatelessWidget {
     required this.onReset,
     required this.onSave,
     required this.onOpenPresets,
+    this.onOpenHistory,
     required this.dirty,
   });
 
@@ -41,6 +42,9 @@ class TalentHud extends StatelessWidget {
 
   /// Opens the saved-build sheet.
   final VoidCallback onOpenPresets;
+
+  /// Opens the non-timed feedback history drawer.
+  final VoidCallback? onOpenHistory;
 
   /// True once something has changed and the save button should demand action.
   final bool dirty;
@@ -136,6 +140,15 @@ class TalentHud extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   _CoinCapsule(coins: coins),
+                  const SizedBox(width: 8),
+                ],
+                if (onOpenHistory != null) ...<Widget>[
+                  _GlassIconButton(
+                    icon: Icons.notifications_none_rounded,
+                    label: 'Recent messages'.tr(),
+                    onTap: onOpenHistory!,
+                    palette: palette,
+                  ),
                   const SizedBox(width: 8),
                 ],
                 _GlassIconButton(

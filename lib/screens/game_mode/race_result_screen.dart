@@ -997,7 +997,8 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                   ),
                 ],
               ),
-              duration: Duration(seconds: 3),
+              duration: const Duration(seconds: 5),
+              showCloseIcon: true,
             ),
           );
         }

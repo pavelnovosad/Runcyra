@@ -1,4 +1,5 @@
 import '../../services/crash_reporting_service.dart';
+import '../../services/feedback/feedback_history_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/formatters.dart';
 import '../../utils/numeric_form_validators.dart';
@@ -11,6 +12,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/common/cyra_snack_bar.dart';
+import '../../widgets/common/feedback_history_sheet.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -455,6 +457,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       if (!mounted) return;
       if (event.type != AudioCoachEventType.duckingStarted &&
           event.type != AudioCoachEventType.duckingEnded) {
+        FeedbackHistoryService.instance.record(
+          event.text,
+          source: FeedbackSource.coachCue,
+        );
         setState(() {
           _activeCoachCueMessage = event.text;
         });
@@ -720,15 +726,19 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       isAutoPaused
           ? 'Auto-Pause active — waiting for movement'.tr()
           : 'Movement resumed — tracking continues'.tr(),
-      duration: const Duration(seconds: 3),
+      duration: const Duration(seconds: 5),
     );
   }
 
   void _showCoachCue(
     String message, {
-    Duration duration = const Duration(seconds: 4),
+    Duration duration = const Duration(seconds: 5),
   }) {
     if (!mounted) return;
+    FeedbackHistoryService.instance.record(
+      message,
+      source: FeedbackSource.coachCue,
+    );
     setState(() {
       _activeCoachCueMessage = message;
     });
@@ -740,6 +750,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   void _showLiveSplitBanner(LiveSplitBannerData data) {
     if (!mounted) return;
+    final splitSummary =
+        'KM ${data.kilometerNumber}: ${data.splitPaceText}'
+        '${data.avgHeartRateBpm != null ? ' • ${data.avgHeartRateBpm} bpm' : ''}';
+    FeedbackHistoryService.instance.record(
+      splitSummary,
+      source: FeedbackSource.split,
+    );
     HapticFeedback.mediumImpact();
     setState(() => _activeSplitBanner = data);
     _splitBannerDismissTimer?.cancel();
@@ -888,7 +905,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               ? 'Voice AI coach enabled (splits & pace cues)'.tr(context)
               : 'Voice AI coach disabled'.tr(context),
         ),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
         backgroundColor: _isVoiceCoachEnabled
             ? const Color(0xFF38BDF8)
             : const Color(0xFF8E8E93),
@@ -1578,7 +1596,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               }, context),
             ),
             backgroundColor: const Color(0xFF1E1E22),
-            duration: const Duration(seconds: 3),
+            duration: const Duration(seconds: 5),
+            showCloseIcon: true,
           ),
         );
       }
@@ -1635,7 +1654,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         backgroundColor: Colors.transparent,
         elevation: 0,
         margin: const EdgeInsets.only(top: 20, left: 24, right: 24),
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
         content: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
@@ -2097,6 +2117,27 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     ],
                   ),
                   actions: [
+                    IconButton(
+                      tooltip: 'Cues & Splits'.tr(context),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: const Icon(
+                        Icons.history_rounded,
+                        color: Color(0xFF1C1C1E),
+                        size: 21,
+                      ),
+                      onPressed: () => FeedbackHistorySheet.show(
+                        context,
+                        filterSources: const {
+                          FeedbackSource.coachCue,
+                          FeedbackSource.split,
+                          FeedbackSource.training,
+                          FeedbackSource.error,
+                        },
+                      ),
+                    ),
                     ValueListenableBuilder<BleHrSensorState>(
                       valueListenable: BleHeartRateService.instance.state,
                       builder: (context, hrState, _) {
@@ -2131,7 +2172,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                       .value
                                       .statusMessage,
                                 ),
-                                duration: const Duration(seconds: 2),
+                                duration: const Duration(seconds: 5),
+                                showCloseIcon: true,
                               ),
                             );
                           },
@@ -3102,7 +3144,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             'name': added.name,
           }, context),
           backgroundColor: const Color(0xFF30D158),
-          duration: const Duration(seconds: 2),
+          duration: const Duration(seconds: 5),
+          showCloseIcon: true,
         ),
       );
     }

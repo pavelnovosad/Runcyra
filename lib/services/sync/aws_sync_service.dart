@@ -15,6 +15,7 @@ import '../security/spki_pinning_service.dart';
 import '../network/connectivity_service.dart';
 import '../offline/offline_mode_service.dart';
 import '../offline/offline_mutation_queue.dart';
+import '../privacy/privacy_consent_service.dart';
 import '../crash_reporting_service.dart';
 
 class AwsSyncService {
@@ -41,6 +42,15 @@ class AwsSyncService {
 
   @visibleForTesting
   bool allowUnconfiguredForTesting = false;
+
+  @visibleForTesting
+  Future<bool> Function()? analyticsConsentCheckerOverride;
+
+  Future<bool> _hasAnalyticsConsent() {
+    final override = analyticsConsentCheckerOverride;
+    if (override != null) return override();
+    return PrivacyConsentService.instance.canSendAnalytics;
+  }
 
   bool get _isEndpointAvailable =>
       AwsConfig.isConfigured || allowUnconfiguredForTesting;
@@ -747,6 +757,15 @@ class AwsSyncService {
     required int durationSeconds,
     required String activityType,
   }) async {
+    if (!(await _hasAnalyticsConsent())) {
+      return {
+        "success": false,
+        "isValid": true,
+        "skipped": true,
+        "message": "Analytics consent is disabled. Telemetry was not sent."
+            .tr(),
+      };
+    }
     Map<String, dynamic>? builtPayload;
     try {
       final profile = await UserProfileService().getProfile();

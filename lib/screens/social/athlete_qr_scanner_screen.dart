@@ -82,7 +82,8 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Neplatný nebo vlastní kód atleta.'),
-              duration: Duration(seconds: 2),
+              duration: Duration(days: 1),
+              showCloseIcon: true,
             ),
           );
           Future.delayed(const Duration(seconds: 2), () {

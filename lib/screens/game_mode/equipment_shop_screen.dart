@@ -16,6 +16,7 @@ import '../../services/game_mode/shop_controller.dart';
 import '../../services/game_mode/shop_preferences.dart';
 import '../../theme/app_motion.dart';
 import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/common/feedback_history_sheet.dart';
 import '../../widgets/game_mode/shop/shop_cards.dart';
 import '../../widgets/game_mode/shop/shop_header.dart';
 import '../../widgets/game_mode/shop/shop_loadout_sheet.dart';
@@ -333,7 +334,11 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
           message,
           style: TextStyle(color: isError ? ShopTokens.deal : ShopTokens.text),
         ),
-        duration: const Duration(seconds: 2),
+        duration: isError
+            ? const Duration(days: 1)
+            : const Duration(seconds: 5),
+        showCloseIcon: true,
+        closeIconColor: isError ? ShopTokens.deal : ShopTokens.text,
       ),
     );
   }
@@ -501,6 +506,10 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
             ),
           ),
           actions: [
+            const FeedbackHistoryButton(
+              iconColor: AppTheme.shellText,
+              compact: true,
+            ),
             IconButton(
               tooltip: 'Equipped gear'.tr(),
               onPressed: () {

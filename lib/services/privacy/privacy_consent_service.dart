@@ -4,6 +4,7 @@ import '../crash_reporting_service.dart';
 import '../health/health_records_service.dart';
 import '../native_surface_export_service.dart';
 import '../sync/health_sync_worker.dart';
+import '../wellness/wellness_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -52,9 +53,22 @@ class PrivacyConsentService {
   String _consentTimestampKey(DataCategory cat) =>
       'privacy_consent_ts_${cat.name}';
 
+  /// Optional test-only overrides checked before secure storage in [hasConsented].
+  @visibleForTesting
+  Map<DataCategory, bool>? testConsentOverrides;
+
+  @visibleForTesting
+  void clearTestConsentOverrides() {
+    testConsentOverrides = null;
+  }
+
   // ─── Consent read / write ──────────────────────────────────────────────────
 
   Future<bool> hasConsented(DataCategory category) async {
+    final overrides = testConsentOverrides;
+    if (overrides != null && overrides.containsKey(category)) {
+      return overrides[category] ?? false;
+    }
     try {
       final val = await _secureStorage.read(key: _consentKey(category));
       return val == 'true';
@@ -78,6 +92,7 @@ class PrivacyConsentService {
       );
       if (category == DataCategory.healthMetrics) {
         if (!granted) {
+          WellnessService.instance.clearCache();
           await HealthSyncWorker.instance.cancelPeriodicSync();
         } else {
           await HealthSyncWorker.instance.registerPeriodicSync();
@@ -121,6 +136,7 @@ class PrivacyConsentService {
     final healthConsent = consents[DataCategory.healthMetrics];
     if (healthConsent != null) {
       if (!healthConsent) {
+        WellnessService.instance.clearCache();
         await HealthSyncWorker.instance.cancelPeriodicSync();
       } else {
         await HealthSyncWorker.instance.registerPeriodicSync();

@@ -545,10 +545,13 @@ void main() {
           }),
         );
         addTearDown(() async {
+          AwsSyncService.instance.analyticsConsentCheckerOverride = null;
           AwsSyncService.instance.allowUnconfiguredForTesting = false;
           await OfflineModeService.instance.setOfflineMode(false);
           await OfflineMutationQueue.instance.clear();
         });
+        AwsSyncService.instance.analyticsConsentCheckerOverride = () async =>
+            true;
 
         final res = await AwsSyncService.instance.sendTelemetry(
           sessionId: 'sess_offline_1',

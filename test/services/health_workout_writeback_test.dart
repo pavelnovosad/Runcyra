@@ -3,12 +3,20 @@ import 'package:health/health.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:athletics_app/models/training_session.dart';
+import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:athletics_app/services/wellness/platform_health_reader.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUp(() {
+    PrivacyConsentService.instance.testConsentOverrides = {
+      DataCategory.healthMetrics: true,
+    };
+  });
+
   tearDown(() {
+    PrivacyConsentService.instance.clearTestConsentOverrides();
     PlatformHealthReader.instance.workoutWriterOverride = null;
   });
 

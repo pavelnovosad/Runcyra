@@ -1,5 +1,6 @@
 import 'package:athletics_app/services/ai/ai_chat_service.dart';
 import 'package:athletics_app/services/api/api_client.dart';
+import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,7 +44,14 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     SecureStorageService.instance.setMockInitialized();
     await SecureStorageService.instance.clear();
+    PrivacyConsentService.instance.testConsentOverrides = {
+      DataCategory.aiPersonalisation: true,
+    };
     AiChatService.clearCache();
+  });
+
+  tearDown(() {
+    PrivacyConsentService.instance.clearTestConsentOverrides();
   });
 
   group('Batch 192 AI Coach error transparency (2ac3027d)', () {

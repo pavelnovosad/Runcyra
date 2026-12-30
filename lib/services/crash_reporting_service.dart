@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api/api_client.dart';
 import 'api/api_config.dart';
+import 'privacy/privacy_consent_service.dart';
 import 'security/spki_pinning_service.dart';
 
 /// Severity level of a logged error or event.
@@ -140,6 +141,15 @@ class CrashReportingService {
   @visibleForTesting
   String? resolvedApiBaseUrlOverride;
 
+  @visibleForTesting
+  Future<bool> Function()? analyticsConsentCheckerOverride;
+
+  Future<bool> _hasAnalyticsConsent() {
+    final override = analyticsConsentCheckerOverride;
+    if (override != null) return override();
+    return PrivacyConsentService.instance.canSendAnalytics;
+  }
+
   bool get isInitialized => _isInitialized;
   bool get hasTransport => _transport != null;
   List<CrashReportEntry> get reports => List.unmodifiable(_reports);
@@ -209,6 +219,9 @@ class CrashReportingService {
 
     _transport = (CrashReportEntry entry) async {
       try {
+        if (!(await _hasAnalyticsConsent())) {
+          return false;
+        }
         if (useApiClient) {
           final endpointPath = uri.hasQuery
               ? '${uri.path}?${uri.query}'

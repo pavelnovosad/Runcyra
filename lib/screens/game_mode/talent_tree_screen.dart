@@ -9,9 +9,11 @@ import '../../models/talent_ascension.dart';
 import '../../models/talent_build.dart';
 import '../../models/talent_node.dart';
 import '../../models/talent_resonance.dart';
+import '../../services/feedback/feedback_history_service.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/common/feedback_history_sheet.dart';
 import '../../widgets/effects/ambient_loops.dart';
 import '../../widgets/cyra/cyra_focus_visibility_scope.dart';
 import '../../widgets/talent/talent_constellation_view.dart';
@@ -283,6 +285,10 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
     final TalentResonance? resonance = outcome.unlockedResonance;
     if (resonance != null) {
       _announcedResonance = resonance;
+      FeedbackHistoryService.instance.record(
+        'T${resonance.tier} ${resonance.title}: ${resonance.description}',
+        source: FeedbackSource.talent,
+      );
       _resonanceBanner.forward(from: 0);
     }
     final TalentAscension? ascension = outcome.unlockedAscension;
@@ -700,6 +706,7 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
                 onBack: _confirmExit,
                 onReset: _resetTalentsPrompt,
                 onOpenPresets: _openPresets,
+                onOpenHistory: () => FeedbackHistorySheet.show(context),
                 onSave: _saveTalents,
               ),
               Expanded(
@@ -857,45 +864,116 @@ class _TalentTreeScreenState extends State<TalentTreeScreen>
 
   Widget _detailPanel() {
     final TalentNode? node = _selected;
+    final TalentResonance? resonance = _announcedResonance;
+    final Widget? resonanceSummaryCard = resonance == null
+        ? null
+        : Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            constraints: const BoxConstraints(maxWidth: 520),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0A1224).withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: TalentPalette.of(
+                  resonance.branch,
+                ).core.withValues(alpha: 0.6),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        'T${resonance.tier} · ${resonance.title}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        resonance.description,
+                        style: const TextStyle(
+                          color: Color(0xFFD1D5DB),
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close'.tr(context),
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white70,
+                    size: 18,
+                  ),
+                  onPressed: () => setState(() => _announcedResonance = null),
+                ),
+              ],
+            ),
+          );
     if (node == null) {
+      if (resonanceSummaryCard != null) {
+        return KeyedSubtree(
+          key: const ValueKey<String>('resonance-summary-only'),
+          child: resonanceSummaryCard,
+        );
+      }
       return const SizedBox.shrink(key: ValueKey<String>('no-selection'));
     }
     // The node is captured here rather than read from `_selected` inside the
     // callbacks, so a selection change can never redirect a spend mid-gesture.
-    return ConstrainedBox(
+    return Column(
       key: ValueKey<String>(node.id),
-      constraints: BoxConstraints(
-        maxWidth: 520,
-        // Never let the panel eat the whole stage — it has to stay a HUD over
-        // the constellation, not a full-screen sheet.
-        maxHeight: _rig.viewport.isEmpty ? 420 : _rig.viewport.height * 0.62,
-      ),
-      child: TalentDetailPanel(
-        node: node,
-        palette: _palette,
-        ambient: _ambient,
-        currentValue: _state.statOf(node.statKey),
-        availablePoints: _state.points,
-        prerequisite: node.prerequisiteId == null
-            ? null
-            : _state.nodesById[node.prerequisiteId!],
-        pathCost: _constellation.lockedPathCost(node.id),
-        pathLength: _constellation.lockedPathTo(node.id).length,
-        refund: TalentRespec.verdict(
-          node: node,
-          allNodes: _state.nodesById.values,
-          coins: _state.coins,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ?resonanceSummaryCard,
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 520,
+            // Never let the panel eat the whole stage — it has to stay a HUD over
+            // the constellation, not a full-screen sheet.
+            maxHeight: _rig.viewport.isEmpty
+                ? 420
+                : _rig.viewport.height * 0.62,
+          ),
+          child: TalentDetailPanel(
+            node: node,
+            palette: _palette,
+            ambient: _ambient,
+            currentValue: _state.statOf(node.statKey),
+            availablePoints: _state.points,
+            prerequisite: node.prerequisiteId == null
+                ? null
+                : _state.nodesById[node.prerequisiteId!],
+            pathCost: _constellation.lockedPathCost(node.id),
+            pathLength: _constellation.lockedPathTo(node.id).length,
+            refund: TalentRespec.verdict(
+              node: node,
+              allNodes: _state.nodesById.values,
+              coins: _state.coins,
+            ),
+            onRefund: () => _refundRank(node),
+            isUltimate: _activeSkillIds.containsKey(node.id),
+            isEquipped: _state.loadout.contains(_activeSkillIds[node.id] ?? ''),
+            canEquip: !_state.loadout.isFull,
+            onToggleEquipped: () => _toggleEquipped(node),
+            onUnlock: () => _investInTalent(node),
+            onUnlockPath: () => _unlockPath(node),
+            onClose: () => setState(() => _selected = null),
+            onFocus: () => _focusNode(node.id),
+          ),
         ),
-        onRefund: () => _refundRank(node),
-        isUltimate: _activeSkillIds.containsKey(node.id),
-        isEquipped: _state.loadout.contains(_activeSkillIds[node.id] ?? ''),
-        canEquip: !_state.loadout.isFull,
-        onToggleEquipped: () => _toggleEquipped(node),
-        onUnlock: () => _investInTalent(node),
-        onUnlockPath: () => _unlockPath(node),
-        onClose: () => setState(() => _selected = null),
-        onFocus: () => _focusNode(node.id),
-      ),
+      ],
     );
   }
 

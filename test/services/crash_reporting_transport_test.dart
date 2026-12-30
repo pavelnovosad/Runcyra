@@ -1,5 +1,6 @@
 import 'package:athletics_app/services/api/api_client.dart';
 import 'package:athletics_app/services/crash_reporting_service.dart';
+import 'package:athletics_app/services/privacy/privacy_consent_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -16,9 +17,13 @@ void main() {
     ApiClient.setGlobalAuthToken(
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test.sig',
     );
+    PrivacyConsentService.instance.testConsentOverrides = {
+      DataCategory.analytics: true,
+    };
   });
 
   tearDown(() {
+    PrivacyConsentService.instance.clearTestConsentOverrides();
     CrashReportingService.instance.resolvedApiBaseUrlOverride = null;
     CrashReportingService.instance.configureHttpTransport(endpointUrl: '');
     ApiClient.setGlobalAuthToken(null);

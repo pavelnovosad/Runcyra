@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../crash_reporting_service.dart';
+import '../privacy/privacy_consent_service.dart';
 
 @immutable
 class MetricKitSummary {
@@ -114,8 +115,15 @@ class MetricKitTelemetryService {
   Future<bool> forwardDiagnosticsToCrashReporting({
     SharedPreferences? prefs,
     CrashReportingService? crashReporting,
+    Future<bool> Function()? hasAnalyticsConsent,
   }) async {
     try {
+      final consentCheck =
+          hasAnalyticsConsent ??
+          (() => PrivacyConsentService.instance.canSendAnalytics);
+      if (!(await consentCheck())) {
+        return false;
+      }
       final summary = await getSummary();
       if (!summary.isSupported || !summary.hasDiagnostics) {
         return false;

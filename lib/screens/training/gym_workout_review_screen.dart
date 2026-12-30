@@ -227,7 +227,8 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
             'Trénink uložen (${UnitPreferencesService.instance.formatWeight(_currentWorkout.totalVolumeKg, decimals: 0)}, ${_currentWorkout.totalSetsCount} sérií)',
         icon: Icons.check_circle_rounded,
         backgroundColor: AppTheme.shellSurfaceAlt,
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
         textStyle: const TextStyle(fontWeight: FontWeight.bold),
       ),
     );

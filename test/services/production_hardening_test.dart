@@ -345,9 +345,11 @@ void main() {
         final service = MetricKitTelemetryService.createForTesting(channel);
         final first = await service.forwardDiagnosticsToCrashReporting(
           crashReporting: crashReporter,
+          hasAnalyticsConsent: () async => true,
         );
         final second = await service.forwardDiagnosticsToCrashReporting(
           crashReporting: crashReporter,
+          hasAnalyticsConsent: () async => true,
         );
 
         expect(first, isTrue);

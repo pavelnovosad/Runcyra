@@ -775,7 +775,8 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
         backgroundColor: Colors.transparent,
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 240, left: 40, right: 40),
-        duration: const Duration(milliseconds: 1400),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
         content: Center(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

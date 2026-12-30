@@ -15,6 +15,7 @@ import '../../services/api/api_client.dart';
 import '../../services/coach/voice_coach_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/monetization/monetization_service.dart';
+import '../profile/data_privacy_screen.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class AiCoachChatScreen extends StatefulWidget {
@@ -293,6 +294,10 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       if (_currentSession != null) {
         _loadMessages(_currentSession!.id);
       }
+    } on AiConsentRequiredException {
+      if (!mounted) return;
+      setState(() => _isLoadingSessions = false);
+      _showAiConsentPrompt();
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoadingSessions = false);
@@ -309,6 +314,10 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         _isLoadingMessages = false;
       });
       _scrollToBottom();
+    } on AiConsentRequiredException {
+      if (!mounted) return;
+      setState(() => _isLoadingMessages = false);
+      _showAiConsentPrompt();
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoadingMessages = false);
@@ -388,6 +397,13 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
             })
             .catchError((Object _) {}),
       );
+    } on AiConsentRequiredException {
+      if (!mounted) return;
+      setState(() {
+        _isSending = false;
+        _isBackendConnected = false;
+      });
+      _showAiConsentPrompt();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -456,6 +472,14 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         _isBackendConnected = result['isOffline'] != true;
       });
       _scrollToBottom();
+    } on AiConsentRequiredException {
+      if (!mounted) return;
+      setState(() {
+        _messages.removeWhere((m) => m.id == tempUserMsg.id);
+        _isSending = false;
+        _isBackendConnected = false;
+      });
+      _showAiConsentPrompt();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -535,6 +559,26 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       return;
     }
     _showError('${'Failed to send message'.tr()}: ${error.message}');
+  }
+
+  void _showAiConsentPrompt() {
+    _showError(
+      'AI personalization consent is required in Privacy & Data.'.tr(context),
+      actionLabel: 'Open Privacy'.tr(context),
+      onAction: () {
+        Navigator.of(context)
+            .push(
+              MaterialPageRoute<void>(
+                builder: (_) => const DataPrivacyScreen(),
+              ),
+            )
+            .then((_) {
+              if (mounted) {
+                unawaited(_loadSessions());
+              }
+            });
+      },
+    );
   }
 
   void _showError(String msg, {String? actionLabel, VoidCallback? onAction}) {
@@ -1032,7 +1076,8 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppStrings.of(context).text('Playing Coach Voice...')),
-          duration: const Duration(seconds: 2),
+          duration: const Duration(seconds: 5),
+          showCloseIcon: true,
         ),
       );
       // Auto-stop after 2 seconds

@@ -1,4 +1,6 @@
+import '../../localization/app_strings.dart';
 import '../crash_reporting_service.dart';
+import '../privacy/privacy_consent_service.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -91,7 +93,30 @@ class WellnessService {
   final PlatformHealthReader _reader = PlatformHealthReader.instance;
   final WellnessScoreCalculator _calculator = WellnessScoreCalculator.instance;
 
+  @visibleForTesting
+  Future<bool> Function()? healthConsentCheckerOverride;
+
+  Future<bool> _hasHealthConsent() {
+    final override = healthConsentCheckerOverride;
+    if (override != null) return override();
+    return PrivacyConsentService.instance.canSyncHealthData;
+  }
+
+  WellnessSnapshot _consentDisabledSnapshot() {
+    return _calculator.disconnectedSnapshot(
+      title: 'Health sync is disabled in Privacy & Data'.tr(),
+      summary:
+          'Enable Health metrics consent in Privacy & Data to read recovery data from Apple Health or Health Connect.'
+              .tr(),
+    );
+  }
+
   Future<WellnessSnapshot> getSnapshot({bool forceRefresh = false}) async {
+    if (!(await _hasHealthConsent())) {
+      _snapshotCache = null;
+      _snapshotCachedAt = null;
+      return _consentDisabledSnapshot();
+    }
     if (!forceRefresh &&
         _snapshotCache != null &&
         _snapshotCachedAt != null &&
@@ -118,6 +143,9 @@ class WellnessService {
   }
 
   Future<WellnessSnapshot> _loadSnapshot() async {
+    if (!(await _hasHealthConsent())) {
+      return _consentDisabledSnapshot();
+    }
     final hasGarminDirect = GarminAuthService.instance.isConnected;
     final profile = await UserProfileService().getProfile();
     try {
@@ -245,6 +273,11 @@ class WellnessService {
   }
 
   Future<List<WellnessSourceInfo>> getSources() async {
+    if (!(await _hasHealthConsent())) {
+      _sourcesCache = null;
+      _sourcesCachedAt = null;
+      return _consentDisabledSources();
+    }
     if (_sourcesCache != null &&
         _sourcesCachedAt != null &&
         DateTime.now().difference(_sourcesCachedAt!) < _cacheTtl) {
@@ -269,7 +302,63 @@ class WellnessService {
     }
   }
 
+  List<WellnessSourceInfo> _consentDisabledSources() {
+    final hasGarminDirect = GarminAuthService.instance.isConnected;
+    return <WellnessSourceInfo>[
+      WellnessSourceInfo(
+        type: WellnessSourceType.appleHealth,
+        name: 'Apple Health',
+        status: WellnessSourceStatus.partial,
+        summary: 'Health sync is disabled in Privacy & Data'.tr(),
+        detail:
+            'Enable Health metrics consent in Privacy & Data to read recovery data from Apple Health or Health Connect.'
+                .tr(),
+        isConnected: false,
+        isDetected: _reader.isIos,
+      ),
+      WellnessSourceInfo(
+        type: WellnessSourceType.healthConnect,
+        name: 'Health Connect',
+        status: WellnessSourceStatus.partial,
+        summary: 'Health sync is disabled in Privacy & Data'.tr(),
+        detail:
+            'Enable Health metrics consent in Privacy & Data to read recovery data from Apple Health or Health Connect.'
+                .tr(),
+        isConnected: false,
+        isDetected: _reader.isAndroid,
+      ),
+      WellnessSourceInfo(
+        type: WellnessSourceType.garmin,
+        name: 'Garmin Connect',
+        status: hasGarminDirect
+            ? WellnessSourceStatus.available
+            : WellnessSourceStatus.partial,
+        summary: hasGarminDirect
+            ? 'Garmin Connect je úspěšně připojen a synchronizuje wellness data.'
+            : 'Health sync is disabled in Privacy & Data'.tr(),
+        detail: hasGarminDirect
+            ? 'Spánek, kroky, HRV a klidový tep se stahují přímo z vašeho účtu Garmin.'
+            : 'Enable Health metrics consent in Privacy & Data to read recovery data from Apple Health or Health Connect.'
+                  .tr(),
+        isConnected: hasGarminDirect,
+        isDetected: hasGarminDirect,
+      ),
+      const WellnessSourceInfo(
+        type: WellnessSourceType.coros,
+        name: 'COROS',
+        status: WellnessSourceStatus.partial,
+        summary: 'Waiting for platform health sync.',
+        detail: 'Vendor feeds are resolved through the OS health layer.',
+        isConnected: false,
+        isDetected: false,
+      ),
+    ];
+  }
+
   Future<List<WellnessSourceInfo>> _loadSources() async {
+    if (!(await _hasHealthConsent())) {
+      return _consentDisabledSources();
+    }
     try {
       await _reader.ensureConfigured();
     } catch (_) {

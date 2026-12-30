@@ -128,7 +128,8 @@ class ErrorBoundaryState extends State<ErrorBoundary> {
           ),
           backgroundColor: const Color(0xFF1A1A1E),
           behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 5),
+          showCloseIcon: true,
         ),
       );
     }

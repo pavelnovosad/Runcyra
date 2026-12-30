@@ -63,6 +63,8 @@ class _SportsIntelligenceReportsScreenState
         try {
           final storyResponse = await _chatService.getAthleteStory(userId);
           return storyResponse.story;
+        } on AiConsentRequiredException {
+          return '';
         } catch (e) {
           debugPrint('Chyba pri nacitani Athlete Story: $e');
           return '';

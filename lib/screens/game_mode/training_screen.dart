@@ -923,7 +923,8 @@ class _TrainingScreenState extends State<TrainingScreen> {
         SnackBar(
           backgroundColor: _panel,
           content: Text(reasons.first, style: const TextStyle(color: _text)),
-          duration: const Duration(seconds: 2),
+          duration: const Duration(days: 1),
+          showCloseIcon: true,
         ),
       );
       return;

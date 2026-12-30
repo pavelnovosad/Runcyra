@@ -743,7 +743,8 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Garmin JSON zkopírován do schránky!'),
-                      duration: Duration(seconds: 2),
+                      duration: Duration(seconds: 5),
+                      showCloseIcon: true,
                     ),
                   );
                 },
