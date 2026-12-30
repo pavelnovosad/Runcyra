@@ -853,7 +853,8 @@ resource "aws_iam_policy" "lambda_policy" {
         Action = [
           "s3:PutObject",
           "s3:GetObject",
-          "s3:DeleteObject"
+          "s3:DeleteObject",
+          "s3:DeleteObjectVersion"
         ]
         Resource = [
           "${aws_s3_bucket.user_backups.arn}/backups/*"
@@ -862,7 +863,8 @@ resource "aws_iam_policy" "lambda_policy" {
       {
         Effect = "Allow"
         Action = [
-          "s3:ListBucket"
+          "s3:ListBucket",
+          "s3:ListBucketVersions"
         ]
         Resource = [
           aws_s3_bucket.user_backups.arn

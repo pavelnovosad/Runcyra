@@ -52,6 +52,50 @@ class NutritionService {
   static String _monthShardKey(String prefix, DateTime ts) =>
       '$prefix${ts.year.toString().padLeft(4, '0')}-${ts.month.toString().padLeft(2, '0')}';
 
+  static List<String> _monthShardKeysForRange(
+    String prefix,
+    DateTime start,
+    DateTime end,
+  ) {
+    final keys = <String>[];
+    var cursor = DateTime(start.year, start.month);
+    final last = DateTime(end.year, end.month);
+    if (cursor.isAfter(last)) return keys;
+    while (!cursor.isAfter(last)) {
+      keys.add(_monthShardKey(prefix, cursor));
+      cursor = DateTime(cursor.year, cursor.month + 1);
+    }
+    return keys;
+  }
+
+  static bool _inRange(DateTime ts, DateTime? start, DateTime? end) {
+    if (start != null &&
+        ts.isBefore(DateTime(start.year, start.month, start.day))) {
+      return false;
+    }
+    if (end != null &&
+        ts.isAfter(DateTime(end.year, end.month, end.day, 23, 59, 59, 999))) {
+      return false;
+    }
+    return true;
+  }
+
+  static Future<List<T>> _loadShardsBatched<T>(
+    List<String> keys,
+    Future<List<T>> Function(String shardKey) loader, {
+    int batchSize = 4,
+  }) async {
+    final all = <T>[];
+    for (var i = 0; i < keys.length; i += batchSize) {
+      final slice = keys.skip(i).take(batchSize).toList(growable: false);
+      final chunks = await Future.wait(slice.map(loader));
+      for (final chunk in chunks) {
+        all.addAll(chunk);
+      }
+    }
+    return all;
+  }
+
   final SharedPreferences _prefs;
   SharedPreferences get prefs => _prefs;
   static Future<NutritionService>? _initFuture;
@@ -68,16 +112,43 @@ class NutritionService {
   static final Map<String, ({String raw, List<GlucoseReading> items})>
   _glucoseCache = {};
   static final Map<String, ({String raw, List<Food> items})> _foodsCache = {};
+  static final Map<String, Future<dynamic>> _inFlightShardReads = {};
+  static final Set<String> _migratedLegacyPrefixes = <String>{};
+  static int _cachedStorageEpoch = -1;
+  static int _cachedDomainVersion = -1;
   static int _cacheEpoch = 0;
   static bool _preserveCacheOnSelfRefresh = false;
 
   @visibleForTesting
   static int debugDecodeCount = 0;
 
+  @visibleForTesting
+  static int debugDiskShardReadCount = 0;
+
+  static void _syncStorageVersion() {
+    final storage = SecureStorageService.instance;
+    final epoch = storage.clearEpoch;
+    final version = storage.domainVersion(SecureStorageDomain.nutritionHistory);
+    if (_cachedStorageEpoch == epoch && _cachedDomainVersion == version) {
+      return;
+    }
+    _cachedStorageEpoch = epoch;
+    _cachedDomainVersion = version;
+    _foodEntriesCache.clear();
+    _hydrationCache.clear();
+    _supplementsCache.clear();
+    _glucoseCache.clear();
+    _inFlightShardReads.clear();
+    _migratedLegacyPrefixes.clear();
+  }
+
   static void clearCache() {
     if (_preserveCacheOnSelfRefresh) return;
     _cacheEpoch++;
     debugDecodeCount = 0;
+    debugDiskShardReadCount = 0;
+    _cachedStorageEpoch = -1;
+    _cachedDomainVersion = -1;
     cancelPendingCoachRefresh();
     _decodedCache.clear();
     _foodEntriesCache.clear();
@@ -86,6 +157,8 @@ class NutritionService {
     _goalsCache.clear();
     _glucoseCache.clear();
     _foodsCache.clear();
+    _inFlightShardReads.clear();
+    _migratedLegacyPrefixes.clear();
   }
 
   Future<dynamic> _decodeCachedAsync(
@@ -182,8 +255,10 @@ class NutritionService {
     required DateTime Function(T) timestampOf,
     required Map<String, dynamic> Function(T) toJson,
   }) async {
+    _syncStorageVersion();
     final epoch = _cacheEpoch;
     final secureStorage = SecureStorageService.instance;
+    if (_migratedLegacyPrefixes.contains(shardPrefix)) return;
     await secureStorage.init();
     final storageEpoch = secureStorage.clearEpoch;
     if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
@@ -193,7 +268,10 @@ class NutritionService {
     if (raw == null || raw.isEmpty) {
       raw = _prefs.getString(legacyKey);
     }
-    if (raw == null || raw.isEmpty) return;
+    if (raw == null || raw.isEmpty) {
+      _migratedLegacyPrefixes.add(shardPrefix);
+      return;
+    }
 
     final args = (raw: raw, shardPrefix: shardPrefix);
     final batch = raw.length >= 4096
@@ -213,6 +291,11 @@ class NutritionService {
     if (secureStorage.isHealthy) {
       await secureStorage.removeBoth(legacyKey);
     }
+    _cachedStorageEpoch = secureStorage.clearEpoch;
+    _cachedDomainVersion = secureStorage.domainVersion(
+      SecureStorageDomain.nutritionHistory,
+    );
+    _migratedLegacyPrefixes.add(shardPrefix);
   }
 
   Future<bool> _writeMonthShard(
@@ -225,6 +308,9 @@ class NutritionService {
   }) async {
     if (_cacheEpoch != expectedEpoch) return false;
     final secureStorage = SecureStorageService.instance;
+    final versionBefore = secureStorage.domainVersion(
+      SecureStorageDomain.nutritionHistory,
+    );
     if (items.isEmpty) {
       await secureStorage.domainRemove(
         SecureStorageDomain.nutritionHistory,
@@ -246,6 +332,13 @@ class NutritionService {
       if (_cacheEpoch != expectedEpoch) return false;
       onCommittedCache?.call(encoded);
       _decodedCache.remove(shardKey);
+    }
+    _inFlightShardReads.remove(shardKey);
+    if (_cachedStorageEpoch == secureStorage.clearEpoch &&
+        _cachedDomainVersion == versionBefore) {
+      _cachedDomainVersion = secureStorage.domainVersion(
+        SecureStorageDomain.nutritionHistory,
+      );
     }
     if (notifyRefresh) {
       _preserveCacheOnSelfRefresh = true;
@@ -493,7 +586,11 @@ class NutritionService {
     }
   }
 
-  Future<List<FoodEntry>> getMealEntries({DateTime? date}) async {
+  Future<List<FoodEntry>> getMealEntries({
+    DateTime? date,
+    DateTime? start,
+    DateTime? end,
+  }) async {
     await _migrateLegacyArrayToShards<FoodEntry>(
       legacyKey: _mealsKey,
       shardPrefix: _mealsShardPrefix,
@@ -508,15 +605,89 @@ class NutritionService {
           .where((entry) => _isSameDay(entry.timestamp, date))
           .toList();
     }
-    final keys = await SecureStorageService.instance.domainKeys(
-      SecureStorageDomain.nutritionHistory,
-      prefix: _mealsShardPrefix,
-    );
-    final all = <FoodEntry>[];
-    for (final shard in keys..sort()) {
-      all.addAll(await _readFoodEntriesShard(shard));
+    final List<String> shardKeys;
+    if (start != null && end != null) {
+      shardKeys = _monthShardKeysForRange(_mealsShardPrefix, start, end);
+    } else {
+      shardKeys = (await SecureStorageService.instance.domainKeys(
+        SecureStorageDomain.nutritionHistory,
+        prefix: _mealsShardPrefix,
+      ))..sort();
+    }
+    final all = await _loadShardsBatched(shardKeys, _readFoodEntriesShard);
+    if (start != null || end != null) {
+      return all
+          .where((entry) => _inRange(entry.timestamp, start, end))
+          .toList();
     }
     return all;
+  }
+
+  /// Reverse-chronologically loads just enough monthly meal shards to evaluate
+  /// the active protein streak, stopping as soon as a streak gap is confirmed.
+  Future<List<FoodEntry>> getMealsForProteinStreak({
+    required double proteinTarget,
+    DateTime? referenceDate,
+  }) async {
+    await _migrateLegacyArrayToShards<FoodEntry>(
+      legacyKey: _mealsKey,
+      shardPrefix: _mealsShardPrefix,
+      fromJson: FoodEntry.fromJson,
+      timestampOf: (e) => e.timestamp,
+      toJson: (e) => e.toJson(),
+    );
+    final keys = (await SecureStorageService.instance.domainKeys(
+      SecureStorageDomain.nutritionHistory,
+      prefix: _mealsShardPrefix,
+    ))..sort();
+    if (keys.isEmpty || proteinTarget <= 0) return const <FoodEntry>[];
+
+    final threshold = proteinTarget * 0.85;
+    final now = referenceDate ?? DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final collected = <FoodEntry>[];
+    final proteinByDay = <DateTime, double>{};
+    var cursor = today;
+    var checkedToday = false;
+    final loadedMonths = <String>{};
+
+    for (final shard in keys.reversed) {
+      final monthEntries = await _readFoodEntriesShard(shard);
+      collected.addAll(monthEntries);
+      loadedMonths.add(shard);
+      for (final meal in monthEntries) {
+        final day = DateTime(
+          meal.timestamp.year,
+          meal.timestamp.month,
+          meal.timestamp.day,
+        );
+        proteinByDay.update(
+          day,
+          (v) => v + meal.protein,
+          ifAbsent: () => meal.protein,
+        );
+      }
+
+      // Walk backwards from today across days covered by loaded shards
+      while (true) {
+        final expectedShard = _monthShardKey(_mealsShardPrefix, cursor);
+        if (!loadedMonths.contains(expectedShard)) break;
+        final total = proteinByDay[cursor] ?? 0;
+        if (total >= threshold) {
+          checkedToday = true;
+          cursor = cursor.subtract(const Duration(days: 1));
+          continue;
+        }
+        if (!checkedToday && cursor == today) {
+          // Today is still in progress; allow streak to stay alive via yesterday.
+          checkedToday = true;
+          cursor = cursor.subtract(const Duration(days: 1));
+          continue;
+        }
+        return collected;
+      }
+    }
+    return collected;
   }
 
   Future<void> saveGoal(NutritionGoal goal) async {
@@ -678,7 +849,11 @@ class NutritionService {
     }
   }
 
-  Future<List<HydrationEntry>> getHydrationEntries({DateTime? date}) async {
+  Future<List<HydrationEntry>> getHydrationEntries({
+    DateTime? date,
+    DateTime? start,
+    DateTime? end,
+  }) async {
     await _migrateLegacyArrayToShards<HydrationEntry>(
       legacyKey: _hydrationKey,
       shardPrefix: _hydrationShardPrefix,
@@ -693,13 +868,20 @@ class NutritionService {
           .where((entry) => _isSameDay(entry.timestamp, date))
           .toList();
     }
-    final keys = await SecureStorageService.instance.domainKeys(
-      SecureStorageDomain.nutritionHistory,
-      prefix: _hydrationShardPrefix,
-    );
-    final all = <HydrationEntry>[];
-    for (final shard in keys..sort()) {
-      all.addAll(await _readHydrationShard(shard));
+    final List<String> shardKeys;
+    if (start != null && end != null) {
+      shardKeys = _monthShardKeysForRange(_hydrationShardPrefix, start, end);
+    } else {
+      shardKeys = (await SecureStorageService.instance.domainKeys(
+        SecureStorageDomain.nutritionHistory,
+        prefix: _hydrationShardPrefix,
+      ))..sort();
+    }
+    final all = await _loadShardsBatched(shardKeys, _readHydrationShard);
+    if (start != null || end != null) {
+      return all
+          .where((entry) => _inRange(entry.timestamp, start, end))
+          .toList();
     }
     return all;
   }
@@ -827,6 +1009,8 @@ class NutritionService {
 
   Future<List<SupplementRoutineEntry>> getSupplementEntries({
     DateTime? date,
+    DateTime? start,
+    DateTime? end,
   }) async {
     await _migrateLegacyArrayToShards<SupplementRoutineEntry>(
       legacyKey: _supplementsKey,
@@ -842,13 +1026,20 @@ class NutritionService {
           .where((entry) => _isSameDay(entry.timestamp, date))
           .toList();
     }
-    final keys = await SecureStorageService.instance.domainKeys(
-      SecureStorageDomain.nutritionHistory,
-      prefix: _supplementsShardPrefix,
-    );
-    final all = <SupplementRoutineEntry>[];
-    for (final shard in keys..sort()) {
-      all.addAll(await _readSupplementShard(shard));
+    final List<String> shardKeys;
+    if (start != null && end != null) {
+      shardKeys = _monthShardKeysForRange(_supplementsShardPrefix, start, end);
+    } else {
+      shardKeys = (await SecureStorageService.instance.domainKeys(
+        SecureStorageDomain.nutritionHistory,
+        prefix: _supplementsShardPrefix,
+      ))..sort();
+    }
+    final all = await _loadShardsBatched(shardKeys, _readSupplementShard);
+    if (start != null || end != null) {
+      return all
+          .where((entry) => _inRange(entry.timestamp, start, end))
+          .toList();
     }
     return all;
   }
@@ -956,15 +1147,29 @@ class NutritionService {
       return _filterByCategory(explicitRecent, category);
     }
 
-    final mealEntries = await getMealEntries();
+    await _migrateLegacyArrayToShards<FoodEntry>(
+      legacyKey: _mealsKey,
+      shardPrefix: _mealsShardPrefix,
+      fromJson: FoodEntry.fromJson,
+      timestampOf: (e) => e.timestamp,
+      toJson: (e) => e.toJson(),
+    );
+    final keys = (await SecureStorageService.instance.domainKeys(
+      SecureStorageDomain.nutritionHistory,
+      prefix: _mealsShardPrefix,
+    ))..sort();
     final unique = <String, Food>{};
-    for (final entry in mealEntries.reversed) {
-      unique.putIfAbsent(entry.food.id, () => entry.food);
+    for (final shard in keys.reversed) {
+      final entries = await _readFoodEntriesShard(shard);
+      for (final entry in entries.reversed) {
+        if (category != null && entry.food.category != category) continue;
+        unique.putIfAbsent(entry.food.id, () => entry.food);
+        if (unique.length >= 20) {
+          return unique.values.toList();
+        }
+      }
     }
-    return _filterByCategory(
-      unique.values.toList(),
-      category,
-    ).take(20).toList();
+    return unique.values.toList();
   }
 
   Future<List<Food>> getPersonalLibrary({NutritionCategory? category}) async {
@@ -1004,104 +1209,155 @@ class NutritionService {
   }
 
   Future<List<FoodEntry>> _readFoodEntriesShard(String shardKey) async {
-    final epoch = _cacheEpoch;
-    await _migrateLegacyArrayToShards<FoodEntry>(
-      legacyKey: _mealsKey,
-      shardPrefix: _mealsShardPrefix,
-      fromJson: FoodEntry.fromJson,
-      timestampOf: (e) => e.timestamp,
-      toJson: (e) => e.toJson(),
-    );
-    final data = await SecureStorageService.instance.domainGetString(
-      SecureStorageDomain.nutritionHistory,
-      shardKey,
-    );
-    if (data == null) return [];
+    _syncStorageVersion();
     final cached = _foodEntriesCache[shardKey];
-    if (cached != null && cached.raw == data) {
+    if (cached != null) {
       return List<FoodEntry>.of(cached.items);
     }
-    final List<dynamic> jsonList = await _decodeCachedAsync(
-      shardKey,
-      data,
-      expectedEpoch: epoch,
-    );
-    final parsed = jsonList
-        .map((item) => FoodEntry.fromJson(item as Map<String, dynamic>))
-        .toList(growable: false);
-    if (_cacheEpoch == epoch) {
-      _foodEntriesCache[shardKey] = (raw: data, items: parsed);
+    final inFlight = _inFlightShardReads[shardKey];
+    if (inFlight != null) {
+      final resolved = await inFlight as List<FoodEntry>;
+      return List<FoodEntry>.of(resolved);
     }
-    return List<FoodEntry>.of(parsed);
+    final epoch = _cacheEpoch;
+    final future = () async {
+      await _migrateLegacyArrayToShards<FoodEntry>(
+        legacyKey: _mealsKey,
+        shardPrefix: _mealsShardPrefix,
+        fromJson: FoodEntry.fromJson,
+        timestampOf: (e) => e.timestamp,
+        toJson: (e) => e.toJson(),
+      );
+      debugDiskShardReadCount++;
+      final data = await SecureStorageService.instance.domainGetString(
+        SecureStorageDomain.nutritionHistory,
+        shardKey,
+      );
+      if (data == null) return const <FoodEntry>[];
+      final List<dynamic> jsonList = await _decodeCachedAsync(
+        shardKey,
+        data,
+        expectedEpoch: epoch,
+      );
+      final parsed = jsonList
+          .map((item) => FoodEntry.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false);
+      if (_cacheEpoch == epoch) {
+        _foodEntriesCache[shardKey] = (raw: data, items: parsed);
+      }
+      return parsed;
+    }();
+    _inFlightShardReads[shardKey] = future;
+    try {
+      return List<FoodEntry>.of(await future);
+    } finally {
+      if (identical(_inFlightShardReads[shardKey], future)) {
+        _inFlightShardReads.remove(shardKey);
+      }
+    }
   }
 
   Future<List<HydrationEntry>> _readHydrationShard(String shardKey) async {
-    final epoch = _cacheEpoch;
-    await _migrateLegacyArrayToShards<HydrationEntry>(
-      legacyKey: _hydrationKey,
-      shardPrefix: _hydrationShardPrefix,
-      fromJson: HydrationEntry.fromJson,
-      timestampOf: (e) => e.timestamp,
-      toJson: (e) => e.toJson(),
-    );
-    final data = await SecureStorageService.instance.domainGetString(
-      SecureStorageDomain.nutritionHistory,
-      shardKey,
-    );
-    if (data == null) return [];
+    _syncStorageVersion();
     final cached = _hydrationCache[shardKey];
-    if (cached != null && cached.raw == data) {
+    if (cached != null) {
       return List<HydrationEntry>.of(cached.items);
     }
-    final List<dynamic> jsonList = await _decodeCachedAsync(
-      shardKey,
-      data,
-      expectedEpoch: epoch,
-    );
-    final parsed = jsonList
-        .map((item) => HydrationEntry.fromJson(item as Map<String, dynamic>))
-        .toList(growable: false);
-    if (_cacheEpoch == epoch) {
-      _hydrationCache[shardKey] = (raw: data, items: parsed);
+    final inFlight = _inFlightShardReads[shardKey];
+    if (inFlight != null) {
+      final resolved = await inFlight as List<HydrationEntry>;
+      return List<HydrationEntry>.of(resolved);
     }
-    return List<HydrationEntry>.of(parsed);
+    final epoch = _cacheEpoch;
+    final future = () async {
+      await _migrateLegacyArrayToShards<HydrationEntry>(
+        legacyKey: _hydrationKey,
+        shardPrefix: _hydrationShardPrefix,
+        fromJson: HydrationEntry.fromJson,
+        timestampOf: (e) => e.timestamp,
+        toJson: (e) => e.toJson(),
+      );
+      debugDiskShardReadCount++;
+      final data = await SecureStorageService.instance.domainGetString(
+        SecureStorageDomain.nutritionHistory,
+        shardKey,
+      );
+      if (data == null) return const <HydrationEntry>[];
+      final List<dynamic> jsonList = await _decodeCachedAsync(
+        shardKey,
+        data,
+        expectedEpoch: epoch,
+      );
+      final parsed = jsonList
+          .map((item) => HydrationEntry.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false);
+      if (_cacheEpoch == epoch) {
+        _hydrationCache[shardKey] = (raw: data, items: parsed);
+      }
+      return parsed;
+    }();
+    _inFlightShardReads[shardKey] = future;
+    try {
+      return List<HydrationEntry>.of(await future);
+    } finally {
+      if (identical(_inFlightShardReads[shardKey], future)) {
+        _inFlightShardReads.remove(shardKey);
+      }
+    }
   }
 
   Future<List<SupplementRoutineEntry>> _readSupplementShard(
     String shardKey,
   ) async {
-    final epoch = _cacheEpoch;
-    await _migrateLegacyArrayToShards<SupplementRoutineEntry>(
-      legacyKey: _supplementsKey,
-      shardPrefix: _supplementsShardPrefix,
-      fromJson: SupplementRoutineEntry.fromJson,
-      timestampOf: (e) => e.timestamp,
-      toJson: (e) => e.toJson(),
-    );
-    final data = await SecureStorageService.instance.domainGetString(
-      SecureStorageDomain.nutritionHistory,
-      shardKey,
-    );
-    if (data == null) return [];
+    _syncStorageVersion();
     final cached = _supplementsCache[shardKey];
-    if (cached != null && cached.raw == data) {
+    if (cached != null) {
       return List<SupplementRoutineEntry>.of(cached.items);
     }
-    final List<dynamic> jsonList = await _decodeCachedAsync(
-      shardKey,
-      data,
-      expectedEpoch: epoch,
-    );
-    final parsed = jsonList
-        .map(
-          (item) =>
-              SupplementRoutineEntry.fromJson(item as Map<String, dynamic>),
-        )
-        .toList(growable: false);
-    if (_cacheEpoch == epoch) {
-      _supplementsCache[shardKey] = (raw: data, items: parsed);
+    final inFlight = _inFlightShardReads[shardKey];
+    if (inFlight != null) {
+      final resolved = await inFlight as List<SupplementRoutineEntry>;
+      return List<SupplementRoutineEntry>.of(resolved);
     }
-    return List<SupplementRoutineEntry>.of(parsed);
+    final epoch = _cacheEpoch;
+    final future = () async {
+      await _migrateLegacyArrayToShards<SupplementRoutineEntry>(
+        legacyKey: _supplementsKey,
+        shardPrefix: _supplementsShardPrefix,
+        fromJson: SupplementRoutineEntry.fromJson,
+        timestampOf: (e) => e.timestamp,
+        toJson: (e) => e.toJson(),
+      );
+      debugDiskShardReadCount++;
+      final data = await SecureStorageService.instance.domainGetString(
+        SecureStorageDomain.nutritionHistory,
+        shardKey,
+      );
+      if (data == null) return const <SupplementRoutineEntry>[];
+      final List<dynamic> jsonList = await _decodeCachedAsync(
+        shardKey,
+        data,
+        expectedEpoch: epoch,
+      );
+      final parsed = jsonList
+          .map(
+            (item) =>
+                SupplementRoutineEntry.fromJson(item as Map<String, dynamic>),
+          )
+          .toList(growable: false);
+      if (_cacheEpoch == epoch) {
+        _supplementsCache[shardKey] = (raw: data, items: parsed);
+      }
+      return parsed;
+    }();
+    _inFlightShardReads[shardKey] = future;
+    try {
+      return List<SupplementRoutineEntry>.of(await future);
+    } finally {
+      if (identical(_inFlightShardReads[shardKey], future)) {
+        _inFlightShardReads.remove(shardKey);
+      }
+    }
   }
 
   Future<List<Food>> _readFoods(String key) async {
@@ -1180,28 +1436,45 @@ class NutritionService {
   }
 
   Future<List<GlucoseReading>> _readGlucoseShard(String shardKey) async {
-    final epoch = _cacheEpoch;
-    final data = await SecureStorageService.instance.domainGetString(
-      SecureStorageDomain.nutritionHistory,
-      shardKey,
-    );
-    if (data == null) return [];
+    _syncStorageVersion();
     final cached = _glucoseCache[shardKey];
-    if (cached != null && cached.raw == data) {
+    if (cached != null) {
       return List<GlucoseReading>.of(cached.items);
     }
-    final List<dynamic> jsonList = await _decodeCachedAsync(
-      shardKey,
-      data,
-      expectedEpoch: epoch,
-    );
-    final parsed = jsonList
-        .map((item) => GlucoseReading.fromJson(item as Map<String, dynamic>))
-        .toList(growable: false);
-    if (_cacheEpoch == epoch) {
-      _glucoseCache[shardKey] = (raw: data, items: parsed);
+    final inFlight = _inFlightShardReads[shardKey];
+    if (inFlight != null) {
+      final resolved = await inFlight as List<GlucoseReading>;
+      return List<GlucoseReading>.of(resolved);
     }
-    return List<GlucoseReading>.of(parsed);
+    final epoch = _cacheEpoch;
+    final future = () async {
+      debugDiskShardReadCount++;
+      final data = await SecureStorageService.instance.domainGetString(
+        SecureStorageDomain.nutritionHistory,
+        shardKey,
+      );
+      if (data == null) return const <GlucoseReading>[];
+      final List<dynamic> jsonList = await _decodeCachedAsync(
+        shardKey,
+        data,
+        expectedEpoch: epoch,
+      );
+      final parsed = jsonList
+          .map((item) => GlucoseReading.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false);
+      if (_cacheEpoch == epoch) {
+        _glucoseCache[shardKey] = (raw: data, items: parsed);
+      }
+      return parsed;
+    }();
+    _inFlightShardReads[shardKey] = future;
+    try {
+      return List<GlucoseReading>.of(await future);
+    } finally {
+      if (identical(_inFlightShardReads[shardKey], future)) {
+        _inFlightShardReads.remove(shardKey);
+      }
+    }
   }
 
   Future<void> saveGlucoseReading(GlucoseReading reading) async {
@@ -1234,7 +1507,11 @@ class NutritionService {
     }
   }
 
-  Future<List<GlucoseReading>> getGlucoseReadings({DateTime? date}) async {
+  Future<List<GlucoseReading>> getGlucoseReadings({
+    DateTime? date,
+    DateTime? start,
+    DateTime? end,
+  }) async {
     try {
       await _migrateLegacyArrayToShards<GlucoseReading>(
         legacyKey: _glucoseKey,
@@ -1248,13 +1525,18 @@ class NutritionService {
         final readings = await _readGlucoseShard(shard);
         return readings.where((r) => _isSameDay(r.timestamp, date)).toList();
       }
-      final keys = await SecureStorageService.instance.domainKeys(
-        SecureStorageDomain.nutritionHistory,
-        prefix: _glucoseShardPrefix,
-      );
-      final all = <GlucoseReading>[];
-      for (final shard in keys..sort()) {
-        all.addAll(await _readGlucoseShard(shard));
+      final List<String> shardKeys;
+      if (start != null && end != null) {
+        shardKeys = _monthShardKeysForRange(_glucoseShardPrefix, start, end);
+      } else {
+        shardKeys = (await SecureStorageService.instance.domainKeys(
+          SecureStorageDomain.nutritionHistory,
+          prefix: _glucoseShardPrefix,
+        ))..sort();
+      }
+      final all = await _loadShardsBatched(shardKeys, _readGlucoseShard);
+      if (start != null || end != null) {
+        return all.where((r) => _inRange(r.timestamp, start, end)).toList();
       }
       return all;
     } catch (_) {
@@ -1268,14 +1550,17 @@ class NutritionService {
     DateTime activityStart,
     Duration activityDuration,
   ) async {
-    final readings = await getGlucoseReadings();
     final activityEnd = activityStart.add(activityDuration);
+    final windowStart = activityStart.subtract(const Duration(minutes: 15));
+    final windowEnd = activityEnd.add(const Duration(minutes: 15));
+    final readings = await getGlucoseReadings(
+      start: windowStart,
+      end: windowEnd,
+    );
 
     final exerciseReadings = readings.where((r) {
-      return r.timestamp.isAfter(
-            activityStart.subtract(const Duration(minutes: 15)),
-          ) &&
-          r.timestamp.isBefore(activityEnd.add(const Duration(minutes: 15)));
+      return r.timestamp.isAfter(windowStart) &&
+          r.timestamp.isBefore(windowEnd);
     }).toList();
 
     if (exerciseReadings.isEmpty) return null;

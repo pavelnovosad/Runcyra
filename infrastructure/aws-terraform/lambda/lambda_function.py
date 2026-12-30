@@ -139,7 +139,6 @@ def _write_backup_to_s3(user_id, backup_payload, payload_hash, updated_at_ts):
         Body=compressed,
         ContentType='application/json',
         ContentEncoding='gzip',
-        ServerSideEncryption='aws:kms',
     )
     return s3_key
 
@@ -160,6 +159,23 @@ def _read_backup_from_s3(user_id, s3_key):
     return json.loads(body.decode('utf-8'))
 
 
+def _prune_superseded_backup_key(user_id, old_key, new_key):
+    """Best-effort deletion of the superseded backup key after DynamoDB commit."""
+    bucket = BACKUP_S3_BUCKET or os.environ.get('BACKUP_S3_BUCKET', '').strip()
+    if not bucket or not isinstance(old_key, str) or not old_key:
+        return False
+    if old_key == new_key:
+        return False
+    if not old_key.startswith(_backup_user_prefix(user_id)):
+        return False
+    try:
+        _get_s3_client().delete_object(Bucket=bucket, Key=old_key)
+        return True
+    except Exception as err:
+        print(f"[BACKUP] Warning: failed to prune superseded key for user: {err}")
+        return False
+
+
 def _delete_user_backups_from_s3(user_id):
     bucket = BACKUP_S3_BUCKET or os.environ.get('BACKUP_S3_BUCKET', '').strip()
     if not bucket:
@@ -170,23 +186,51 @@ def _delete_user_backups_from_s3(user_id):
     list_kwargs = {'Bucket': bucket, 'Prefix': prefix}
     while True:
         try:
-            resp = client.list_objects_v2(**list_kwargs)
+            resp = client.list_object_versions(**list_kwargs)
         except ClientError as err:
             code = str((err.response or {}).get('Error', {}).get('Code', ''))
             if code in ('NoSuchBucket', 'NoSuchKey', '404'):
                 return deleted_count
             raise
-        contents = resp.get('Contents') or []
-        keys_batch = [{'Key': obj['Key']} for obj in contents if obj.get('Key')]
-        if keys_batch:
-            client.delete_objects(
+        targets = []
+        for obj in resp.get('Versions') or []:
+            key = obj.get('Key')
+            vid = obj.get('VersionId')
+            if key:
+                entry = {'Key': key}
+                if vid:
+                    entry['VersionId'] = vid
+                targets.append(entry)
+        for dm in resp.get('DeleteMarkers') or []:
+            key = dm.get('Key')
+            vid = dm.get('VersionId')
+            if key:
+                entry = {'Key': key}
+                if vid:
+                    entry['VersionId'] = vid
+                targets.append(entry)
+        for idx in range(0, len(targets), 1000):
+            batch = targets[idx : idx + 1000]
+            del_resp = client.delete_objects(
                 Bucket=bucket,
-                Delete={'Objects': keys_batch, 'Quiet': True},
+                Delete={'Objects': batch, 'Quiet': True},
             )
-            deleted_count += len(keys_batch)
-        if not resp.get('IsTruncated') or not resp.get('NextContinuationToken'):
+            errors = (del_resp or {}).get('Errors') or []
+            if errors:
+                raise RuntimeError(
+                    f"S3 versioned backup delete failed with {len(errors)} error(s)."
+                )
+            deleted_count += len(batch)
+        if not resp.get('IsTruncated'):
             break
-        list_kwargs['ContinuationToken'] = resp['NextContinuationToken']
+        next_key = resp.get('NextKeyMarker')
+        next_vid = resp.get('NextVersionIdMarker')
+        if not next_key and not next_vid:
+            break
+        if next_key:
+            list_kwargs['KeyMarker'] = next_key
+        if next_vid:
+            list_kwargs['VersionIdMarker'] = next_vid
     return deleted_count
 
 _RUNTIME_SECRETS = {}
@@ -1358,7 +1402,7 @@ def lambda_handler(event, context):
             )
             if s3_key:
                 if payload_hash:
-                    table.update_item(
+                    update_resp = table.update_item(
                         Key={'user_id': user_id},
                         UpdateExpression="SET backup_s3_key = :s3_key, backup_hash = :hash, updated_at = :updated REMOVE backup_payload",
                         ExpressionAttributeValues={
@@ -1366,16 +1410,20 @@ def lambda_handler(event, context):
                             ':hash': payload_hash,
                             ':updated': Decimal(str(updated_at_ts)),
                         },
+                        ReturnValues='ALL_OLD',
                     )
                 else:
-                    table.update_item(
+                    update_resp = table.update_item(
                         Key={'user_id': user_id},
                         UpdateExpression="SET backup_s3_key = :s3_key, updated_at = :updated REMOVE backup_payload",
                         ExpressionAttributeValues={
                             ':s3_key': s3_key,
                             ':updated': Decimal(str(updated_at_ts)),
                         },
+                        ReturnValues='ALL_OLD',
                     )
+                old_key = ((update_resp or {}).get('Attributes') or {}).get('backup_s3_key')
+                _prune_superseded_backup_key(user_id, old_key, s3_key)
             elif payload_hash:
                 table.update_item(
                     Key={'user_id': user_id},

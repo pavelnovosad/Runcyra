@@ -117,11 +117,10 @@ class GlucoseCommandService {
     final checkpoints = await checkpointsFuture;
     final cgmConnection = await cgmFuture;
 
-    final nutritionService = NutritionService(prefs);
-    final meals = await nutritionService.getMealEntries();
-
     final now = DateTime.now();
     final today = _day(now);
+    final nutritionService = NutritionService(prefs);
+    final meals = await nutritionService.getMealEntries(date: today);
     final todaysMeals =
         meals.where((entry) => _isSameDay(entry.timestamp, today)).toList()
           ..sort((a, b) => b.timestamp.compareTo(a.timestamp));

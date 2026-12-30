@@ -98,10 +98,12 @@ class ChallengeHubService {
     final currentStreak = topResults[3] as int;
     final forgeDefinitions = topResults[4] as List<ChallengeForgeCard>;
     final nutritionService = NutritionService(prefs);
+    final now = DateTime.now();
+    final weekStart = _startOfWeek(now);
     final nutResults = await Future.wait([
-      nutritionService.getMealEntries(),
-      nutritionService.getHydrationEntries(),
-      nutritionService.getSupplementEntries(),
+      nutritionService.getMealEntries(start: weekStart, end: now),
+      nutritionService.getHydrationEntries(start: weekStart, end: now),
+      nutritionService.getSupplementEntries(start: weekStart, end: now),
       nutritionService.getGoals(),
     ]);
     final mealEntries = nutResults[0] as List<FoodEntry>;

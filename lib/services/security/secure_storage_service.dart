@@ -31,6 +31,7 @@ class SecureStorageService {
       {};
   bool _initialized = false;
   int _clearEpoch = 0;
+  final Map<SecureStorageDomain, int> _domainVersions = {};
   final Map<String, dynamic> _fallbackMemoryStorage = {};
   bool _usingMemoryFallback = false;
 
@@ -39,6 +40,13 @@ class SecureStorageService {
   List<(String, SecureStorageDomain, String)>? debugDomainMutationLog;
 
   int get clearEpoch => _clearEpoch;
+
+  /// Monotonically incremented on every mutation to [domain].
+  int domainVersion(SecureStorageDomain domain) => _domainVersions[domain] ?? 0;
+
+  void _bumpDomainVersion(SecureStorageDomain domain) {
+    _domainVersions[domain] = (_domainVersions[domain] ?? 0) + 1;
+  }
 
   /// Synchronously invalidates any in-flight writes captured before sign-out.
   void bumpClearEpoch() {
@@ -387,6 +395,7 @@ class SecureStorageService {
     } else {
       _fallbackMapFor(domain)[key] = value;
     }
+    _bumpDomainVersion(domain);
   }
 
   Future<void> domainPutAll(
@@ -409,6 +418,7 @@ class SecureStorageService {
     } else {
       _fallbackMapFor(domain).addAll(entries);
     }
+    _bumpDomainVersion(domain);
   }
 
   Future<void> domainRemove(SecureStorageDomain domain, String key) async {
@@ -419,6 +429,7 @@ class SecureStorageService {
     } else {
       _fallbackMapFor(domain).remove(key);
     }
+    _bumpDomainVersion(domain);
   }
 
   Future<void> domainRemoveAll(
@@ -442,6 +453,7 @@ class SecureStorageService {
         map.remove(key);
       }
     }
+    _bumpDomainVersion(domain);
   }
 
   Future<void> domainClear(SecureStorageDomain domain) async {
@@ -451,6 +463,7 @@ class SecureStorageService {
       await box.clear();
     }
     _fallbackLazyStorage.remove(domain);
+    _bumpDomainVersion(domain);
   }
 
   static const String _migrationVersionKey = 'runcyra_migration_schema_version';
@@ -813,6 +826,9 @@ class SecureStorageService {
 
   Future<void> clear() async {
     _clearEpoch++;
+    for (final domain in SecureStorageDomain.values) {
+      _bumpDomainVersion(domain);
+    }
     _purgedLegacyKeys.clear();
     _fallbackLazyStorage.clear();
     if (_box != null) {

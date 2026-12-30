@@ -133,8 +133,8 @@ class PerformanceCenterService {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final stage2 = await Future.wait([
-      nutritionService.getMealEntries(),
-      nutritionService.getHydrationEntries(),
+      nutritionService.getMealEntries(date: today),
+      nutritionService.getHydrationEntries(date: today),
       nutritionService.getGoals(),
       _buildJournalPulses(
         referenceDate: today,

@@ -2686,8 +2686,13 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
 
   Future<void> _openStreakMeaning() async {
     final nutritionService = await NutritionService.init();
-    final meals = await nutritionService.getMealEntries();
-    final checkIns = await _habitService.getRecoveryCheckIns();
+    final mealsFuture = nutritionService.getMealsForProteinStreak(
+      proteinTarget: 150,
+    );
+    final checkInsFuture = _habitService.getRecoveryCheckIns();
+    await Future.wait([mealsFuture, checkInsFuture]);
+    final meals = await mealsFuture;
+    final checkIns = await checkInsFuture;
     final snapshot = _streakMeaningService.build(
       sessions: _sessions,
       meals: meals,

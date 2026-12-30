@@ -2394,6 +2394,8 @@ test('Terraform plans are encrypted & purged via isolated script + shared state-
   assert(
     tfMain.includes('resource "aws_s3_bucket_lifecycle_configuration" "user_backups_lifecycle"')
   );
+  assert(tfMain.includes('"s3:ListBucketVersions"'));
+  assert(tfMain.includes('"s3:DeleteObjectVersion"'));
   assert(tfMain.includes('refusing to attach an unvalidated ACM certificate'));
   assert(tfMain.includes('/aws/lambda/runcyra-${var.environment}-serverless-api'));
   assert(tfMain.includes('aws_route_table_association.private'));

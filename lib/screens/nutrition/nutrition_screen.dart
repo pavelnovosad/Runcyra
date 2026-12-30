@@ -116,10 +116,26 @@ class _NutritionScreenState extends State<NutritionScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = _goals.isEmpty);
 
+    final monthStart = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
+    final monthEnd = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
+    final nutritionWindowStart = monthStart.subtract(const Duration(days: 7));
+    final nutritionWindowEnd = _selectedDate.isAfter(monthEnd)
+        ? _selectedDate
+        : monthEnd;
+
     final results = await Future.wait([
-      _nutritionService.getMealEntries(),
-      _nutritionService.getHydrationEntries(),
-      _nutritionService.getSupplementEntries(),
+      _nutritionService.getMealEntries(
+        start: nutritionWindowStart,
+        end: nutritionWindowEnd,
+      ),
+      _nutritionService.getHydrationEntries(
+        start: nutritionWindowStart,
+        end: nutritionWindowEnd,
+      ),
+      _nutritionService.getSupplementEntries(
+        start: nutritionWindowStart,
+        end: nutritionWindowEnd,
+      ),
       _trainingService.getSessionsForMonth(
         _focusedMonth.year,
         _focusedMonth.month,

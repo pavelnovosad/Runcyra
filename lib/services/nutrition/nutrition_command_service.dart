@@ -84,10 +84,21 @@ class NutritionCommandService {
     final todayPlan = await todayPlanFuture;
     final tomorrowPlan = await tomorrowPlanFuture;
 
+    final weekStart = _startOfWeek(now);
+    final rangeEnd = tomorrowDate.isAfter(now) ? tomorrowDate : now;
     final nutritionService = NutritionService(prefs);
-    final mealsFuture = nutritionService.getMealEntries();
-    final hydrationFuture = nutritionService.getHydrationEntries();
-    final supplementsFuture = nutritionService.getSupplementEntries();
+    final mealsFuture = nutritionService.getMealEntries(
+      start: weekStart,
+      end: rangeEnd,
+    );
+    final hydrationFuture = nutritionService.getHydrationEntries(
+      start: weekStart,
+      end: rangeEnd,
+    );
+    final supplementsFuture = nutritionService.getSupplementEntries(
+      start: weekStart,
+      end: rangeEnd,
+    );
     final goalsFuture = nutritionService.getGoals();
     await Future.wait([
       mealsFuture,
@@ -99,8 +110,6 @@ class NutritionCommandService {
     final hydration = await hydrationFuture;
     final supplements = await supplementsFuture;
     final goals = await goalsFuture;
-
-    final weekStart = _startOfWeek(now);
 
     final todaysMeals =
         meals.where((entry) => _isSameDay(entry.timestamp, today)).toList()

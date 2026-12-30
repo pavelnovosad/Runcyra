@@ -2004,13 +2004,18 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
   Future<void> _openStreakMeaning() async {
     final nutritionService = await NutritionService.init();
-    final meals = await nutritionService.getMealEntries();
-    final goals = await nutritionService.getGoals();
-    final checkIns = await _habitService.getRecoveryCheckIns();
+    final goalsFuture = nutritionService.getGoals();
+    final checkInsFuture = _habitService.getRecoveryCheckIns();
+    await Future.wait([goalsFuture, checkInsFuture]);
+    final goals = await goalsFuture;
+    final checkIns = await checkInsFuture;
     final proteinTarget = goals
         .where((goal) => goal.metric == MacroMetric.protein)
         .map((goal) => goal.targetValue)
         .fold<double>(150, (current, value) => value);
+    final meals = await nutritionService.getMealsForProteinStreak(
+      proteinTarget: proteinTarget,
+    );
     final snapshot = _streakMeaningService.build(
       sessions: _sessions,
       meals: meals,

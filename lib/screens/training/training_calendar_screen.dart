@@ -46,6 +46,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   late final ActivitySyncService _syncService;
 
   DateTime _focusedMonth = DateTime.now();
+  DateTime? _cachedNutritionMonth;
   DateTime _selectedDate = DateTime.now();
   bool _isLoading = true;
   bool _isSyncing = false;
@@ -143,21 +144,31 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   }) async {
     setState(() => _isLoading = true);
 
+    final monthKey = DateTime(_focusedMonth.year, _focusedMonth.month);
     final needNutrition =
         forceRefreshNutrition ||
+        _cachedNutritionMonth != monthKey ||
         _cachedAllMealEntries == null ||
         _cachedAllHydrationEntries == null ||
         _cachedAllSupplementEntries == null;
     final needStreaks = forceRefreshNutrition || !_streaksComputed;
 
+    final monthStart = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
+    final monthEnd = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0);
     final mealEntriesFuture = needNutrition
-        ? _nutritionService.getMealEntries()
+        ? _nutritionService.getMealEntries(start: monthStart, end: monthEnd)
         : Future.value(_cachedAllMealEntries!);
     final hydrationEntriesFuture = needNutrition
-        ? _nutritionService.getHydrationEntries()
+        ? _nutritionService.getHydrationEntries(
+            start: monthStart,
+            end: monthEnd,
+          )
         : Future.value(_cachedAllHydrationEntries!);
     final supplementEntriesFuture = needNutrition
-        ? _nutritionService.getSupplementEntries()
+        ? _nutritionService.getSupplementEntries(
+            start: monthStart,
+            end: monthEnd,
+          )
         : Future.value(_cachedAllSupplementEntries!);
     final allSessionsFuture = needStreaks
         ? _loadAllStreakSessions()
@@ -197,6 +208,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     var streakData = _currentStreak;
     var longestStreakData = _longestStreak;
 
+    _cachedNutritionMonth = monthKey;
     _cachedAllMealEntries = allMealEntries;
     _cachedAllHydrationEntries = allHydrationEntries;
     _cachedAllSupplementEntries = allSupplementEntries;

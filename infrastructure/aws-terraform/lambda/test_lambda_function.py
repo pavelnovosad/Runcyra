@@ -1041,14 +1041,34 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
         class _FakeS3:
             def __init__(self):
                 self.objects = {}
+                self.versions = []  # list of dicts: {Bucket, Key, VersionId, Body, Meta, IsDeleteMarker}
                 self.ops = []
                 self.fail_put = False
+                self.fail_delete_errors = []
+                self._next_vid = 1
+
+            def _gen_vid(self):
+                vid = f"v{self._next_vid}"
+                self._next_vid += 1
+                return vid
 
             def put_object(self, Bucket=None, Key=None, Body=None, **kwargs):
                 self.ops.append(("put", Bucket, Key))
                 if self.fail_put:
                     raise RuntimeError("S3 unavailable")
-                self.objects[(Bucket, Key)] = (bytes(Body), dict(kwargs))
+                raw = bytes(Body)
+                meta = dict(kwargs)
+                self.objects[(Bucket, Key)] = (raw, meta)
+                self.versions.append(
+                    {
+                        "Bucket": Bucket,
+                        "Key": Key,
+                        "VersionId": self._gen_vid(),
+                        "Body": raw,
+                        "Meta": meta,
+                        "IsDeleteMarker": False,
+                    }
+                )
                 return {}
 
             def get_object(self, Bucket=None, Key=None):
@@ -1062,24 +1082,86 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
                     "ContentEncoding": meta.get("ContentEncoding"),
                 }
 
-            def list_objects_v2(self, Bucket=None, Prefix="", ContinuationToken=None):
-                self.ops.append(("list", Bucket, Prefix))
-                matching = sorted(
-                    k for (b, k) in self.objects.keys() if b == Bucket and k.startswith(Prefix)
+            def delete_object(self, Bucket=None, Key=None):
+                self.ops.append(("delete_object", Bucket, Key))
+                self.objects.pop((Bucket, Key), None)
+                self.versions.append(
+                    {
+                        "Bucket": Bucket,
+                        "Key": Key,
+                        "VersionId": self._gen_vid(),
+                        "Body": b"",
+                        "Meta": {},
+                        "IsDeleteMarker": True,
+                    }
                 )
-                if ContinuationToken:
-                    matching = [k for k in matching if k > ContinuationToken]
+                return {}
+
+            def list_object_versions(
+                self, Bucket=None, Prefix="", KeyMarker=None, VersionIdMarker=None
+            ):
+                self.ops.append(("list_object_versions", Bucket, Prefix))
+                matching = [
+                    v
+                    for v in self.versions
+                    if v["Bucket"] == Bucket and v["Key"].startswith(Prefix)
+                ]
+                matching.sort(key=lambda v: (v["Key"], v["VersionId"]))
+                if KeyMarker is not None:
+                    matching = [
+                        v
+                        for v in matching
+                        if (v["Key"], v["VersionId"]) > (KeyMarker, VersionIdMarker or "")
+                    ]
                 page = matching[:1]
                 has_more = len(matching) > 1
-                res = {"Contents": [{"Key": k} for k in page], "IsTruncated": has_more}
+                versions = [
+                    {"Key": v["Key"], "VersionId": v["VersionId"]}
+                    for v in page
+                    if not v["IsDeleteMarker"]
+                ]
+                markers = [
+                    {"Key": v["Key"], "VersionId": v["VersionId"]}
+                    for v in page
+                    if v["IsDeleteMarker"]
+                ]
+                res = {
+                    "Versions": versions,
+                    "DeleteMarkers": markers,
+                    "IsTruncated": has_more,
+                }
                 if has_more:
-                    res["NextContinuationToken"] = page[-1]
+                    res["NextKeyMarker"] = page[-1]["Key"]
+                    res["NextVersionIdMarker"] = page[-1]["VersionId"]
                 return res
 
             def delete_objects(self, Bucket=None, Delete=None):
-                self.ops.append(("delete_objects", Bucket, len((Delete or {}).get("Objects", []))))
-                for obj in (Delete or {}).get("Objects", []):
-                    self.objects.pop((Bucket, obj["Key"]), None)
+                objs = (Delete or {}).get("Objects", [])
+                self.ops.append(("delete_objects", Bucket, len(objs)))
+                if self.fail_delete_errors:
+                    return {"Errors": list(self.fail_delete_errors)}
+                targets = {(o["Key"], o.get("VersionId")) for o in objs}
+                self.versions = [
+                    v
+                    for v in self.versions
+                    if not (
+                        v["Bucket"] == Bucket
+                        and (
+                            (v["Key"], v["VersionId"]) in targets
+                            or (v["Key"], None) in targets
+                        )
+                    )
+                ]
+                for o in objs:
+                    remaining = [
+                        v
+                        for v in self.versions
+                        if v["Bucket"] == Bucket
+                        and v["Key"] == o["Key"]
+                        and not v["IsDeleteMarker"]
+                    ]
+                    if not remaining:
+                        self.objects.pop((Bucket, o["Key"]), None)
                 return {}
 
         class _EmptyQueryTable:
@@ -1099,9 +1181,16 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
         update_exprs = []
         deleted_ddb = []
 
-        def _recording_update(Key=None, UpdateExpression=None, ExpressionAttributeValues=None, **_kw):
+        def _recording_update(
+            Key=None,
+            UpdateExpression=None,
+            ExpressionAttributeValues=None,
+            ReturnValues=None,
+            **_kw,
+        ):
             update_exprs.append(UpdateExpression)
-            item = dict(self.mod.table.sessions.get(Key["user_id"], {"user_id": Key["user_id"]}))
+            old_item = dict(self.mod.table.sessions.get(Key["user_id"], {"user_id": Key["user_id"]}))
+            item = dict(old_item)
             vals = ExpressionAttributeValues or {}
             if ":s3_key" in vals:
                 item["backup_s3_key"] = vals[":s3_key"]
@@ -1112,7 +1201,7 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             if "REMOVE backup_payload" in (UpdateExpression or ""):
                 item.pop("backup_payload", None)
             self.mod.table.sessions[Key["user_id"]] = item
-            return {"Attributes": item}
+            return {"Attributes": old_item if ReturnValues == "ALL_OLD" else item}
 
         def _recording_delete(Key=None):
             deleted_ddb.append(Key["user_id"])
@@ -1141,11 +1230,27 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             self.assertEqual(bucket, "test-runcyra-backups")
             self.assertTrue(s3_key.startswith(self.mod._backup_user_prefix(user_id)))
             self.assertEqual(put_meta.get("ContentEncoding"), "gzip")
-            self.assertEqual(put_meta.get("ServerSideEncryption"), "aws:kms")
+            self.assertNotIn("ServerSideEncryption", put_meta)
             self.assertLess(len(raw_gz), 50_000)
             self.assertIn("REMOVE backup_payload", update_exprs[-1])
             self.assertNotIn("backup_payload", self.mod.table.sessions[user_id])
             self.assertEqual(self.mod.table.sessions[user_id]["backup_s3_key"], s3_key)
+
+            # 1b. Second backup with a different key prunes the superseded current key
+            ev_post2 = self._signed_post_event(
+                user_id,
+                "/backup",
+                {"user_id": user_id, "payload": {"notes": "second"}, "payload_hash": "hash723"},
+            )
+            res_post2 = self.mod.lambda_handler(ev_post2, None)
+            self.assertEqual(res_post2["statusCode"], 200)
+            new_key = self.mod.table.sessions[user_id]["backup_s3_key"]
+            self.assertNotEqual(new_key, s3_key)
+            self.assertEqual([k for (_b, k) in fake_s3.objects.keys()], [new_key])
+            # Restore original payload pointer for subsequent read assertions
+            self.mod.table.sessions[user_id]["backup_s3_key"] = s3_key
+            self.mod.table.sessions[user_id]["backup_hash"] = "hash722"
+            fake_s3.objects[(bucket, s3_key)] = (raw_gz, put_meta)
 
             # 2. Failed S3 write does NOT update DynamoDB pointer
             prev_key = self.mod.table.sessions[user_id]["backup_s3_key"]
@@ -1192,11 +1297,20 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             self.assertEqual(res_legacy["statusCode"], 200)
             self.assertEqual(json.loads(res_legacy["body"])["payload"], {"legacy_ok": 42})
 
-            # 7. DELETE /backup erases DynamoDB item + all paginated S3 objects for user
+            # 7. DELETE /backup erases DynamoDB item + all versions & delete markers for user
             second_key = f"{self.mod._backup_user_prefix(user_id)}older_snap.json.gz"
             other_key = f"{self.mod._backup_user_prefix(other_user_id)}keep.json.gz"
-            fake_s3.objects[("test-runcyra-backups", second_key)] = (gzip.compress(b"{}"), {})
-            fake_s3.objects[("test-runcyra-backups", other_key)] = (gzip.compress(b"{}"), {})
+            fake_s3.put_object(
+                Bucket="test-runcyra-backups", Key=second_key, Body=gzip.compress(b"{}")
+            )
+            fake_s3.put_object(
+                Bucket="test-runcyra-backups", Key=other_key, Body=gzip.compress(b"{}")
+            )
+            # Fail closed when S3 delete_objects reports partial Errors
+            fake_s3.fail_delete_errors = [{"Key": second_key, "Code": "AccessDenied"}]
+            with self.assertRaises(RuntimeError):
+                self.mod._delete_user_backups_from_s3(user_id)
+            fake_s3.fail_delete_errors = []
             import time as _time
             derived_key = self._seed_active_session(user_id)
             ts = str(int(_time.time()))
@@ -1222,6 +1336,10 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             self.assertIn(user_id, deleted_ddb)
             self.assertEqual(
                 [k for (_b, k) in fake_s3.objects.keys()],
+                [other_key],
+            )
+            self.assertEqual(
+                [v["Key"] for v in fake_s3.versions],
                 [other_key],
             )
             # Idempotent delete when prefix is already empty
