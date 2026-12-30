@@ -139,14 +139,15 @@ router.delete('/me', authenticate, async (req, res) => {
     // Invalidate any cached subscription tier / profile entry immediately on erasure
     invalidateUserSubscriptionCache(userId);
 
-    // Revoke all JWTs for this user + blacklist the specific current bearer token
+    // Revoke all JWTs for this user + blacklist the specific current bearer token concurrently
     try {
-      await TokenService.revokeAllUserTokens(userId, db);
+      const revocationTasks = [TokenService.revokeAllUserTokens(userId, db)];
       const authHeader = req.headers.authorization;
       if (authHeader && authHeader.startsWith('Bearer ')) {
         const token = authHeader.substring(7);
-        await TokenService.blacklistToken(token, db);
+        revocationTasks.push(TokenService.blacklistToken(token, db));
       }
+      await Promise.all(revocationTasks);
     } catch (tokenErr) {
       console.error('[GDPR] Token revocation warning for user', userId, tokenErr.message);
     }

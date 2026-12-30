@@ -95,14 +95,13 @@ async function migrateLegacyStravaData({ fromUserId, toUserId }) {
     return;
   }
 
-  await db.query('UPDATE activities SET user_id = $1 WHERE user_id = $2', [toUserId, fromUserId]);
-  await db.query('UPDATE nutrition_logs SET user_id = $1 WHERE user_id = $2', [
-    toUserId,
-    fromUserId,
-  ]);
-  await db.query('UPDATE nutrition_analysis SET user_id = $1 WHERE user_id = $2', [
-    toUserId,
-    fromUserId,
+  await Promise.all([
+    db.query('UPDATE activities SET user_id = $1 WHERE user_id = $2', [toUserId, fromUserId]),
+    db.query('UPDATE nutrition_logs SET user_id = $1 WHERE user_id = $2', [toUserId, fromUserId]),
+    db.query('UPDATE nutrition_analysis SET user_id = $1 WHERE user_id = $2', [
+      toUserId,
+      fromUserId,
+    ]),
   ]);
 }
 
@@ -420,11 +419,11 @@ const disconnect = async (req, res, next) => {
       tokenExpiresAt: connection.token_expires_at,
     });
 
-    // Delete local connection
-    await StravaConnection.delete(userId);
-
-    // Optionally delete activities
-    await require('../features/activities/ActivitiesRepository').deleteByUserId(userId);
+    // Delete local connection and synced activities concurrently
+    await Promise.all([
+      StravaConnection.delete(userId),
+      require('../features/activities/ActivitiesRepository').deleteByUserId(userId),
+    ]);
 
     res.json({ success: true });
   } catch (error) {

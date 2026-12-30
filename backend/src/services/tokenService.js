@@ -43,9 +43,24 @@ function schedulePendingRevocationFlush(redisClient, redisKey, value, exSeconds)
     try {
       await withRedisTimeout(active.del(REVOCATION_SYNC_SENTINEL_KEY), 150);
       const entries = Array.from(pendingRedisSyncKeys.entries());
-      for (const [k, item] of entries) {
-        await withRedisTimeout(active.set(k, item.value, { EX: item.exSeconds }), 150);
-        pendingRedisSyncKeys.delete(k);
+      for (let i = 0; i < entries.length; i += HYDRATE_PIPELINE_CHUNK) {
+        const chunk = entries.slice(i, i + HYDRATE_PIPELINE_CHUNK);
+        if (typeof active.multi === 'function') {
+          const multi = active.multi();
+          for (const [k, item] of chunk) {
+            multi.set(k, item.value, { EX: item.exSeconds });
+          }
+          await withRedisTimeout(multi.exec(), 1500);
+        } else {
+          await Promise.all(
+            chunk.map(([k, item]) =>
+              withRedisTimeout(active.set(k, item.value, { EX: item.exSeconds }), 150)
+            )
+          );
+        }
+        for (const [k] of chunk) {
+          pendingRedisSyncKeys.delete(k);
+        }
       }
       if (pendingRedisSyncKeys.size === 0) {
         redisNeedsRehydrate = false;
@@ -124,56 +139,63 @@ class TokenService {
 
       recordInMemoryBlacklist(token, remainingSeconds);
 
-      let redisClientForClear = null;
-      try {
-        const redis = getRedisClient();
-        redisClientForClear = redis;
-        if (redis && redis.isReady) {
-          await withRedisTimeout(
-            redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }),
-            150
-          );
-          recordRedisSuccess();
-          console.log(`✓ TokenService: Token blacklisted in Redis for ${remainingSeconds}s.`);
-        } else {
-          redisNeedsRehydrate = true;
-          schedulePendingRevocationFlush(redis, `blacklist:${token}`, '1', remainingSeconds);
-          console.log(`✓ TokenService: Token blacklisted in-memory for ${remainingSeconds}s.`);
-        }
-      } catch (redisErr) {
-        recordRedisFailure();
-        redisNeedsRehydrate = true;
-        await bestEffortClearSentinel(redisClientForClear);
-        schedulePendingRevocationFlush(
-          redisClientForClear,
-          `blacklist:${token}`,
-          '1',
-          remainingSeconds
-        );
-        console.warn(`⚠️ TokenService Redis blacklist error: ${redisErr.message}`);
-      }
-
-      if (db && typeof db.query === 'function') {
+      const redisTask = (async () => {
+        let redisClientForClear = null;
         try {
-          const revokedAt = Math.floor(Date.now() / 1000);
-          const expiresAt = new Date(decoded.exp * 1000).toISOString();
-          await db.query(
-            `INSERT INTO public.token_revocations (revocation_key, user_id, revoked_at, expires_at)
-             VALUES ($1, $2, $3, $4)
-             ON CONFLICT (revocation_key) DO UPDATE SET
-               revoked_at = GREATEST(public.token_revocations.revoked_at, EXCLUDED.revoked_at),
-               expires_at = GREATEST(public.token_revocations.expires_at, EXCLUDED.expires_at)`,
-            [
-              `token:${hashToken(token)}`,
-              decoded.userId ? String(decoded.userId) : null,
-              revokedAt,
-              expiresAt,
-            ]
+          const redis = getRedisClient();
+          redisClientForClear = redis;
+          if (redis && redis.isReady) {
+            await withRedisTimeout(
+              redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }),
+              150
+            );
+            recordRedisSuccess();
+            console.log(`✓ TokenService: Token blacklisted in Redis for ${remainingSeconds}s.`);
+          } else {
+            redisNeedsRehydrate = true;
+            schedulePendingRevocationFlush(redis, `blacklist:${token}`, '1', remainingSeconds);
+            console.log(`✓ TokenService: Token blacklisted in-memory for ${remainingSeconds}s.`);
+          }
+        } catch (redisErr) {
+          recordRedisFailure();
+          redisNeedsRehydrate = true;
+          await bestEffortClearSentinel(redisClientForClear);
+          schedulePendingRevocationFlush(
+            redisClientForClear,
+            `blacklist:${token}`,
+            '1',
+            remainingSeconds
           );
-        } catch (dbErr) {
-          console.warn(`⚠️ TokenService DB blacklist warning: ${dbErr.message}`);
+          console.warn(`⚠️ TokenService Redis blacklist error: ${redisErr.message}`);
         }
-      }
+      })();
+
+      const dbTask =
+        db && typeof db.query === 'function'
+          ? (async () => {
+              try {
+                const revokedAt = Math.floor(Date.now() / 1000);
+                const expiresAt = new Date(decoded.exp * 1000).toISOString();
+                await db.query(
+                  `INSERT INTO public.token_revocations (revocation_key, user_id, revoked_at, expires_at)
+                   VALUES ($1, $2, $3, $4)
+                   ON CONFLICT (revocation_key) DO UPDATE SET
+                     revoked_at = GREATEST(public.token_revocations.revoked_at, EXCLUDED.revoked_at),
+                     expires_at = GREATEST(public.token_revocations.expires_at, EXCLUDED.expires_at)`,
+                  [
+                    `token:${hashToken(token)}`,
+                    decoded.userId ? String(decoded.userId) : null,
+                    revokedAt,
+                    expiresAt,
+                  ]
+                );
+              } catch (dbErr) {
+                console.warn(`⚠️ TokenService DB blacklist warning: ${dbErr.message}`);
+              }
+            })()
+          : Promise.resolve();
+
+      await Promise.all([redisTask, dbTask]);
     } catch (err) {
       if (remainingSeconds > 0) {
         recordInMemoryBlacklist(token, remainingSeconds);
@@ -210,56 +232,65 @@ class TokenService {
     const key = String(userId);
     const revokedAtSeconds = Math.floor(Date.now() / 1000);
     memoryRevokedUsers.set(key, revokedAtSeconds);
-    let redisClientForClear = null;
-    try {
-      const redis = getRedisClient();
-      redisClientForClear = redis;
-      if (redis && redis.isReady) {
-        // Keep revocation marker for 30 days (exceeding standard JWT TTL)
-        await withRedisTimeout(
-          redis.set(`revoked_user:${key}`, String(revokedAtSeconds), {
-            EX: 30 * 24 * 60 * 60,
-          }),
-          150
-        );
-        recordRedisSuccess();
-      } else {
+    const redisTask = (async () => {
+      let redisClientForClear = null;
+      try {
+        const redis = getRedisClient();
+        redisClientForClear = redis;
+        if (redis && redis.isReady) {
+          // Keep revocation marker for 30 days (exceeding standard JWT TTL)
+          await withRedisTimeout(
+            redis.set(`revoked_user:${key}`, String(revokedAtSeconds), {
+              EX: 30 * 24 * 60 * 60,
+            }),
+            150
+          );
+          recordRedisSuccess();
+        } else {
+          redisNeedsRehydrate = true;
+          schedulePendingRevocationFlush(
+            redis,
+            `revoked_user:${key}`,
+            String(revokedAtSeconds),
+            30 * 24 * 60 * 60
+          );
+        }
+      } catch (_) {
+        recordRedisFailure();
         redisNeedsRehydrate = true;
+        await bestEffortClearSentinel(redisClientForClear);
         schedulePendingRevocationFlush(
-          redis,
+          redisClientForClear,
           `revoked_user:${key}`,
           String(revokedAtSeconds),
           30 * 24 * 60 * 60
         );
+        // In-memory fallback already updated above
       }
-    } catch (_) {
-      recordRedisFailure();
-      redisNeedsRehydrate = true;
-      await bestEffortClearSentinel(redisClientForClear);
-      schedulePendingRevocationFlush(
-        redisClientForClear,
-        `revoked_user:${key}`,
-        String(revokedAtSeconds),
-        30 * 24 * 60 * 60
-      );
-      // In-memory fallback already updated above
-    }
+    })();
 
-    if (db && typeof db.query === 'function') {
-      try {
-        const expiresAt = new Date((revokedAtSeconds + 30 * 24 * 60 * 60) * 1000).toISOString();
-        await db.query(
-          `INSERT INTO public.token_revocations (revocation_key, user_id, revoked_at, expires_at)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (revocation_key) DO UPDATE SET
-             revoked_at = GREATEST(public.token_revocations.revoked_at, EXCLUDED.revoked_at),
-             expires_at = GREATEST(public.token_revocations.expires_at, EXCLUDED.expires_at)`,
-          [`user:${key}`, key, revokedAtSeconds, expiresAt]
-        );
-      } catch (dbErr) {
-        console.warn(`⚠️ TokenService DB user revocation warning: ${dbErr.message}`);
-      }
-    }
+    const dbTask =
+      db && typeof db.query === 'function'
+        ? (async () => {
+            try {
+              const expiresAt = new Date(
+                (revokedAtSeconds + 30 * 24 * 60 * 60) * 1000
+              ).toISOString();
+              await db.query(
+                `INSERT INTO public.token_revocations (revocation_key, user_id, revoked_at, expires_at)
+                 VALUES ($1, $2, $3, $4)
+                 ON CONFLICT (revocation_key) DO UPDATE SET
+                   revoked_at = GREATEST(public.token_revocations.revoked_at, EXCLUDED.revoked_at),
+                   expires_at = GREATEST(public.token_revocations.expires_at, EXCLUDED.expires_at)`,
+                [`user:${key}`, key, revokedAtSeconds, expiresAt]
+              );
+            } catch (dbErr) {
+              console.warn(`⚠️ TokenService DB user revocation warning: ${dbErr.message}`);
+            }
+          })()
+        : Promise.resolve();
+
+    await Promise.all([redisTask, dbTask]);
   }
 
   /**

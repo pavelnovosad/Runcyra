@@ -348,25 +348,27 @@ router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) 
       return res.json({ success: true, token: rawToken });
     }
 
-    await db.query(
-      'DELETE FROM public.live_beacons WHERE user_id = $1 AND (is_active = false OR expires_at <= NOW())',
-      [userId]
-    );
     const token = crypto.randomBytes(24).toString('base64url');
-    await db.query(
-      "INSERT INTO public.live_beacons (token, user_id, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, expires_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, NOW() + INTERVAL '24 hours', NOW()) RETURNING token",
-      [
-        token,
-        userId,
-        athleteName,
-        activityType,
-        latitude,
-        longitude,
-        distanceKm,
-        elapsedSeconds,
-        paceLabel,
-      ]
-    );
+    await Promise.all([
+      db.query(
+        'DELETE FROM public.live_beacons WHERE user_id = $1 AND (is_active = false OR expires_at <= NOW())',
+        [userId]
+      ),
+      db.query(
+        "INSERT INTO public.live_beacons (token, user_id, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, expires_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, NOW() + INTERVAL '24 hours', NOW()) RETURNING token",
+        [
+          token,
+          userId,
+          athleteName,
+          activityType,
+          latitude,
+          longitude,
+          distanceKm,
+          elapsedSeconds,
+          paceLabel,
+        ]
+      ),
+    ]);
     res.json({ success: true, token });
   } catch (err) {
     next(err);
