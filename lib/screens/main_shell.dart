@@ -845,12 +845,7 @@ class _MainShellState extends State<MainShell> {
                   body: CyraFocusVisibilityScope(
                     bottomObscuredHeight: isWide
                         ? 0.0
-                        : 88.0 +
-                              MediaQuery.paddingOf(context).bottom +
-                              (_currentIndex == 0 &&
-                                      _profile?.appMode != AthleteAppMode.simple
-                                  ? 56.0
-                                  : 0.0),
+                        : 88.0 + MediaQuery.paddingOf(context).bottom + 64.0,
                     child: bodyContent,
                   ),
                   floatingActionButton: !isWide

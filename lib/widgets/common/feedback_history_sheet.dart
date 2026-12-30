@@ -77,7 +77,11 @@ class FeedbackHistoryButton extends StatelessWidget {
         if (backgroundColor == null) return button;
         return Material(
           color: backgroundColor,
-          shape: const CircleBorder(),
+          elevation: 2,
+          shadowColor: Colors.black.withValues(alpha: 0.18),
+          shape: const CircleBorder(
+            side: BorderSide(color: Color(0xFF767676), width: 1.0),
+          ),
           child: button,
         );
       },
