@@ -283,8 +283,76 @@ function testMobileDartDefinesAndTerraformEnvWiring() {
   );
 }
 
+async function testStravaCallbackAndWebhookV1Contract() {
+  const cdYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/cd.yml'), 'utf8');
+  assert(
+    cdYml.includes('https://staging-api.runcyra.com/api/v1/auth/strava/callback'),
+    'cd.yml staging STRAVA_CALLBACK_URL default must use /api/v1/auth/strava/callback'
+  );
+  assert(
+    cdYml.includes('https://api.runcyra.com/api/v1/auth/strava/callback'),
+    'cd.yml production STRAVA_CALLBACK_URL default must use /api/v1/auth/strava/callback'
+  );
+  assert(
+    !cdYml.includes('/api/auth/strava/callback'),
+    'cd.yml must not reference removed /api/auth/strava/callback'
+  );
+
+  const varsTf = fs.readFileSync(
+    path.join(repoRoot, 'infrastructure/aws-terraform/variables.tf'),
+    'utf8'
+  );
+  assert(
+    varsTf.includes('default     = "https://api.runcyra.com/api/v1/auth/strava/callback"'),
+    'variables.tf strava_callback_url default must use /api/v1/auth/strava/callback'
+  );
+  assert(
+    !varsTf.includes('/api/auth/strava/callback'),
+    'variables.tf must not reference removed /api/auth/strava/callback'
+  );
+
+  const envExample = fs.readFileSync(path.join(repoRoot, 'backend/.env.example'), 'utf8');
+  assert(
+    envExample.includes('STRAVA_CALLBACK_URL=http://localhost:3000/api/v1/auth/strava/callback'),
+    'backend/.env.example STRAVA_CALLBACK_URL must use /api/v1/auth/strava/callback'
+  );
+  assert(
+    envExample.includes(
+      'STRAVA_WEBHOOK_CALLBACK_URL=https://your-domain.com/api/v1/webhook/strava'
+    ),
+    'backend/.env.example STRAVA_WEBHOOK_CALLBACK_URL must use /api/v1/webhook/strava'
+  );
+
+  // Verify mounted Express routes match CD/Terraform defaults.
+  process.env.JWT_SECRET = process.env.JWT_SECRET || 'ci-test-secret-at-least-32-characters-long';
+  const app = require('../src/app');
+  const server = app.listen(0);
+  try {
+    const port = server.address().port;
+    const base = `http://127.0.0.1:${port}`;
+    const v1Cb = await fetch(`${base}/api/v1/auth/strava/callback`);
+    assert.notEqual(v1Cb.status, 404, '/api/v1/auth/strava/callback must be mounted');
+    const v1Wh = await fetch(`${base}/api/v1/webhook/strava`);
+    assert.notEqual(v1Wh.status, 404, '/api/v1/webhook/strava must be mounted');
+    const oldApiCb = await fetch(`${base}/api/auth/strava/callback`);
+    assert.equal(oldApiCb.status, 404, 'legacy /api/auth/strava/callback must return 404');
+    const oldRootCb = await fetch(`${base}/auth/strava/callback`);
+    assert.equal(oldRootCb.status, 404, 'legacy /auth/strava/callback must return 404');
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+}
+
 testMigrateSqlAndRollback();
 testVercelRedirectAssets();
 testSetupHooksVersionParity();
 testMobileDartDefinesAndTerraformEnvWiring();
-console.log('✓ IaC, SQL migrations, web-redirect & hook parity checks passed.');
+testStravaCallbackAndWebhookV1Contract()
+  .then(() => {
+    console.log('✓ IaC, SQL migrations, web-redirect & hook parity checks passed.');
+    process.exit(0);
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

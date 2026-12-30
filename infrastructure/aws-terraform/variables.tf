@@ -119,7 +119,7 @@ variable "strava_client_id" {
 
 variable "strava_callback_url" {
   type        = string
-  default     = "https://api.runcyra.com/api/auth/strava/callback"
+  default     = "https://api.runcyra.com/api/v1/auth/strava/callback"
   description = "Strava OAuth callback redirect URI (inject via TF_VAR_strava_callback_url)"
 }
 
