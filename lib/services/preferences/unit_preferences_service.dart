@@ -129,6 +129,12 @@ class UnitPreferencesService {
     return '${value.toStringAsFixed(decimals)}$temperatureUnit';
   }
 
+  String formatTemperatureDelta(double deltaCelsius, {int decimals = 1}) {
+    final value = isImperial ? deltaCelsius * 9.0 / 5.0 : deltaCelsius;
+    final sign = value >= 0 ? '+' : '';
+    return '$sign${value.toStringAsFixed(decimals)} $temperatureUnit';
+  }
+
   String formatPaceSecondsPerKm(double secondsPerKm) {
     if (secondsPerKm <= 0 || !secondsPerKm.isFinite) {
       return '--:-- $paceUnit';

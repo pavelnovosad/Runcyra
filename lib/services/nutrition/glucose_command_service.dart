@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -10,41 +11,61 @@ import '../../models/glucose_command_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/training_session.dart';
 import '../aws/aws_backup_service.dart';
+import '../crash_reporting_service.dart';
 import '../security/secure_storage_service.dart';
 import '../training/training_service.dart';
 import 'nutrition_service.dart';
 
-List<GlucoseCheckpoint> _decodeAndSortGlucoseCheckpointsIsolate(
-  List<String> raw,
-) {
-  final items =
-      raw
-          .map((item) => jsonDecode(item) as Map<String, dynamic>)
-          .map(GlucoseCheckpoint.fromJson)
-          .toList(growable: false)
-        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-  return items;
+({List<GlucoseCheckpoint> items, int corruptCount, String? firstError})
+_decodeAndSortGlucoseCheckpointsIsolate(List<String> raw) {
+  final items = <GlucoseCheckpoint>[];
+  int corruptCount = 0;
+  String? firstError;
+  for (final item in raw) {
+    try {
+      items.add(
+        GlucoseCheckpoint.fromJson(jsonDecode(item) as Map<String, dynamic>),
+      );
+    } catch (e) {
+      corruptCount++;
+      firstError ??= e is FormatException
+          ? 'FormatException (redacted payload)'
+          : '${e.runtimeType}';
+    }
+  }
+  items.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+  return (items: items, corruptCount: corruptCount, firstError: firstError);
 }
 
-Map<String, String> _buildCheckpointShardedMapIsolate(
+({Map<String, String> entries, int corruptCount, String? firstError})
+_buildCheckpointShardedMapIsolate(
   ({List<String> rawItems, String prefix}) args,
 ) {
   final entries = <String, String>{};
+  int corruptCount = 0;
+  String? firstError;
   for (var i = 0; i < args.rawItems.length; i++) {
     final jsonStr = args.rawItems[i];
-    var key = '${args.prefix}legacy_$i';
     try {
       final decoded = jsonDecode(jsonStr);
       if (decoded is Map<String, dynamic>) {
         final id = decoded['id'];
-        if (id is String && id.isNotEmpty) {
-          key = '${args.prefix}$id';
-        }
+        final key = (id is String && id.isNotEmpty)
+            ? '${args.prefix}$id'
+            : '${args.prefix}legacy_$i';
+        entries[key] = jsonStr;
+      } else {
+        corruptCount++;
+        firstError ??= 'UnexpectedJsonType (redacted payload)';
       }
-    } catch (_) {}
-    entries[key] = jsonStr;
+    } catch (e) {
+      corruptCount++;
+      firstError ??= e is FormatException
+          ? 'FormatException (redacted payload)'
+          : '${e.runtimeType}';
+    }
   }
-  return entries;
+  return (entries: entries, corruptCount: corruptCount, firstError: firstError);
 }
 
 enum GlucoseTemplateKind { fastingCheck, steadyDay, postMealCheck }
@@ -347,9 +368,22 @@ class GlucoseCommandService {
     if (raw == null || raw.isEmpty) return;
 
     final args = (rawItems: raw, prefix: _checkpointKeyPrefix);
-    final entries = raw.length >= 25
+    final result = raw.length >= 25
         ? await compute(_buildCheckpointShardedMapIsolate, args)
         : _buildCheckpointShardedMapIsolate(args);
+    if (result.corruptCount > 0) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          StateError(
+            'Legacy glucose migration skipped ${result.corruptCount} corrupt entries '
+            '(${result.firstError ?? 'unknown'})',
+          ),
+          StackTrace.current,
+          reason: 'glucose_legacy_migration_corrupt_entries',
+        ),
+      );
+    }
+    final entries = result.entries;
     if (_cacheEpoch != epoch || storageEpoch != secureStorage.clearEpoch) {
       return;
     }
@@ -386,9 +420,22 @@ class GlucoseCommandService {
       }
       return <GlucoseCheckpoint>[];
     }
-    final items = raw.length >= 25
+    final decoded = raw.length >= 25
         ? await compute(_decodeAndSortGlucoseCheckpointsIsolate, raw)
         : _decodeAndSortGlucoseCheckpointsIsolate(raw);
+    if (decoded.corruptCount > 0) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          StateError(
+            'Glucose checkpoint decode skipped ${decoded.corruptCount} corrupt entries '
+            '(${decoded.firstError ?? 'unknown'})',
+          ),
+          StackTrace.current,
+          reason: 'glucose_checkpoint_decode_corrupt_entries',
+        ),
+      );
+    }
+    final items = decoded.items;
     if (_cacheEpoch == epoch) {
       _cachedCheckpoints = List<GlucoseCheckpoint>.unmodifiable(items);
     }

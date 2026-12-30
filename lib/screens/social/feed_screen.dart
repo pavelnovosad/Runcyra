@@ -842,8 +842,8 @@ class _ActivityCard extends StatelessWidget {
                     ...activity.comments.map(
                       (comment) => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: RichText(
-                          text: TextSpan(
+                        child: Text.rich(
+                          TextSpan(
                             children: [
                               TextSpan(
                                 text: '${'Friend'.tr()}  ',

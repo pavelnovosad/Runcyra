@@ -4,7 +4,7 @@ import '../../localization/czech_plurals.dart';
 import '../../models/talent_build.dart';
 import 'talent_tree_theme.dart';
 import '../../localization/app_strings.dart';
-import '../../theme/sovereign_design_system.dart';
+import '../../theme/app_theme.dart';
 
 /// Saved builds, with the exact price of switching to each one.
 ///
@@ -250,7 +250,8 @@ class _PresetTile extends StatelessWidget {
           FilledButton(
             onPressed: canApply ? onApply : null,
             style: FilledButton.styleFrom(
-              backgroundColor: palette.core.withValues(alpha: 0.9),
+              backgroundColor: palette.core,
+              foregroundColor: AppTheme.onSurfaceForBackground(palette.core),
               disabledBackgroundColor: Colors.white.withValues(alpha: 0.05),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               shape: RoundedRectangleBorder(
@@ -261,7 +262,7 @@ class _PresetTile extends StatelessWidget {
               plan.isNoOp ? 'AKTIVNÍ' : 'NAČÍST',
               style: TextStyle(
                 color: canApply
-                    ? Colors.white
+                    ? AppTheme.onSurfaceForBackground(palette.core)
                     : Colors.white30, // wcag-inactive: disabled control
                 fontSize: 10.5,
                 fontWeight: FontWeight.w900,

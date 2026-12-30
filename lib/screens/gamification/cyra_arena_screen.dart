@@ -834,8 +834,8 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   )
-                : RichText(
-                    text: TextSpan(
+                : Text.rich(
+                    TextSpan(
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12.5,

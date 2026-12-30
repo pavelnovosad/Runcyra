@@ -1771,7 +1771,26 @@ class _MapScreenState extends State<MapScreen> {
                       if (!_mapReady) return;
                       try {
                         _handleMapTap(_mapController.camera.center);
-                      } catch (_) {}
+                      } catch (e, st) {
+                        unawaited(
+                          CrashReportingService.instance.recordError(
+                            e,
+                            st,
+                            reason: 'map_center_inspect_failed',
+                          ),
+                        );
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Map is not ready yet. Please try again.'.tr(
+                                  context,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                      }
                     },
                   ),
                 ],

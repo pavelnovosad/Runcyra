@@ -1908,7 +1908,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           : 'Standard workout'.tr(context))
                     : 'Rest day'.tr(context);
                 final daySemanticLabel = hasWorkout
-                    ? '$dayName ${day.date.day}, ${dayKm.toStringAsFixed(0)} km, $tierLabel'
+                    ? '$dayName ${day.date.day}, ${UnitPreferencesService.instance.formatDistance(dayKm, decimals: 0)}, $tierLabel'
                     : '$dayName ${day.date.day}, $tierLabel';
 
                 return Expanded(

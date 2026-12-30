@@ -918,28 +918,31 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   ),
                 );
               },
-              itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: 'distance_desc',
-                  child: Text('Nejvyšší nájezd (km ↓)'),
-                ),
-                const PopupMenuItem(
-                  value: 'distance_asc',
-                  child: Text('Nejnižší nájezd (km ↑)'),
-                ),
-                const PopupMenuItem(
-                  value: 'health',
-                  child: Text('Stav tlumení / pěny'),
-                ),
-                const PopupMenuItem(
-                  value: 'recent',
-                  child: Text('Nedávno použité'),
-                ),
-                const PopupMenuItem(
-                  value: 'name',
-                  child: Text('Abecedně (A–Z)'),
-                ),
-              ],
+              itemBuilder: (context) {
+                final du = UnitPreferencesService.instance.distanceUnit;
+                return [
+                  PopupMenuItem(
+                    value: 'distance_desc',
+                    child: Text('Nejvyšší nájezd ($du ↓)'),
+                  ),
+                  PopupMenuItem(
+                    value: 'distance_asc',
+                    child: Text('Nejnižší nájezd ($du ↑)'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'health',
+                    child: Text('Stav tlumení / pěny'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'recent',
+                    child: Text('Nedávno použité'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'name',
+                    child: Text('Abecedně (A–Z)'),
+                  ),
+                ];
+              },
             ),
           ],
         ),
@@ -1212,14 +1215,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     PopupMenuItem(
                       value: 'quick_km',
                       child: Row(
-                        children: const [
-                          Icon(
+                        children: [
+                          const Icon(
                             Icons.add_road_rounded,
                             size: 18,
                             color: Color(0xFF007AFF),
                           ),
-                          SizedBox(width: 10),
-                          Text('Přidat kilometry (+ km)'),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Přidat vzdálenost (+ ${UnitPreferencesService.instance.distanceUnit})',
+                          ),
                         ],
                       ),
                     ),
@@ -1582,9 +1587,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text(
-                    '+ km',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  label: Text(
+                    '+ ${UnitPreferencesService.instance.distanceUnit}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
 
@@ -2072,19 +2077,32 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
     EquipmentBrand? selectedBrand = itemToEdit?.brand;
 
     final nameController = TextEditingController(text: itemToEdit?.name ?? '');
+    final unitPrefs = UnitPreferencesService.instance;
     final initialKmController = TextEditingController(
       text: itemToEdit != null
-          ? (itemToEdit.initialDistance > 0
-                ? itemToEdit.initialDistance.toStringAsFixed(1)
-                : itemToEdit.totalDistance.toStringAsFixed(1))
+          ? unitPrefs
+                .distanceInPreferredUnit(
+                  itemToEdit.initialDistance > 0
+                      ? itemToEdit.initialDistance
+                      : itemToEdit.totalDistance,
+                )
+                .toStringAsFixed(1)
           : '0.0',
     );
     final maxKmController = TextEditingController(
-      text:
-          itemToEdit?.maxDistanceKm?.toStringAsFixed(0) ??
-          (selectedCategory == EquipmentCategory.bike
-              ? '5000'
-              : (selectedCategory == EquipmentCategory.spikes ? '250' : '700')),
+      text: itemToEdit?.maxDistanceKm != null
+          ? unitPrefs
+                .distanceInPreferredUnit(itemToEdit!.maxDistanceKm!)
+                .toStringAsFixed(0)
+          : unitPrefs
+                .distanceInPreferredUnit(
+                  selectedCategory == EquipmentCategory.bike
+                      ? 5000
+                      : (selectedCategory == EquipmentCategory.spikes
+                            ? 250
+                            : 700),
+                )
+                .toStringAsFixed(0),
     );
     final weightController = TextEditingController(
       text: itemToEdit?.weightGrams != null
@@ -2541,7 +2559,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _buildFormLabel('POČÁTEČNÍ STAV (KM)'),
+                                  _buildFormLabel(
+                                    'POČÁTEČNÍ STAV (${UnitPreferencesService.instance.distanceUnit.toUpperCase()})',
+                                  ),
                                   TextField(
                                     controller: initialKmController,
                                     focusNode: initialKmFocus,
@@ -2560,13 +2580,16 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                       color: Color(0xFF1C1C1E),
                                     ),
                                     decoration: InputDecoration(
-                                      labelText: 'Počáteční stav (km)',
+                                      labelText:
+                                          'Počáteční stav (${UnitPreferencesService.instance.distanceUnit})',
                                       errorText: initialKmError,
                                       hintText: '0.0',
                                       hintStyle: const TextStyle(
                                         color: Color(0xFF8E8E93),
                                       ),
-                                      suffixText: 'km',
+                                      suffixText: UnitPreferencesService
+                                          .instance
+                                          .distanceUnit,
                                       suffixStyle: const TextStyle(
                                         color: Color(0xFF6C6C70),
                                       ),
@@ -2594,7 +2617,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _buildFormLabel('CÍLOVÝ LIMIT (KM)'),
+                                  _buildFormLabel(
+                                    'CÍLOVÝ LIMIT (${UnitPreferencesService.instance.distanceUnit.toUpperCase()})',
+                                  ),
                                   TextField(
                                     controller: maxKmController,
                                     focusNode: maxKmFocus,
@@ -2611,13 +2636,18 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                       color: Color(0xFF1C1C1E),
                                     ),
                                     decoration: InputDecoration(
-                                      labelText: 'Cílový limit (km)',
+                                      labelText:
+                                          'Cílový limit (${UnitPreferencesService.instance.distanceUnit})',
                                       errorText: maxKmError,
-                                      hintText: '700',
+                                      hintText: UnitPreferencesService.instance
+                                          .distanceInPreferredUnit(700)
+                                          .toStringAsFixed(0),
                                       hintStyle: const TextStyle(
                                         color: Color(0xFF8E8E93),
                                       ),
-                                      suffixText: 'km',
+                                      suffixText: UnitPreferencesService
+                                          .instance
+                                          .distanceUnit,
                                       suffixStyle: const TextStyle(
                                         color: Color(0xFF6C6C70),
                                       ),
@@ -2872,18 +2902,20 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 }
                               }
 
+                              final du =
+                                  UnitPreferencesService.instance.distanceUnit;
                               final errInitial =
                                   NumericFormValidators.nonNegativeDecimal(
                                     initialKmController.text,
-                                    fieldLabel: 'Počáteční stav (km)',
-                                    unit: 'km',
+                                    fieldLabel: 'Počáteční stav ($du)',
+                                    unit: du,
                                     context: sheetContext,
                                   );
                               final errMax =
                                   NumericFormValidators.positiveDecimal(
                                     maxKmController.text,
-                                    fieldLabel: 'Cílový limit (km)',
-                                    unit: 'km',
+                                    fieldLabel: 'Cílový limit ($du)',
+                                    unit: du,
                                     context: sheetContext,
                                   );
                               final errWeight =
@@ -2942,13 +2974,18 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                 return;
                               }
 
-                              final initialKm =
-                                  NumericFormValidators.parseDecimal(
-                                    initialKmController.text,
-                                  )!;
-                              final maxKm = NumericFormValidators.parseDecimal(
-                                maxKmController.text,
-                              )!;
+                              final initialKm = UnitPreferencesService.instance
+                                  .distanceToKm(
+                                    NumericFormValidators.parseDecimal(
+                                      initialKmController.text,
+                                    )!,
+                                  );
+                              final maxKm = UnitPreferencesService.instance
+                                  .distanceToKm(
+                                    NumericFormValidators.parseDecimal(
+                                      maxKmController.text,
+                                    )!,
+                                  );
                               final weight =
                                   weightController.text.trim().isEmpty
                                   ? null
@@ -3280,11 +3317,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   ),
                   style: const TextStyle(color: Color(0xFF1C1C1E)),
                   decoration: InputDecoration(
-                    labelText: 'Vlastní počet km',
+                    labelText:
+                        'Vlastní počet ${UnitPreferencesService.instance.distanceUnit}',
                     errorText: distanceError,
-                    hintText: 'Nebo zadejte vlastní počet km',
+                    hintText:
+                        'Nebo zadejte vlastní počet ${UnitPreferencesService.instance.distanceUnit}',
                     hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
-                    suffixText: 'km',
+                    suffixText: UnitPreferencesService.instance.distanceUnit,
                     suffixStyle: const TextStyle(color: Color(0xFF6C6C70)),
                     filled: true,
                     fillColor: Colors.white,
@@ -3312,10 +3351,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     Expanded(
                       child: FilledButton(
                         onPressed: () async {
+                          final du =
+                              UnitPreferencesService.instance.distanceUnit;
                           final err = NumericFormValidators.positiveDecimal(
                             distanceController.text,
-                            fieldLabel: 'Vlastní počet km',
-                            unit: 'km',
+                            fieldLabel: 'Vlastní počet $du',
+                            unit: du,
                             context: sheetContext,
                           );
                           if (err != null) {
@@ -3327,9 +3368,12 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             );
                             return;
                           }
-                          final addKm = NumericFormValidators.parseDecimal(
-                            distanceController.text,
-                          )!;
+                          final addKm = UnitPreferencesService.instance
+                              .distanceToKm(
+                                NumericFormValidators.parseDecimal(
+                                  distanceController.text,
+                                )!,
+                              );
                           await _profileService.addDistanceToEquipment(
                             item.id,
                             addKm,
@@ -3341,7 +3385,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF2563EB),
                         ),
-                        child: const Text('Přičíst km'),
+                        child: Text(
+                          'Přičíst ${UnitPreferencesService.instance.distanceUnit}',
+                        ),
                       ),
                     ),
                   ],

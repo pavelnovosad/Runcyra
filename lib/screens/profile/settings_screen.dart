@@ -2263,8 +2263,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.timer_rounded,
             backgroundColor: Color(0xFF0E7490),
           ),
-          title: 'Kilometer Split Cues'.tr(context),
-          subtitle: 'Announce split time and pace delta each km'.tr(context),
+          title: UnitPreferencesService.instance.isImperial
+              ? 'Kilometer Split Cues'
+                    .tr(context)
+                    .replaceAll('Kilometer', 'Mile')
+              : 'Kilometer Split Cues'.tr(context),
+          subtitle: UnitPreferencesService.instance.isImperial
+              ? 'Announce split time and pace delta each km'
+                    .tr(context)
+                    .replaceAll('each km', 'each mi')
+              : 'Announce split time and pace delta each km'.tr(context),
           trailing: CyraSwitch(
             value: _voiceCoachSplitsEnabled,
             semanticLabel: 'Kilometer Split Cues'.tr(context),
@@ -2937,9 +2945,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         .authenticateWithBiometrics(reason: timeoutReason);
                     if (!ok || !mounted) return;
                   }
-                  await AppSecurityService.instance.setSessionTimeoutMinutes(
-                    selected == 0 ? null : selected,
+                  if (!mounted) return;
+                  final messenger = ScaffoldMessenger.of(this.context);
+                  final errMsg = 'Could not save session timeout.'.tr(
+                    this.context,
                   );
+                  final saved = await AppSecurityService.instance
+                      .setSessionTimeoutMinutes(
+                        selected == 0 ? null : selected,
+                      );
+                  if (!saved && mounted) {
+                    messenger.showSnackBar(SnackBar(content: Text(errMsg)));
+                  }
                 }
               },
             );

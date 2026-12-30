@@ -57,6 +57,10 @@ LOCKED_NO_CZECH_SCREENS = (
     "lib/screens/training/supercompensation_taper_screen.dart",
     "lib/screens/training/live_gym_workout_screen.dart",
     "lib/screens/training/race_predictor_screen.dart",
+    "lib/screens/training/training_session_detail_screen.dart",
+    "lib/screens/training/training_shell.dart",
+    "lib/screens/training/activity_recording_screen.dart",
+    "lib/screens/training/training_plan_insights_part.dart",
 )
 CZECH_DIACRITIC_RE = re.compile(r"[ěščřžýáíéůúďťňóĚŠČŘŽÝÁÍÉŮÚĎŤŇÓ]")
 NON_DIACRITIC_CZ_BLOCKLIST = (

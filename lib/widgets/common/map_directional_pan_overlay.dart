@@ -76,21 +76,17 @@ class _MapDirectionalPanOverlayState extends State<MapDirectionalPanOverlay> {
         : Colors.black.withValues(alpha: 0.16);
 
     if (!_expanded) {
-      return Semantics(
-        button: true,
-        label: 'Pan map'.tr(context),
-        child: Material(
-          color: bg,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: border),
-          ),
-          child: IconButton(
-            tooltip: 'Pan map'.tr(context),
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            icon: Icon(Icons.open_with_rounded, size: 18, color: fg),
-            onPressed: () => setState(() => _expanded = true),
-          ),
+      return Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: border),
+        ),
+        child: IconButton(
+          tooltip: 'Pan map'.tr(context),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          icon: Icon(Icons.open_with_rounded, size: 18, color: fg),
+          onPressed: () => setState(() => _expanded = true),
         ),
       );
     }

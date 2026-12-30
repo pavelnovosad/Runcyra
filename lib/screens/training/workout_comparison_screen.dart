@@ -430,11 +430,12 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const SizedBox(
+                      SizedBox(
                         width: 42,
                         child: Text(
-                          'KM',
-                          style: TextStyle(
+                          UnitPreferencesService.instance.distanceUnit
+                              .toUpperCase(),
+                          style: const TextStyle(
                             color: _inkSecondary,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,

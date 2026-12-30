@@ -782,8 +782,8 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
         color: Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: RichText(
-        text: TextSpan(
+      child: Text.rich(
+        TextSpan(
           style: const TextStyle(fontSize: 11),
           children: [
             TextSpan(
@@ -815,8 +815,8 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
-      child: RichText(
-        text: TextSpan(
+      child: Text.rich(
+        TextSpan(
           style: TextStyle(fontSize: 12, color: color),
           children: [
             TextSpan(

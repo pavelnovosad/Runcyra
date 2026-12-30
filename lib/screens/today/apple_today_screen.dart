@@ -595,20 +595,14 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                     const SizedBox(height: 18),
                     Row(
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFFFF5E3A,
-                            ).withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.bolt_rounded,
-                            color: Color(0xFFFF5E3A),
-                            size: 24,
-                          ),
+                        const LightSurfaceTintedIconBox(
+                          icon: Icons.bolt_rounded,
+                          accent: AppTheme.trackOrange,
+                          surface: AppTheme.shellSurface,
+                          tintAlpha: 0.14,
+                          size: 40,
+                          iconSize: 24,
+                          borderRadius: 12,
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -640,42 +634,23 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             ],
                           ),
                         ),
-                        Container(
+                        LightSurfaceAccentPill(
+                          label: 'GPS ready'.tr(ctx),
+                          accent: const Color(0xFF30D158),
+                          surface: AppTheme.shellSurface,
+                          tintAlpha: 0.12,
+                          icon: Icons.gps_fixed_rounded,
+                          iconSize: 12,
+                          borderRadius: 20,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 4,
                           ),
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFF30D158,
-                            ).withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: const Color(
-                                0xFF30D158,
-                              ).withValues(alpha: 0.3),
-                              width: 0.8,
-                            ),
+                          textStyle: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.gps_fixed_rounded,
-                                size: 12,
-                                color: Color(0xFF30D158),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'GPS ready'.tr(ctx),
-                                style: const TextStyle(
-                                  color: Color(0xFF30D158),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
+                          showBorder: true,
                         ),
                       ],
                     ),
@@ -2551,41 +2526,51 @@ class _HeroWorkoutCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 3.5,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF5E3A).withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const IconlyIcon(
-                      glyph: IconlyGlyph.shoe,
-                      style: IconlyStyle.bulk,
-                      color: Color(0xFFFF5E3A),
-                      size: 14,
+              Builder(
+                builder: (_) {
+                  final badgeFg = AppTheme.resolveLightForeground(
+                    AppTheme.trackOrange,
+                    AppTheme.shellSurface,
+                    tintAlpha: 0.14,
+                    minRatio: 4.5,
+                  );
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3.5,
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      w.type.displayName.toUpperCase(),
-                      style: const TextStyle(
-                        color: Color(0xFFFF5E3A),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                      ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.trackOrange.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                  ],
-                ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconlyIcon(
+                          glyph: IconlyGlyph.shoe,
+                          style: IconlyStyle.bulk,
+                          color: badgeFg,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          w.type.displayName.toUpperCase(),
+                          style: TextStyle(
+                            color: badgeFg,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               Text(
                 'On today\'s schedule'.tr(context),
                 style: const TextStyle(
-                  color: Color(0xFF8E8E93),
+                  color: AppTheme.shellMuted,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                 ),
@@ -2871,15 +2856,17 @@ class _HeroWorkoutCard extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFF5E3A),
+                color: AppTheme.trackOrange,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.play_arrow_rounded,
-                    color: Colors.white,
+                    color: AppTheme.onSurfaceForBackground(
+                      AppTheme.trackOrange,
+                    ),
                     size: 22,
                   ),
                   const SizedBox(width: 6),
@@ -2887,8 +2874,10 @@ class _HeroWorkoutCard extends StatelessWidget {
                     child: Text(
                       'Start workout'.tr(context),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppTheme.onSurfaceForBackground(
+                          AppTheme.trackOrange,
+                        ),
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
@@ -2919,39 +2908,24 @@ class _HeroWorkoutCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 6,
               children: [
-                Container(
+                LightSurfaceAccentPill(
+                  label: 'RECOVERY SHIELD'.tr(context),
+                  accent: const Color(0xFF30D158),
+                  surface: AppTheme.shellSurface,
+                  tintAlpha: 0.14,
+                  icon: Icons.shield_rounded,
+                  iconSize: 13,
+                  borderRadius: 8,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 4.5,
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF30D158).withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: const Color(0xFF30D158).withValues(alpha: 0.35),
-                      width: 0.8,
-                    ),
+                  textStyle: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.shield_rounded,
-                        color: Color(0xFF30D158),
-                        size: 13,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        'RECOVERY SHIELD'.tr(context),
-                        style: const TextStyle(
-                          color: Color(0xFF30D158),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
+                  showBorder: true,
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -3146,8 +3120,8 @@ class _HeroWorkoutCard extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: RichText(
-            text: TextSpan(
+          child: Text.rich(
+            TextSpan(
               children: [
                 TextSpan(
                   text: '$title: ',

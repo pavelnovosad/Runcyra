@@ -112,10 +112,11 @@ List<String> _encodeTrainingSessionsInBackground(
   List<TrainingSession> sessions,
 ) => sessions.map((s) => jsonEncode(s.toJson())).toList(growable: false);
 
-Map<String, String> _buildShardedMapByIdIsolate(
-  ({List<String> rawItems, String prefix}) args,
-) {
+({Map<String, String> entries, int corruptCount, String? firstError})
+_buildShardedMapByIdIsolate(({List<String> rawItems, String prefix}) args) {
   final entries = <String, String>{};
+  int corruptCount = 0;
+  String? firstError;
   for (var i = 0; i < args.rawItems.length; i++) {
     final raw = args.rawItems[i];
     var key = '${args.prefix}legacy_$i';
@@ -127,10 +128,15 @@ Map<String, String> _buildShardedMapByIdIsolate(
           key = '${args.prefix}$id';
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      corruptCount++;
+      firstError ??= e is FormatException
+          ? 'FormatException (redacted payload)'
+          : '${e.runtimeType}';
+    }
     entries[key] = raw;
   }
-  return entries;
+  return (entries: entries, corruptCount: corruptCount, firstError: firstError);
 }
 
 Future<List<String>> _encodeSessionsForStorage(List<TrainingSession> sessions) {
@@ -229,10 +235,23 @@ class TrainingService {
     if (legacy == null || legacy.isEmpty) return;
 
     final args = (rawItems: legacy, prefix: _sessionKeyPrefix);
-    final entries =
+    final result =
         legacy.length >= 10 || _exceedsJsonCharThreshold(legacy, 8192)
         ? await compute(_buildShardedMapByIdIsolate, args)
         : _buildShardedMapByIdIsolate(args);
+    if (result.corruptCount > 0) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          StateError(
+            'Legacy training migration saw ${result.corruptCount} corrupt entries '
+            '(${result.firstError ?? 'unknown'})',
+          ),
+          StackTrace.current,
+          reason: 'training_legacy_migration_corrupt_entries',
+        ),
+      );
+    }
+    final entries = result.entries;
     if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
       return;
     }

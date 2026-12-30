@@ -506,8 +506,8 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: RichText(
-                    text: TextSpan(
+                  child: Text.rich(
+                    TextSpan(
                       text: metric.value,
                       style: const TextStyle(
                         color: Colors.white,

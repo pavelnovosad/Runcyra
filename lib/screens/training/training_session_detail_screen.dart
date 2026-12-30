@@ -544,12 +544,12 @@ class _TrainingSessionDetailScreenState
         ),
         if (widget.session.route != null && widget.session.route!.isNotEmpty)
           CyraActionSheetItem<String>(
-            label: 'Exportovat GPX trasu'.tr(),
+            label: 'Export GPX route'.tr(context),
             value: 'export_gpx',
             icon: Icons.file_download_outlined,
           ),
         CyraActionSheetItem<String>(
-          label: 'Odeslat do hodinek (Garmin)'.tr(),
+          label: 'Send to watch (Garmin)'.tr(context),
           value: 'watch',
           icon: Icons.watch_rounded,
         ),
@@ -1823,7 +1823,9 @@ class _TrainingSessionDetailScreenState
                     mainValue:
                         '+${(widget.session.elevationGain ?? 0).round()} m',
                     subValue: widget.session.totalElevationLoss != null
-                        ? 'Sestup -${widget.session.totalElevationLoss!.round()} m'
+                        ? 'Descent -{m} m'.trWith({
+                            'm': widget.session.totalElevationLoss!.round(),
+                          }, context)
                         : 'Elevation gain'.tr(),
                     accentColor: const Color(0xFF30D158),
                   ),
@@ -3871,7 +3873,7 @@ class _TrainingSessionDetailScreenState
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'TRASA'.tr(),
+                    'ROUTE'.tr(context),
                     style: const TextStyle(
                       color: Color(0xFF8E8E93),
                       fontSize: 11.5,
@@ -4088,9 +4090,9 @@ class _TrainingSessionDetailScreenState
                                         Text(
                                           _colorRouteByPace
                                               ? (isCycling
-                                                    ? 'Rychlost'
-                                                    : 'Tempo')
-                                              : 'Trasa',
+                                                    ? 'Speed'.tr(context)
+                                                    : 'Pace'.tr(context))
+                                              : 'Route'.tr(context),
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 11,
@@ -4154,17 +4156,17 @@ class _TrainingSessionDetailScreenState
                             VisualStrokePattern.dotted,
                           ),
                           _buildPaceLegendDot(
-                            'Vytrvalost',
+                            'Steady'.tr(context),
                             PaceRouteColorizer.steadyColor,
                             VisualStrokePattern.dashed,
                           ),
                           _buildPaceLegendDot(
-                            'Tempo',
+                            'Tempo'.tr(context),
                             PaceRouteColorizer.tempoColor,
                             VisualStrokePattern.dashDot,
                           ),
                           _buildPaceLegendDot(
-                            'Rychle',
+                            'Fast'.tr(context),
                             PaceRouteColorizer.fastColor,
                             VisualStrokePattern.solid,
                           ),
@@ -5818,7 +5820,7 @@ class _TrainingSessionDetailScreenState
                       child: Padding(
                         padding: const EdgeInsets.only(left: 8),
                         child: _buildVentZoneColumn(
-                          label: 'Nad VT2',
+                          label: 'Above VT2'.tr(context),
                           subLabel: 'Glycolytic'.tr(),
                           durationStr: _formatMovingTimeMinutes(
                             secondsAboveVt2,

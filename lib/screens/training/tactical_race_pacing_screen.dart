@@ -661,7 +661,10 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
             borderRadius: 12,
             valueBuilder: (index) {
               final split = plan.splits[index];
-              return 'km ${index + 1}, ${split.formattedPace}';
+              final distLabel = UnitPreferencesService.instance.isImperial
+                  ? '${UnitPreferencesService.instance.distanceUnit} ${(index + 1)}'
+                  : 'km ${index + 1}';
+              return '$distLabel, ${split.formattedPace}';
             },
             onIndexChanged: (index) {
               final next = (index + 1).clamp(1, plan.splits.length);
@@ -980,7 +983,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            '${station.km}k',
+                            UnitPreferencesService.instance.isImperial
+                                ? '${UnitPreferencesService.instance.distanceInPreferredUnit(station.km.toDouble()).toStringAsFixed(1)}mi'
+                                : '${station.km}k',
                             style: const TextStyle(
                               color: _brandOrange,
                               fontSize: 12,

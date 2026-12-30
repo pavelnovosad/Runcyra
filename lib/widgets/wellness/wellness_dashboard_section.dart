@@ -2599,25 +2599,28 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
         for (int i = 0; i < metrics.length; i += 2) {
           if (i > 0) rows.add(const SizedBox(height: 10));
           rows.add(
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: tileHeight,
-                    child: _buildMetricTile(i),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                if (i + 1 < metrics.length)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Expanded(
-                    child: SizedBox(
-                      height: tileHeight,
-                      child: _buildMetricTile(i + 1),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: tileHeight),
+                      child: _buildMetricTile(i),
                     ),
-                  )
-                else
-                  const Expanded(child: SizedBox.shrink()),
-              ],
+                  ),
+                  const SizedBox(width: 10),
+                  if (i + 1 < metrics.length)
+                    Expanded(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: tileHeight),
+                        child: _buildMetricTile(i + 1),
+                      ),
+                    )
+                  else
+                    const Expanded(child: SizedBox.shrink()),
+                ],
+              ),
             ),
           );
         }
@@ -2638,6 +2641,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
@@ -2656,69 +2660,74 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
               Icon(_trendIcon(metric.trend), color: color, size: 16),
             ],
           ),
-          const Spacer(),
-          RichText(
-            text: TextSpan(
-              children: [
+          const SizedBox(height: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
                 TextSpan(
-                  text: metric.value,
+                  children: [
+                    TextSpan(
+                      text: metric.value,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (metric.unit.isNotEmpty)
+                      TextSpan(
+                        text: ' ${metric.unit}',
+                        style: const TextStyle(
+                          color: _textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  metric.status,
                   style: TextStyle(
                     color: color,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10.5,
                   ),
                 ),
-                if (metric.unit.isNotEmpty)
-                  TextSpan(
-                    text: ' ${metric.unit}',
-                    style: const TextStyle(
-                      color: _textSecondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              metric.status,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w700,
-                fontSize: 10.5,
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: metric.progress.clamp(0, 1),
-              minHeight: 4,
-              backgroundColor: SovereignColors.progressTrack,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-              semanticsLabel: metric.label,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            metric.context,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _textTertiary,
-              fontSize: 11,
-              height: 1.3,
-            ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: metric.progress.clamp(0, 1),
+                  minHeight: 4,
+                  backgroundColor: SovereignColors.progressTrack,
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                  semanticsLabel: metric.label,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                metric.context,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: _textTertiary,
+                  fontSize: 11,
+                  height: 1.3,
+                ),
+              ),
+            ],
           ),
         ],
       ),

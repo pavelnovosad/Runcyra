@@ -4,6 +4,7 @@ import '../cyra/modal_semantics_scope.dart';
 import 'package:flutter/services.dart';
 
 import 'habit_impact_journal_sheet.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../cyra/cyra_focusable_tap.dart';
 import '../../localization/app_strings.dart';
@@ -40,7 +41,16 @@ class HabitCorrelationData {
 
   List<String> get metricPills => metricDetail
       .split('•')
-      .map((s) => s.trim())
+      .map((s) {
+        final trimmed = s.trim();
+        return trimmed.replaceAllMapped(RegExp(r'\+?(-?\d+(?:\.\d+)?)\s*°C'), (
+          m,
+        ) {
+          final delta = double.tryParse(m.group(1)!);
+          if (delta == null) return m.group(0)!;
+          return UnitPreferencesService.instance.formatTemperatureDelta(delta);
+        });
+      })
       .where((s) => s.isNotEmpty)
       .toList();
 }

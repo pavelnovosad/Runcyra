@@ -2762,7 +2762,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                           (i) => const Icon(
                             Icons.local_fire_department_rounded,
                             size: 14,
-                            color: Color(0xFFFF9F0A),
+                            color: AppTheme.accessibleAmber,
                           ),
                         ),
                       ),
@@ -2842,7 +2842,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
           Text(
             subValue,
             style: const TextStyle(
-              color: Color(0xFF8E8E93),
+              color: AppTheme.shellMuted,
               fontSize: 11,
               fontWeight: FontWeight.w500,
               fontFeatures: [ui.FontFeature.tabularFigures()],

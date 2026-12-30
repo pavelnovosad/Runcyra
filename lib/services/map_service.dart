@@ -24,10 +24,11 @@ bool _shouldOffloadRouteEncode(List<GpsRoute> routes) {
 List<String> _encodeGpsRoutesIsolate(List<GpsRoute> routes) =>
     routes.map((r) => jsonEncode(r.toJson())).toList(growable: false);
 
-Map<String, String> _buildMapShardedByIdIsolate(
-  ({List<String> rawItems, String prefix}) args,
-) {
+({Map<String, String> entries, int corruptCount, String? firstError})
+_buildMapShardedByIdIsolate(({List<String> rawItems, String prefix}) args) {
   final entries = <String, String>{};
+  int corruptCount = 0;
+  String? firstError;
   for (var i = 0; i < args.rawItems.length; i++) {
     final raw = args.rawItems[i];
     var key = '${args.prefix}legacy_$i';
@@ -39,10 +40,15 @@ Map<String, String> _buildMapShardedByIdIsolate(
           key = '${args.prefix}$id';
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      corruptCount++;
+      firstError ??= e is FormatException
+          ? 'FormatException (redacted payload)'
+          : '${e.runtimeType}';
+    }
     entries[key] = raw;
   }
-  return entries;
+  return (entries: entries, corruptCount: corruptCount, firstError: firstError);
 }
 
 ({List<GpsRoute> routes, int corruptCount, String? firstError})
@@ -127,11 +133,24 @@ class MapService {
     }
     if (legacy == null || legacy.isEmpty) return;
     final args = (rawItems: legacy, prefix: prefix);
-    final entries =
+    final result =
         legacy.length >= 10 ||
             _totalChars(legacy) >= _isolateDecodeThresholdChars
         ? await compute(_buildMapShardedByIdIsolate, args)
         : _buildMapShardedByIdIsolate(args);
+    if (result.corruptCount > 0) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          StateError(
+            'Legacy map migration saw ${result.corruptCount} corrupt entries '
+            '(${result.firstError ?? 'unknown'})',
+          ),
+          StackTrace.current,
+          reason: 'map_legacy_migration_corrupt_entries',
+        ),
+      );
+    }
+    final entries = result.entries;
     if (epoch != _cacheEpoch || storageEpoch != secureStorage.clearEpoch) {
       return;
     }

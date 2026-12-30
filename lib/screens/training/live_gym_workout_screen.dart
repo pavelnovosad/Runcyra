@@ -1380,9 +1380,9 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
               Expanded(
                 flex: 2,
                 child: Text(
-                  'KG',
+                  UnitPreferencesService.instance.weightUnit.toUpperCase(),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Color(0xFF8E8E93),
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,

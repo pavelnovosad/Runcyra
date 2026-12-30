@@ -425,11 +425,13 @@ class _TrainingGraphState extends State<TrainingGraph> {
 
         const SizedBox(height: 16),
 
-        // Stats row BELOW graph
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        // Stats row BELOW graph (wraps cleanly at 200% text scaling)
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 24,
+          runSpacing: 12,
           children: [
-            if (widget.avgValue != null) ...[
+            if (widget.avgValue != null)
               _buildMetricStat(
                 'Avg',
                 _formatMetricValue(
@@ -440,8 +442,6 @@ class _TrainingGraphState extends State<TrainingGraph> {
                 ),
                 _formatMetricUnit(isSpeed, isElevation, widget.type == 'power'),
               ),
-              const SizedBox(width: 24),
-            ],
             if (widget.maxValue != null)
               _buildMetricStat(
                 'Max',
@@ -453,10 +453,8 @@ class _TrainingGraphState extends State<TrainingGraph> {
                 ),
                 _formatMetricUnit(isSpeed, isElevation, widget.type == 'power'),
               ),
-            if (widget.minValue != null && (isElevation)) ...[
-              const SizedBox(width: 24),
+            if (widget.minValue != null && (isElevation))
               _buildMetricStat('Min', '${widget.minValue!.toInt()}', 'm'),
-            ],
           ],
         ),
       ],
@@ -502,8 +500,8 @@ class _TrainingGraphState extends State<TrainingGraph> {
           style: AppType.eyebrow(color: AppTheme.shellMuted),
         ),
         const SizedBox(height: 3),
-        RichText(
-          text: TextSpan(
+        Text.rich(
+          TextSpan(
             children: [
               TextSpan(
                 text: value,

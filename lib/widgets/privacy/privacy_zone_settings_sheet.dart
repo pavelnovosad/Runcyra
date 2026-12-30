@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../models/privacy_zone.dart';
+import '../../services/crash_reporting_service.dart';
 import '../../services/haptic_service.dart';
 import '../common/single_pointer_zoom_controls.dart';
 import '../../services/map/map_config.dart';
@@ -464,13 +465,26 @@ class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () {
-                        HapticService.selection();
+                        final LatLng center;
                         try {
-                          setState(
-                            () => _selectedLocation =
-                                _mapController.camera.center,
+                          center = _mapController.camera.center;
+                        } catch (e, st) {
+                          CrashReportingService.instance.recordError(
+                            e,
+                            st,
+                            reason: 'privacy_zone_center_unavailable',
                           );
-                        } catch (_) {}
+                          if (mounted) {
+                            CyraSnackBar.show(
+                              context,
+                              message: 'Map is not ready yet. Please try again.'
+                                  .tr(context),
+                            );
+                          }
+                          return;
+                        }
+                        HapticService.selection();
+                        setState(() => _selectedLocation = center);
                       },
                       icon: const Icon(
                         Icons.center_focus_strong_rounded,

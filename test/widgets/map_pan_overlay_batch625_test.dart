@@ -21,6 +21,17 @@ void main() {
       expect(find.byTooltip('Pan map'), findsOneWidget);
       expect(find.byTooltip('Pan north'), findsNothing);
 
+      final handle = tester.ensureSemantics();
+      try {
+        final data = tester
+            .getSemantics(find.byType(IconButton))
+            .getSemanticsData();
+        expect(data.tooltip, 'Pan map');
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      } finally {
+        handle.dispose();
+      }
+
       await tester.tap(find.byTooltip('Pan map'));
       await tester.pump();
 

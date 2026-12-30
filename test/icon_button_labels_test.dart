@@ -84,12 +84,55 @@ void main() {
     );
     expect(
       offenders.length,
-      lessThanOrEqualTo(35),
+      equals(0),
       reason:
           'IconButton without tooltip or semanticLabel — a screen reader '
           'announces these as an unnamed button:\n${offenders.join('\n')}',
     );
   });
+
+  test(
+    'route share, paywall close, and map pan avoid missing labels or nested button semantics',
+    () {
+      final itinerary = File(
+        'lib/screens/map/widgets/route_itinerary_sheet.dart',
+      ).readAsStringSync();
+      expect(
+        itinerary,
+        contains("Tooltip(\n            message: 'Share'.tr(context),"),
+      );
+
+      final paywall = File(
+        'lib/widgets/premium/pro_paywall_sheet.dart',
+      ).readAsStringSync();
+      expect(
+        paywall,
+        contains(
+          "IconButton(\n                                tooltip: 'Close'.tr(context),",
+        ),
+      );
+      expect(
+        paywall,
+        isNot(
+          contains(
+            "Semantics(\n                                button: true,\n                                label: 'Close'.tr(context),",
+          ),
+        ),
+      );
+
+      final pan = File(
+        'lib/widgets/common/map_directional_pan_overlay.dart',
+      ).readAsStringSync();
+      expect(
+        pan,
+        isNot(
+          contains(
+            "Semantics(\n        button: true,\n        label: 'Pan map'.tr(context),",
+          ),
+        ),
+      );
+    },
+  );
 
   test('no tappable wrapper holds only an icon', () {
     final offenders = <String>[];

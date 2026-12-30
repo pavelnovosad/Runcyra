@@ -842,33 +842,30 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                   ),
                                 ),
                               ),
-                              Semantics(
-                                button: true,
-                                label: 'Close'.tr(context),
-                                child: IconButton(
-                                  onPressed: () {
-                                    HapticService.light();
-                                    Navigator.of(context).pop();
-                                  },
-                                  constraints: const BoxConstraints(
-                                    minWidth: 44,
-                                    minHeight: 44,
+                              IconButton(
+                                tooltip: 'Close'.tr(context),
+                                onPressed: () {
+                                  HapticService.light();
+                                  Navigator.of(context).pop();
+                                },
+                                constraints: const BoxConstraints(
+                                  minWidth: 44,
+                                  minHeight: 44,
+                                ),
+                                icon: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppTheme.shellSurface,
+                                    border: Border.all(
+                                      color: AppTheme.shellBorder,
+                                    ),
                                   ),
-                                  icon: Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: AppTheme.shellSurface,
-                                      border: Border.all(
-                                        color: AppTheme.shellBorder,
-                                      ),
-                                    ),
-                                    child: const Icon(
-                                      Icons.close_rounded,
-                                      color: AppTheme.shellMuted,
-                                      size: 18,
-                                    ),
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    color: AppTheme.shellMuted,
+                                    size: 18,
                                   ),
                                 ),
                               ),

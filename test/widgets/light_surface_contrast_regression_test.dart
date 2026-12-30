@@ -681,4 +681,203 @@ void main() {
       },
     );
   });
+
+  group('Batch 816b remaining 17 light-surface sites (bbc3983b)', () {
+    test('all 17 remediated pairings meet WCAG 2.2 AA', () {
+      const white = AppTheme.shellSurface;
+      const bg = AppTheme.shellBackground;
+      final orangeTint14 = Color.alphaBlend(
+        AppTheme.trackOrange.withValues(alpha: 0.14),
+        white,
+      );
+      final orangeTint12 = Color.alphaBlend(
+        AppTheme.trackOrange.withValues(alpha: 0.12),
+        white,
+      );
+      final greenTint12 = Color.alphaBlend(
+        const Color(0xFF30D158).withValues(alpha: 0.12),
+        white,
+      );
+      final greenTint14 = Color.alphaBlend(
+        const Color(0xFF30D158).withValues(alpha: 0.14),
+        white,
+      );
+
+      final textPairings = <(String, Color, Color)>[
+        (
+          'Today GPS ready pill text',
+          AppTheme.resolveLightForeground(
+            const Color(0xFF30D158),
+            white,
+            tintAlpha: 0.12,
+            minRatio: 4.5,
+          ),
+          greenTint12,
+        ),
+        (
+          'Today workout type pill text',
+          AppTheme.resolveLightForeground(
+            AppTheme.trackOrange,
+            white,
+            tintAlpha: 0.14,
+            minRatio: 4.5,
+          ),
+          orangeTint14,
+        ),
+        ('Today on schedule label', AppTheme.shellMuted, white),
+        (
+          'Today Start workout CTA',
+          AppTheme.onSurfaceForBackground(AppTheme.trackOrange),
+          AppTheme.trackOrange,
+        ),
+        (
+          'Today RECOVERY SHIELD pill text',
+          AppTheme.resolveLightForeground(
+            const Color(0xFF30D158),
+            white,
+            tintAlpha: 0.14,
+            minRatio: 4.5,
+          ),
+          greenTint14,
+        ),
+        ('Nutrition SPORTS FUEL eyebrow', AppTheme.accessibleGreen, white),
+        ('Nutrition Apply targets button', AppTheme.accessibleGreen, white),
+        ('TrainingLog bento subValue', AppTheme.shellMuted, bg),
+        ('AddEdit equipment distance', AppTheme.shellMuted, white),
+        ('AddEdit picker Default badge', AppTheme.shellMuted, white),
+        ('AddEdit picker subtitle', AppTheme.shellMuted, bg),
+      ];
+      for (final (name, fg, bgSurface) in textPairings) {
+        expect(
+          AppTheme.contrastRatio(fg, bgSurface),
+          greaterThanOrEqualTo(4.5),
+          reason: '$name failed 4.5:1',
+        );
+      }
+
+      final nonTextPairings = <(String, Color, Color)>[
+        (
+          'Today pre-run bolt icon',
+          AppTheme.resolveLightForeground(
+            AppTheme.trackOrange,
+            white,
+            tintAlpha: 0.14,
+            minRatio: 3.0,
+          ),
+          orangeTint14,
+        ),
+        ('Nutrition SPORTS FUEL bolt', AppTheme.accessibleGreen, white),
+        ('TrainingLog streak fire', AppTheme.accessibleAmber, white),
+        (
+          'AddEdit equipment card selected icon',
+          AppTheme.resolveLightForeground(
+            AppTheme.trackOrange,
+            bg,
+            minRatio: 3.0,
+          ),
+          bg,
+        ),
+        ('AddEdit equipment card unselected icon', AppTheme.shellMuted, bg),
+        (
+          'AddEdit picker selected icon & check',
+          AppTheme.resolveLightForeground(
+            AppTheme.trackOrange,
+            white,
+            tintAlpha: 0.12,
+            minRatio: 3.0,
+          ),
+          orangeTint12,
+        ),
+      ];
+      for (final (name, fg, bgSurface) in nonTextPairings) {
+        expect(
+          AppTheme.contrastRatio(fg, bgSurface),
+          greaterThanOrEqualTo(3.0),
+          reason: '$name failed 3.0:1',
+        );
+      }
+    });
+
+    test('source files drop the 17 remediated low-contrast literals', () {
+      final today = File(
+        'lib/screens/today/apple_today_screen.dart',
+      ).readAsStringSync();
+      expect(today, contains('LightSurfaceTintedIconBox('));
+      expect(today, contains("label: 'GPS ready'.tr(ctx)"));
+      expect(today, contains("label: 'RECOVERY SHIELD'.tr(context)"));
+      expect(today, contains('AppTheme.onSurfaceForBackground('));
+      expect(
+        today,
+        contains(
+          'AppTheme.resolveLightForeground(\n'
+          '                    AppTheme.trackOrange,\n'
+          '                    AppTheme.shellSurface,\n'
+          '                    tintAlpha: 0.14,\n'
+          '                    minRatio: 4.5,',
+        ),
+      );
+      expect(
+        today,
+        contains(
+          "'On today\\'s schedule'.tr(context),\n"
+          '                style: const TextStyle(\n'
+          '                  color: AppTheme.shellMuted,',
+        ),
+      );
+
+      final nutrition = File(
+        'lib/screens/nutrition/nutrition_screen.dart',
+      ).readAsStringSync();
+      expect(nutrition, isNot(contains('color: Color(0xFF34D399)')));
+      expect(
+        nutrition,
+        isNot(contains('foregroundColor: const Color(0xFF34C759)')),
+      );
+
+      final trainingLog = File(
+        'lib/screens/training/training_log_screen.dart',
+      ).readAsStringSync();
+      expect(trainingLog, contains('color: AppTheme.accessibleAmber'));
+      expect(trainingLog, isNot(contains('color: Color(0xFFFF9F0A)')));
+
+      final addEdit = File(
+        'lib/screens/training/add_edit_training_session_screen.dart',
+      ).readAsStringSync();
+      expect(
+        addEdit,
+        contains(
+          'AppTheme.resolveLightForeground(\n'
+          '                            AppTheme.trackOrange,\n'
+          '                            AppTheme.shellBackground,\n'
+          '                            minRatio: 3.0,',
+        ),
+      );
+      expect(
+        addEdit,
+        contains(
+          'AppTheme.resolveLightForeground(\n'
+          '                      AppTheme.trackOrange,\n'
+          '                      AppTheme.shellSurface,\n'
+          '                      tintAlpha: 0.12,\n'
+          '                      minRatio: 3.0,',
+        ),
+      );
+      expect(
+        addEdit,
+        isNot(
+          contains(
+            'color: const Color(0xFFFF5E3A),\n                        : const Color(0xFF8E8E93)',
+          ),
+        ),
+      );
+      expect(
+        addEdit,
+        isNot(
+          contains(
+            'Icons.check_circle_rounded,\n                color: Color(0xFFFF5E3A)',
+          ),
+        ),
+      );
+    });
+  });
 }

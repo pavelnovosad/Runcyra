@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:athletics_app/models/live/live_models.dart';
-import 'package:athletics_app/services/live/live_service.dart';
+import 'package:athletics_app/services/live/live_broadcast_service.dart';
+import 'package:athletics_app/services/live/live_spectator_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

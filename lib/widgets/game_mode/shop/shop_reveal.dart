@@ -6,6 +6,7 @@ import '../../../localization/app_strings.dart';
 import '../../../models/equipment_catalog.dart';
 import '../../../services/feedback/feedback_history_service.dart';
 import '../../../theme/app_motion.dart';
+import '../../cyra/accessible_in_tree_overlay_scope.dart';
 import 'athlete_mannequin.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
@@ -127,11 +128,11 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
         ? null
         : AthleteMannequin(equippedIds: widget.mannequinIds!);
 
+    final revealLabel = widget.title ?? widget.item.name;
     if (_isReducedMotion) {
-      return Semantics(
-        scopesRoute: true,
-        explicitChildNodes: true,
-        label: widget.title ?? widget.item.name,
+      return AccessibleInTreeOverlayScope(
+        semanticLabel: revealLabel,
+        onDismiss: _finish,
         child: Material(
           color: Colors.black.withValues(alpha: 0.72),
           child: Center(
@@ -150,6 +151,7 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
                   staticLabelFooter,
                   const SizedBox(height: 20),
                   FilledButton(
+                    autofocus: true,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(160, 48),
                     ),
@@ -164,63 +166,68 @@ class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
       );
     }
 
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.55),
-        child: AnimatedBuilder(
-          animation: _ctrl,
-          child: staticLabelFooter,
-          builder: (context, footer) {
-            final t = _ctrl.value;
-            final pop = Curves.easeOutBack.transform(
-              (t / 0.45).clamp(0.0, 1.0),
-            );
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned.fill(
-                  child: ExcludeSemantics(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _SparkPainter(progress: t, colour: rarity),
+    return AccessibleInTreeOverlayScope(
+      semanticLabel: revealLabel,
+      onDismiss: _finish,
+      child: FadeTransition(
+        opacity: _fadeAnimation,
+        child: Material(
+          color: Colors.black.withValues(alpha: 0.55),
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            child: staticLabelFooter,
+            builder: (context, footer) {
+              final t = _ctrl.value;
+              final pop = Curves.easeOutBack.transform(
+                (t / 0.45).clamp(0.0, 1.0),
+              );
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _SparkPainter(progress: t, colour: rarity),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Transform.scale(
-                      scale: 0.6 + pop * 0.4,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 190,
-                            height: 190,
-                            child:
-                                staticMannequin ??
-                                EquipmentItemArt(item: widget.item, sheen: t),
-                          ),
-                          footer!,
-                        ],
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Transform.scale(
+                        scale: 0.6 + pop * 0.4,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 190,
+                              height: 190,
+                              child:
+                                  staticMannequin ??
+                                  EquipmentItemArt(item: widget.item, sheen: t),
+                            ),
+                            footer!,
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(120, 48),
-                        foregroundColor: Colors.white,
+                      const SizedBox(height: 16),
+                      TextButton(
+                        autofocus: true,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(120, 48),
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: _finish,
+                        child: Text('Continue'.tr(context)),
                       ),
-                      onPressed: _finish,
-                      child: Text('Continue'.tr(context)),
-                    ),
-                  ],
-                ),
-              ],
-            );
-          },
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

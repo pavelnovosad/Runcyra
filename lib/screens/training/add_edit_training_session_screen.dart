@@ -619,8 +619,15 @@ class _AddEditTrainingSessionScreenState
     }
 
     final percentageVal = (cushioning * 100).toStringAsFixed(0);
-    final distanceVal = distance.toStringAsFixed(0);
-    final rawText = textKey.tr();
+    final distanceVal = UnitPreferencesService.instance
+        .distanceInPreferredUnit(distance)
+        .toStringAsFixed(0);
+    final rawText = isHighMileage && UnitPreferencesService.instance.isImperial
+        ? textKey
+              .tr()
+              .replaceAll('500 km', '311 mi')
+              .replaceAll(r'$distance km', r'$distance mi')
+        : textKey.tr();
     final resolvedText = rawText
         .replaceAll('\$percentage', percentageVal)
         .replaceAll('\$distance', distanceVal);
@@ -1208,8 +1215,12 @@ class _AddEditTrainingSessionScreenState
                         ? _getEquipmentIcon(selected.category)
                         : Icons.inventory_2_outlined,
                     color: selected != null
-                        ? const Color(0xFFFF5E3A)
-                        : const Color(0xFF8E8E93),
+                        ? AppTheme.resolveLightForeground(
+                            AppTheme.trackOrange,
+                            AppTheme.shellBackground,
+                            minRatio: 3.0,
+                          )
+                        : AppTheme.shellMuted,
                     size: 16,
                   ),
                 ),
@@ -1247,7 +1258,7 @@ class _AddEditTrainingSessionScreenState
                   Text(
                     '${RunCyraFormatters.formatDistanceKm(distKm, decimals: 0, includeUnit: false)} / ${RunCyraFormatters.formatDistanceKm(maxKm, decimals: 0)}',
                     style: const TextStyle(
-                      color: Color(0xFF8E8E93),
+                      color: AppTheme.shellMuted,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -1433,8 +1444,13 @@ class _AddEditTrainingSessionScreenState
               icon,
               size: 18,
               color: isSelected
-                  ? const Color(0xFFFF5E3A)
-                  : const Color(0xFF8E8E93),
+                  ? AppTheme.resolveLightForeground(
+                      AppTheme.trackOrange,
+                      AppTheme.shellSurface,
+                      tintAlpha: 0.12,
+                      minRatio: 3.0,
+                    )
+                  : AppTheme.shellMuted,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1469,7 +1485,7 @@ class _AddEditTrainingSessionScreenState
                           child: Text(
                             'Default'.tr(),
                             style: const TextStyle(
-                              color: Color(0xFF8E8E93),
+                              color: AppTheme.shellMuted,
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1483,7 +1499,7 @@ class _AddEditTrainingSessionScreenState
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        color: Color(0xFF8E8E93),
+                        color: AppTheme.shellMuted,
                         fontSize: 11.5,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
@@ -1493,9 +1509,14 @@ class _AddEditTrainingSessionScreenState
               ),
             ),
             if (isSelected)
-              const Icon(
+              Icon(
                 Icons.check_circle_rounded,
-                color: Color(0xFFFF5E3A),
+                color: AppTheme.resolveLightForeground(
+                  AppTheme.trackOrange,
+                  AppTheme.shellSurface,
+                  tintAlpha: 0.12,
+                  minRatio: 3.0,
+                ),
                 size: 18,
               ),
           ],

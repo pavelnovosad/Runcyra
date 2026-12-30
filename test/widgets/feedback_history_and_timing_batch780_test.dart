@@ -3,7 +3,10 @@ import 'package:athletics_app/services/feedback/feedback_history_service.dart';
 import 'package:athletics_app/widgets/common/cyra_snack_bar.dart';
 import 'package:athletics_app/widgets/common/feedback_history_sheet.dart';
 import 'package:athletics_app/widgets/game_mode/shop/shop_reveal.dart';
+import 'package:athletics_app/widgets/cyra/modal_semantics_scope.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -133,6 +136,67 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No recent messages yet.'), findsOneWidget);
     });
+
+    testWidgets(
+      'FeedbackHistoryButton exposes single tooltip name without duplicate badge semantics',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Center(
+                  child: FeedbackHistoryButton(tooltip: 'Recent messages'),
+                ),
+              ),
+            ),
+          );
+
+          // Zero unread
+          var semData = tester
+              .getSemantics(find.byType(IconButton))
+              .getSemanticsData();
+          expect(semData.tooltip, 'Recent messages');
+          expect(semData.label, isNot(contains('(')));
+
+          // Small unread count (3)
+          for (var i = 0; i < 3; i++) {
+            FeedbackHistoryService.instance.record('Msg $i');
+          }
+          await tester.pump();
+          expect(find.text('3'), findsOneWidget);
+          semData = tester
+              .getSemantics(find.byType(IconButton))
+              .getSemanticsData();
+          expect(semData.tooltip, 'Recent messages (3)');
+          expect(semData.label, isNot(contains('3')));
+          expect(find.bySemanticsLabel('3'), findsNothing);
+
+          // >99 unread count (120)
+          for (var i = 3; i < 120; i++) {
+            FeedbackHistoryService.instance.record('Msg $i');
+          }
+          await tester.pump();
+          expect(find.text('99+'), findsOneWidget);
+          semData = tester
+              .getSemantics(find.byType(IconButton))
+              .getSemanticsData();
+          expect(semData.tooltip, 'Recent messages (120)');
+          expect(semData.label, isNot(contains('99+')));
+          expect(find.bySemanticsLabel('99+'), findsNothing);
+
+          // Mark all read clears badge and resets label
+          FeedbackHistoryService.instance.markAllRead();
+          await tester.pump();
+          semData = tester
+              .getSemantics(find.byType(IconButton))
+              .getSemanticsData();
+          expect(semData.tooltip, 'Recent messages');
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
   });
 
   group('PurchaseRevealOverlay Reduce Motion', () {
@@ -174,6 +238,76 @@ void main() {
         await tester.tap(find.text('Continue'));
         await tester.pump();
         expect(finishedCount, 1);
+      },
+    );
+
+    testWidgets(
+      'exposes dialog semantics, traps focus, and dismisses on Escape',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        try {
+          final item = kEquipmentCatalog.first;
+          final bgFocus = FocusNode();
+          OverlayEntry? entry;
+          var finishedCount = 0;
+
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: MaterialApp(
+                home: Scaffold(
+                  body: Builder(
+                    builder: (context) => ElevatedButton(
+                      focusNode: bgFocus,
+                      onPressed: () {
+                        entry = OverlayEntry(
+                          builder: (_) => PurchaseRevealOverlay(
+                            item: item,
+                            onFinished: () {
+                              finishedCount++;
+                              entry?.remove();
+                              entry?.dispose();
+                              entry = null;
+                            },
+                          ),
+                        );
+                        Overlay.of(context, rootOverlay: true).insert(entry!);
+                      },
+                      child: const Text('Buy'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          bgFocus.requestFocus();
+          await tester.pump();
+          expect(bgFocus.hasFocus, isTrue);
+
+          await tester.tap(find.text('Buy'));
+          await tester.pump();
+          await tester.pump();
+
+          final modalNode = tester.getSemantics(
+            find.byType(ModalSemanticsScope),
+          );
+          final modalData = modalNode.getSemanticsData();
+          expect(modalData.role, SemanticsRole.dialog);
+          expect(modalData.flagsCollection.scopesRoute, isTrue);
+          expect(modalData.flagsCollection.namesRoute, isTrue);
+          expect(modalData.label, item.name);
+
+          // Escape dismisses once and restores focus.
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(finishedCount, 1);
+          expect(find.byType(PurchaseRevealOverlay), findsNothing);
+          expect(bgFocus.hasFocus, isTrue);
+          bgFocus.dispose();
+        } finally {
+          handle.dispose();
+        }
       },
     );
   });

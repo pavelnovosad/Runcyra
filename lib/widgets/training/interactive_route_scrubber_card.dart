@@ -265,10 +265,16 @@ class _InteractiveRouteScrubberCardState
                   final progress = index / (scrubSteps - 1);
                   final distKm = session.distance * progress;
                   final elevList = _downsampledElevations;
-                  final elevText = elevList.isNotEmpty
-                      ? '${elevList[(progress * (elevList.length - 1)).round().clamp(0, elevList.length - 1)].round()} m'
-                      : '${(session.minElevation ?? 180.0).round()} m';
-                  return '${(progress * 100).round()}%, ${distKm.toStringAsFixed(1)} km, $elevText';
+                  final elevMeters = elevList.isNotEmpty
+                      ? elevList[(progress * (elevList.length - 1))
+                            .round()
+                            .clamp(0, elevList.length - 1)]
+                      : (session.minElevation ?? 180.0);
+                  final distText = UnitPreferencesService.instance
+                      .formatDistance(distKm, decimals: 1);
+                  final elevText = UnitPreferencesService.instance
+                      .formatElevation(elevMeters);
+                  return '${(progress * 100).round()}%, $distText, $elevText';
                 },
                 onIndexChanged: (index) {
                   final next = index / (scrubSteps - 1);

@@ -761,18 +761,31 @@ class AppSecurityService {
 
   /// Persists the user's preferred session inactivity timeout in minutes.
   /// Pass `null` or `<= 0` to turn off automatic inactivity locking (WCAG 2.2 SC 2.2.1).
-  Future<void> setSessionTimeoutMinutes(int? minutes) async {
+  /// Returns `true` when persisted cleanly; rolls back and reports telemetry on failure.
+  Future<bool> setSessionTimeoutMinutes(int? minutes) async {
     final normalized = (minutes == null || minutes <= 0) ? null : minutes;
-    sessionTimeoutMinutesNotifier.value = normalized;
+    final previous = sessionTimeoutMinutesNotifier.value;
     try {
       await _storageWrite(
         _sessionTimeoutMinutesPrefKey,
         (normalized ?? 0).toString(),
       );
-    } catch (_) {}
+    } catch (e, st) {
+      sessionTimeoutMinutesNotifier.value = previous;
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'session_timeout_persist_failed',
+        ),
+      );
+      return false;
+    }
+    sessionTimeoutMinutesNotifier.value = normalized;
     if (normalized != null) {
       await recordActivity();
     }
+    return true;
   }
 
   /// Extends the active session by resetting the inactivity clock immediately.

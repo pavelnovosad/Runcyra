@@ -213,6 +213,7 @@ void main() {
       'Colors.orangeAccent': 0xFFAB40,
       'Colors.deepOrange': 0xFF5722,
       'AppTheme.blueAccent': 0x007AFF,
+      'AppTheme.accessibleBlue': 0x005FC6,
       'AppTheme.shellSurface': 0xFFFFFF,
       'AppTheme.shellSurfaceAlt': 0xE5E5EA,
       'AppTheme.trackOrange': 0xFF5E3A,
@@ -220,6 +221,16 @@ void main() {
       'AppTheme.success': 0x30D158,
       'AppTheme.warning': 0xFF9F0A,
     };
+    int compositeOver(int fgRgb, double alpha, int bgRgb) {
+      int ch(int shift) {
+        final f = (fgRgb >> shift) & 0xFF;
+        final b = (bgRgb >> shift) & 0xFF;
+        return (f * alpha + b * (1.0 - alpha)).round().clamp(0, 255);
+      }
+
+      return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+    }
+
     int? parseColorToken(String token) {
       final t = token.trim();
       final hexMatch = RegExp(
@@ -306,19 +317,44 @@ void main() {
       } else {
         final bm = bgPat.firstMatch(body);
         if (bm == null) continue;
-        final after = body.substring(bm.end).trimLeft();
-        if (after.startsWith('?') ||
-            after.startsWith('.withValues') ||
-            after.startsWith('.withOpacity')) {
-          continue;
-        }
+        var rawAfterStart = bm.end;
         int? bgRgb;
         if (bm.group(1) != null) {
           final hx = bm.group(1)!;
           if (int.parse(hx.substring(0, 2), radix: 16) < 230) continue;
           bgRgb = int.parse(hx.substring(2), radix: 16);
         } else {
-          bgRgb = namedColors[bm.group(2)!];
+          var token = bm.group(2)!;
+          final withIdx = RegExp(
+            r'\.(?:withValues|withOpacity)$',
+          ).firstMatch(token);
+          if (withIdx != null) {
+            rawAfterStart -= token.length - withIdx.start;
+            token = token.substring(0, withIdx.start);
+          }
+          bgRgb = namedColors[token];
+        }
+        final after = body.substring(rawAfterStart).trimLeft();
+        if (after.startsWith('?')) {
+          continue;
+        }
+        final alphaMatch = RegExp(
+          r'^\.(?:withValues\(\s*alpha\s*:\s*|withOpacity\(\s*)([0-9.]+)',
+        ).firstMatch(after);
+        if (alphaMatch != null) {
+          final alpha = double.tryParse(alphaMatch.group(1)!);
+          if (alpha != null && bgRgb != null) {
+            if (alpha < 0.8 && alpha >= 0.05) {
+              bgRgb = compositeOver(bgRgb, alpha, 0xFFFFFF);
+            } else if (alpha < 0.05) {
+              continue;
+            }
+          } else {
+            continue;
+          }
+        } else if (after.startsWith('.withValues') ||
+            after.startsWith('.withOpacity')) {
+          continue;
         }
         if (bgRgb != null) candidateBgs.add(bgRgb);
       }
@@ -341,6 +377,8 @@ void main() {
           } else if (fm.group(2) == 'Colors.white' ||
               fm.group(2) == 'AppTheme.primaryWhite') {
             fgColor = Colors.white;
+          } else if (namedColors.containsKey(fm.group(2)!)) {
+            fgColor = Color(0xFF000000 | namedColors[fm.group(2)!]!);
           } else {
             continue;
           }
@@ -386,6 +424,20 @@ void main() {
       scanSourceForContrastViolations(
         'sample.dart',
         "SnackBar(backgroundColor: Colors.transparent, showCloseIcon: true, content: Text('Hi'))",
+      ),
+      isNotEmpty,
+    );
+    expect(
+      scanSourceForContrastViolations(
+        'sample.dart',
+        'ElevatedButton.styleFrom(backgroundColor: AppTheme.blueAccent.withValues(alpha: 0.11), foregroundColor: AppTheme.blueAccent)',
+      ),
+      isNotEmpty,
+    );
+    expect(
+      scanSourceForContrastViolations(
+        'sample.dart',
+        'FilledButton.styleFrom(backgroundColor: const Color(0xFF38BDF8).withValues(alpha: 0.9), foregroundColor: Colors.white)',
       ),
       isNotEmpty,
     );

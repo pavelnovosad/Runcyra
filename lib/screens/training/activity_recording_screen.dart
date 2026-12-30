@@ -6791,16 +6791,19 @@ class _LiveSafetyBeaconToggle extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Switch.adaptive(
-                value: isOn,
-                activeTrackColor: AppTheme.accessibleGreen,
-                onChanged: (next) {
-                  HapticFeedback.selectionClick();
-                  onChanged(next);
-                  if (!next && activeBeacon != null) {
-                    LiveBeaconService.instance.stopBeacon();
-                  }
-                },
+              Semantics(
+                label: 'Live sharing on route'.tr(context),
+                child: Switch.adaptive(
+                  value: isOn,
+                  activeTrackColor: AppTheme.accessibleGreen,
+                  onChanged: (next) {
+                    HapticFeedback.selectionClick();
+                    onChanged(next);
+                    if (!next && activeBeacon != null) {
+                      LiveBeaconService.instance.stopBeacon();
+                    }
+                  },
+                ),
               ),
             ],
           ),

@@ -1866,7 +1866,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
               children: [
                 const Icon(
                   Icons.bolt_rounded,
-                  color: Color(0xFF34D399),
+                  color: AppTheme.accessibleGreen,
                   size: 16,
                 ),
                 const SizedBox(width: 6),
@@ -1876,7 +1876,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       'type': directive.dayTypeLabel.tr(context).toUpperCase(),
                     }, context),
                     style: const TextStyle(
-                      color: Color(0xFF34D399),
+                      color: AppTheme.accessibleGreen,
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
@@ -1941,7 +1941,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   ),
                 ),
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF34C759),
+                  foregroundColor: AppTheme.accessibleGreen,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 4,

@@ -2107,8 +2107,8 @@ class _TrainingLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RichText(
-      text: TextSpan(
+    return Text.rich(
+      TextSpan(
         style: const TextStyle(
           color: Color(0xFF475569),
           fontSize: 12.5,
@@ -2137,8 +2137,8 @@ class _CollapsedLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RichText(
-      text: TextSpan(
+    return Text.rich(
+      TextSpan(
         style: const TextStyle(
           color: Color(0xFF475569),
           fontSize: 12.5,

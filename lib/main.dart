@@ -502,9 +502,20 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
                       reason: 'Disable timeout'.tr(ctx),
                     );
                 if (!ok) return;
-                await AppSecurityService.instance.setSessionTimeoutMinutes(
-                  null,
-                );
+                final saved = await AppSecurityService.instance
+                    .setSessionTimeoutMinutes(null);
+                if (!saved) {
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Could not save session timeout.'.tr(ctx),
+                        ),
+                      ),
+                    );
+                  }
+                  return;
+                }
                 if (navigator.mounted) navigator.pop();
               },
               child: Text('Disable timeout'.tr(ctx)),

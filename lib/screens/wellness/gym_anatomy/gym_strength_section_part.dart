@@ -1623,7 +1623,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                     backgroundColor: AppTheme.blueAccent.withValues(
                       alpha: 0.11,
                     ),
-                    foregroundColor: AppTheme.blueAccent,
+                    foregroundColor: AppTheme.accessibleBlue,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(

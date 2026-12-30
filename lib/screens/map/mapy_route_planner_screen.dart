@@ -1313,7 +1313,24 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               onTap: () {
                 try {
                   _handleMapTap(_mapController.camera.center);
-                } catch (_) {}
+                } catch (e, st) {
+                  unawaited(
+                    CrashReportingService.instance.recordError(
+                      e,
+                      st,
+                      reason: 'route_planner_center_tap_failed',
+                    ),
+                  );
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Map is not ready yet. Please try again.'.tr(context),
+                        ),
+                      ),
+                    );
+                  }
+                }
               },
             ),
           ],
@@ -4306,7 +4323,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                     label: 'Loop route distance',
                     child: Slider(
                       semanticFormatterCallback: (double v) =>
-                          '${v.toStringAsFixed(1)} km',
+                          UnitPreferencesService.instance.formatDistance(
+                            v,
+                            decimals: 1,
+                          ),
                       value: loopDist,
                       min: 3.0,
                       max: 35.0,

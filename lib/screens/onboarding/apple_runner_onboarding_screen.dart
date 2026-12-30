@@ -965,7 +965,10 @@ class _AppleRunnerOnboardingScreenState
                     label: 'Weekly distance target',
                     child: Slider(
                       semanticFormatterCallback: (double v) =>
-                          '${v.toStringAsFixed(1)} km',
+                          UnitPreferencesService.instance.formatDistance(
+                            v,
+                            decimals: 1,
+                          ),
                       value: weeklyKmTarget,
                       min: 10.0,
                       max: 100.0,

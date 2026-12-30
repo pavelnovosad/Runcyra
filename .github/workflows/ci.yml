@@ -81,7 +81,7 @@ jobs:
             exit 0
           fi
           CHANGED=$(git diff --name-only "$BASE_SHA" HEAD || true)
-          if [ -z "$CHANGED" ] || echo "$CHANGED" | grep -qE '^(\.github/workflows/|pubspec\.yaml$|pubspec\.lock$|analysis_options\.yaml$|scripts/check_asset_hygiene\.py$|scripts/check_dart_reachability\.py$|scripts/check_localization_hygiene\.py$)'; then
+          if [ -z "$CHANGED" ] || echo "$CHANGED" | grep -qE '^(\.github/workflows/|pubspec\.yaml$|pubspec\.lock$|analysis_options\.yaml$|scripts/check_asset_hygiene\.py$|scripts/check_dart_reachability\.py$|scripts/check_error_handling_hygiene\.py$|scripts/check_localization_hygiene\.py$)'; then
             set_all_true "$BASE_SHA"
             exit 0
           fi
@@ -178,6 +178,7 @@ jobs:
           python3 scripts/audit_unity_scripts.py --check
           python3 scripts/check_asset_hygiene.py
           python3 scripts/check_dart_reachability.py
+          python3 scripts/check_error_handling_hygiene.py
           python3 scripts/check_localization_hygiene.py
           bash scripts/security_audit_dependencies.sh
           ruby -c -w fastlane/Fastfile fastlane/Appfile fastlane/version_args.rb fastlane/test_version_args.rb

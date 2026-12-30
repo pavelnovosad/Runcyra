@@ -1683,20 +1683,25 @@ class RouteItinerarySheet extends StatelessWidget {
           const SizedBox(width: 8),
 
           // ↥ Sdílet
-          OutlinedButton(
-            onPressed: () {
-              HapticService.selection();
-              onShareRoute();
-            },
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.black87,
-              side: const BorderSide(color: AppTheme.outlinedButtonBorderColor),
-              padding: const EdgeInsets.all(12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          Tooltip(
+            message: 'Share'.tr(context),
+            child: OutlinedButton(
+              onPressed: () {
+                HapticService.selection();
+                onShareRoute();
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.black87,
+                side: const BorderSide(
+                  color: AppTheme.outlinedButtonBorderColor,
+                ),
+                padding: const EdgeInsets.all(12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
+              child: const Icon(Icons.ios_share_rounded, size: 18),
             ),
-            child: const Icon(Icons.ios_share_rounded, size: 18),
           ),
         ],
       ),
