@@ -92,7 +92,7 @@ jobs:
           IOS=false
           SCREENSHOTS=false
           UNITY=false
-          if echo "$CHANGED" | grep -qE '^(backend/|database/|vercel-redirect/|infrastructure/|docker-compose.*\.yml$|scripts/(build_mobile_dart_defines|purge_s3_plan_bundle|flutter_json_to_junit)\.py$|scripts/(setup-hooks|build_release)\.sh$|fastlane/(Fastfile|Appfile)$|dart_define\.example\.json$|\.githooks/pre-commit$|\.github/dependabot\.yml$)'; then
+          if echo "$CHANGED" | grep -qE '^(backend/|database/|vercel-redirect/|infrastructure/|docker-compose.*\.yml$|scripts/(build_mobile_dart_defines|purge_s3_plan_bundle|flutter_json_to_junit)\.py$|scripts/(setup-hooks|build_release)\.sh$|fastlane/(Fastfile|Appfile|version_args\.rb|test_version_args\.rb)$|dart_define\.example\.json$|\.githooks/pre-commit$|\.github/dependabot\.yml$)'; then
             BACKEND=true
           fi
           if echo "$CHANGED" | grep -qE '^(backend/|database/|docker-compose.*\.yml$)'; then
@@ -180,7 +180,8 @@ jobs:
           python3 scripts/check_dart_reachability.py
           python3 scripts/check_localization_hygiene.py
           bash scripts/security_audit_dependencies.sh
-          ruby -c -w fastlane/Fastfile fastlane/Appfile
+          ruby -c -w fastlane/Fastfile fastlane/Appfile fastlane/version_args.rb fastlane/test_version_args.rb
+          ruby fastlane/test_version_args.rb
           ruby -ryaml -e 'Dir.glob(".github/workflows/*.yml").each { |f| YAML.safe_load(File.read(f)) }; puts "YAML OK"'
           ACTIONLINT_VERSION="1.7.12"
           ACTIONLINT_SHA256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"

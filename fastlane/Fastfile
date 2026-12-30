@@ -4,6 +4,7 @@
 # ==============================================================================
 
 REPO_ROOT = File.expand_path("..", __dir__)
+require_relative "version_args"
 
 def with_mobile_dart_defines(platform)
   provided = ENV["DART_DEFINES_FILE"].to_s.strip
@@ -13,7 +14,7 @@ def with_mobile_dart_defines(platform)
 
   tmp_path = File.join(REPO_ROOT, "build", "dart-defines-#{platform}-#{Process.pid}.json")
   Dir.chdir(REPO_ROOT) do
-    sh("python3 scripts/build_mobile_dart_defines.py --platform #{platform} --output #{tmp_path}")
+    sh("python3", "scripts/build_mobile_dart_defines.py", "--platform", platform.to_s, "--output", tmp_path)
   end
   yield(tmp_path)
 ensure
@@ -21,22 +22,9 @@ ensure
 end
 
 def resolve_flutter_version_args
-  args = +""
-  build_name = ENV["BUILD_NAME"].to_s.strip
-  if build_name.empty?
-    ref_name = ENV["GITHUB_REF_NAME"].to_s.strip
-    if ref_name =~ /^v(\d+\.\d+\.\d+[+\-._0-9A-Za-z]*)$/
-      build_name = Regexp.last_match(1).split("+").first
-    end
-  end
-  build_number = ENV["BUILD_NUMBER"].to_s.strip
-  if build_number.empty?
-    gh_num = ENV["GITHUB_RUN_NUMBER"].to_s.strip
-    build_number = gh_num if gh_num =~ /^\d+$/ && gh_num.to_i > 0
-  end
-  args << " --build-name=#{build_name}" unless build_name.empty?
-  args << " --build-number=#{build_number}" if build_number =~ /^\d+$/ && build_number.to_i > 0
-  args
+  RuncyraVersionArgs.resolve_flutter_version_args(ENV)
+rescue ArgumentError => e
+  UI.user_error!(e.message)
 end
 
 default_platform(:all)
@@ -65,7 +53,13 @@ platform :all do
     version_args = resolve_flutter_version_args
     with_mobile_dart_defines("android") do |defines_file|
       Dir.chdir(REPO_ROOT) do
-        sh("flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols#{version_args} --dart-define-from-file=#{defines_file}")
+        cmd = [
+          "flutter", "build", "appbundle", "--release", "--obfuscate",
+          "--split-debug-info=build/app/outputs/symbols",
+          *version_args,
+          "--dart-define-from-file=#{defines_file}"
+        ]
+        sh(*cmd)
       end
     end
   end
@@ -114,7 +108,14 @@ platform :all do
     end
     with_mobile_dart_defines("ios") do |defines_file|
       Dir.chdir(REPO_ROOT) do
-        sh("flutter build ipa --release --obfuscate --split-debug-info=build/ios/outputs/symbols#{version_args}#{export_opts} --dart-define-from-file=#{defines_file}")
+        cmd = [
+          "flutter", "build", "ipa", "--release", "--obfuscate",
+          "--split-debug-info=build/ios/outputs/symbols",
+          *version_args
+        ]
+        cmd << "--export-options-plist=ios/ExportOptions.plist" unless export_opts.empty?
+        cmd << "--dart-define-from-file=#{defines_file}"
+        sh(*cmd)
       end
     end
   end

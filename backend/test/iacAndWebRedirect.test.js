@@ -206,10 +206,12 @@ function testMobileDartDefinesAndTerraformEnvWiring() {
   }
 
   const fastfile = fs.readFileSync(path.join(repoRoot, 'fastlane/Fastfile'), 'utf8');
+  const versionArgsRb = fs.readFileSync(path.join(repoRoot, 'fastlane/version_args.rb'), 'utf8');
   assert(
     fastfile.includes('--dart-define-from-file=#{defines_file}') &&
-      fastfile.includes('--build-name=#{build_name}') &&
-      fastfile.includes('--build-number=#{build_number}') &&
+      fastfile.includes('*version_args') &&
+      versionArgsRb.includes('--build-name=#{build_name}') &&
+      versionArgsRb.includes('--build-number=#{build_number}') &&
       fastfile.includes('upload_params[:mapping] = mapping_path'),
     'Fastfile must pass --dart-define-from-file, versioning flags, and R8 mapping'
   );

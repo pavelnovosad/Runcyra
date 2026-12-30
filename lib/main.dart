@@ -53,18 +53,14 @@ import 'services/native/metrickit_telemetry_service.dart';
 
 /// Extracts the target athlete user ID from a `runcyra://athlete/{userId}`
 /// deep link (or `athletics://athlete/{userId}` in debug builds).
-/// Returns `null` for non-athlete URIs or empty/whitespace IDs.
+/// Enforces single path segment, rejects fragments, and validates against
+/// `^[A-Za-z0-9_-]{1,64}$`.
 @visibleForTesting
-String? parseAthleteDeepLinkUserId(Uri uri) {
-  if (uri.scheme != 'runcyra' && !(kDebugMode && uri.scheme == 'athletics')) {
-    return null;
-  }
-  if (uri.host != 'athlete') return null;
-  final segments = uri.pathSegments.where((s) => s.trim().isNotEmpty).toList();
-  if (segments.isEmpty) return null;
-  final decoded = Uri.decodeComponent(segments.first).trim();
-  return decoded.isEmpty ? null : decoded;
-}
+String? parseAthleteDeepLinkUserId(Uri uri) =>
+    AthleteConnectionService.parseValidAthleteId(
+      uri.toString(),
+      allowDebugScheme: kDebugMode,
+    );
 
 void main() {
   runZonedGuarded(
@@ -444,6 +440,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
   bool _isPrivacyShieldActive = kReleaseMode;
   String? _privacyShieldError;
   bool _isDeviceCompromised = false;
+  bool _isAthleteConnectDialogOpen = false;
   bool _isReauthenticating = false;
   bool _sessionWarningShown = false;
   Timer? _sessionTimeoutWarningTimer;
@@ -626,7 +623,13 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     }
 
     if (uri.host == 'athlete') {
+      // Fail-closed: never queue or replay external athlete links received
+      // while the device is compromised or the privacy shield is active.
+      if (_isDeviceCompromised || _isPrivacyShieldActive) {
+        return;
+      }
       void runConnect() {
+        if (_isDeviceCompromised || _isPrivacyShieldActive) return;
         unawaited(_connectAthleteFromDeepLink(uri));
       }
 
@@ -685,6 +688,11 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
   }
 
   Future<void> _connectAthleteFromDeepLink(Uri uri) async {
+    if (_isDeviceCompromised ||
+        _isPrivacyShieldActive ||
+        _isAthleteConnectDialogOpen) {
+      return;
+    }
     final targetId = parseAthleteDeepLinkUserId(uri);
     final navContext = _navigatorKey.currentContext;
     if (targetId == null) {
@@ -712,9 +720,79 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       // Fallback to default local user ID when profile cannot be loaded yet.
     }
 
+    if (targetId == myUserId) {
+      final ctx = _navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        CyraSnackBar.show(
+          ctx,
+          message: 'Neplatný nebo vlastní kód atleta.',
+          backgroundColor: AppTheme.danger,
+        );
+      }
+      return;
+    }
+
+    if (_isDeviceCompromised ||
+        _isPrivacyShieldActive ||
+        _isAthleteConnectDialogOpen) {
+      return;
+    }
+    final dialogCtx = _navigatorKey.currentContext;
+    if (dialogCtx == null || !dialogCtx.mounted) return;
+
+    bool allowLiveTraining = false;
+    bool? confirmed;
+    _isAthleteConnectDialogOpen = true;
+    try {
+      confirmed = await showDialog<bool>(
+        context: dialogCtx,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text('Connect with athlete'.tr(ctx)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mutual follow request for ID: {id}'.trWith({
+                    'id': targetId,
+                  }, ctx),
+                ),
+                const SizedBox(height: 12),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Allow live-training visibility'.tr(ctx)),
+                  value: allowLiveTraining,
+                  onChanged: (val) =>
+                      setDialogState(() => allowLiveTraining = val),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text('Cancel'.tr(ctx)),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text('Connect'.tr(ctx)),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      _isAthleteConnectDialogOpen = false;
+    }
+
+    if (confirmed != true || _isDeviceCompromised || _isPrivacyShieldActive) {
+      return;
+    }
+
     final connected = await AthleteConnectionService.instance.connectViaQr(
       myUserId,
-      uri.toString(),
+      targetId,
+      canViewLiveTraining: allowLiveTraining,
     );
     final ctx = _navigatorKey.currentContext;
     if (ctx == null || !ctx.mounted) return;
@@ -787,7 +865,6 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
             unawaited(AwsSyncService.instance.drainOfflineQueue());
             return false;
           }),
-        _handleInitialLink().then((_) => false),
       ]);
       final isCompromised = bootstrapResults.first;
       if (isCompromised) {
@@ -824,6 +901,9 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         await _checkSessionExpirationAndUnlock();
       } else {
         unawaited(AppSecurityService.instance.recordActivity());
+      }
+      if (!_isDeviceCompromised && !_isPrivacyShieldActive) {
+        await _handleInitialLink();
       }
       unawaited(_handleInitialNotificationLaunch());
 

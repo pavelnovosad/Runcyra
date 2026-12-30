@@ -4,6 +4,12 @@ variable "aws_region" {
   description = "The AWS region to deploy all resources in"
 }
 
+variable "bedrock_model_id" {
+  type        = string
+  default     = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+  description = "Active AWS Bedrock inference profile ID for AI Coach and Athlete Story"
+}
+
 variable "availability_zones" {
   type        = list(string)
   default     = ["eu-west-1a", "eu-west-1b"]

@@ -178,6 +178,67 @@ async function runTests() {
       const result = await bedrockService.getCompletion('Test prompt', 'System', { timeoutMs: 30 });
       assert.equal(result, null, 'Timed-out Bedrock call must resolve cleanly to null fallback');
       assert.equal(receivedSignal?.aborted, true, 'Bedrock abortSignal must fire on timeout');
+
+      // 6b. BedrockService defaults to EU Claude Haiku 4.5 inference profile and sends Anthropic Messages payload
+      assert.equal(
+        bedrockService.DEFAULT_BEDROCK_MODEL_ID,
+        'eu.anthropic.claude-haiku-4-5-20251001-v1:0'
+      );
+      if (!process.env.AWS_BEDROCK_MODEL_ID) {
+        assert.equal(bedrockService.modelId, 'eu.anthropic.claude-haiku-4-5-20251001-v1:0');
+      }
+      assert.equal(
+        typeof bedrockService._formatHistoryBlock,
+        'undefined',
+        'Dead Llama/Titan _formatHistoryBlock must be removed'
+      );
+      let capturedInput = null;
+      const origGuardrailId = process.env.AWS_BEDROCK_GUARDRAIL_ID;
+      const origGuardrailVersion = process.env.AWS_BEDROCK_GUARDRAIL_VERSION;
+      const origNodeEnv = process.env.NODE_ENV;
+      try {
+        process.env.AWS_BEDROCK_GUARDRAIL_ID = 'gr-test-123';
+        process.env.AWS_BEDROCK_GUARDRAIL_VERSION = '1';
+        bedrockService.client = {
+          send: async (cmd) => {
+            capturedInput = cmd.input;
+            return {
+              body: new TextEncoder().encode(
+                JSON.stringify({ content: [{ text: '  Strong tempo effort.  ' }] })
+              ),
+            };
+          },
+        };
+        const okText = await bedrockService.getCompletion('How was my run?', 'Coach system', {
+          messages: [{ role: 'user', content: 'Hi' }],
+        });
+        assert.equal(okText, 'Strong tempo effort.');
+        assert.equal(capturedInput.modelId, bedrockService.modelId);
+        assert.equal(capturedInput.guardrailIdentifier, 'gr-test-123');
+        assert.equal(capturedInput.guardrailVersion, '1');
+        const parsedBody = JSON.parse(capturedInput.body);
+        assert.equal(parsedBody.anthropic_version, 'bedrock-2023-05-31');
+        assert.equal(parsedBody.system, 'Coach system');
+        assert.equal(Array.isArray(parsedBody.messages), true);
+
+        // Fail-closed in production when guardrail env vars are unset
+        delete process.env.AWS_BEDROCK_GUARDRAIL_ID;
+        delete process.env.AWS_BEDROCK_GUARDRAIL_VERSION;
+        process.env.NODE_ENV = 'production';
+        const unguarded = await bedrockService.getCompletion('Blocked prompt', 'Coach system');
+        assert.equal(
+          unguarded,
+          null,
+          'Production Bedrock call must fail closed without guardrails'
+        );
+      } finally {
+        if (origGuardrailId === undefined) delete process.env.AWS_BEDROCK_GUARDRAIL_ID;
+        else process.env.AWS_BEDROCK_GUARDRAIL_ID = origGuardrailId;
+        if (origGuardrailVersion === undefined) delete process.env.AWS_BEDROCK_GUARDRAIL_VERSION;
+        else process.env.AWS_BEDROCK_GUARDRAIL_VERSION = origGuardrailVersion;
+        if (origNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = origNodeEnv;
+      }
     } finally {
       bedrockService.isConfigured = origConfigured;
       bedrockService.client = origClient;

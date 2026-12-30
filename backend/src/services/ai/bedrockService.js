@@ -1,11 +1,13 @@
 /**
  * AWS Bedrock AI Completion Service
  *
- * Invokes Bedrock models (e.g. Claude, Llama, Titan) if AWS credentials are set,
- * or signals local fallback.
+ * Invokes Anthropic Claude via Bedrock InvokeModelCommand if AWS credentials
+ * are set, or signals local fallback.
  */
 
 const { isProductionLikeEnv } = require('../../utils/runtimeEnv');
+
+const DEFAULT_BEDROCK_MODEL_ID = 'eu.anthropic.claude-haiku-4-5-20251001-v1:0';
 
 let BedrockRuntimeClient, InvokeModelCommand;
 try {
@@ -31,7 +33,8 @@ class BedrockService {
       (hasStaticCreds || hasIamRoleEnv)
     );
 
-    this.modelId = process.env.AWS_BEDROCK_MODEL_ID || 'anthropic.claude-3-haiku-20240307-v1:0';
+    this.DEFAULT_BEDROCK_MODEL_ID = DEFAULT_BEDROCK_MODEL_ID;
+    this.modelId = process.env.AWS_BEDROCK_MODEL_ID || DEFAULT_BEDROCK_MODEL_ID;
     this.timeoutMs = parseInt(process.env.BEDROCK_TIMEOUT_MS || '8000', 10);
 
     if (this.isConfigured) {
@@ -99,25 +102,7 @@ class BedrockService {
   }
 
   /**
-   * Formats conversation history turns as delimited text for Llama / Titan prompts.
-   * @param {Array<{ role?: string, content?: string }>} [historyMessages]
-   * @returns {string}
-   */
-  _formatHistoryBlock(historyMessages = []) {
-    if (!Array.isArray(historyMessages) || historyMessages.length === 0) return '';
-    const lines = [];
-    for (const item of historyMessages) {
-      const role = item?.role === 'assistant' ? 'Assistant' : item?.role === 'user' ? 'User' : null;
-      const text = typeof item?.content === 'string' ? item.content.trim() : '';
-      if (!role || !text) continue;
-      lines.push(`${role}: ${text}`);
-    }
-    if (lines.length === 0) return '';
-    return `<conversation_history>\n${lines.join('\n')}\n</conversation_history>\n\n`;
-  }
-
-  /**
-   * Invokes AWS Bedrock for text completion.
+   * Invokes AWS Bedrock Anthropic Claude for text completion.
    * @param {string} prompt - User message / context description
    * @param {string} systemPrompt - Prompt instructions for system behavior
    * @param {{ timeoutMs?: number, messages?: Array<{ role: 'user' | 'assistant', content: string }> }} [options] - Optional invocation overrides
@@ -137,39 +122,13 @@ class BedrockService {
     const timer = setTimeout(() => controller.abort(), effectiveTimeout);
 
     try {
-      let body;
-
-      // Choose request payload schema based on model family
-      if (this.modelId.includes('anthropic.claude')) {
-        body = JSON.stringify({
-          anthropic_version: 'bedrock-2023-05-31',
-          max_tokens: 500,
-          system: systemPrompt,
-          messages: this._buildClaudeMessages(prompt, historyMessages),
-          temperature: 0.7,
-        });
-      } else if (this.modelId.includes('meta.llama')) {
-        const historyBlock = this._formatHistoryBlock(historyMessages);
-        body = JSON.stringify({
-          prompt: systemPrompt
-            ? `${systemPrompt}\n\n${historyBlock}User: ${prompt}\nAssistant:`
-            : `${historyBlock}User: ${prompt}\nAssistant:`,
-          max_gen_len: 500,
-          temperature: 0.7,
-        });
-      } else {
-        // Amazon Titan or default fallback
-        const historyBlock = this._formatHistoryBlock(historyMessages);
-        body = JSON.stringify({
-          inputText: systemPrompt
-            ? `${systemPrompt}\n\n${historyBlock}User: ${prompt}`
-            : `${historyBlock}User: ${prompt}`,
-          textGenerationConfig: {
-            maxTokenCount: 500,
-            temperature: 0.7,
-          },
-        });
-      }
+      const body = JSON.stringify({
+        anthropic_version: 'bedrock-2023-05-31',
+        max_tokens: 500,
+        system: systemPrompt,
+        messages: this._buildClaudeMessages(prompt, historyMessages),
+        temperature: 0.7,
+      });
 
       const commandInput = {
         modelId: this.modelId,
@@ -195,15 +154,8 @@ class BedrockService {
         abortSignal: controller.signal,
       });
       const responseBody = JSON.parse(new TextDecoder('utf-8').decode(response.body));
-
-      // Parse output based on model family
-      if (this.modelId.includes('anthropic.claude')) {
-        return responseBody.content[0].text.trim();
-      } else if (this.modelId.includes('meta.llama')) {
-        return responseBody.generation.trim();
-      } else {
-        return responseBody.results[0].outputText.trim();
-      }
+      const firstText = responseBody?.content?.[0]?.text;
+      return typeof firstText === 'string' ? firstText.trim() : null;
     } catch (error) {
       if (error?.name === 'AbortError' || controller.signal.aborted) {
         console.warn(

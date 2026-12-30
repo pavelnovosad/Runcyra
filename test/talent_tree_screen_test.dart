@@ -9,6 +9,7 @@ import 'package:athletics_app/models/talent_projection.dart';
 import 'package:athletics_app/models/talent_resonance.dart';
 import 'package:athletics_app/data/talent_tree_data.dart';
 import 'package:athletics_app/screens/game_mode/talent_tree_screen.dart';
+import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
 import 'package:athletics_app/widgets/talent/talent_constellation_view.dart';
 import 'package:athletics_app/widgets/talent/talent_detail_panel.dart';
 import 'package:athletics_app/widgets/talent/talent_hud.dart';
@@ -306,11 +307,12 @@ void main() {
       final SemanticsHandle handle = tester.ensureSemantics();
       await _pumpScreen(tester, size: const Size(1280, 900));
 
-      final TalentNodeCard card = tester.widget(
-        find.byType(TalentNodeCard).first,
-      );
+      final Finder firstCard = find.byType(TalentNodeCard).first;
+      final TalentNodeCard card = tester.widget(firstCard);
       final SemanticsNode node = tester.getSemantics(
-        find.byType(TalentNodeCard).first,
+        find
+            .descendant(of: firstCard, matching: find.byType(CyraFocusableTap))
+            .first,
       );
 
       // The canvas is entirely painted, so without this a screen reader would

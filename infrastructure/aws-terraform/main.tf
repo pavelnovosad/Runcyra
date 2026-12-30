@@ -332,7 +332,13 @@ resource "aws_iam_policy" "ecs_task_permissions" {
           "bedrock:InvokeModelWithResponseStream"
         ]
         Resource = [
-          "arn:aws:bedrock:${var.aws_region}::foundation-model/anthropic.claude-*"
+          "arn:aws:bedrock:${var.aws_region}:${data.aws_caller_identity.current.account_id}:inference-profile/eu.anthropic.claude-*",
+          "arn:aws:bedrock:eu-central-1::foundation-model/anthropic.claude-*",
+          "arn:aws:bedrock:eu-north-1::foundation-model/anthropic.claude-*",
+          "arn:aws:bedrock:eu-south-1::foundation-model/anthropic.claude-*",
+          "arn:aws:bedrock:eu-south-2::foundation-model/anthropic.claude-*",
+          "arn:aws:bedrock:eu-west-1::foundation-model/anthropic.claude-*",
+          "arn:aws:bedrock:eu-west-3::foundation-model/anthropic.claude-*"
         ]
       },
       {
@@ -546,6 +552,7 @@ resource "aws_ecs_task_definition" "backend_api" {
         { name = "STRAVA_CALLBACK_URL", value = var.strava_callback_url },
         { name = "STRAVA_WEBHOOK_SUBSCRIPTION_ID", value = var.strava_webhook_subscription_id },
         { name = "AWS_REGION", value = var.aws_region },
+        { name = "AWS_BEDROCK_MODEL_ID", value = var.bedrock_model_id },
         { name = "AWS_BEDROCK_GUARDRAIL_ID", value = aws_bedrock_guardrail.ai_coach.guardrail_id },
         { name = "AWS_BEDROCK_GUARDRAIL_VERSION", value = aws_bedrock_guardrail_version.ai_coach_v1.version },
         { name = "GOOGLE_CLIENT_IDS", value = var.google_client_ids },

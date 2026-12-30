@@ -12,17 +12,37 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('Batch 776 athlete QR deep link & broken share pruning (447670cd)', () {
-    test('parseAthleteDeepLinkUserId handles valid and invalid URIs', () {
+  group('Batch 776/778C athlete QR deep link & consent hardening', () {
+    test('parseAthleteDeepLinkUserId enforces strict allowlist', () {
       expect(
-        parseAthleteDeepLinkUserId(Uri.parse('runcyra://athlete/usr_pavel')),
+        parseAthleteDeepLinkUserId(Uri.parse('runcyra://athlete/usr_pavel-01')),
+        'usr_pavel-01',
+      );
+      expect(
+        parseAthleteDeepLinkUserId(
+          Uri.parse('runcyra://athlete/usr_pavel?x=1'),
+        ),
         'usr_pavel',
       );
       expect(
         parseAthleteDeepLinkUserId(
-          Uri.parse('runcyra://athlete/usr_jan%20novak?src=qr'),
+          Uri.parse('runcyra://athlete/usr_jan%20novak'),
         ),
-        'usr_jan novak',
+        isNull,
+      );
+      expect(
+        parseAthleteDeepLinkUserId(
+          Uri.parse('runcyra://athlete/usr_pavel#frag'),
+        ),
+        isNull,
+      );
+      expect(
+        parseAthleteDeepLinkUserId(Uri.parse('runcyra://athlete/a/b')),
+        isNull,
+      );
+      expect(
+        parseAthleteDeepLinkUserId(Uri.parse('runcyra://athlete/${'a' * 65}')),
+        isNull,
       );
       expect(
         parseAthleteDeepLinkUserId(Uri.parse('runcyra://athlete/')),
@@ -30,10 +50,6 @@ void main() {
       );
       expect(
         parseAthleteDeepLinkUserId(Uri.parse('runcyra://athlete')),
-        isNull,
-      );
-      expect(
-        parseAthleteDeepLinkUserId(Uri.parse('runcyra://athlete/%20%20')),
         isNull,
       );
       expect(
@@ -49,7 +65,7 @@ void main() {
     });
 
     test(
-      'connectViaQr accepts valid athlete URI and rejects self-scan',
+      'connectViaQr validates ID, rejects self-scan, and honors canViewLiveTraining',
       () async {
         final service = AthleteConnectionService.instance;
         service.resetForTesting();
@@ -60,18 +76,39 @@ void main() {
         );
         expect(selfScan, isNull);
 
+        final badScan = await service.connectViaQr(
+          'usr_pavel',
+          'runcyra://athlete/bad%20id',
+        );
+        expect(badScan, isNull);
+
         final connected = await service.connectViaQr(
           'usr_pavel',
-          'runcyra://athlete/demo_david',
+          'demo_david',
+          canViewLiveTraining: false,
         );
         expect(connected, isNotNull);
         expect(connected!.userId, 'demo_david');
+        expect(connected.canViewLiveTraining, isFalse);
       },
     );
 
     test(
-      'AndroidManifest declares only handled runcyra:// hosts and share flows omit dead URLs',
+      'main.dart drops athlete deep links fail-closed when locked and runs _handleInitialLink post-unlock',
       () {
+        final mainSrc = File('lib/main.dart').readAsStringSync();
+        expect(
+          mainSrc,
+          contains('if (_isDeviceCompromised || _isPrivacyShieldActive)'),
+        );
+        expect(mainSrc, contains('canViewLiveTraining: allowLiveTraining'));
+        expect(
+          mainSrc,
+          contains(
+            'if (!_isDeviceCompromised && !_isPrivacyShieldActive) {\n        await _handleInitialLink();\n      }',
+          ),
+        );
+
         final manifest = File(
           'android/app/src/main/AndroidManifest.xml',
         ).readAsStringSync();

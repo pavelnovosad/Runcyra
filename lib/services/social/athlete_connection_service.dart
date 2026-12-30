@@ -82,6 +82,7 @@ class AthleteConnectionService extends ChangeNotifier {
     String currentUserId,
     String targetId, {
     bool bidirectional = false,
+    bool canViewLiveTraining = true,
   }) async {
     HapticService.medium();
 
@@ -100,7 +101,7 @@ class AthleteConnectionService extends ChangeNotifier {
           ? AthleteConnectionStatus.pending
           : AthleteConnectionStatus.accepted,
       connectionId: connId,
-      canViewLiveTraining: true,
+      canViewLiveTraining: canViewLiveTraining,
       isFollower: bidirectional ? true : target.isFollower,
     );
 
@@ -115,7 +116,7 @@ class AthleteConnectionService extends ChangeNotifier {
       requesterId: currentUserId,
       targetId: targetId,
       status: updated.connectionStatus!,
-      canViewLiveTraining: true,
+      canViewLiveTraining: canViewLiveTraining,
       createdAt: DateTime.now(),
     );
 
@@ -203,20 +204,80 @@ class AthleteConnectionService extends ChangeNotifier {
         .toList();
   }
 
-  /// Immediate stadium QR code connection.
-  ///
-  /// Parses `runcyra://athlete/{userId}` and creates an instant connection.
+  /// Strict allowlist for athlete IDs accepted from deep links and QR payloads.
+  static final RegExp validAthleteIdRegex = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
+
+  /// Unified strict `Uri`-based parser for athlete IDs from deep links, URLs,
+  /// `athlete:{id}` payloads, or bare IDs. Rejects fragments, multi-segment
+  /// paths, whitespace, special characters, and IDs longer than 64 characters.
+  static String? parseValidAthleteId(
+    String payload, {
+    bool allowDebugScheme = false,
+  }) {
+    final trimmed = payload.trim();
+    if (trimmed.isEmpty) return null;
+
+    String? candidate;
+    if (trimmed.contains('://')) {
+      final uri = Uri.tryParse(trimmed);
+      if (uri == null || uri.hasFragment) return null;
+      final isAppUri =
+          (uri.scheme == 'runcyra' ||
+              (allowDebugScheme && uri.scheme == 'athletics')) &&
+          uri.host == 'athlete';
+      final isWebUri =
+          uri.scheme == 'https' &&
+          uri.host == 'runcyra.app' &&
+          uri.pathSegments.length == 2 &&
+          uri.pathSegments.first == 'athlete';
+      if (isAppUri) {
+        if (uri.pathSegments.length != 1) return null;
+        try {
+          candidate = Uri.decodeComponent(uri.pathSegments.first);
+        } catch (_) {
+          return null;
+        }
+      } else if (isWebUri) {
+        try {
+          candidate = Uri.decodeComponent(uri.pathSegments[1]);
+        } catch (_) {
+          return null;
+        }
+      } else {
+        return null;
+      }
+    } else if (trimmed.startsWith('athlete:')) {
+      candidate = trimmed.substring('athlete:'.length);
+    } else if (!trimmed.contains('/') &&
+        !trimmed.contains('?') &&
+        !trimmed.contains('#')) {
+      candidate = trimmed;
+    }
+
+    if (candidate == null || !validAthleteIdRegex.hasMatch(candidate)) {
+      return null;
+    }
+    return candidate;
+  }
+
+  /// Immediate stadium QR code or confirmed deep-link athlete connection.
   Future<AthleteProfileSummary?> connectViaQr(
     String currentUserId,
-    String qrPayload,
-  ) async {
-    final targetId = _extractUserIdFromQr(qrPayload);
+    String qrPayload, {
+    bool canViewLiveTraining = true,
+  }) async {
+    final targetId = parseValidAthleteId(qrPayload);
     if (targetId == null || targetId.isEmpty || targetId == currentUserId) {
       return null;
     }
 
     HapticService.success();
-    await followAthlete(currentUserId, targetId, bidirectional: true);
+    await followAthlete(
+      currentUserId,
+      targetId,
+      bidirectional: true,
+      canViewLiveTraining: canViewLiveTraining,
+    );
 
     return _directory.firstWhere(
       (a) => a.userId == targetId,
@@ -225,6 +286,7 @@ class AthleteConnectionService extends ChangeNotifier {
         name: 'Nový přítel ze stadionu',
         handle: '@bezec',
         connectionStatus: AthleteConnectionStatus.accepted,
+        canViewLiveTraining: canViewLiveTraining,
         isFollower: true,
       ),
     );
@@ -238,27 +300,6 @@ class AthleteConnectionService extends ChangeNotifier {
   /// Generates shareable web link
   String generateShareableProfileUrl(String userId) {
     return 'https://runcyra.app/athlete/$userId';
-  }
-
-  String? _extractUserIdFromQr(String payload) {
-    final trimmed = payload.trim();
-    if (trimmed.startsWith('runcyra://athlete/')) {
-      return trimmed.replaceFirst('runcyra://athlete/', '').split('?').first;
-    }
-    if (trimmed.startsWith('https://runcyra.app/athlete/')) {
-      return trimmed
-          .replaceFirst('https://runcyra.app/athlete/', '')
-          .split('?')
-          .first;
-    }
-    if (trimmed.startsWith('athlete:')) {
-      return trimmed.replaceFirst('athlete:', '');
-    }
-    // Direct userId fallback
-    if (trimmed.isNotEmpty && !trimmed.contains('://')) {
-      return trimmed;
-    }
-    return null;
   }
 
   Future<void> _loadFromLocalCache({

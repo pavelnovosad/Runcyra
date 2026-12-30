@@ -2533,7 +2533,13 @@ test('Batch 146: Fastlane Ruby regex, build_release empty-array guard, CI Trivy 
   const path = require('path');
 
   const fastfile = fs.readFileSync(path.join(__dirname, '../../fastlane/Fastfile'), 'utf8');
-  assert(fastfile.includes('[+\\-._0-9A-Za-z]*'));
+  const versionArgsRb = fs.readFileSync(
+    path.join(__dirname, '../../fastlane/version_args.rb'),
+    'utf8'
+  );
+  assert(fastfile.includes('require_relative "version_args"'));
+  assert(versionArgsRb.includes('SEMVER_TAG_REGEX'));
+  assert(versionArgsRb.includes('BUILD_NAME_REGEX'));
   assert(!fastfile.includes('[-+._0-9A-Za-z]+'));
 
   const buildRelease = fs.readFileSync(
@@ -4138,7 +4144,7 @@ test('Batch 164: CI path filters cover omitted scripts/IaC, Strava HTTP pools & 
     'flutter_json_to_junit',
     'setup-hooks',
     'build_release',
-    'fastlane/(Fastfile|Appfile)',
+    'fastlane/(Fastfile|Appfile|version_args\\.rb|test_version_args\\.rb)',
     'dart_define\\.example\\.json',
     '\\.githooks/pre-commit',
     '\\.github/dependabot\\.yml',
