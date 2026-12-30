@@ -3811,7 +3811,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         ),
       );
       if (newName == null || newName.trim().isEmpty) return null;
-      return service.rename(route.id, newName);
+      return await service.rename(route.id, newName);
     } finally {
       controller.dispose();
     }

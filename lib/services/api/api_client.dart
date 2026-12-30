@@ -174,7 +174,7 @@ class ApiClient {
         _ => throw ArgumentError('Unsupported HTTP method: $method'),
       };
       final response = await future.timeout(requestTimeout);
-      return _handleResponse(response);
+      return await _handleResponse(response);
     } on HandshakeException {
       rethrow;
     } on SocketException {

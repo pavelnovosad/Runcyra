@@ -235,7 +235,7 @@ class WellnessService {
       await _storeDetectedSources(detectedSources);
 
       if (points.length >= 200 && !(points.isEmpty && hasGarminDirect)) {
-        return compute(_buildWellnessSnapshotIsolate, (
+        return await compute(_buildWellnessSnapshotIsolate, (
           points: points,
           detectedSources: detectedSources,
           now: now,

@@ -685,7 +685,7 @@ class MapyRoutePlannerService {
         return cached;
       }
       final existing = _inFlightElevations[cacheKey];
-      if (existing != null) return existing;
+      if (existing != null) return await existing;
 
       final queryParams = <String, dynamic>{
         'positions': quantizedPositions,
